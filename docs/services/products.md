@@ -10,7 +10,7 @@ description: The one way to save a product from an extension's code, the same sa
 
 A product is saved one way: through `ItemWriteService`. The item screen and the REST API's create and update use it,
 and an extension's code uses it the same way. The save is the item save the screen runs, with its rules, its refusals
-and its one transaction: the product, its texts, prices, categories, images, labels, page sections, shipping methods,
+and its one transaction: the product, its texts, prices, categories, images, labels, own sections, shipping methods,
 variants and stock are saved together, or none of them is. Some parts can be refused on their own once the product is
 written: its stock figure, the changes made in the item screen's variants grid, and its Options and Informational
 lists. The rest is then saved, and the save answers a warning for each part refused. A change of the product's stock
@@ -82,7 +82,7 @@ with `set()` or `with()`, in the shape the tab posts:
 | `new_label` | The product's New label: `''` as the shop, `'1'` always new, `'0'` never new |
 | `new_label_corner` | The New label's corner on this product: `''` as the label, or `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 | `own_labels` | The product's own labels, a list of rows: `name` (`['en_gb' => 'Last pieces']`), `bg`, `color`, `class`, `list_slot`, `item_slot` (`''`: not shown there), `corner`, `publish_up`, `publish_down` (`''`: no limit). A row without a name is left out. |
-| `sections` | The product's own page sections, in order, each `['page_section_id' => 0, 'hidden' => 0, 'title' => ['en_gb' => ...], 'body' => ['en_gb' => ...]]`: `page_section_id` names the page section the row replaces (0: a section of its own), `hidden` 1 hides that section on this product. See [The product page](./product-page.md#a-products-own-sections). |
+| `sections` | The product's own sections, in order, each `['page_section_id' => 0, 'hidden' => 0, 'title' => ['en_gb' => ...], 'body' => ['en_gb' => ...]]`: `page_section_id` names the shop's section the row replaces (0: a section of its own), `hidden` 1 hides that section on this product. See [The product page](./product-page.md#a-products-own-sections). |
 | `shipments_scope`, `shipments` | The shipping methods the product ships with: `all`, or `only` with the method ids. See [Payment and shipping methods](./payments-and-shipments.md). |
 | `discount_rules` | `1`: the discount rules apply; `0`: excluded from every rule. See [Pricing](./pricing.md). |
 | `featured` | `1` featured, `0` not. See [Products in the administrator](./products-admin.md#featured). |
@@ -115,7 +115,7 @@ A save that gives any of these refuses, with nothing written:
 - an own label whose `publish_down` is not after its `publish_up`: "The product's own label ... ends before it starts.
   Nothing was saved.";
 - a row of its own in `sections` with a body and no title in the shop's default language, or a row that replaces a
-  page section that does not exist or one an earlier row replaces already;
+  section the shop does not have or one an earlier row replaces already;
 - `shipments_scope` `only` with no method, or with a method that does not exist.
 
 ## Prices and stock read before the write
