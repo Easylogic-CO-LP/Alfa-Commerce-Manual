@@ -210,7 +210,10 @@ What the two pictures mean:
   fails leaves the status as saved.
 - **A step is carried out only when the status owes it.** The stock moves only when the new status asks something
   else of the stock than the old one. Documents are issued only when the status issues documents. The e-mail is sent
-  only when the status notifies. `onOrderStatusChange` is announced only when something listens.
+  only when the status notifies, or when the change asks for the customer's (the order screen's ticked **Notify the
+  customer by e-mail** box), and it carries the change's note to the customer when it has one (see
+  [Notes and the History](../services/orders.md#notes-and-the-history)). `onOrderStatusChange` is announced only when
+  something listens.
 - **The steps run in this order:** stock, download access, documents, e-mail, `onOrderStatusChange`.
 - **Which stock events fire** depends on what the new status asks of the stock. See [Stock](#stock).
 - **A refusal in a stock or document "before" event stops that step only.** The stock movement stays owed. A
