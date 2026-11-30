@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Pricing
-description: How Alfa Commerce works out a price, which pricing classes an extension or a template may use, what the price data looks like, and how the stored price index is kept.
+description: How Alfa Commerce works out a price, the price rows staff type, which pricing classes an extension or a template may use, what the price data looks like, the products list's Price column, how the stored price index is kept, and how a shipping charge is taxed.
 ---
 
 # Pricing
@@ -9,8 +9,11 @@ description: How Alfa Commerce works out a price, which pricing classes an exten
 <AlfaVersion verified="2.3.0" />
 
 Every price a shopper sees comes from one place: the pricing engine in `site/src/Service/Pricing`. This page explains
-the order in which a price is worked out, the classes you may use from an extension or a template, the shape of the
-price data, and the stored prices that lists and filters read (the **price index**).
+the order in which a price is worked out, the price rows staff type, the classes you may use from an extension or a
+template, the shape of the price data, the products list's Price column, the stored prices that lists and filters read
+(the **price index**), and the tax of a shipping charge. The discount rules and the taxes themselves, their screens and
+each part of their scope, are on [Discount rules and taxes](./discounts.md); the check of the catalogue's prices is on
+[The price check](./price-check.md).
 
 The words **price index**, **customer group**, **place** and **combination** are explained in the
 [glossary](../reference/glossary.md#catalogue-and-prices).
@@ -1065,7 +1068,7 @@ from what the buyer fills in; without it, a product with no price row is not pri
 
 The engine on this page prices items. A shipping charge is priced by the shipping classes, but it uses the same
 tax rule: an ordered list of rates, each charged on what the one before left. That list is the charge's **tax
-chain**.
+chain**. Which rates a charge is taxed at is the shipping method's **Shipping tax** setting, below.
 
 Each entry of a chain names the tax rule of its rate:
 
@@ -1077,10 +1080,11 @@ Each entry of a chain names the tax rule of its rate:
 
 | Where you read it | Shape |
 |---|---|
-| `ShippingCharge::$chain` | A list of `['rate' => string, 'name' => string]`. `name` is empty when no rule applied the rate. An empty list is an untaxed charge. |
-| `CartTotals::shipmentCosts()['chain']`, `CartTotals::shipmentTaxChain()` | The same list |
-| `PlacementCart::shipmentTaxChain()` | The same list |
-| `Order::shipmentTaxChain()` | The same list, or `null` when the order states none |
+| `ShippingCharge::$chain` | A list of `['rate' => string, 'name' => string]`. `name` is empty when no rule applied the rate. An empty list is an untaxed charge, or a charge split over several rates. |
+| `ShippingCharge::$mode`, `ShippingCharge::$parts` | How the tax was decided (`ShippingTaxMode::Fixed`, `Proportional` or `Highest`), and for a charge split over several rates its parts (`ShippingTaxPart` objects), else an empty list |
+| `CartTotals::shipmentCosts()['chain']`, `CartTotals::shipmentTaxChain()` | The same list; `shipmentTaxMode()` and `shipmentTaxParts()` beside it |
+| `PlacementCart::shipmentTaxChain()` | The same list; `shipmentTaxMode()` and `shipmentTaxParts()` beside it |
+| `Order::shipmentTaxChain()` | The same list, or `null` when the order states none; `shipmentTaxMode()` and `shipmentTaxParts()` beside it (see [Orders](./orders.md)) |
 | The column `#__alfa_order_shipments.shipping_tax_chain` | The same entries as JSON text |
 
 A carrier plugin that passes its own `shipping_tax_chain` to the shipment ledger writes each entry either as a rate
@@ -1089,6 +1093,65 @@ is refused. A stored chain that holds the rates alone (`['10', '5']`) is read as
 
 The shipping taxes follow the same order as the goods' taxes (see
 [When several discounts or taxes apply](#when-several-discounts-or-taxes-apply-the-behaviour)).
+
+### A shipping method's Shipping tax
+
+Each shipping method has **Shipping tax** on its **Shipment** tab, beside **Shipping prices entered**, with three
+choices:
+
+| Choice | The charge is taxed |
+|---|---|
+| **Fixed** | By the tax rules chosen in **Shipping taxes**, for the destination, whatever the order holds |
+| **Proportional to the items** | Split by the value of the order's shipped items at each tax rate, each part at its own rate |
+| **Highest rate of the items** | Whole, at the highest rate of the order's shipped items |
+
+**Shipping taxes** shows only while the method is **Fixed** and is read under it alone; its rules are kept under the
+other two. The field's own example: a book of 10.00 at 6% and a lamp of 50.00 at 24%, both without tax, and shipping of
+5.00 entered without tax. Proportional to the items charges 0.83 at 6% (tax 0.05) and 4.17 at 24% (tax 1.00), 6.05 in
+all. Highest rate of the items charges 5.00 at 24%, 6.20.
+
+What the split follows, under the last two choices:
+
+- An item's value is its net after its own discounts: the catalogue discounts, a manual discount, a custom price. A
+  coupon or a cart rule on the whole order is not counted, since the shipping is priced before the cart rules, which
+  read its price.
+- Only shipped items count: a product that is not shipped (a virtual product, a download) takes no part.
+- The items are grouped by the rate their tax charged, the rate the order line keeps, lowest first; a group is named by
+  the first tax rule of its lines. A group with no value takes no part, and a single group left taxes the whole charge
+  at its rate. Items at 0% take their part untaxed. Items that all cost nothing give no value to split by, and the
+  charge is taxed at the highest of their rates. With no shipped items, or with untaxed ones only, the charge is
+  untaxed.
+- Each part is exact and rounded once. Entered without tax, the net is shared by the groups' values with the one
+  allocation of the money classes (`Money::allocateByRatios()`, so the parts add up to the net exactly), and each part's
+  tax is charged on it at its rate, rounded once, as an order line's tax is. Entered with tax, the gross is shared by
+  each group's value times (1 + rate / 100), each part's net is its gross divided back at its rate and its tax the rest,
+  so the customer pays exactly the price entered.
+
+A carrier that states its charge itself (net, tax, gross and rate) is taken as stated, at its one rate, whatever the
+setting; a payment method's fee keeps its own tax rules. A method made on a new shop, or made after an update, starts
+at **Proportional to the items**, and a REST create that leaves `shipping_tax_mode` out takes it too. An update gives
+the methods a shop already has **Fixed**: their charges, and the documents of their orders, stay taxed by their
+**Shipping taxes** until the shop chooses otherwise. The field's description adds: "Under the EU VAT rules, transport the seller
+charges counts as part of the price of the goods, so for orders that mix tax rates Proportional to the items is the
+right choice; confirm it with your accountant."
+
+A cart reads the setting each time it is priced, so an open cart follows a change. A placed order keeps the shipping
+tax it was placed with, and so do its documents. `ShippingTaxSplit::charge()` (`site/src/Service/Shipping`) is the
+one calculation of a shipping charge's tax: the cart and the checkout, the order builder, the prices of the methods the
+checkout lists, the parcel recorded at placement, and a charge staff or a REST client enter on an order all reach it. A
+changed charge of a split parcel is split again by the values its parts were frozen with (`ShippingTaxSplit::again()`),
+never by the order's lines as they stand. How the order screen, the documents, the e-mails, the REST API and a carrier
+plugin show and read a split charge is on [Orders](./orders.md), [Documents](./documents.md) and
+[Shipping plugins](../plugins/shipment-plugins.md).
+
+The parcel (`#__alfa_order_shipments`) freezes how its charge was taxed:
+
+| Column | What it holds |
+|---|---|
+| `shipping_tax_mode` | `fixed`, `proportional` or `highest`. A carrier's own statement of a charge is `fixed`, at one rate. A later change of the method's setting changes no parcel. |
+| `shipping_tax_parts` | For a charge split over two rates or more, a JSON list of parts, each `{"rate":"6","name":"VAT 6%","items_net":"10.00","net":"0.83","tax":"0.05"}`: `items_net` is the items' net the charge was split by, and the nets add up to the parcel's net (`shipping_cost_tax_excl`) and the taxes to its tax. `[]` for a charge at one rate, or untaxed. |
+| `shipping_tax_chain` | `[]` for a split charge. Under **Highest rate of the items**, or **Proportional to the items** with one rate, that one rate with the items' rule name. |
+| `shipping_tax_rate` | The chain's combined rate when one rate applies. For a split charge, the parts' rates weighted by `items_net`, at three places (21.000 for the example above), for display and reconciliation only: the documents, the reconciliation and the order views read the parts. |
 
 ## What can go wrong
 
@@ -1108,6 +1171,7 @@ The shipping taxes follow the same order as the goods' taxes (see
 | The **Price** column shows **Price** instead of a figure | The page holds more than 100 products: the first 100 are priced. Choose a smaller list limit, or open the price window. |
 | A price row's **User** finds nobody | Fewer than 2 letters were typed, or the letters are not the beginning of the name, the username or the e-mail |
 | The price window refuses to save | Another user has the product open, or the product's own price rows changed since the window opened: it says which |
+| A mixed order's shipping is taxed at one rate | The method's **Shipping tax** is **Fixed**, the choice an update gives a shop's existing methods, or the carrier states its charge itself |
 | `add()` or `subtract()` throws | The two `Money` objects are in different currencies |
 
 ## Not documented yet
@@ -1123,5 +1187,6 @@ The shipping taxes follow the same order as the goods' taxes (see
   **Adjust**, its operations and **Apply on**, and the variants grid's quick price cell beyond what the price window
   shows of it.
 - The price staff agree for one line of a customer's cart (`ExplicitPriceInstruction`, `CustomPriceCommand`).
-- The shipping classes themselves (`ShippingCharge`, `ShippingTaxResolver` and the others).
+- The shipping classes beyond the tax of a charge: `ShippingCharge`'s other members and factories,
+  `ShippingTaxResolver`, `ShippingTaxModeResolver`, `ShippingTaxBreakdown` and `ShippingTaxPart`'s methods.
 - `ProjectionManager` and the `catalogue.rebuild` job.
