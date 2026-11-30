@@ -28,8 +28,8 @@ The shop can also tell another system of its changes as they happen, without bei
 
 ## The Postman collection
 
-Every route is in a Postman collection, with a test on each request. Use it to try the API by hand, or to check a
-shop's API route by route.
+Every route but the six routes of a card dispute is in a Postman collection, with a test on each request. Use it to
+try the API by hand, or to check a shop's API route by route.
 
 ### Two ways to get it
 
@@ -103,12 +103,14 @@ product you name, and the value `g-<run>` of the field `erpVariantField` names.
 | Folder | What it holds |
 |---|---|
 | Catalogue (storefront) | The read-only view the shop shows a shopper: published items only, with their computed prices. |
-| Catalogue (back office) | The editable catalogue: items, categories, manufacturers and item fields, every row visible, the prices and stock of many units, and the light list of stock and prices. |
+| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, page sections and item fields, every row visible, the prices and stock of many units, and the light list of stock and prices. |
 | Customers | Customer records and the price settings of customer groups. |
 | Commerce configuration | Currencies, taxes, discounts, cart rules, places, and the payment and shipping methods. |
 | Checkout & registration forms | The form fields and their groups. |
-| Orders | Orders, order statuses, and the operations on an order. |
+| Orders | Orders, order statuses, and the operations on an order, the coupon routes among them. |
 | Inventory | Stock locations and stock movements. |
+| Variants and stock | A product that tracks stock, stock adjustments by SKU and by id applied once under an `Idempotency-Key`, the stock records and the movements of an operation, and a variant made, read, changed and removed on the product `erpVariantItemId` names. |
+| Options, values and a product with its graph | A value of the field `erpFieldId` names made, read, renamed and removed, a product's options and specifications, and a product written with its whole graph. |
 | Documents | Invoices, credit notes and delivery notes, and the document types. |
 | Tasks | The background work a save leaves. |
 
