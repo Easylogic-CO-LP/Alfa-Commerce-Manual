@@ -70,7 +70,8 @@ A place's name is per language, as every translated name of the shop: the place 
 language. Every content language starts with the English names: the package's for the countries, a country's region
 file's for its regions. Every content language other than English, Greek included, then gets its names as a background
 task, one a language, which the **Background** screen shows as "Download the names of the countries and regions in a
-language". It is asked by the installation, by an update that brings another version of the list, by a content
+language", about "The names of the countries and regions in ...", naming the language by its title as Joomla's content
+languages show it. It is asked by the installation, by an update that brings another version of the list, by a content
 language added later (the plugin System - Alfa Commerce Sync asks when the language is saved) and after a country's
 regions are loaded; nobody presses anything for it. Until it ends, the language shows the English names. The task never
 writes over a name the shop changed.
@@ -90,7 +91,8 @@ row, or **Load regions** in the toolbar for the countries ticked. For each count
 their larger region. For example, choose a country and press **Load regions**: its regions are added unpublished, and
 you publish the ones you serve. A region the shop already has keeps its number, and the names and the code the shop
 gave it; a region the list no longer has is kept as it is and marked retired. The new regions get their names in the
-other content languages in the background: "The new regions get their names in ... in the background (Background)."
+other content languages in the background: "The new regions get their names in the background (Background), in these
+languages: ...", each language named by its title, never by its tag.
 
 One message for each country says what was done: how many regions were added, unpublished, and how many were already
 there; how many keep the names the shop gave them; how many the list no longer has; how many were not added because
@@ -109,21 +111,30 @@ the permission **Places: Create**: a user without it sees neither button.
 ### The Countries/Regions screen
 
 Above the list stands one tip: "Choose a country and press Load regions: its regions are added unpublished, and you
-publish the ones you serve.", and under it the line of each content language whose names wait for a new try (see
-[Names in each language](#names-in-each-language)).
+publish the ones you serve.", and under it the line of each content language whose names wait for a new try, the
+language named by its title (see [Names in each language](#names-in-each-language)).
 
-The list shows the drag handle, **Status**, **Name**, **Code2**, **Code3**, **Currency** and the ID. The name of a
-place inside another carries a dash for each level above it. **Code2** holds a country's two letters, or a region's
+The list shows the drag handle, **Status**, **Name**, **ISO code**, **Code3**, **Currency** and the ID. The name of a
+place inside another carries a dash for each level above it. **ISO code** holds a country's two letters, or a region's
 ISO 3166-2 code. A badge after the name says where a place stands with the list: **Retired** (its title says since
 when the list no longer has it) or **Own**, a place that is not linked to the list. A place of the list carries no
 such badge. A country's row also shows how many places the shop has inside it, at every level, once it has any
-("1 region", "12 regions"), and, when the list has regions for the country, its own **Load regions**. The row's parts
+("1 region", "12 regions"), as a link (**Show its regions**) to the list filtered to that country, and, when the list
+has regions for the country, its own **Load regions**. The row's parts
 are the layout `places.country`, and the tip the layout `places.tip`, which an administrator template overrides in
 `html/layouts/com_alfa/places/`.
 
-The search finds a place by a part of its name, in the language of the screen, or by its exact code (a country's two
-or three letters, a region's ISO 3166-2 code), at any depth; `id:12` finds one place. The filter **Origin** keeps
-**From the list**, **Made in the shop** or **Retired from the list**.
+The search finds a place by a part of its name, in the language of the screen, or by its code, at any depth:
+
+- a whole code finds its place: a country by its two or three letters, a region by its ISO 3166-2 code;
+- a country's two letters followed by a hyphen, and the first characters of a code after it if you like, find the
+  regions of that country whose code begins so;
+- two letters alone find the country with that code, and the places whose name holds them, but not its regions;
+- `id:12` finds one place.
+
+The filter **Inside the country** (**- Select a country -**, every country of the shop whatever its state) keeps every
+place inside the country chosen, at every level, and not the country itself. **Origin** keeps **From the list**,
+**Made in the shop** or **Retired from the list**.
 
 The form of a place is titled **Country/Region** (**New** opens it empty). Its first tab is named for what is open:
 **Country**, **Region** for a place inside a country, or **Country/Region** for a new place whose parent is not chosen

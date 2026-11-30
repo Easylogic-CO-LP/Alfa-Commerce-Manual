@@ -263,7 +263,8 @@ takes `include=translations` too.
   for it are dropped. It may carry `subdivision_code`, its ISO 3166-2 code: its country's two letters, a hyphen and
   one to three letters or digits. A country sent without its codes, or a code of another country, is refused with the
   reason.
-- `filter[search]` finds the places whose name, in the request's language, holds it, or whose code is it.
+- `filter[search]` finds the places whose name, in the request's language, holds it, or whose code is it; a
+  country's two letters followed by a hyphen, and more, find the regions whose ISO 3166-2 code begins with it.
 - A place that an order or a customer's address uses is never deleted: the `DELETE` answers 409 naming each such place
   with how many orders and customer addresses use it, and nothing is deleted; unpublish it instead. Deleting a place
   that has places inside it is refused with 409, naming them, unless they are deleted with it. Deleting the last place

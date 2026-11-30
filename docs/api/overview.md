@@ -371,7 +371,7 @@ What `filter[search]` finds, list by list:
 | `inventorymovements` | The movements of the products whose SKU, GTIN or MPN begins with it, of the variants whose SKU begins with it, and of a source type that begins with it |
 | `labels` | The labels whose name holds it |
 | `pagesections` | The sections whose title or key holds it |
-| `places` | The places whose name, in the request's language, holds it, and the place whose two-letter, three-letter or ISO 3166-2 code is it |
+| `places` | The places whose name, in the request's language, holds it, the place whose two-letter, three-letter or ISO 3166-2 code is it, and, for a country's two letters followed by a hyphen and more, the regions whose code begins with it |
 | The other lists | The rows whose text columns hold it |
 
 `filter[search]` also takes a short form for an exact match:
