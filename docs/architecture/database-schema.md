@@ -95,7 +95,7 @@ flowchart TB
 
 | Table | What it holds |
 |---|---|
-| `#__alfa_item_fields` | Field definitions: the plugin type, whether the field is informational, required, used in filters, searched, shown on listings, and where the product page shows it (`placement`: `title`, `price`, `short-description`, `full-description`, `near-add-to-cart`, `specifications`, `specifications-section` or `manual`, which a template override prints). A field the customer chooses is in the buy form while the shop sells online, and at its placement in catalogue-only mode |
+| `#__alfa_item_fields` | Field definitions: the plugin type, whether the field is informational, required, used in filters, searched, shown on listings, and where the product page shows an informational field (`placement`: `title`, `price`, `short-description`, `full-description`, `near-add-to-cart`, `specifications`, `specifications-section` or `manual`, which a template override prints). The placement is not read for a field the customer chooses, whatever the column holds: such a field is in the buy box while the shop sells online, and its values are listed in the Specifications section in catalogue-only mode |
 | `#__alfa_item_field_values` | The shared pool of values of each field (S, M, L or Red, Blue) |
 | `#__alfa_item_field_categories` | The categories a field is offered in (pair key). No row means every category |
 | `#__alfa_item_field_overrides` | Per item: the settings of a field that differ from its global ones, and the order of the fields on that item |
