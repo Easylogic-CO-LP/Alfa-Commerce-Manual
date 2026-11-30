@@ -542,7 +542,8 @@ What the picture means:
   told. Work that must not be undone belongs in an event heard after the save: `onContentAfterSave`,
   `onAlfaAdminAfterSave` or `onItemAfterSave`. Each new image runs the [Media](#media) flow inside step 3.
 - An image removed in the save has its files deleted only after step 3 is final. An image uploaded by a save that was
-  undone stays in the images folder, and Tools > Media lists it among the files that have no database record.
+  undone stays in the images folder, and the **Media maintenance** screen (**Tools** > **Maintenance**, **Manage media**)
+  lists it among the files that have no database record.
 - **`onAlfaPricesChanged` is announced only when a price row really changed**, and only when something listens.
   It carries the cause `item`.
 - **If the rebuild cannot run now** (another rebuild holds the item, or a part of it fails), the item is marked and
@@ -656,7 +657,7 @@ What the picture means:
 - **A thumbnail** is made from the file as it was given, and is never larger than the thumbnail size or its image,
   whatever a plugin writes.
 - **When an image is deleted**, `onAlfaMediaBeforeDelete` is announced before the files are removed, on every delete
-  path (Tools > Media, an image removed
+  path (the **Media maintenance** screen, an image removed
   in a form or over the API, a record deleted with its images); inside a save, once the save is final, the rows
   already gone and the files not yet.
 
