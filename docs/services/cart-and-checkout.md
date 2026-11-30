@@ -375,7 +375,7 @@ sequenceDiagram
     Note over Alfa: The save is final here
     Alfa->>Alfa: Reads the saved order, raises the new order alert, uses customer credit if asked
     Alfa->>M: onOrderAfterPlace to the payment plugin, records the order's parcel, onOrderAfterPlace to the shipping plugin
-    Alfa->>Alfa: Runs the steps it owes: download access; the confirmation e-mail is left to the background runner
+    Alfa->>Alfa: Runs the steps it owes: download access, and leaves the confirmation e-mail to the background runner
     Alfa->>L: onAlfaOrderPlaced
     Alfa->>Shopper: Shows the next page
 ```

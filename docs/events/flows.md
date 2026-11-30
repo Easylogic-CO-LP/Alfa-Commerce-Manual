@@ -120,7 +120,7 @@ sequenceDiagram
     Alfa->>Alfa: Records the order's parcel: its shipping charge and every item
     Alfa->>M: onOrderAfterPlace, to the shipping plugin (it completes the parcel)
     Alfa->>L: onInventoryReserved, and onInventoryCommitted if goods were taken
-    Alfa->>Alfa: Runs the steps it owes: download access; leaves the confirmation e-mail to the background runner
+    Alfa->>Alfa: Runs the steps it owes: download access, and leaves the confirmation e-mail to the background runner
     Alfa->>L: onAlfaNotificationPushed, for the new order alert
     Alfa->>L: onAlfaOrderPlaced
     Alfa->>Shopper: Shows the next page
