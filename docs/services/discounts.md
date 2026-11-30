@@ -41,8 +41,8 @@ live prices follow a save at once; the stored prices follow as [What a save re-p
 
 ### The Discounts list
 
-The list opens sorted by the rules' order, top to bottom in the order they apply. A line above the rows says how that
-order decides: "When several discounts match a product, they apply in their order, top to bottom. A discount set to
+The list opens sorted by the rules' order, top to bottom in the order they apply, and its sort list shows that order,
+so a filter changed first keeps it. A line above the rows says how that order decides: "When several discounts match a product, they apply in their order, top to bottom. A discount set to
 "Only this discount" applies alone, and when two such discounts match the same product, the higher one applies. One
 exception: among discounts scoped to a place, the one of the place nearest the customer comes first. Drag a row, with
 the list sorted by its order, to change it." Nothing reorders the rules by itself.
@@ -235,10 +235,11 @@ A variant whose own switch is set, or that a rule names, is priced apart in the 
 
 A product's taxes are read by their ordering, then id, the rules scoped to a place nearest place first, as
 [Pricing](./pricing.md#when-several-discounts-or-taxes-apply-the-behaviour) says. A tax's ordering is its place in the
-**Taxes** list, which opens sorted by it, top to bottom in the order the taxes apply, under the line "When several
-taxes match a product, they apply in their order, top to bottom. A tax set to "Only this tax" applies alone, and when
-two such taxes match the same product, the higher one applies. One exception: among taxes scoped to a place, the one of
-the place nearest the customer comes first. Drag a row, with the list sorted by its order, to change it." Nothing
+**Taxes** list, which opens sorted by it (its sort list shows that order), top to bottom in the order the taxes apply,
+under the line "When several taxes match a product, they apply in their order, top to bottom. A tax set to "Only this
+tax" applies alone, and when two such taxes match the same product, the higher one applies. One exception: among taxes
+scoped to a place, the one of the place nearest the customer comes first. Drag a row, with the list sorted by its
+order, to change it." Nothing
 reorders the taxes by itself.
 
 ### The tax form
