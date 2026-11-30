@@ -302,10 +302,12 @@ empty, or is empty for another reason). The product page shows, of the shipping 
 product allows. A parcel that staff or a REST client add to an order that is already placed is not judged against the
 products' lists.
 
-**In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to
-shipping methods** (the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them
-to **Limited to the chosen methods alone** or **Limited, with no published method**. A product with no list has no
-restriction and is none of them. The first filter lists every method, whatever its state.
+**In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to shipping
+methods** (the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them to
+**Limited to the chosen methods alone**, **Limited, with no published method** or **Limited, with no published method
+besides the chosen ones**. The last lists the products that taking the chosen methods out of the published state would
+leave with none; with no method chosen, it lists the products of **Limited, with no published method**. A product with
+no list has no restriction and is none of them. The first filter lists every method, whatever its state.
 
 ## Deleting or unpublishing a shipping method
 
@@ -333,12 +335,30 @@ methods on its list is counted after the delete: "2 products are temporarily wit
 methods left on their shipping lists are not published. Their lists were not widened. ...". The REST API and a command
 line run are told the sentences alone, with no link and no button.
 
-**Unpublish.** Unpublishing, archiving or trashing a method is always allowed and changes no product's list. The
-products whose lists keep no other published method are counted before the change, on the whole selection, and the
-operator is told after it, with **Show these products**: "3 products now have no published shipping method on their
-shipping lists, so they cannot be shipped. Their lists were not changed: they ship again when one of their methods is
-published, or when they are given another." The list's state buttons and the method's own save say it alike.
-Publishing the method again restores what it served, with no list touched.
+**Unpublish.** Unpublishing, archiving or trashing a method changes no product's list, and it is warned of before it
+is made. The products whose lists would keep no published method are counted first, on the whole selection: when there
+are some, the **Shipment Methods** list changes nothing yet and says, as a warning, "Nothing was changed yet: taking
+what you chose out of the published shipping methods would leave 3 products with no published shipping method on their
+shipping lists, so they could not be shipped until one of their methods is published again or they are given another.
+Their lists stay as they are.", with **Show these products** and the button that sends the same change again,
+confirmed: **Unpublish anyway**, **Archive anyway** or **Trash anyway**. The confirmed change is made, and nothing
+about the products is said after it. Here **Show these products** opens the **Items** list filtered to the chosen
+methods that are published, with **Limited, with no published method besides the chosen ones**, in every state. A
+method that is not published is not counted: archiving or trashing it is never held.
+
+**The method's edit screen** says it before the save. For a published method whose products' lists keep no other
+published method, choosing another **Status** shows a warning under it: "Unpublished, archived or trashed, this method
+leaves 3 products with no published shipping method on their shipping lists: they cannot be shipped until one of their
+methods is published again or they are given another. Their lists stay as they are.", with **Show these products**,
+and the save goes ahead. When products came to name the method after the screen was opened, so that it showed no
+warning, the save is not made: "Nothing was saved yet: taken out of the published shipping methods, this method would
+now leave 3 products with no published shipping method on their shipping lists. The form says so under the Status:
+save again to go ahead." The screen comes back with the warning under **Status**.
+
+**Over the REST API** the change is made at once, and the answer's `meta.warnings` carries the code
+`no_published_method` with the sentence "3 products now have no published shipping method on their shipping lists, so
+they cannot be shipped. Their lists were not changed: they ship again when one of their methods is published, or when
+they are given another." Publishing the method again restores what it served, with no list touched.
 
 ## What a method's scope keeps
 
@@ -364,6 +384,8 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 | A row you wrote with your own SQL is not counted, or breaks a total | The ledger was bypassed. Do not write these tables. |
 | The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Items** list's filter **Limited, with no published method** finds them. |
 | A shipping method cannot be deleted | An order or a parcel names it, a payment method is offered with it, or a product ships with it alone. Unpublish it instead, or give the products another method. |
+| Unpublishing, archiving or trashing a shipping method changes nothing and shows a warning | Products' lists would keep no published method. Give the products another method first, or press **Unpublish anyway** (**Archive anyway**, **Trash anyway**). |
+| Saving a shipping method answers "Nothing was saved yet" | Products came to name the method after its edit screen was opened. The screen shows the warning under **Status**: save again to go ahead. |
 
 ## Not documented yet
 
