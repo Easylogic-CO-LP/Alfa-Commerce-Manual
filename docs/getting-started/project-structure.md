@@ -164,5 +164,6 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | `site/src/Service/Checkout/OrderPlacement.php` | Placing an order |
 | `site/src/Service/Pricing/` | The pricing engine |
 | `site/src/Service/Catalog/` | The storefront's related products, labels (`Labels`) and a field's values inside a text (`SpecificationValues`) |
+| `administrator/layouts/`, `site/layouts/` | The component's layouts. Each is rendered as Joomla renders a component's layouts, by its component (`com_alfa`) and its client, so a template overrides it at `html/layouts/com_alfa/<folder>/<name>.php`: the administrator template one of `administrator/layouts` (the Dashboard's cards, the inline editors, the price figures and the action buttons a plugin falls back to among them), the site template one of `site/layouts`, wherever it is drawn (in another component's page or a module too). The order e-mails' layouts are read from the default administrator template: see [Order e-mails](../architecture/order-emails.md#overriding-from-a-template). |
 | `administrator/sql/install.mysql.utf8.sql` | The complete database schema |
 | `plugins/webservices/alfa/src/Extension/Alfa.php` | The REST API's routes |

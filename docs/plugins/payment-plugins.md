@@ -346,7 +346,7 @@ public function onGetActions($event): void
 | `startsRefund()` | The action starts a new refund. Alfa hides it, and refuses it and its form's `_do` step, while the refund block holds. |
 | `data(array $fields)` | Fields posted with the action, such as the figure the confirmation showed |
 | `disabled()` | Takes the action off the list: no button is drawn and the action cannot be run |
-| `meta(string $key, mixed $value)`, `buttonLayout(string $layout)` | Attach your own data, use your own button layout (a layout of your `tmpl` folder; the default is `action_button`) |
+| `meta(string $key, mixed $value)`, `buttonLayout(string $layout)` | Attach your own data, use your own button layout (a layout of your `tmpl` folder; the default is `action_button`, Alfa's shared button, which an administrator template overrides at `html/layouts/com_alfa/actions/button.php`) |
 
 An action carries no window layout, title or size of its own: its window shows the layout `onExecuteAction` sets with
 `setLayout()`, under the action's label.

@@ -221,7 +221,7 @@ you go on with:
 
 | Method on the card | Meaning |
 |---|---|
-| `setLayout($name)` | The layout that draws the card. Required: a card without a layout is dropped. `card.metric` is Alfa's own figure tile, which you may use. A layout of your own is a file under your plugin's `layouts` folder: `cards.notes` is `layouts/cards/notes.php`. |
+| `setLayout($name)` | The layout that draws the card. Required: a card without a layout is dropped. `card.metric` is Alfa's own figure tile, which you may use. A layout of your own is a file under your plugin's `layouts` folder: `cards.notes` is `layouts/cards/notes.php`, and it is read there first. Alfa's own card layouts are found as Joomla finds the component's layouts, so an administrator template overrides one at `html/layouts/com_alfa/card/metric.php`, for core's cards and for yours that use it. |
 | `setLayoutData($data)` | What the layout draws from: an array, or a function that returns one. Prefer a function, so that the queries run only when the card is drawn. |
 | `ordering($number)` | The position in its place, lower first. Alfa's own cards use numbers between 90 and 400. Without it, 500. |
 | `width($percent)` | How much of the row the card asks for, 5 to 100. Without it, 25. |

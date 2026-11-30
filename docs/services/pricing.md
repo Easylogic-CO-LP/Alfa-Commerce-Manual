@@ -796,8 +796,8 @@ opened. The window shows them as they are now; make your change again."
 
 - The variants grid's price cell is the layout `combinations/quickprice`, drawn by the product form's grid and by the
   price window, and a product's figure is the layout `prices/figure`, both in `administrator/components/com_alfa/layouts`.
-  The code renders them with that folder as the layout's base path, which Joomla reads before an administrator
-  template's `html/layouts/com_alfa`, so a template override of either is not used. After a save the window sends the
+  An administrator template overrides them at `html/layouts/com_alfa/combinations/quickprice.php` and
+  `html/layouts/com_alfa/prices/figure.php`, as every layout of Alfa Commerce. After a save the window sends the
   figure's markup to the list, which puts it in place of the cell.
 - `ItemListPrices::forItems(array $itemIds): array` answers each product's figure by product id, an `ItemPriceFigure`:
   its `kind` (`price`, `range`, `none`, `beyond` or `deferred`), `low`, `high`, `from` (the price before a sale),
