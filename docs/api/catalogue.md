@@ -562,7 +562,8 @@ empty for the template's own colours, and `class` adds classes of the shop's own
 the label in and `item_slot` the place a product page shows it in (the places are listed under [Items](#items)); an
 empty one is **Not shown** there, and both are `image` when left out on a create. `corner` (`top-left`, the default,
 `top-right`, `bottom-left` or `bottom-right`) counts where the label sits in the image. `filterable` 1 (the default)
-lets the storefront filters offer the label. `publish_up` and `publish_down` bound when it shows; an end at or before
+lets the storefront filters offer the label; the catalogue's `filter[label]` lists the products of any label, offered
+or not. `publish_up` and `publish_down` bound when it shows; an end at or before
 the start is refused.
 
 The list takes `filter[state]` and `filter[filterable]`; `filter[search]` finds the labels whose name holds it. A label

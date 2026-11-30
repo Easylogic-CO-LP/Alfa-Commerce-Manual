@@ -73,7 +73,7 @@ A label's form:
 | **Extra CSS class** | Optional classes on the badge, for the template's CSS |
 | **Card position**, **Product page position** | Where it sits, as above. A new label starts at **Image corner** on both. |
 | **Image corner** | Its corner of the image, while it sits there |
-| **Offered as a filter** | On (the default): the filters module, a menu item's preset filters and the REST API's `filter[label]` offer it. Off: it shows on its products and filters nothing. |
+| **Offered as a filter** | On (the default): shoppers see the label as a choice in the shop's filters, the filter panel of a products page, the filters module and a menu item's preset filters. Off: it is never offered there, and it still shows on its products. The REST API's `filter[label]` lists the products of any label, offered or not. |
 | **Start publishing**, **Finish publishing** | Optional: the label shows on its products only between them |
 
 A label whose **Finish publishing** is not after its **Start publishing** is refused: "The label's publishing ends

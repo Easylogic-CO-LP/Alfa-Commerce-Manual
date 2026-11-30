@@ -917,6 +917,7 @@ larger one is marked owed and the background job `catalogue.rebuild` writes it, 
 | Delete a category, a manufacturer or an item field | The products that lost it, read inside the delete's transaction |
 | Change which groups customers hold | The pricing contexts of the new group sets are requested, those nobody holds are removed with their rows |
 | Move a place under another place, or publish or unpublish a place | The pricing contexts priced at or below it, as their next generation, by the background job `price.set.prepare` (see below). The save says so. A new place needs none. |
+| Save the Options with another **A product counts as new for** or **Counted from** (**Options** > **General** > **Products**), or reset them with **Reset to default** | While a published discount rule leaves new products out: the products new as the shop has them (no **New label** choice of their own) by the settings before the save or after it, now or later, are marked owed, and `catalogue.rebuild` rewrites them in the background. For a change of **Counted from**, a rule with days of its own counts too. Nothing otherwise. A failure is logged and never breaks the save. |
 | A catalogue rebuild | An unpublished item's rows are removed, and none are written |
 
 Prices for every period a price, a discount or a tax defines are prepared ahead, so a promotion starts and ends by

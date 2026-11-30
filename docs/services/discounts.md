@@ -155,7 +155,9 @@ and the discount rules that leave new products out:
 A rule that leaves new products out leaves out the products that are new at the moment the price is worked out, by
 the shop's days or by its own; a product set to **Yes** or **No** stands either way. The rule never changes the New
 label. In the price index, the periods that end when a product stops being new are kept for a product as the shop; a
-product set to **Yes** or **No** is priced the same throughout.
+product set to **Yes** or **No** is priced the same throughout. A save of the Options that changes **A product counts
+as new for** or **Counted from** has the background work rewrite the list's prices of the products it moves, while such
+a rule is published (see [Pricing](./pricing.md#when-it-is-rebuilt)).
 
 ### Reach
 
