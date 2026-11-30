@@ -281,13 +281,14 @@ link, and a foot: when its data was taken, **Check again**, and last the link to
 arrow. Its tint is its weight: red, amber or blue.
 
 **When its data was taken.** The foot's first line says where the tile's stored result stands: "Checked 9 minutes ago
-(30/11, 12:30)", "Checked 9 minutes ago (30/11, 12:30); changed since" when it is out of date, "Waiting; starts 30/11, 12:35" or "Waiting;
-starts shortly" while its job waits, "A check is running, 40% done." while it runs, "The last check failed:" and the
+(30/11, 12:30)", "Checked 9 minutes ago (30/11, 12:30); changed since" when it is out of date, "Waiting; starts at 30/11, 12:35"
+or "Waiting; starts shortly" while its job waits, "A check is running, 40% done." while it runs, "The last check failed:" and the
 reason, or "Not checked yet.".
 
 **Check again.** It runs the job of that tile's result alone, due at once, as the result's owner (a plugin's job as the
 plugin), or joins the run that already waits or runs, and comes back to the Dashboard. The tile then shows its check
-running, and its new result once it ends. While its check runs, the tile offers no Check again.
+running, and its new result once it ends. While its check waits for a start ahead, the button reads **Check now** and
+starts that run at once. While its check runs, or is due and waits to be picked up, the tile offers no button.
 
 **The line under the title.** It says how fresh everything the page shows is, as one moment: the oldest finish of the
 checks the page reads (its figures, and the stored check of each tile the viewer may see), so it never claims more
@@ -296,11 +297,15 @@ is out of date, and the check's name with "failed last time:" and the reason whe
 whose title says what it does. Update all runs every check the page reads, each due at once and each joining a run
 of its kind that already waits or runs; it starts them in the background and says how many it started. While any check
 runs, the line counts them ("Updating: 3 of 5 checks done.") and offers no Update all. A check whose job waits for a
-start ahead is not counted as running.
+start ahead is not counted as running: its tile says when it starts, and a change it waits to take in counts as
+"Changes were made since."
 
 **The page follows the runs.** While a check runs, the open Dashboard asks every 3 seconds, for at most 30 minutes,
-whether one has ended, and draws the tiles and the line again in place as each ends. The runs themselves are worked by
-the engine (see [Background work](../architecture/background-work.md#what-makes-the-engine-run)).
+whether one has ended, and draws the tiles and the line again in place as each ends. A check that waits for a start
+within 30 minutes is followed from that start, so looking at the page never starts it early; one that starts later is
+followed by the next load of the page. A page hidden and shown again asks for a new stretch of 30 minutes. The runs
+themselves are worked by the engine, which the open page asks for at each start (see
+[Background work](../architecture/background-work.md#what-makes-the-engine-run)).
 
 **Tiles per row.** The strip puts as many tiles in a row as its width holds at a tile's least width (16.25rem, about
 260 pixels), chosen among the counts that keep its rows balanced for its number of tiles: one or two a row, every count

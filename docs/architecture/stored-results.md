@@ -59,7 +59,7 @@ Every place that shows a result says where it stands, read from the result and f
 | State | What it means | What the page says, in its own words or these |
 |---|---|---|
 | Never | No run has finished yet | "Not checked yet." |
-| Running | Its job waits or runs. The last complete result is shown until the run ends. | "A check is running; the last complete result is shown below until it ends.", or, while the job waits to start, "A check is waiting to start; ..." or "A check starts 30/11, 12:35; ..." |
+| Running | Its job waits or runs. The last complete result is shown until the run ends. | "A check is running; the last complete result is shown below until it ends.", or, while the job waits to start, "A check is waiting to start; ..." or "A check starts at 30/11, 12:35; ..." |
 | Complete | The last run finished and nothing it read changed since | "Checked 9 minutes ago (30/11, 12:30)" |
 | Failed | The last run failed after the last complete one | "The last check failed:" and the reason |
 | Out of date | Something it reads changed at or after the moment its run began | "Changes were made 2 minutes ago (30/11, 12:37), after the check: the result may be out of date." |
@@ -72,7 +72,9 @@ reader's time zone and the short date format of the language (`COM_ALFA_STORED_D
 
 **A result rests on the data as of its run's start.** Each step judges the data as it is when the step runs, and a
 change made while the run is on is not in what it kept. So a change marked at or after the moment the run began leaves
-the result out of date, from that change on.
+the result out of date, from that change on. The run it asks for joins the run under way and does not start it again,
+so the result stays out of date until the next run, which its schedule, a later change or Check again asks for (and,
+for the Dashboard's figures, the Dashboard opened on figures out of date for more than 5 minutes).
 
 ### Check again
 
@@ -87,8 +89,9 @@ Each page and each tile that shows a result offers **Check again**. It is a form
 | The Dashboard's setup card | `setup.card`, which also draws the card again | Whoever sees the Dashboard |
 
 It queues the result's job, due at once, or joins the run that already waits or runs: there is one run of a result at
-a time. Then it comes back to the page it was pressed on (the form carries that page as `return`); the setup card is
-drawn again in place.
+a time. A run that waits for a start ahead is so started at once: on a page and on a tile the button then reads
+**Check now**. While a run is on, or due and waiting to be picked up, a tile offers no button. Then it comes back to
+the page it was pressed on (the form carries that page as `return`); the setup card is drawn again in place.
 
 While the run is on, each place follows it in its own way:
 
@@ -101,10 +104,14 @@ While the run is on, each place follows it in its own way:
   most 30 minutes, and draws each tile, and the line under its title, again in place as its check ends.
 - The setup card asks for itself every 2.5 seconds while its run is on, at most 120 times.
 
-A job that waits for a start ahead of now (a burst of changes gathered into one run) is never said to run. Its line
-says when it starts, the Dashboard does not count it among the checks that run, and an administrator page left open
-asks for the runner's turn at that moment, so the run starts on time with no cron and no other page load (see
-[What makes the engine run](./background-work.md#what-makes-the-engine-run)).
+A job that waits for a start ahead of now (a burst of changes gathered into one run) is never said to run. Its tile,
+its page, the Background card of the Dashboard and the Price check card of Tools say when it starts ("Waiting; starts
+at 30/11, 12:35"), and the Dashboard does not count it among the checks that run. An administrator page left open asks
+for the runner's turn at that moment, and again at each later start that a turn leaves waiting, so each run starts on
+time with no cron and no other page load (see
+[What makes the engine run](./background-work.md#what-makes-the-engine-run)). The places that follow a run follow a
+waiting one from its start, so looking at it never starts it early: the Dashboard when the start comes within 30
+minutes (a later one is followed by the next page load), the progress card of a page, and the setup card.
 
 ## When it is used
 

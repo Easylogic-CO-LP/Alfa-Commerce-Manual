@@ -396,7 +396,9 @@ stateDiagram-v2
 Each job covers one thing (its **scope**): "the search index", or "the list prices of this combination of customer
 groups". Only one job for a scope can be waiting or running. A second request for the same scope does not make a
 second job. It joins the first. If the first has already started, most kinds then run once more from the start when
-they finish, so that nothing the second request meant is missed.
+they finish, so that nothing the second request meant is missed; every job a plugin declares does. The jobs of the
+stored results do not: a change made while one runs joins it and leaves its result out of date, and the next run
+comes with its schedule, a later change or Check again (see [Stored results](./stored-results.md)).
 
 ### Parts, progress and continuing
 
@@ -523,9 +525,10 @@ A waiting job counts as running now while something drives it: it has started, i
 30 seconds (the progress card and the open administrator pages drive a job in steps a few seconds apart).
 
 **A check waiting for its start.** A job asked for a moment ahead of now (a check that gathers a burst of changes
-into one run, see [Stored results](./stored-results.md)) is waiting, never running: its row says "Waiting; starts" and
-the moment, the Dashboard does not count it among the checks that run, and an administrator page open at that moment
-asks for the engine's turn then, so the job starts on time.
+into one run, see [Stored results](./stored-results.md)) is waiting, never running: its row, the Background card of
+the Dashboard and the tile of its check say "Waiting; starts at 30/11, 12:35", the Dashboard does not count it among
+the checks that run, and an administrator page open at that moment asks for the engine's turn then, so the job starts
+on time. A job whose extension is disabled, or no longer declares it, promises no start: its row says why it waits.
 
 **The filters.** A search box takes an id (`#12`), `order:15` for an order's tasks, or a word of the work's name, its
 scope, its owner or its error. **State** chooses Running now, Waiting, Needs attention or Finished, **Work** one kind
@@ -573,6 +576,11 @@ maintenance, a failed part waits for its retry). Closing the page loses nothing:
 turn. When the job ends, the card says how, prints what the job reported, and loads the page again. Its **Back**
 returns to the page that started the job when that page named itself, otherwise to the list.
 
+The page of a stored result (the price check, the Inventory audit) shows the same card for its check's job, to staff
+with the Tools permission. A job there that waits for a start ahead says when it starts ("Waiting; starts at 30/11,
+12:35") and is followed from that moment, so looking at the page never starts it early; its **Check now** starts it at
+once, and so does **Process now** on the Background screen.
+
 ### The outgoing notifications
 
 **Outgoing notifications** (`index.php?option=com_alfa&view=outbound`) lists every change the shop tells a webhook or
@@ -609,7 +617,7 @@ are due. When a job is due, the tasks get at most half of the budget, so that a 
 | What starts a turn | When | Budget |
 |---|---|---|
 | A page of the shop | When work is due, one page in 30 seconds carries a small script that asks for a turn after the page has loaded. The address it calls works at most once in 5 seconds, whoever calls it. | 1 second |
-| A page of the administrator | For a user who may manage Alfa Commerce: after the page has loaded, and again every 3 seconds while work remains and the tab is shown, for at most 30 minutes. A page loaded while nothing is due, but a job is to start within those 30 minutes (a check that gathers a burst of changes into one run), asks at that job's moment instead. | 1 second each time |
+| A page of the administrator | For a user who may manage Alfa Commerce: after the page has loaded, and again every 3 seconds while work remains and the tab is shown, for at most 30 minutes. A page loaded while nothing is due, but a job is to start within those 30 minutes (a check that gathers a burst of changes into one run), asks at that job's moment instead. A turn that leaves nothing due, but another job starting within 30 minutes, says when (the answer's header `X-Alfa-Work-Starts-In`, in milliseconds), and the page asks again at that moment, for a new stretch of at most 30 minutes; so a page left open reaches each start. A hidden tab waits, and asks at once when it is shown again after the moment. | 1 second each time |
 | The notification bell | On Alfa Commerce's own administrator pages, when work is due. It also works while the plugin "System - Alfa Commerce Sync" is disabled. | 1 second |
 | An API request | After its answer is sent, when work is due, at most once in 5 seconds | 1 second where the server can finish the answer first, a quarter of a second where it cannot |
 | Cron with the console command | `php cli/joomla.php alfa:tasks:run`, for 25 seconds or until nothing is due | 25 seconds |
