@@ -305,10 +305,10 @@ sequenceDiagram
 These events are announced only after the save is final: `onAlfaAdminAfterSave`, `onAlfaAdminAfterDelete`,
 `onOrderStatusChange`, `onAlfaNotificationPushed` and `onAlfaPricesChanged`.
 
-:::note What "saved" covers for an item, a discount, a tax, a label and a page section
-`onAlfaAdminAfterSave` is announced once the whole save is final. For an item, a discount, a tax, a label and a page
+:::note What "saved" covers for an item, a discount, a tax, a label and a section
+`onAlfaAdminAfterSave` is announced once the whole save is final. For an item, a discount, a tax, a label and a
 section that save holds the rest of the record too (an item's prices, images and categories, the scope of a discount
-or a tax, a label's name in each language, a page section's title and body in each language and its categories). The
+or a tax, a label's name in each language, a section's title and body in each language and its categories). The
 stored prices are worked out afterwards. For an item, a listener that needs those uses `onItemAfterSave`. A discount and a
 tax have no later event of their own: `onAlfaPricesChanged` follows only when a stored price changed. See
 [Item and catalogue events](./item-and-catalogue-events.md).

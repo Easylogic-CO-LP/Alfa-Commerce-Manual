@@ -154,7 +154,7 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | `administrator/src/Event/` | Every event class, in 25 folders by area |
 | `administrator/src/View/` | One folder per administrator screen: a list and its record, such as `Labels` and `Label` or `Pagesections` and `Pagesection`, and the screens of their own, such as `Priceaudit` (the price check), `Inventoryaudit` (the inventory audit), `Tasks` (the **Background** screen), `Outbound` (the outgoing notifications), `Webhookdeliveries` (a webhook's deliveries) and `Apiroutes` (the API routes) |
 | `administrator/src/Service/Order/` | Orders: `OrderCreator`, `Transition`, `PaymentLedger`, `ShipmentLedger` |
-| `administrator/src/Service/Catalog/` | The catalogue: who may see what, saving a product (`ItemWriteService`), its labels, page sections and shipping methods, and the figures of the Items list's Price column (`ItemListPrices`) |
+| `administrator/src/Service/Catalog/` | The catalogue: who may see what, saving a product (`ItemWriteService`), its labels, sections and shipping methods, and the figures of the Items list's Price column (`ItemListPrices`) |
 | `administrator/src/Service/Pricing/` | A discount's reach and its products and exclusions (`DiscountReach`, `DiscountUnits`, `DiscountExclusions`), and the price check (`PriceAudit`) |
 | `administrator/src/Service/Search/` | Search and its engines, and the shop's own search index (`WordIndex`, `WordMatcher`, `WordIndexProvider`, `WordIndexProjection`) |
 | `administrator/src/Service/Stored/` | Stored results: what a shop-wide check last found, kept by its background job (`StoredResult`, `StoredResultJob`) |

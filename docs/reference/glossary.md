@@ -132,9 +132,9 @@ the filters offer it; a product ticks the ones it shows on its **Labels** tab, a
 automatic **New** label is set in the Options: a product shows it while it counts as new by the shop's days, always,
 or never. See [Labels](../services/labels.md).
 
-**Page section.** A block every product page shows under the gallery and the buy box, after the description and the
+**Section.** A block of the product page under the gallery and the buy box, after the description and the
 specifications: a text, the payment methods, the shipping methods, or the values of an informational item field. The
-shop's page sections are records (**Product data**, **Sections**), each for every product or for some categories; a
+shop's sections are records (**Product data**, **Sections**), each for every product or for some categories; a
 product replaces one, hides one or adds sections of its own on its **Sections** tab. See
 [The product page](../services/product-page.md).
 

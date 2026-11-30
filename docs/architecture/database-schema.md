@@ -105,11 +105,11 @@ flowchart TB
 | `#__alfa_item_combination_values` | Which values make up a combination (pair key) |
 | `#__alfa_item_combination_field_params` | Field plugin settings for one combination or one option |
 
-## Labels and page sections
+## Labels and sections
 
-A label is a badge a product ticks. A page section is a block every product page shows under the gallery and the buy
-box, after the description and the specifications. Both are records of the shop, with their texts in the per-language
-tables, and a product keeps its own choices beside them.
+A label is a badge a product ticks. A section is a block of the product page under the gallery and the buy box, after
+the description and the specifications. Both are records of the shop, with their texts in the per-language tables, and
+a product keeps its own choices beside them.
 
 ```mermaid
 flowchart TB
@@ -124,9 +124,9 @@ flowchart TB
 |---|---|
 | `#__alfa_labels` | The shop's labels (the Labels screen): colours, an extra class, where each shows on a card (`list_slot`) and on the product page (`item_slot`; empty: not shown there), its corner of the image, whether the storefront filters offer it (`filterable`), a publish window. The order of the rows is the order the labels stand in on a product. A label's name is in the language tables. The automatic New label is no row: it is set in the Options, and each product's choice for it is on the product |
 | `#__alfa_item_labels` | The labels a product ticks (pair key), each with a corner and places on the card and on the product page of its own when they were chosen; empty means the label's own |
-| `#__alfa_page_sections` | The shop's page sections (the Sections screen), in the order the product page shows them: a unique key (the page's element id is `section-<key>`), a type (`text`, `payment-methods`, `shipment-methods` or `field`) and, for a field section, the informational item field it shows. Title and body are in the language tables |
-| `#__alfa_page_section_categories` | The categories a page section applies to (pair key). A section with no row applies to every product |
-| `#__alfa_item_sections` | A product's own sections (its Sections tab). A row with `page_section_id` replaces that page section in its place, with its own title and body where they are written, or hides it on the product's page (`hidden`); a row with 0 is a section of the product's own, and these follow the page sections in the tab's order. Title and body are in the language tables |
+| `#__alfa_page_sections` | The shop's sections (the **Sections** screen), in the order the product page shows them: a unique key (the page's element id is `section-<key>`), a type (`text`, `payment-methods`, `shipment-methods` or `field`) and, for a field section, the informational item field it shows. Title and body are in the language tables |
+| `#__alfa_page_section_categories` | The categories a section applies to (pair key). A section with no row applies to every product |
+| `#__alfa_item_sections` | A product's own sections (its **Sections** tab). A row with `page_section_id` replaces that section of the shop in its place, with its own title and body where they are written, or hides it on the product's page (`hidden`); a row with 0 is a section of the product's own, and these follow the shop's sections in the tab's order. Title and body are in the language tables |
 
 ## Customers and form fields
 
