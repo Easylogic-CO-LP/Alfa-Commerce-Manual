@@ -74,7 +74,7 @@ uploaded files, instead of one value of the pool. The code calls it the **payloa
 | The price of an item that was given a composition | Adds price lines | `onCalculateItemPrice` |
 | A line of the cart | Draws the choice on the line | `onCartItemView` |
 | The item's edit screen in the administrator | Offers buttons and runs them | `onGetFieldActions`, `onExecuteFieldAction` |
-| Tools: Extensions | Removes the data the plugin owns | `onClearData` |
+| **Tools** > **Extensions** | Removes the data the plugin owns | `onClearData` |
 
 Ten of these eleven events are addressed to one plugin (targeted): Alfa sends them to the plugin of the field's
 type and to nobody else. One, `onItemsListPrepare`, is announced to everyone (broadcast).
@@ -283,8 +283,8 @@ Rules every item field plugin follows:
 
 - Every event of this family except `onItemsListPrepare` is addressed to the field's own plugin, on its public
   method with the event's name. A plugin that extends the base class has a method for most of them already.
-- A disabled item field plugin is never started, except for Clear Data (Tools: Extensions, or Clear everything),
-  which runs its `onClearData` whether it is enabled or not.
+- A disabled item field plugin is never started, except for Clear Data (**Tools** > **Extensions**, or Clear
+  everything), which runs its `onClearData` whether it is enabled or not.
 - A cart line that needs an unavailable plugin is never priced without it. It stays in the cart without a price
   and cannot be ordered.
 

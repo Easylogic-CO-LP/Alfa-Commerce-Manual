@@ -409,8 +409,8 @@ throw is shown to staff as the action's failure.
 
 ## onClearData
 
-**When it fires.** When staff use Clear Data or "Remove extension and its data" for your plugin under Tools:
-Extensions, or "Clear everything".
+**When it fires.** When staff use Clear Data or "Remove extension and its data" for your plugin under **Tools** >
+**Extensions**, or "Clear everything".
 
 **Who receives it.** One plugin (targeted), and only when your class has this method. Alfa may call it while the
 plugin is disabled.
