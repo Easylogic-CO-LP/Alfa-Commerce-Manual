@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: The product page
-description: What the storefront's product page shows and in what order, the page sections and a product's own, the payment and shipping blocks, where each item field sits, and the tokens that put a product's values inside a text.
+description: What the storefront's product page shows and in what order, the shop's sections and a product's own, the payment and shipping blocks, where each item field sits, and the tokens that put a product's values inside a text.
 ---
 
 # The product page
@@ -9,7 +9,7 @@ description: What the storefront's product page shows and in what order, the pag
 <AlfaVersion verified="2.3.0" />
 
 The product page is the storefront's page of one product (`view=item`, drawn by `site/tmpl/item/default.php`). This page
-says what it shows, in what order, and what the shop sets for it: the page sections, the place of each item field, and
+says what it shows, in what order, and what the shop sets for it: the sections, the place of each item field, and
 the values a text shows with a token. The labels on it have a page of their own: [Labels](./labels.md).
 
 ## What it does
@@ -22,7 +22,7 @@ The page is two columns, then the sections under them, then the related products
 3. **The buy form**: the field selectors (the BuyForm place), the **Specifications** list (the Specifications place),
    the payment methods block and the shipping methods block (unless the page is set not to show them), the quantity and
    the add to cart button, the NearAddToCart place. Then the product's manufacturers and categories.
-4. **The sections**, under the two columns: the description, the specifications table, the shop's page sections, the
+4. **The sections**, under the two columns: the description, the specifications table, the shop's sections, the
    product's own sections and the sections plugins add.
 5. **The related products**, as many as **Related Products Shown** says (see
    [Products in the administrator](./products-admin.md#related-products)).
@@ -43,60 +43,60 @@ The sections stand in this order (`PageSections::collect()`, `site/src/Helper/Pa
    **In the description, after its text** and the labels at **Above the full description**).
 2. **Specifications**: a table with one row for each field placed **In the Specifications section**, and in
    catalogue-only mode one row for each field the customer chooses, after them. It shows only while it has a row.
-3. The shop's page sections that apply to the product, in the order of the **Sections** list.
-4. The product's sections of its own (the rows that replace no page section), in the order of its **Sections** tab.
+3. The shop's sections that apply to the product, in the order of the **Sections** list.
+4. The product's sections of its own (the rows that replace none of the shop's sections), in the order of its
+   **Sections** tab.
 5. The sections plugins contribute, in the order they contribute.
 
 A section without a title, or with nothing in its body, is left out. Every section has a key, and its element id is
-`section-<key>`: `description`, `specifications`, a page section's own key, `own-<id>` for a product's section of its
-own; for a section an item field adds, the field's machine name, and for a plugin's, the key its layout data gives.
+`section-<key>`: `description`, `specifications`, the key of one of the shop's sections, `own-<id>` for a product's
+section of its own; for a section an item field adds, the field's machine name, and for a plugin's, the key its layout
+data gives.
 
-### Page sections: the Sections screen
+### The Sections screen
 
-The shop's page sections are records of their own: **Sections**, in the menu's **Product data** group. One of them is
-a **Page section**.
+The shop's sections are records of their own, on the **Sections** screen, in the menu's **Product data** group.
 
-The list shows the drag handle, **Status**, the title with its key under it, **Type** (a field section names its
-field), **Categories** (**Every product** when none) and the ID. Above it a line says: "Every product page shows its
-description and its specifications first, then these sections in this order, then the product's own sections. Drag a
-row to move its section on the page." The order of the list is the order on the page, and a new section stands last.
-A section without a title of its own is named by its field, its block, or else its key, followed by "(no title of its
-own)". The list is searched by title or key and filtered by status and by type.
+The list shows the drag handle, **Status**, the title with its key under it, **Type** (a section of the **Field** type
+names its field), **Categories** (**Every product** when none) and the ID. Above it a line says: "Every product page
+shows its description and its specifications first, then these sections in this order, then the product's own sections.
+Drag a row to move its section on the page." The order of the list is the order on the page, and a new section stands
+last. A section without a title of its own is named by its field, its block, or else its key, followed by "(no title of
+its own)". The list is searched by title or key and filtered by status and by type.
 
-A page section's form:
+A section's form:
 
 | Field | What it does |
 |---|---|
-| **Title** | The section's heading, or its tab, per language. A **Text** section needs one in the shop's default language. Left empty, a **Payment methods** or **Shipment methods** section shows the block's own heading, and a **Field** section the field's name. |
+| **Title** | The section's heading, or its tab, per language. A section of the **Text** type needs one in the shop's default language. Left empty, a section of the **Payment methods** or **Shipment methods** type shows the block's own heading, and one of the **Field** type the field's name. |
 | **Key** | Names the section once: the product page's link to it (`#section-key`) and a template override use it. Made from the title while left empty, in lower-case letters, digits and hyphens, at most 64 characters. |
 | **Type** | **Text**: its title and its body. **Payment methods** or **Shipment methods**: that block, each method as its plugin draws it. **Field**: the values the product has for an informational item field. |
-| **Field** | For a **Field** section: the informational item field whose values it shows |
-| **Body** | For a **Text** section: the section's content, per language, with the editor's buttons |
+| **Field** | For a section of the **Field** type: the informational item field whose values it shows |
+| **Body** | For a section of the **Text** type: the section's content, per language, with the editor's buttons |
 | **Categories** | Only the products of these categories show the section. None chosen: every product. |
 | **Status** | Only a published section is shown |
 
 The key is made, while the **Key** box is empty, from the title in the shop's default language (the edit screen fills
 the box as you type the title, until you type a key of your own), else from a title in another language, transliterated
-in its language; else from the field's machine name for a **Field** section; else from the type. A key another section holds
-is saved with `-2`, `-3` after it, and the save says so: "The key ... is another section's, or one the product page
-gives its own sections: the section was saved with the key ...". The keys `description` and `specifications`, and
-`own-` followed by a number, are the page's own: a page section never takes one.
+in its language; else from the field's machine name for a section of the **Field** type; else from the type. A key
+another section holds is saved with `-2`, `-3` after it, and the save says so: "The key ... is another section's, or one
+the product page gives its own sections: the section was saved with the key ...". The keys `description` and
+`specifications`, and `own-` followed by a number, are the page's own: a section never takes one.
 
 The save refuses, and saves nothing:
 
-- a **Text** section without a title in the shop's default language: "A text section needs a title in ..., the shop's
-  default language: the product page does not show a section without one. Nothing was saved." A write that leaves the
-  title out, such as a REST `PATCH` of another field, is judged with the stored title;
-- a **Field** section without an informational field: "A field section shows an informational item field: choose
-  one. Nothing was saved.";
+- a section of the **Text** type without a title in the shop's default language: "A text section needs a title in ...,
+  the shop's default language: the product page does not show a section without one. Nothing was saved." A write that
+  leaves the title out, such as a REST `PATCH` of another field, is judged with the stored title;
+- a section of the **Field** type without an informational field: "A field section shows an informational item field:
+  choose one. Nothing was saved.";
 - a type other than the four (a REST write): "The type ... is not one of Text, Payment methods, Shipment methods or
   Field. Nothing was saved.";
 - a category newly chosen that is archived or trashed, or inside one that is.
 
 A section deleted from the trash takes with it its texts, its categories and every product's row that replaces it.
 
-The screen's permissions are its own, under **Options** > **Permissions**: **Page sections: View**,
-**Page sections: Create**, **Page sections: Edit**, **Page sections: Change State** and **Page sections: Delete**
+The screen has permissions of its own, under **Options** > **Permissions**: View, Create, Edit, Change State and Delete
 (`alfa.pagesections.view`, `.create`, `.edit`, `.edit.state`, `.delete`).
 
 What each type shows on a product's page:
@@ -116,26 +116,25 @@ the subform's buttons. Each row:
 
 | Field | What it does |
 |---|---|
-| **Replaces the page section** | The page section the row takes the place of on this product's page, listed as "Title (key)" (an unpublished one marked "not published"), or **None, a section of its own** |
-| **Hide this section on this product** | On a row that replaces a page section. **Yes**: the page section is not shown on this product's page, in any language. |
+| The section the row replaces (its first list) | The shop's section the row takes the place of on this product's page, listed as "Title (key)" (an unpublished one marked "not published"), or **None, a section of its own** |
+| **Hide this section on this product** | On a row that replaces one of the shop's sections. **Yes**: that section is not shown on this product's page, in any language. |
 | **Title**, **Body** | Per language. Folded away on a row that hides its section. |
 
-A row that replaces a page section keeps that section's place, with the row's own title and body where they are
-written and the page section's own where they are empty, language by language: a body not written in the page's
-language shows the page section's. Only **Hide this section on this product** hides it. A row that replaces a page
-section the product does not show (one not published, or not for the product's categories) adds nothing.
+A row that replaces one of the shop's sections keeps that section's place, with the row's own title and body where
+they are written and the section's own where they are empty, language by language: a body not written in the page's
+language shows the section's. Only **Hide this section on this product** hides it. A row that replaces a section the
+product does not show (one not published, or not for the product's categories) adds nothing.
 
-A row that replaces a **Payment methods** or **Shipment methods** section with an empty body keeps the block in the
-section, under the row's title when it gives one. A body of its own shows that text there, and the block goes back to
-the buy form; so does the switch, which hides the section.
+A row that replaces a section of the **Payment methods** or **Shipment methods** type with an empty body keeps the block
+in the section, under the row's title when it gives one. A body of its own shows that text there, and the block goes
+back to the buy form; so does the switch, which hides the section.
 
-A row of its own comes after the page sections, in the order of the rows. A row of its own with nothing in it is not
+A row of its own comes after the shop's sections, in the order of the rows. A row of its own with nothing in it is not
 saved. The save refuses, naming the rows by their place in the list:
 
 - a row of its own with a body and no title in the shop's default language: "...: nothing was saved. These rows have a
   body and no title in ..., the shop's default language: ...";
-- a row that replaces a page section that does not exist, or one an earlier row replaces already: "...: nothing was
-  saved. These rows replace a page section that does not exist, or one an earlier row replaces already: ...".
+- a row that replaces a section that does not exist, or one an earlier row replaces already.
 
 The rows are `#__alfa_item_sections` (`page_section_id`, 0 for a section of its own; `ordering`; `hidden`), their texts
 in `#__alfa_item_sections_<language>`. A REST `PATCH` that leaves the sections out keeps them; a save from code keeps
@@ -157,12 +156,12 @@ The layouts are overridden at `html/layouts/com_alfa/item/sections.php` (the col
 
 ### The texts run Joomla's content plugins
 
-The short description, the description and the bodies of the text sections and of the product's own sections run
-Joomla's content plugins as an article's text does, in the context `com_alfa.item`: `{loadmodule}`, `{loadmoduleid}`,
-`{loadposition}`, e-mail cloaking, `{alfafield}` and the rest. Each text runs them once a request, however often it is
-drawn; the body of a page section that a product's row replaces with a body of its own does not run them. The
-description's own line breaks are drawn before a plugin adds its markup. What a block, a field or a plugin draws in a
-section is markup already and is left as it is.
+The short description, the description and the bodies of the shop's sections of the **Text** type and of the product's
+own sections run Joomla's content plugins as an article's text does, in the context `com_alfa.item`: `{loadmodule}`,
+`{loadmoduleid}`, `{loadposition}`, e-mail cloaking, `{alfafield}` and the rest. Each text runs them once a request,
+however often it is drawn; the body of one of the shop's sections that a product's row replaces with a body of its own
+does not run them. The description's own line breaks are drawn before a plugin adds its markup. What a block, a field or
+a plugin draws in a section is markup already and is left as it is.
 
 A category's description on its page (context `com_alfa.category`, when the page shows it) and a manufacturer's on its
 page (`com_alfa.manufacturer`) run them too. Their editors show the editor buttons, as a product's do.
@@ -174,12 +173,11 @@ own content plugins and Alfa Commerce's are taken as tokens: `alfafield`, `loadm
 `loadposition`, `emailcloak`, `field` and `fieldgroup`, alone, with what follows a space or `=`, or in their closing
 form. Any other text in braces, such as `Sizes {S M}`, stays.
 
-A product's description and the body of a page section or of a product's own section follow
+A product's description and the body of a section, the shop's or the product's own, follow
 **When a translation is missing in a text** (**Options** > **General** > **Languages**): see
-[Multilingual](../architecture/multilingual.md).
-Titles always show the default language's text where they have none. **Backfill empty translations** (Tools) fills a
-page section's empty texts as it fills the other records', and a product's own sections from the default language's
-text only.
+[Multilingual](../architecture/multilingual.md). Titles always show the default language's text where they have none.
+**Backfill empty translations** (Tools) fills the empty texts of the shop's sections as it fills the other records', and
+those of a product's own sections from the default language's text only.
 
 ### The payment and shipping blocks
 
@@ -191,9 +189,9 @@ by default; a block with no method showing is not drawn. The frame is the layout
 
 **Options** > **Layouts** > **Item** > **Payment and Shipping Methods** chooses how the buy box shows them:
 **In a frame** (the default), or **Not shown**, and a **Single Item** menu item can set its own. The buy form's reload
-draws the buy box with the same choice. A **Payment methods** or **Shipment methods** page section that applies to the
-product draws its block in its place either way, and the buy form then draws no block of that kind. Which methods a
-product ships with is on [Payment and shipping methods](./payments-and-shipments.md).
+draws the buy box with the same choice. A section of the **Payment methods** or **Shipment methods** type that applies
+to the product draws its block in its place either way, and the buy form then draws no block of that kind. Which methods
+a product ships with is on [Payment and shipping methods](./payments-and-shipments.md).
 
 ## When it is used
 
@@ -233,8 +231,8 @@ The places are the `FieldPlacement` enum (`administrator/src/Event/ItemFields/Fi
 - A card of a listing knows no placement: an informational field is in the card's specifications, a field the
   customer chooses in the card's buy form, and in catalogue-only mode its values are listed read only there.
 - To show an informational field's values anywhere else as well, put it in a product's text with the editor button
-  **Product field** (see [A field's values inside a text](#a-fields-values-inside-a-text)), or add a **Field** section
-  under **Sections**.
+  **Product field** (see [A field's values inside a text](#a-fields-values-inside-a-text)), or add a section of the
+  **Field** type under **Sections**.
 
 Any other placement is refused for every writer, the REST API included: "The placement ... is not one of the places of
 the product page a field can be shown at. Nothing was saved." An empty one is the default.
@@ -299,7 +297,7 @@ read, the tokens of the text are removed and the cause is written to the catalog
 The token is shown by the plugin **Content - Alfa Commerce Fields** (`plg_content_alfafields`). The plugin
 **Button - Alfa Commerce Fields** (`plg_editors-xtd_alfafields`) adds the editor button **Product field**. Both come
 with Alfa Commerce and are enabled when they are first installed. The button is offered in the administrator, in every
-editor of a product, a page section, a category, a manufacturer and a Joomla article, to a user who may enter Alfa
+editor of a product, a section, a category, a manufacturer and a Joomla article, to a user who may enter Alfa
 Commerce and open its **Fields** list (**Item Fields: View**). It opens the shop's informational fields (Name, Key,
 ID, searchable); a click on a name puts `{alfafield key}` where the cursor is. Joomla's article form on the site has
 no such button; the token works there all the same.
@@ -308,30 +306,30 @@ no such button; the token works there all the same.
 
 | What | Where it is kept |
 |---|---|
-| The page sections | `#__alfa_page_sections` (`section_key`, unique; `type`; `field_id`; `state`; `ordering`), the title and body in `#__alfa_page_sections_<language>` |
+| The shop's sections | `#__alfa_page_sections` (`section_key`, unique; `type`; `field_id`; `state`; `ordering`), the title and body in `#__alfa_page_sections_<language>` |
 | The categories of a section | `#__alfa_page_section_categories`; none: every product |
 | A product's own sections | `#__alfa_item_sections` and `#__alfa_item_sections_<language>` |
 | An informational field's placement | `#__alfa_item_fields.placement`; for a field the customer chooses it is not read |
 | How sections are shown | The Options' and the menu item's `item_sections` |
 | How the buy box shows the methods | The Options' and the menu item's `item_methods`: `frame` or `none` |
 
-The storefront reads the published page sections once per request and language, and picks those the product's
-categories admit; the product's own rows are read by its id. The REST API has the page sections as a resource
+The storefront reads the shop's published sections once per request and language, and picks those the product's
+categories admit; the product's own rows are read by its id. The REST API has the shop's sections as a resource
 (`v1/alfa/pagesections`) and a product's sections on the product: see [Catalogue](../api/catalogue.md).
 
 ## What can go wrong
 
 | What you see | The usual cause |
 |---|---|
-| A page section does not show on a product | It is unpublished, it names categories the product is not in, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
-| A **Field** section does not show | The product carries no value of the field, or the field is not informational |
-| The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a page section of that type applies to the product and draws it in its place, or no method of that kind has **Show on item page** on |
+| One of the shop's sections does not show on a product | It is unpublished, it names categories the product is not in, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
+| A section of the **Field** type does not show | The product carries no value of the field, or the field is not informational |
+| The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section of that type applies to the product and draws it in its place, or no method of that kind has **Show on item page** on |
 | A field's form has no **Placement on the product page** | The field is not informational: a field the customer chooses is in the buy box, and in catalogue-only mode its values are a row of the Specifications section |
-| A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a **Field** section |
+| A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a section of the **Field** type |
 | `{alfafield colour}` prints nothing in an article | A token outside a product's page needs `item=` |
 | A tab never shows its section | The page has no tabs script (an override left out its layout), so the links jump instead |
 
 ## Not documented yet
 
-- The REST resource of the page sections, field by field: it is on the REST pages.
+- The REST resource of the sections, field by field: it is on the REST pages.
 - The order of the parts plugins add to one place of the page, beyond their contribution order.
