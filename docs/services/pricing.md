@@ -32,6 +32,7 @@ Not every class in the folder is meant to be called. This table says which is wh
 | `PriceSettings`, `PriceSettingsBuilder` (`site/src/Helper`) | Which figures a price block shows | Templates and extensions |
 | `PriceUnits` (`site/src/Helper`) | The per unit figures of a result, as text | Templates |
 | `PriceIndexSyncService` (`administrator/src/Service`) | Writes the stored price index | Core's own writer. See [The stored price index](#the-stored-price-index). |
+| `PriceIndexWorkPolicy` (`administrator/src/Service`) | How much price work a request does, and what it leaves to the background | Core's own. See [How much a request writes](#how-much-a-request-writes). |
 | `ItemListPrices`, `ItemPriceFigure`, `PriceWindow` (`administrator/src/Service/Catalog`) | The products list's Price column and its price window | Core's own; `ItemListPrices::plan()` is marked read only. See [The products list's Price column](#the-products-lists-price-column). |
 | `PriceComputationEngine`, `PriceDataLoader`, `TaxChain`, `ExactAmount`, `ExactMoney`, `StoredDecimal`, `PublishedDecimal`, `PriceBreakdown`, `PriceReference`, `ChargeableQuantity` and the other classes of the folder | The inside of the engine | Core's own. They are described here only so that you understand the result. Do not call them. |
 | `ExplicitPriceInstruction`, `CustomPriceCommand` | A price that staff agreed for one line of a customer's cart | Core's own. Do not build one. |
@@ -44,7 +45,7 @@ All the classes of the engine live in the namespace `Alfa\Component\Alfa\Site\Se
 |---|---|
 | An item page, a cart line, the checkout | The price is worked out live by `PriceCalculator`, for the visitor and the quantity at hand |
 | A list of items | The prices shown on the cards are worked out live too, for all the items of the page in one pass |
-| A price filter, an "on sale" or discount filter, a sort by price or by discount | They read the stored price index, which was worked out in advance by the same engine |
+| A price filter, an "on sale", saving or discount filter, a list narrowed to a discount rule, a sort by price or by saving | They read the stored price index, which was worked out in advance by the same engine |
 | The administrator's products list (**Items**), its **Price** column | Worked out live from the price rows for the page's products, never read from the index. See [The products list's Price column](#the-products-lists-price-column). |
 | The REST API's catalogue | It publishes the result's data, as `PriceResult::toArray()` gives it, with the unit figures stated exactly (see [The price data](#the-price-data-toarray)) |
 | An item field plugin | It adds its own lines to the price of a configured item. See [How an item field changes a price](#how-an-item-field-changes-a-price). |
@@ -808,8 +809,8 @@ opened. The window shows them as they are now; make your change again."
 
 A price filter or a sort by price has to compare the prices of every item of the catalogue, and working each one
 out live would be far too slow. So Alfa works the prices out in advance and stores them in the table
-`#__alfa_items_price_index`. The price filter, the "on sale" and discount filters, and the sorts by price and by
-discount of a list read that table.
+`#__alfa_items_price_index`. The price filter, the "on sale", saving and discount filters, and the sorts by price and by
+saving of a list read that table.
 
 The prices are stored by pricing context. A pricing context (`#__alfa_price_contexts`) is a currency, a place class
 and a set of customer groups, and, for a customer with prices of their own, that customer. A context holds one
@@ -823,7 +824,7 @@ One stored row is the price of:
 |---|---|---|
 | The pricing context | `context_id` | A row of `#__alfa_price_contexts`. Removing a context removes its rows. |
 | The item | `item_id` | |
-| The combination | `combination_id` | 0 for the product itself, always present; a published combination that has price rows of its own has a row of its own. A combination without them has its product's price, so the product's row stands for it. |
+| The combination | `combination_id` | 0 for the product itself, always present. A published combination priced apart from its product has a row of its own: one with price rows of its own, one whose own **Discount rules** switch is set (**Apply** or **Excluded from all rules**, not **As the product**), or one a discount rule names under **Products** or **Except: products**, whatever the rule's state and dates (`PriceIndexSyncService::ownPriceSql()`). Any other combination costs what its product costs, so the product's row stands for it. |
 | The period | `valid_from` | When the row starts to apply. `valid_until` is its end, empty for "no end". |
 
 Each row stores the same figures the price settings name: `base_price`, `discount_amount`,
@@ -837,26 +838,37 @@ saving with tax (`discount_amount`). The shopper's price display settings decide
 valid price is left out by the filter and placed last by the sort. The "on sale" filter reads `discount_amount` above
 zero, which holds on either basis.
 
+Beside each row the index records the discount rules its price came from, in `#__alfa_items_price_index_discounts`:
+one row for each index row and rule the engine applied to that unit, in that context and period, written with the index
+row and removed with it (its foreign key cascades). A unit whose own sale replaces the rules records none, and so does
+a unit with no price. Two neighbouring periods of a unit are kept as one row only when their figures and their rules
+are the same. A storefront list narrowed to a discount rule reads them: the products whose price comes from one of the
+rules named, now, for the visitor; not a product the rule reaches by its scope alone, nor one whose own sale replaces
+it. The **Discount** filter under an **Items** menu item's **Preset Filters**, the REST catalogue's `filter[discount]`
+and the filters module's **Discount** section narrow a list this way (see [The filters module](../modules/filters.md)
+and [Catalogue](../api/catalogue.md)).
+
 The product list reads, by key, the row of `#__alfa_items.price_combination_id`: the combination the product's card
 opens on (`#__alfa_items.opening_combination_id`, the default combination when it can be bought, else the first that
-can, else the default one, else the first) when that combination has price rows of its own, else 0. When stock
-changes which combination that is, the list follows once the change is saved. A customer with prices of their own is
-filtered and sorted by them. The price filters, the price sort and the price range use each product's price at the
-quantity it is sold from; prices for larger quantities show on the product page and in the cart.
+can, else the default one, else the first) when that combination is priced apart, else 0. When stock changes which
+combination that is, the list follows once the change is saved. A customer with prices of their own is filtered and
+sorted by them. The price filters, the price sort and the price range use each product's price at the quantity it is
+sold from; prices for larger quantities show on the product page and in the cart.
 
-The stored rows grow with the products, the combinations that carry prices of their own, the pricing contexts and the
-periods; a combination without a price of its own adds nothing. A shop of 6,500 products with 50 combinations each,
-165 pricing contexts and about one combination in sixty with its own price stores about 2 million rows (about 0.5 GB
-with its keys), and about 25 million (5.6 GB) if two combinations in five carry their own prices. After a full
-rebuild the index's statistics are refreshed, so the product list keeps reading it by key.
+The stored rows grow with the products, the combinations priced apart, the pricing contexts and the periods; a
+combination priced as its product adds nothing. A shop of 6,500 products with 50 combinations each, 165 pricing
+contexts and about one combination in sixty with its own price stores about 2 million rows (about 0.5 GB with its
+keys), and about 25 million (5.6 GB) if two combinations in five carry their own prices. After a full rebuild the
+index's statistics are refreshed, so the product list keeps reading it by key.
 
-Tools > Database Sync, **Check the price index**, counts what the product list reads: every pricing context of a
-customer group set holds one row at this moment for each published product and for each published combination with
-prices of its own, a customer's own context the same for the products their own prices reach, no row of a product or
-combination that is unpublished or of a combination without prices of its own, no gap in the periods, and
-each product's stored opening and price combinations are the ones its card opens on and shows. It names the products
-that could not be priced and the index's size (its rows and its megabytes with the keys), and changes nothing. During
-the build after an update it says so. Run **Rebuild catalogue projections** when it finds something missing.
+Tools > Maintenance, **Check the price index**, counts what the product list reads: every pricing context of a
+customer group set holds one row at this moment for each published product and for each published combination priced
+apart, a customer's own context the same for the products their own prices, discounts and taxes reach, no row of a
+product or combination that is unpublished or of a combination priced as its product, no gap in the periods, and each
+product's stored opening and price combinations are the ones its card opens on and shows. It names the products that
+could not be priced and the index's size (its rows and its megabytes with the keys), and changes nothing. During the
+build after an update it says so. Run **Rebuild catalogue projections** when it finds something missing. The price
+check shows the same counters (see [The price check](./price-check.md)).
 
 The prices a shopper sees on an item page, on the cards of a list and in the cart are not read from the index.
 They are worked out live.
@@ -865,25 +877,41 @@ A list reads the context of the visitor's own place, else of the nearest place a
 names, else of no place. A place above that only price rows name is passed over, because its price rows apply to it
 alone.
 
+A list filters and sorts by the index only for a visitor whose own prices it holds: the context the visitor reads is
+their own (their currency class, place class and customer group set) and live, and so is their own customer context
+when they have one (`PriceIndexSyncService::readContext()` answers `ready`). While a context new to the data waits for
+its preparation, for example the context of a customer group set that no price row or rule named before, the list does
+not use another context's prices for that visitor: a filter by price, sale, saving or discount rule lists no products,
+a sort by price or by saving falls back to the list's default order, no price range is given to the filters, and the
+page says so above the results: "Your prices are being prepared for this list. Until they are ready, it is not sorted
+by price, and a filter by price or by discount shows no products. The prices on the products are already yours." A
+list with no such filter or sort shows no notice, and the cards, the product page and the cart are priced live with the
+visitor's own prices throughout. The REST catalogue says the same with `meta.prices-pending` (see
+[Catalogue](../api/catalogue.md)); the items module and the catalogue module, which read the same list model, follow the
+same rule and show no notice of their own. While the index is built after an update, every visitor reads the previous
+index instead, as below.
+
 ### When it is rebuilt
 
-Core rebuilds the rows that a change touches, in the same request:
+Core rewrites the rows a change touches. A change that reaches few products is written in the request that made it; a
+larger one is marked owed and the background job `catalogue.rebuild` writes it, as
+[How much a request writes](#how-much-a-request-writes) says.
 
-| What staff do | What is rebuilt |
+| What staff do | What is rewritten |
 |---|---|
-| Save an item, or publish it | That item's rows |
-| Unpublish, trash or delete an item | That item's rows are removed |
-| Save, publish, unpublish or delete a discount or a tax | The rows of the items in its scope. A rule for every category rewrites every item. |
-| Delete a category or a manufacturer | The rows of the items that lost it |
+| Save a product or publish it, change its variants or options, run a products batch | That product's rows, or the batch's products' |
+| Unpublish, trash or delete a product | Its rows are removed, in the request, 100 products at a time |
+| Save, publish, unpublish or delete a discount or a tax | The products its scope names before the change and after it, in one pass. A scope that reaches more than fifty products and at least half the catalogue is written as generations (below). |
+| Save, publish or rename a category, a manufacturer or an item field | The products linked to it |
+| Delete a category, a manufacturer or an item field | The products that lost it, read inside the delete's transaction |
 | Change which groups customers hold | The pricing contexts of the new group sets are requested, those nobody holds are removed with their rows |
 | Move a place under another place, or publish or unpublish a place | The pricing contexts priced at or below it, as their next generation, by the background job `price.set.prepare` (see below). The save says so. A new place needs none. |
 | A catalogue rebuild | An unpublished item's rows are removed, and none are written |
 
 Prices for every period a price, a discount or a tax defines are prepared ahead, so a promotion starts and ends by
 the clock; the background job `price.index.tidy` removes the periods that ended, and the generations a newer one
-replaced, once a day and after each switch. If a write of a rule cannot start (its pricing contexts cannot be brought
-in line, or the items it reaches cannot be read), every item is owed to the background job `catalogue.rebuild`, which
-writes the rule's prices; Tools > Database Sync, Rebuild catalogue projections, shows it.
+replaced, once a day and after each switch. A write of a rule that fails is logged, and the products its scopes name
+are marked owed; `catalogue.rebuild` writes them, and Tools > Maintenance, **Rebuild catalogue projections**, shows it.
 
 A pricing context that is new to the shop (a customer group set that customers hold for the first time, a currency a
 price row names or a place a price row or a rule names for the first time, a customer given prices of their own) is
@@ -894,19 +922,59 @@ or a tax that reaches more than fifty products and at least half the catalogue, 
 unpublished, are prepared beside the prices the list reads, as each context's next generation, and
 replace them together once the last is complete: until then the list filters and sorts by the prices from before the
 change, but for a product saved meanwhile, which it reads with the change at once. A second such change before the
-switch starts the preparation again, so the switch carries both. A rule that reaches fewer products is written
-product by product. A shopper whose customer groups, place or own prices change reads, until their new prices
-are prepared, the prices of the nearest prepared group of shoppers (the guest's, the place above, the prices of
-everyone); the product page and the cart charge their own prices throughout.
+switch starts the preparation again, so the switch carries both. The generations of a discount or a tax are prepared
+in the save's request only when every published unit of the catalogue fits the request's budget, and then within its
+second; otherwise each context's `price.set.prepare` job prepares them. A rule that reaches fewer products is written
+product by product. A shopper whose customer groups, place or own prices change is priced live with their own prices
+on the product page, the cards and the cart; the list waits for their own prepared prices before it filters or sorts
+by price for them, as the paragraph on a visitor's own prices above says.
 
 When an update changes the price index's tables, the index is built again in the background. Until it is complete,
 the product list filters and sorts by the prices the shop had until the update, then it switches by itself; Tools >
-Database Sync, Rebuild catalogue projections, says since when and how many items are still owed a rebuild. An
+Maintenance, **Rebuild catalogue projections**, says since when and how many items are still owed a rebuild. An
 installation that stops part way resumes the build when the package is installed again. A product whose price cannot
 be calculated does not hold the switch: it is listed with no price until it can be priced.
 
 A failure never blocks the save. It is logged as a warning, the item is marked as owed, and the background job
 `catalogue.rebuild` rebuilds it.
+
+### How much a request writes
+
+Every path that changes prices weighs its work before it writes. The numbers are in one class,
+`PriceIndexWorkPolicy`, and there is no setting for them.
+
+- The work is index rows: the units of the products the change reaches (each product, and each of its published
+  variants priced apart) times the pricing contexts they are written in. Those are the contexts of every customer group
+  set that is not retired; a customer's own contexts are not counted, as they hold rows only for the products the
+  customer's own prices and rules touch.
+- A request writes at most 2,000 rows (`PriceIndexWorkPolicy::INLINE_ROWS`), about 0.8 seconds at the 0.41
+  milliseconds a row measured on the demonstration shop. The units it may write are 2,000 divided by the contexts:
+  1,000 with two contexts.
+- The products are read with a limit of the units allowed plus one, and their units are counted with the same limit,
+  so a large change reads no more than that to learn that it is large.
+- Within the budget the request writes at once, 50 products a chunk, and starts no chunk once one second has passed
+  (`PriceIndexWorkPolicy::INLINE_SECONDS`): the chunk under way finishes and the rest is owed.
+- Past the budget the products are marked owed (`#__alfa_items.projection_dirty_at`, by the change's own condition
+  when they are too many to read) and `catalogue.rebuild` is asked for.
+- Every write marks its products owed before its first chunk and clears each chunk's marks as the chunk commits, so a
+  request that stops between two chunks leaves the rest owed.
+- A product's save is weighed the same way: a product whose units, in every context, are past the budget (many
+  variants priced apart, many contexts) is owed whole.
+
+Until `catalogue.rebuild` has written them, the list filters and sorts the products owed by their stored prices; the
+product page, the cards and the cart charge the new prices at once. After a discount or a tax is saved, published,
+unpublished or deleted, the operator is told what was done:
+
+| The message | When |
+|---|---|
+| "The catalogue prices of 12 products were worked out again." ("The catalogue price of one product was worked out again.", "No product's catalogue price needed working out again.") | Information: the products written in the request |
+| The same, followed by "The rest follow with the background work." | Some products were left: as information when the budget or the second left them, as a warning when a rebuild lock was not granted or a calculation failed |
+| "This change reaches many products: their catalogue prices are worked out by the background work." | Information: the change was too large for the request, and none was written in it |
+| "The catalogue prices could not be worked out again now; they follow with the background work." | A warning: none could be written in the request, for a lock or a failure |
+
+A category, a manufacturer or an item field, and a products batch or publish, left to the background say "This change
+reaches many products: their catalogue data (prices, filters and search) are brought up to date by the background
+work." The REST API answers none of these sentences.
 
 ### The rebuild lock
 
@@ -923,19 +991,21 @@ it lets go.
 ### PriceIndexSyncService
 
 This class is the only writer of the index, and it is core's own. The code names only core callers: the item,
-discount, tax, category and place models, `ProjectionManager`, the `catalogue.rebuild`, `price.set.prepare` and
-`price.index.tidy` jobs and the task runner, the Tools screen, the update script, the readers of the index (the site
-items model, the catalogue API's list of stock and prices, the outgoing notifications, `OpeningCombination`), and
-core's own system plugin (`alfasync`), which calls `syncGroupSets()` when the groups customers hold change. The class
-comment lists a "Public API" and names, for each method, the core code that calls it. It does not address
-extensions, and no shipped payment, shipping or field plugin, module or template calls it.
+discount, tax, category, manufacturer, item field and place models, `ProjectionManager`, the `catalogue.rebuild`,
+`price.set.prepare` and `price.index.tidy` jobs and the task runner, the Tools screen, the price check, the update
+script, the readers of the index (the site items model, the catalogue API's list of stock and prices, the outgoing
+notifications, `OpeningCombination`), and core's own system plugin (`alfasync`), which calls `syncGroupSets()` when
+the groups customers hold change. The class comment lists a "Public API" and names, for each method, the core code
+that calls it. It does not address extensions, and no shipped payment, shipping or field plugin, module or template
+calls it.
 
 So the code does not settle whether an extension may call the sync methods, and this page does not recommend it.
 What the code does establish:
 
-- An extension that changes prices through Alfa's own screens or models needs no call. Core rebuilds the rows.
-- Staff can rebuild the stored prices of every item with Tools > Database Sync, "Rebuild catalogue projections".
-  It marks every item as owed and the `catalogue.rebuild` job rebuilds them.
+- An extension that changes prices through Alfa's own screens or models needs no call. Core rewrites the rows, at once
+  or through the background work.
+- Staff can rebuild the stored prices of every item with Tools > Maintenance, **Rebuild catalogue projections**. It
+  marks every item as owed and the `catalogue.rebuild` job rebuilds them.
 - A plugin that keeps its own copy of prices listens to `onAlfaPricesChanged` (below).
 
 The methods are described so that you can read core's code and its log lines. The sync methods are **instance
@@ -943,26 +1013,30 @@ methods**: core builds the service first.
 
 | Method | What it does | What it guarantees | What it refuses |
 |---|---|---|---|
-| `__construct(?PriceCalculator $calculator = null)` | Builds the service. Core passes no arguments. | | |
-| `syncItem(int $itemId, string $cause = PricesChangedEvent::CAUSE_REBUILD, int $causeId = 0): void` | Rebuilds one item's rows | Never throws. A failure is logged and the item is owed to the background job. | An id of 0 or less does nothing |
-| `syncItems(array $itemIds, string $cause = ..., int $causeId = 0): int` | Rebuilds the rows of a list of items | Returns the number of rows written. Never throws. A part that fails is skipped and logged, the others are written. | |
-| `syncItemsOrFail(array $itemIds, string $cause = ..., int $causeId = 0): int` | The same, but a failure reaches the caller | Core's projection manager calls it | |
-| `syncByDiscount(int $discountId): int`, `syncByTax(int $taxId): int` | Rebuilds the items a discount or a tax can touch | A rule for every category rebuilds everything. Never throws: a failure is logged and the products are owed to the `catalogue.rebuild` job. | Not for a delete: the scope is gone by then. Core's models collect the ids first with `getItemIdsForDiscount()` or `getItemIdsForTax()` and call `syncItems()` after the delete. |
+| `__construct(?PriceCalculator $calculator = null, ?PriceIndexWorkPolicy $policy = null)` | Builds the service. Core passes no arguments: the standard budget. | | |
+| `syncItem(int $itemId, string $cause = PricesChangedEvent::CAUSE_REBUILD, int $causeId = 0, bool $marked = false): void` | Rewrites one product's rows in every prepared context | Not weighed by the budget: a product's save is weighed before it is called. Never throws: a failure is logged and the product is owed to the background job. | An id of 0 or less does nothing |
+| `syncItems(array $itemIds, string $cause = ..., int $causeId = 0, bool $marked = false): int` | Rewrites some products' rows, by the budget | Returns the rows written now. Within the budget they are written now, chunk by chunk, no chunk starting past the second; past it the products are marked owed for `catalogue.rebuild`. A discount's or a tax's cause whose products are more than fifty and at least half the catalogue, outside a caller's transaction, is written as generations. With `$marked` true the caller holds the products' marks and the budget is not applied. Never throws: a part that fails is logged and owed. | |
+| `syncItemsOrFail(array $itemIds, string $cause = ..., int $causeId = 0, bool $marked = false): int` | The same, but a failure reaches the caller | Core's projection manager calls it | |
+| `syncReach(array $conditions, string $cause, int $causeId = 0): int` | Rewrites what a rule's change reaches: its scopes as conditions on `#__alfa_items` (the one before a save and the one after it, or each deleted rule's), in one pass over their union | By the budget, a context-wide scope as generations. Never throws: a failure is logged and the products the conditions name are owed. | |
+| `syncByDiscount(int $discountId): int`, `syncByTax(int $taxId): int` | A rule's publish or unpublish: `syncReach()` over its scope | As `syncReach()` | Not for a delete: the scope is gone by then. Core's models read the scope first with `discountScope()` or `taxScope()` and call `syncReach()` after the delete. |
+| `discountScope(int $discountId): string`, `taxScope(int $taxId): string` | A rule's scope as an SQL condition on `#__alfa_items` that names its categories and products by id: every published product for a catalogue-wide rule, else the products of its categories, and only those it names when it names products. A discount's also takes in the products whose variants its **Products** or **Except: products** name. | Read before a save or a delete, it still names the old scope afterwards | |
+| `outcome(): PriceIndexSyncOutcome` | What the last `syncItems()`, `syncReach()`, `syncByDiscount()` or `syncByTax()` did: `products` written now, `pending` when some were left, `large` when the budget left them | Its `message()` and `type()` are the sentence and the kind the operator is shown | |
 | `syncAll(string $cause = ..., int $causeId = 0): int` | Rewrites every published product's rows in every prepared pricing context, after the contexts are aligned | Safe to run again. On a large catalogue with many pricing contexts it can exceed the request's time limit. Never throws: a failure is logged and every product is owed to the `catalogue.rebuild` job. | |
 | `syncGroupSets(): int` | Brings the pricing contexts in line with the data: requests a context new to the data with its job, and drops a context the data no longer defines, with its rows | Writes no price row itself; returns the number of contexts requested | |
-| `deleteForItem(int $itemId, ...): void`, `deleteForItems(array $itemIds, ...): void` | Removes the rows of items | | |
-| `getItemIdsForDiscount(int $discountId): array`, `getItemIdsForTax(int $taxId): array` | The items a rule can touch | Read before the rule is deleted | |
+| `deleteForItem(int $itemId, ...): void`, `deleteForItems(array $itemIds, ...): void` | Removes the rows of items, 100 products a chunk | Outside a transaction a chunk that fails is logged and the others go; inside one the failure reaches the caller, whose transaction rolls back whole | |
+| `getItemIdsForDiscount(int $discountId): array`, `getItemIdsForTax(int $taxId): array` | The products a rule can touch, by `discountScope()` and `taxScope()` | Read before the rule is deleted | |
 
-The following public methods serve the preparation of the pricing contexts, the build after an update, the daily tidy
-and the reading of the index. Do not call them: `prepareContextChunk()`, `alignContexts()`, `queueWaitingContexts()`,
-`contextWaits()`, `publishedItemCount()`, `preparationState()`, `isBuilding()`, `buildStartedAt()`, `switchedAt()`,
-`writeBuildFlag()`, `startBuild()`, `finishBuild()`, `completeness()`, `switchReady()`, `oweChainRebuild()`,
-`accountGroupSet()`, `holdsGroupSet()`, `announcing()`, `announceOpenedWindows()`, `tidyCount()`, `removeRetired()`,
-`removeEndedPeriods()`, `ownPriceSql()`, `size()`, `analyze()`, and the read helpers: `readContext()`, with which the
-site items model, the catalogue API and the outgoing notifications find a shopper's pricing context;
-`readableSetKey()`, `slotSetJoin()`, `slotPlaces()` and `slotRanking()`, with which the site items model reads the
-previous index during the build after an update; `pricingGroups()` and `readableSetKeys()`, which the class uses
-itself; and `slotKey()`, which nothing calls.
+The following public methods serve the preparation of the pricing contexts, the build after an update, the daily tidy,
+the budget and the reading of the index. Do not call them: `prepareContextChunk()`, `alignContexts()`,
+`queueWaitingContexts()`, `contextWaits()`, `publishedItemCount()`, `preparationState()`, `isBuilding()`,
+`buildStartedAt()`, `switchedAt()`, `writeBuildFlag()`, `startBuild()`, `finishBuild()`, `completeness()`,
+`switchReady()`, `oweChainRebuild()`, `accountGroupSet()`, `holdsGroupSet()`, `announcing()`, `announceOpenedWindows()`,
+`tidyCount()`, `removeRetired()`, `removeEndedPeriods()`, `ownPriceSql()` (whether a combination is priced apart),
+`unitsUpTo()` (the units the budget weighs), `size()`, `analyze()`, and the read helpers: `readContext()`, with which
+the site items model, the catalogue API, the outgoing notifications and the price check find a shopper's pricing
+context; `discountedSql()`, the storefront's discount filter; `readableSetKey()`, `slotSetJoin()`, `slotPlaces()` and
+`slotRanking()`, with which the site items model reads the previous index during the build after an update;
+`pricingGroups()` and `readableSetKeys()`, which the class uses itself; and `slotKey()`, which nothing calls.
 
 ### What happens next: the event
 
@@ -972,7 +1046,7 @@ in several parts. A write that was undone is never announced. Prices prepared be
 generation, the next generation of a change) are not announced while they are written; their switch is, once it is
 committed, with the rows that differ from the prices they replaced. A plugin that keeps its own copy of prices listens
 to it. A change names its pricing context and, for a customer with prices of their own, that customer; its unit is named
-by its combination, 0 standing for the product and every combination of it without its own price rows. The event is
+by its combination, 0 standing for the product and every combination of it priced as the product. The event is
 described on [Item and catalogue events](../events/item-and-catalogue-events.md#onalfapriceschanged).
 
 ## How an item field changes a price
@@ -1028,8 +1102,9 @@ The shipping taxes follow the same order as the goods' taxes (see
 | `Call to private method PriceSettings::global()` or to an unknown method | `global()` is private, and `compact()`, `full()`, `only()` and `except()` do not exist. Use `get()`, `minimal()` or `make()`. |
 | `InvalidArgumentException`: Unknown price element | A name passed to `show()` or `hide()` is not one of the seven in [Which figures are shown](#which-figures-are-shown-pricesettings), for example `final` for `final_price`. Use the name as the table writes it. |
 | `Non-static method ... cannot be called statically` on the index service | Its sync methods are instance methods. The service is core's own, see [PriceIndexSyncService](#priceindexsyncservice). |
-| The price filter or the sort by price uses an old price after price data was written without Alfa's models | The index was not rebuilt for those items. Staff rebuild it with Tools > Database Sync, "Rebuild catalogue projections". |
-| For a while some customers are filtered and sorted by another group's prices | Their pricing context is still being prepared by the `price.set.prepare` job; until then they read the nearest prepared group's prices |
+| The price filter or the sort by price uses an old price after price data was written without Alfa's models | The index was not rebuilt for those items. Staff rebuild it with Tools > Maintenance, **Rebuild catalogue projections**. |
+| After a save that says its products follow with the background work, the list still filters and sorts some products by their earlier prices | The change reached more than a request writes ([How much a request writes](#how-much-a-request-writes)). The `catalogue.rebuild` job writes the rest; the Background screen shows it. |
+| A customer's list says their prices are being prepared, lists nothing under a price or discount filter and is not sorted by price | Their pricing context is still being prepared by the `price.set.prepare` job. The cards, the product page and the cart already charge their own prices. |
 | The **Price** column shows **Price** instead of a figure | The page holds more than 100 products: the first 100 are priced. Choose a smaller list limit, or open the price window. |
 | A price row's **User** finds nobody | Fewer than 2 letters were typed, or the letters are not the beginning of the name, the username or the e-mail |
 | The price window refuses to save | Another user has the product open, or the product's own price rows changed since the window opened: it says which |
