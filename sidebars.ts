@@ -116,13 +116,32 @@ const sidebars: SidebarsConfig = {
       label: 'Services',
       items: [
         'services/overview',
+        {
+          type: 'category',
+          label: 'Catalogue',
+          items: [
+            'services/products-admin',
+            'services/products',
+            'services/labels',
+            'services/product-page',
+            'services/listing',
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Prices',
+          items: [
+            'services/pricing',
+            'services/discounts',
+            'services/price-check',
+          ],
+        },
         'services/cart-and-checkout',
         'services/orders',
         'services/customer-account',
         'services/payments-and-shipments',
         'services/disputes',
         'services/documents',
-        'services/pricing',
         'services/stock',
         'services/notifications',
       ],
@@ -133,6 +152,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'modules/filters',
         'modules/cart',
+        'modules/catalog',
       ],
     },
     {
