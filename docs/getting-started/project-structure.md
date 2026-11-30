@@ -103,7 +103,7 @@ Every stylesheet and script of the component, the modules and the plugins is kep
 `.min` twin and the `.min.gz`. A library that ships already minified has no source: it is kept as its `.min` and the
 `.min.gz`. Only the source is edited; `php build/media-min/build.php` makes the `.min` and the `.min.gz` (for such a
 library, the `.min.gz` only). See
-[You changed a stylesheet or a script](./contributing#you-changed-a-stylesheet-or-a-script). The `build/` folder is
+[You changed a stylesheet or a script](./contributing.md#you-changed-a-stylesheet-or-a-script). The `build/` folder is
 not part of the installable package.
 
 `alfa.xml` is a component manifest, not a Joomla package manifest. It lists the plugins, modules and libraries, and

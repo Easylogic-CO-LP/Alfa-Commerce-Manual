@@ -115,7 +115,7 @@ header answers the plain `.min` file.
 |---|---|---|
 | Pages look unstyled, and the browser's console shows `ERR_CONTENT_DECODING_FAILED` | The server compresses styles and scripts itself as well. | Comment out the GZIP section, as the note at the top of `htaccess.txt` says. |
 | The answer has no `Content-Encoding: gzip` | The site's `.htaccess` is not Joomla's `htaccess.txt`, its GZIP section is commented out, or the server lacks `mod_rewrite` or `mod_headers`. | Use Joomla's file with the section on, or ask the host for the two modules. |
-| A change to a style or a script does not show on a development site | Debug System is off, so Joomla sends the `.min` file, which is made from the source only when the repository's build runs. | Work with Debug System on, and build before you commit: see [Contributing](./contributing#you-changed-a-stylesheet-or-a-script). |
+| A change to a style or a script does not show on a development site | Debug System is off, so Joomla sends the `.min` file, which is made from the source only when the repository's build runs. | Work with Debug System on, and build before you commit: see [Contributing](./contributing.md#you-changed-a-stylesheet-or-a-script). |
 
 ## Installing
 
