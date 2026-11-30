@@ -157,7 +157,8 @@ category, a manufacturer, a place, the customers' groups. It announces the rows 
 price period that begins, with the event `onAlfaPricesChanged`. See [Pricing](../services/pricing.md).
 
 **Projection.** Stored data that is derived from the catalogue and can always be rebuilt from it, such as the search
-entry of an item or its words in the shop's search index. **Tools**, **Rebuild catalogue projections** rebuilds them.
+entry of an item or its words in the shop's search index. **Rebuild catalogue projections**, on the **Maintenance**
+tab of **Tools**, rebuilds them.
 
 **The shop's search index.** The words of every product in every content language, kept by the shop in its own table
 (`WordIndex`), so that a search reads an index by the beginning of a word and never the product texts. Every save
