@@ -609,6 +609,7 @@ order cancelled" asks this helper. It only reads, and it remembers its answers f
 | `isInitial(?int $statusId): bool` | Whether this is that status |
 | `getCancelledIds(): array`, `isCancelled(?int $statusId): bool` | The cancelled statuses. There can be several: "Cancelled", "Returned", "Refunded". |
 | `getCompletedIds(): array`, `isCompleted(?int $statusId): bool` | The completed statuses. There can be several. |
+| `getCustomerCancelId(): ?int` | The status that holds the **Customer cancel status** role, as stored, whatever its state: the status a customer's cancel moves an order to. `null` when no status holds it; there is no fallback. Whether a cancel may move an order there is `CustomerCancel::target()`'s question (see [The customer's account](./customer-account.md#cancelling)). |
 | `getById(?int $statusId): ?object` | One status row, or `null` |
 | `customerName(int $statusId, string $langTag = ''): string` | The name customers read: the customer-facing name in that language, else the internal name in that language, then the default language the same way. See [The customer's account](./customer-account.md#the-name-of-a-status). |
 | `getAll(?string $orderBy = null): array` | Every status row, keyed by id |

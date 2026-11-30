@@ -86,16 +86,25 @@ $name = OrderStatusHelper::customerName(statusId: $statusId, langTag: 'el-GR');
 
 ## Cancelling
 
-A customer cancels an order from its page only where the shop has set two things:
+A customer cancels an order from its page only where the shop has set two things, both on its order statuses (**Order
+Statuses**, open a status):
 
-1. **Options, Cart, Customer account, Customer cancel status**: the status a cancelled order moves to. Required. Only a
-   published status of the cancelled family can be chosen.
-2. **Customers may cancel** on each order status in which a customer may cancel (Order statuses, the status's Order
-   Status tab).
+1. **Customer cancel status**, a role on the status's **Roles** tab: the status a cancelled order moves to. Only a
+   cancellation status can have it: the switch shows while **Cancellation status** is **Yes**, and a save that would
+   leave the role on a status that is not a cancellation status is refused ("Only a cancellation status can have the
+   Customer cancel status role. Keep Cancellation status on Yes, or turn Customer cancel status off first: it shows
+   while Cancellation status is Yes."). One status at most has the role: turning it on takes it from the status that
+   had it. The order statuses list marks its holder with the badge **Customer cancel** in the **Role** column.
+2. **Customers may cancel** on each order status in which a customer may cancel (the status's **Order Status** tab).
 
-Neither is ever inferred from a name or another setting. A new installation lets customers cancel Pending orders and
-names its Cancelled status. A shop that was updated starts with both unset: nobody can cancel until the shop sets them,
-and the setup checklist's optional row **Customer cancel** says so. Reset to default keeps the chosen status.
+Neither is ever inferred from a name or another setting, and there is no setting for either in the Options. The role is
+optional: its holder may give it up, be unpublished or be deleted, and then no status can take a cancel and customers
+cannot cancel. So the rule that a role keeps a last holder, which holds for **Initial status**, **Cancellation status**
+and **Completed status**, does not hold for this one. A new installation, and Clear everything, give the role to the
+Cancelled status and let customers cancel Pending orders. A shop that was updated starts with neither: nobody can cancel
+until the shop sets them. The setup checklist has an optional row for each, **Customer cancel: the status a cancelled
+order moves to** and **Customer cancel: the statuses that allow it**, each linking to Order Statuses. The REST API reads
+and writes the role as `is_customer_cancel` (see [Orders](../api/orders.md)).
 
 The cancel is refused while a payment of the order is still open at a payment provider (a gateway's payment or
 authorisation pending or held), until it settles or fails. It is refused as well when the order is no longer in the
@@ -112,7 +121,7 @@ cancel: refund what was paid from the order.
 |---|---|
 | `verdict(int $orderId, int $customerId): string` | Whether the customer may cancel the order now: `OPEN`, or why not (`NOT_AVAILABLE`, `OFF`, `NOT_ALLOWED`, `HELD`) |
 | `cancel(int $orderId, int $customerId, int $shownStatusId): string` | `CANCELLED`, or why not (the above, `SUPERSEDED`, `BUSY`, `REFUSED`). Everything is asked again under the order's row lock. |
-| `target(): ?int`, `allowedIn(int $statusId): bool`, `sentence(string $verdict): string` | The status Options name when it can take a cancel; whether a status allows it; the customer's sentence |
+| `target(): ?int`, `allowedIn(int $statusId): bool`, `sentence(string $verdict): string` | The status that holds the Customer cancel status role, while it is published and a cancellation status (`null` otherwise, and then the verdict is `OFF`); whether a status allows the cancel; the customer's sentence |
 
 The page posts the task `order.cancel` with the form's token; a guest cannot cancel.
 
