@@ -22,7 +22,8 @@ catalogue only, the panel has no price, sale, discount rule or saving sections (
 
 The module's **Module** tab opens with **Title per language**: one box per language of the site, each holding the
 module's title in that language. A language left empty shows the module's **Title**, which stays the module's name in
-the list of modules. Every module Alfa Commerce ships has this field.
+the list of modules. Every Alfa module has this field: cart, catalogue, categories, filters, items, manufacturers and
+search.
 
 ## How the filters apply
 

@@ -38,8 +38,8 @@ a sidebar. The items (`mod_alfa_items`), categories (`mod_alfa_categories`) and 
 ### The Module tab
 
 - **Title per language**: one box per language of the site, each holding the module's title in that language. A
-  language left empty shows the module's **Title**, which stays the module's name in the list of modules. Every module
-  Alfa Commerce ships has this field.
+  language left empty shows the module's **Title**, which stays the module's name in the list of modules. Every Alfa
+  module has this field: cart, catalogue, categories, filters, items, manufacturers and search.
 - **Tabs**: one row per tab, from 1 to 12 rows, in display order. A row is set as below.
 
 ### A tab

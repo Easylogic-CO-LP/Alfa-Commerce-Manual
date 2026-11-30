@@ -304,8 +304,8 @@ without its name. Their delete removes the language rows inside the transaction 
 
 ### To give a module a title per language
 
-Every module Alfa Commerce ships (cart, catalogue, categories, filters, items, manufacturers, search) opens its
-**Module** tab with **Title per language**: the field `title_i18n`, a `MultilingualText` field without
+Every Alfa module (cart, catalogue, categories, filters, items, manufacturers, search) opens its **Module** tab with
+**Title per language**: the field `title_i18n`, a `MultilingualText` field without
 `multilingual_table`, which keeps a `{language: text}` map in the module's parameters instead of language tables.
 Its attribute `hint_from="title"` shows the module's own **Title** as every box's placeholder. The module's dispatcher
 puts the page language's title on the module before Joomla draws it; a language left empty keeps the **Title**, which
