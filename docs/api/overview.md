@@ -371,6 +371,7 @@ What `filter[search]` finds, list by list:
 | `inventorymovements` | The movements of the products whose SKU, GTIN or MPN begins with it, of the variants whose SKU begins with it, and of a source type that begins with it |
 | `labels` | The labels whose name holds it |
 | `pagesections` | The sections whose title or key holds it |
+| `places` | The places whose name, in the request's language, holds it, and the place whose two-letter, three-letter or ISO 3166-2 code is it |
 | The other lists | The rows whose text columns hold it |
 
 `filter[search]` also takes a short form for an exact match:
@@ -500,7 +501,7 @@ A refusal carries its reason in words:
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 - a category that still has sub-categories or is the default category of an item, a place that has places inside
-  it, an order that has sales documents, a refund not settled yet or no currency, or whose payment or shipping
+  it or that an order or a customer's address uses, an order that has sales documents, a refund not settled yet or no currency, or whose payment or shipping
   plugin cannot be asked;
 - a record whose removal would widen a discount, a tax, a cart rule, a payment method or a shipping method: the last
   category, manufacturer, place or product a discount or a tax names, the last category, manufacturer or place a

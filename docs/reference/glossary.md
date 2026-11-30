@@ -185,9 +185,10 @@ with a code.
 **Place.** A country, a region inside it, or a town, in one tree. Prices, taxes, discounts and payment and shipping
 methods can be limited to places. A discount or a tax for a place reaches
 the places inside it; an item's price for a place applies to that place only. The cart is priced at its delivery
-place. A new shop has every ISO 3166-1 country (Greece published) and, unpublished, Greece's regions and Mount Athos
-and Spain's Canary Islands, Ceuta and Melilla. Their names are stored in English; the screen that lists them is
-Countries/States.
+place. The countries and their regions come from Alfa Commerce's own list, and a place's name is per language. A new
+shop has every country of the list and no regions: staff publish the countries they sell to and load a country's
+regions with **Load regions** on the **Countries/Regions** screen. See
+[Countries and regions](../services/countries-and-regions.md).
 
 ## Stock
 

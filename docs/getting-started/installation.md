@@ -168,6 +168,11 @@ default a newer release brings and keeps every setting you saved. Hide Subcatego
 on a listing, once a filter other than price, sale or discount is chosen, the subcategory strip is left out, because
 its links would drop the filter.
 
+A new shop has every country of Alfa Commerce's list, one of them published and the others unpublished, and no
+regions. Publish the countries you sell to, and load the regions of those whose regions you need on
+**Countries/Regions** (see [Countries and regions](../services/countries-and-regions.md)). The names in the site's
+content languages other than English arrive in the background.
+
 ### The download store check
 
 Files that shoppers buy as downloads are kept in the folder `alfa-downloads` inside the site, unless **Options**,
@@ -268,13 +273,20 @@ What else an update does:
   they are.
 - **Plugins.** Each plugin of the package that staff disabled (for example Web Services - Alfa Commerce) stays
   disabled and is named on the update page and in the maintenance log.
-- **Countries.** On a shop whose countries do not yet follow ISO 3166-1, the update brings them to it. The countries
-  the shop never changed are corrected in place, each keeping its id, the missing ones are added unpublished, and the
-  update page names what it left: the countries the shop changed, the old rows that are not countries, the place
-  Larisa inside Greece, and the countries whose default currency it left as it was. The places inside Greece and Spain
-  are not added by the update: in **Countries/States**, select Greece or Spain and press **Add subdivisions** to add
-  them, unpublished. The seeded country and region names are in English; rename them in **Countries/States** if the
-  shop prefers names in another language.
+- **Countries and regions.** Every installation and every update apply Alfa Commerce's list of countries and
+  regions: each place keeps its number, a name or a code the shop changed is never written over, a missing country is
+  added unpublished, a place the list no longer has is marked retired, and nothing is deleted, moved, published or
+  unpublished. An update from the 2.2.x line moves each place's name into the places' language tables, one name per
+  language, and links the shop's places to the list by their codes; the four rows an earlier installation kept because
+  they are no ISO country are marked retired. The update page says what it did and names the places whose names the
+  shop kept, the places marked retired and any code held by more than one place. The names of every content language
+  other than English arrive as a background task, shown on the **Background** screen; until then that language shows
+  the English names. A country's regions are added with **Load regions** on **Countries/Regions**. See
+  [Countries and regions](../services/countries-and-regions.md).
+- **Place keys.** Each checkout field of the place type keeps its column in the customers' addresses with a key, which
+  the installation adds where a column has none, so a delete of a place finds the addresses that use it at once. A
+  column the installation could not key is named in a warning and in the maintenance log; the next installation adds
+  the key.
 - **Notifications.** A notification that no code of Alfa Commerce raises or clears is deleted, read or not.
 - **E-mail layouts.** Alfa Commerce reads e-mail layout overrides from the default administrator template only (see
   [Order e-mails](../architecture/order-emails.md#overriding-from-a-template)). The update names every layout file it

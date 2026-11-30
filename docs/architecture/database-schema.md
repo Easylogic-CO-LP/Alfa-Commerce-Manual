@@ -21,7 +21,7 @@ The install file creates **134 tables**. Every name starts with `#__alfa_` (Joom
 table prefix). On top of these come the per-language tables, made at run time, and one log table that a shipped
 plugin makes for itself. Both are described after the groups.
 
-A fresh site with one content language (English) holds 152 tables: these 134, seventeen more language tables and the
+A fresh site with one content language (English) holds 153 tables: these 134, eighteen more language tables and the
 standard shipping plugin's log table.
 
 How to read the diagrams: an arrow goes from a record to the rows that belong to it, and the label names the column
@@ -356,7 +356,7 @@ out, whatever the rest of its scope takes in.
 
 | Table | What it holds |
 |---|---|
-| `#__alfa_places` | Places (countries and their parts, through `parent_id`), each with its default currency. A country carries its ISO 3166-1 codes (`code2`, `code3`); a place inside one carries none, and may carry its ISO 3166-2 code (`subdivision_code`). |
+| `#__alfa_places` | Places (countries and their parts, through `parent_id`), each with its default currency. A country carries its ISO 3166-1 codes (`code2`, `code3`); a place inside one carries none, and may carry its ISO 3166-2 code (`subdivision_code`). The name is per language, in the language tables. A place of Alfa Commerce's list of countries and regions carries its key there (`source_key`, unique), the day the list dropped it (`source_retired`) and what the list last gave it (`source_record`, JSON, so a name or a code the shop changed is never written over); a place the shop made carries none. Keyed on `parent_id` and `state` together, for the reads that walk down from the countries. See [Countries and regions](../services/countries-and-regions.md). |
 | `#__alfa_currencies` | Currencies: code, symbol, decimal places, separators, format |
 | `#__alfa_taxes` | Tax rules: rate, how the rule combines with others, publish window |
 | `#__alfa_tax_categories` | Scope of a tax rule by category (pair key) |

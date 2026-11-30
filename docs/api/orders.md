@@ -53,9 +53,9 @@ curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json"
   }'
 ```
 
-The status and the place are those of a fresh installation: status 1 is "Pending", the status new orders start in,
-and place 84 is Greece. Read `v1/alfa/orderstatuses` (the row with `is_initial`) and `v1/alfa/places` for the ids of
-your shop.
+The status is that of a fresh installation: status 1 is "Pending", the status new orders start in. The place 84 stands
+for the id of a published country of your shop. Read `v1/alfa/orderstatuses` (the row with `is_initial`) and
+`v1/alfa/places` for the ids of your shop.
 
 | Part | Takes | Needs |
 |---|---|---|
@@ -107,10 +107,10 @@ own fields require. A `PATCH` that does not send `alfa_form_fields` does not ask
 delivery details needs the fields of the shop's own that it requires there, and a required field left out keeps its
 stored value; the name, e-mail, phone, country, address, city and postcode are not asked on an update.
 
-A phone number is read with the order's country when it has no country code: `6941234567`, `694-123-4567` and
-`2310123456` with country 84 (Greece) are stored as `+306941234567` and `+302310123456`. `00` at the start is read
-as `+` (`0030 694 123 4567`), and a number with `+` keeps its own country. A number that is not valid for that
-country is refused with 400.
+A phone number is read with the order's country when it has no country code: a number typed as the country's own
+people write it, with spaces or hyphens or without, is stored in one international shape, `+`, the country's calling
+code and the number. `00` at the start is read as `+`, and a number with `+` keeps its own country. A number that is
+not valid for that country is refused with 400.
 
 A choice field takes one of its values, as `GET v1/alfa/formfields/:id` lists them in `params.options` (see
 [Form fields](./customers-and-configuration.md#form-fields)); any other value is refused with 400 naming the

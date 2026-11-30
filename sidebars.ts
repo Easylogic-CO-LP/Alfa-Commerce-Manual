@@ -141,6 +141,7 @@ const sidebars: SidebarsConfig = {
         'services/orders',
         'services/customer-account',
         'services/payments-and-shipments',
+        'services/countries-and-regions',
         'services/disputes',
         'services/documents',
         'services/stock',

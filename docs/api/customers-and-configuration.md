@@ -239,25 +239,36 @@ exist answers 404.
 
 ## Places
 
-`v1/alfa/places`. A place is a country, a region inside it or a town, in one tree.
+`v1/alfa/places`. A place is a country, a region inside it or a town, in one tree (see
+[Countries and regions](../services/countries-and-regions.md)).
 
 ```json
-{"name": "Testland", "code2": "QZ", "code3": "QZL", "state": 0}
+{"translations": {"en_gb": {"name": "Testland"}}, "code2": "QZ", "code3": "QZL", "state": 0}
 ```
 
 **A list row holds:** `id`, `name`, `code2`, `code3`, `subdivision_code`, `currency_id`, `currency_name`,
-`parent_id`, `state`, `ordering`.
+`parent_id`, `state`, `ordering`, `source_key`, `source_retired`.
 
-**One record holds:** the same without `currency_name`.
+**One record holds:** the same without `currency_name`, and with `include=translations` its `translations`; a list
+takes `include=translations` too.
 
+- `name` follows the request's language, else the shop's default content language. A write gives the name per
+  language in `translations`, as every translated resource does; a create needs it in the shop's default content
+  language.
+- `source_key` is the place's key in Alfa Commerce's list of countries and regions, `null` for a place the shop made,
+  and `source_retired` the day the shop learned the list no longer has the place, `null` while it has it. Both are read
+  only: a write that sends either is refused with 422, and nothing is saved.
 - A country (no `parent_id`) needs `code2` (two letters) and `code3` (three letters), stored in capitals, and has
   no `subdivision_code`. A place inside a country (`parent_id` set) stores neither `code2` nor `code3`: codes sent
-  for it are dropped. It may carry `subdivision_code`, its ISO 3166-2 code, which starts with its country's code
-  (`GR-I` under Greece). A country sent without its codes, or a code of another country, is refused with the
+  for it are dropped. It may carry `subdivision_code`, its ISO 3166-2 code: its country's two letters, a hyphen and
+  one to three letters or digits. A country sent without its codes, or a code of another country, is refused with the
   reason.
-- Deleting a place that has places inside it is refused with 409, naming them, unless they are deleted with it.
-  Deleting the last place a discount, a tax, a payment method or a shipping method names (the rule would then apply in
-  every place, the method would serve every place once it is saved again) is refused with 409, naming them.
+- `filter[search]` finds the places whose name, in the request's language, holds it, or whose code is it.
+- A place that an order or a customer's address uses is never deleted: the `DELETE` answers 409 naming each such place
+  with how many orders and customer addresses use it, and nothing is deleted; unpublish it instead. Deleting a place
+  that has places inside it is refused with 409, naming them, unless they are deleted with it. Deleting the last place
+  a discount, a tax, a payment method or a shipping method names (the rule would then apply in every place, the method
+  would serve every place once it is saved again) is refused with 409, naming them.
 
 ## Payment methods
 

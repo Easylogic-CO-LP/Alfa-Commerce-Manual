@@ -49,6 +49,7 @@ Nineteen base tables have language tables.
 | `#__alfa_item_sections` | `id_item_section` |
 | `#__alfa_labels` | `id_label` |
 | `#__alfa_page_sections` | `id_page_section` |
+| `#__alfa_places` | `id_place` |
 | `#__alfa_orders_statuses` | `id_orderstatus` |
 | `#__alfa_payments` | `id_payment` |
 | `#__alfa_shipments` | `id_shipment` |
@@ -60,7 +61,7 @@ Nineteen base tables have language tables.
 | `#__alfa_form_fields` | `id_formfield` |
 | `#__alfa_form_field_groups` | `id_form_field_group` |
 
-Sixteen of them are found by reading the component's form files: a form field that carries the attributes
+Seventeen of them are found by reading the component's form files: a form field that carries the attributes
 `multilingual_table` and `multilingual_pk` is a translated field of that table. Three have no form of their own and
 are declared in code: the values of an item field, the variants of an item and a product's own sections (the
 **Sections** tab of the product, title and body). A variant keeps a language row only while it overrides the item's
