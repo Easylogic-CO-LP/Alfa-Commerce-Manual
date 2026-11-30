@@ -425,7 +425,8 @@ $event->item('alfa.storenotes', 'storenotes-notes')
 
 Put the search box, the filters and the sort order in `forms/filter_<panel>.xml`. Alfa finds the file by its name.
 It has a `filter` group and a `list` group, like the filter form of any Joomla list. What staff choose is remembered
-for that panel alone, and reaches your query as `filter.<name>` in the state.
+for that panel alone, and reaches your query as `filter.<name>` in the state. A new search or a changed filter opens
+the list on its first page; a change of the sort or of the page size keeps the page.
 
 ### Sorting
 

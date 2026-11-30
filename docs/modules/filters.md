@@ -32,7 +32,7 @@ When the **results** change depends on the module's setting **Dynamic Filtering*
 
 | Dynamic Filtering | Where | The results |
 |---|---|---|
-| Enabled | On the shop's listing | Change at once with every tick. The listing is swapped in place, the address bar follows, and the new results are brought into view. The keyboard stays on the option the shopper ticked, in the column as over the page, and a screen reader hears the new count (see below). |
+| Enabled | On the shop's listing | Change at once with every tick. The listing is swapped in place, the address bar follows, and the new results are brought into view. The results are the first page of the new filters, so the address drops the page the shopper was on: a reload or the back button opens the first page of those results, not page 3 of them. The keyboard stays on the option the shopper ticked, in the column as over the page, and a screen reader hears the new count (see below). |
 | Disabled (the default), or any page that is not the listing | Anywhere | Change when the shopper presses the panel's results button (the form is sent and the listing opens: on a listing page, that listing with its category; anywhere else, the shop's listing). |
 
 With Dynamic Filtering enabled, the panel carries a status line that screen readers announce and the screen does not

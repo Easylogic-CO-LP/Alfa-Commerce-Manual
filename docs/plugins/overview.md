@@ -223,7 +223,9 @@ staff disabled stays disabled, and the update page names it.
 
 A plugin of your own is a package of its own. Staff install it through Joomla's Extensions: Install, and Joomla
 leaves a new plugin disabled until staff enable it under Extensions: Plugins. A payment or shipping plugin must also
-keep its Access on Public, or providers and carriers cannot call it.
+keep its Access on Public, or providers and carriers cannot call it. Settings your manifest declares in its `config`
+are the plugin's screen in Joomla's plugin manager, and **Tools** > **Extensions** shows **Settings** beside your
+plugin, which opens that screen (see [Integrity and security](../architecture/integrity-and-security.md#the-other-tabs-of-tools)).
 
 ## The installer gate
 
