@@ -65,10 +65,10 @@ The name and the alias stand above the tabs. The tabs, in this order:
 | **Images** | The product's images. Each has a **Description** of up to 75 characters, the image's alt text. |
 | **Downloads** | The product's files |
 | **Related** | The related products (below) |
+| **Labels** | The labels the product shows: see [Labels](./labels.md#a-products-labels) |
 | **Sections** | The product's own sections, and the shop's sections it replaces or hides on its page: see [The product page](./product-page.md#a-products-own-sections) |
 | **Publishing** | The publishing dates, who sees the product, who made and changed it, its **ID** |
 | **SEO** | The meta texts and the robots |
-| **Labels** | The labels the product shows: see [Labels](./labels.md#a-products-labels) |
 | **Layouts** | This product's layouts, among them **Related Products Shown**; each **Inherit** follows the default category, then the menu item, then the Options |
 
 A plugin that adds a group of fields to the form gets a tab of its own after these (see
