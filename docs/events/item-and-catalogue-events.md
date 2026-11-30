@@ -513,9 +513,9 @@ A product's variants written through `CombinationService` (the variant window an
 
 The events about an item's stock have a page of their own: [Stock events](./stock-events.md).
 
-## Labels, page sections and featured records
+## Labels, sections and featured records
 
-The labels and the page sections raise no event of their own. Their screens, **Labels** and **Sections**, are admin
+The labels and the shop's sections raise no event of their own. Their screens, **Labels** and **Sections**, are admin
 screens like the others: a plugin takes part in them through the
 [admin screen events](../plugins/admin-screen-events.md), with the entities `label` and `pagesection`. A product's
 labels, its New label choice and its own sections are saved with the product, inside its save, and come in the data of
