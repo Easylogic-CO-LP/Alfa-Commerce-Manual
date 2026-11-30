@@ -117,8 +117,8 @@ place inside another carries a dash for each level above it. **Code2** holds a c
 ISO 3166-2 code. A badge after the name says where a place stands with the list: **Retired** (its title says since
 when the list no longer has it) or **Own**, a place that is not linked to the list. A place of the list carries no
 such badge. A country's row also shows how many places the shop has inside it, at every level, once it has any
-("1 region", "12 regions"), and, when the list has regions for the country, its own **Load regions**. The row's parts are the layout
-`places.country`, and the tip the layout `places.tip`, which an administrator template overrides in
+("1 region", "12 regions"), and, when the list has regions for the country, its own **Load regions**. The row's parts
+are the layout `places.country`, and the tip the layout `places.tip`, which an administrator template overrides in
 `html/layouts/com_alfa/places/`.
 
 The search finds a place by a part of its name, in the language of the screen, or by its exact code (a country's two
