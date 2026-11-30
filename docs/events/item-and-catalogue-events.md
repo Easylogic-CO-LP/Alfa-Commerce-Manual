@@ -224,8 +224,8 @@ and `Manual`. They are the same places an item field uses, see
 - `Manual`: no template draws it; an override prints it with `Surface::render()`.
 
 In catalogue-only mode the buy form's places, `BuyForm`, `NearAddToCart` and `Manual`, keep only what informational
-fields drew there and core's read-only lists of the fields the customer chooses: what a feature plugin added to them
-is dropped, after your listener ran.
+fields drew there: what a feature plugin added to them is dropped, after your listener ran. The values of the fields
+the customer chooses are listed read only as rows of the Specifications section, after the rows already there.
 
 The surfaces of an item page, a catalogue card and a cart line
 (`$item->surfaces`, `$line->surfaces`) are a read-only `SurfaceMap`. Reading a slot with `?? []`, `isset()`,
