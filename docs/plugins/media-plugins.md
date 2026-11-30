@@ -58,9 +58,10 @@ thumbnail is what shoppers see, so write it in a format and quality fit for disp
   a dropped file, the fetched file being the source. A request that gives one or two such images fetches them itself;
   when it gives more, all of them are fetched by the background job `media.fetch`, whose events run in that job.
 - When a thumbnail is made: for a new image, when staff pick another picture as an image's thumbnail, and when the
-  background work started from Tools > Media makes thumbnails again.
-- When images are deleted: rows on Tools > Media, an image removed in a form or through the REST API, and the images of
-  a deleted record.
+  background work started from the **Media maintenance** screen (**Tools** > **Maintenance**, **Manage media**) makes
+  thumbnails again.
+- When images are deleted: rows on **Media maintenance**, an image removed in a form or through the REST API, and the
+  images of a deleted record.
 
 ## Who receives the events
 
@@ -206,8 +207,8 @@ main image that a listener marked processed while no file exists at its final pa
 ## onAlfaMediaThumbnail
 
 **When it fires.** Whenever Alfa makes a thumbnail: for a new image, when staff chose another picture as the
-thumbnail, and for each image the Tools > Media thumbnail jobs handle. The jobs run as background work, so this
-event can fire with no member of staff on the page.
+thumbnail, and for each image the thumbnail jobs of **Media maintenance** handle. The jobs run as background work, so
+this event can fire with no member of staff on the page.
 
 **Who receives it.** Announced to everyone.
 
@@ -271,11 +272,11 @@ priority): the source and its size, the box, the result and its size, and how it
 
 ## onAlfaMediaBeforeDelete
 
-**When it fires.** On every delete path, just before the files are removed: when staff delete image rows on Tools >
-Media (up to 500 rows are announced at a time, before the rows go), when staff remove an image in an item, category,
-manufacturer, variant, payment method or shipping method form, when the REST API removes one, and when a record is
-deleted with its gallery. Inside a save it fires once the save is final: the rows are already gone, the files not
-yet. A save that is undone fires nothing and keeps the files.
+**When it fires.** On every delete path, just before the files are removed: when staff delete image rows on
+**Media maintenance** (up to 500 rows are announced at a time, before the rows go), when staff remove an image in an
+item, category, manufacturer, variant, payment method or shipping method form, when the REST API removes one, and when a
+record is deleted with its gallery. Inside a save it fires once the save is final: the rows are already gone, the files
+not yet. A save that is undone fires nothing and keeps the files.
 
 **Who receives it.** Announced to everyone.
 
@@ -289,8 +290,8 @@ yet. A save that is undone fires nothing and keeps the files.
 **What you are expected to do.** Remove the extra files your plugin made for these images. Leave the image file and
 its thumbnail alone: Alfa deletes them itself, and only when no other image uses the same file.
 
-**What happens next.** Alfa deletes the files, and on Tools > Media the rows. In a form, through the REST API and with
-a deleted record, the files go only while Complete Media Deletion (Options, Images) is on, as it is by default.
+**What happens next.** Alfa deletes the files, and on **Media maintenance** the rows. In a form, through the REST API
+and with a deleted record, the files go only while Complete Media Deletion (Options, Images) is on, as it is by default.
 
 **If you are missing or you fail.** The rows and files are deleted all the same.
 
