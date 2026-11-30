@@ -186,7 +186,7 @@ place carries `source_key` and `source_retired`, read only. See
 
 | What you see | The usual cause |
 |---|---|
-| **Load regions** says the regions could not be loaded | `cdn.alfacommerce.gr` could not be reached, or sent another file than the one the release names. Nothing was changed: press it again later, or add the regions with **New**. |
+| **Load regions** says the regions could not be loaded | `cdn.alfacommerce.gr` could not be reached, does not have the file, or sent another file than the one the release names; the message says which. Nothing was changed: press it again later, or add the regions with **New**. |
 | A language shows the countries' English names | Its names task waits or failed: see the **Background** screen. Type the names in the place's form where the shop has no connection. |
 | A place cannot be deleted | An order or a customer's address uses it, places are inside it, or it is the last place of a rule or a method: unpublish it instead |
 | A country is not offered at checkout | It is not published |
