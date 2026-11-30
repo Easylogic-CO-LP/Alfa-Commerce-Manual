@@ -318,7 +318,7 @@ Never edit the files inside `administrator/components/com_alfa/`. An update repl
 
 | What | Table and column |
 |---|---|
-| Tell the customer, yes or no | `#__alfa_orders_statuses.notify_customer` |
+| **Notify customer**, yes or no | `#__alfa_orders_statuses.notify_customer` |
 | The two layouts | `#__alfa_orders_statuses.email_layout_customer`, `email_layout_admin` |
 | Attach the documents, yes or no | `#__alfa_orders_statuses.attach_document_pdf` |
 | The staff recipients | `#__alfa_orderstatus_recipients` (one row for each status and user) |
@@ -355,7 +355,7 @@ statuses.
 | Button | What it does |
 |---|---|
 | Preview | Draws the e-mail for the language tab you are editing. It uses the newest order that has items, or failing that the newest order. If the shop has no order yet, it uses a made-up sample order. Nothing is sent. |
-| Send test | Sends the e-mail for an order you pick, among the 25 newest, to an address you type. The subject starts with `[TEST]`. It ignores the "tell the customer" switch, creates no task and writes nothing on the order's History. With Joomla's mail switched off it sends nothing and shows Joomla's message that the mail function has been disabled. |
+| Send test | Sends the e-mail for an order you pick, among the 25 newest, to an address you type. The subject starts with `[TEST]`. It ignores the **Notify customer** switch, creates no task and writes nothing on the order's History. With Joomla's mail switched off it sends nothing and shows Joomla's message that the mail function has been disabled. |
 
 ## What you must provide
 
@@ -378,7 +378,7 @@ it itself. See [Order and cart events](../events/order-and-cart-events.md).
 
 | What you see | The usual cause |
 |---|---|
-| No e-mail and no task | The status tells nobody: "notify the customer" is off and no listed staff recipient can log in to the administrator, and the change did not ask for the customer's e-mail. Or the change was made silent by code (`Transition::silent()`). A change silent for the customer (the order screen's unticked box, the REST API's `silent`) still has an e-mail task when the status tells staff. |
+| No e-mail and no task | The status tells nobody: **Notify customer** is off and no listed staff recipient can log in to the administrator, and the change did not ask for the customer's e-mail. Or the change was made silent by code (`Transition::silent()`). A change silent for the customer (the order screen's unticked box, the REST API's `silent`) still has an e-mail task when the status tells staff. |
 | A task but no e-mail to the customer | The order has no e-mail address. The log (category `com_alfa.orders`) says so. |
 | The customer's part of the task is Failed with "The status #N has no customer e-mail texts" | The customer was to be e-mailed (the status tells the customer, or the change or **Send the status e-mail again** asked for it) and no customer subject and text is stored for the status, in the order's language or in the default content language. Type them on the status's **Emails** tab, **Customer**, then Resend. |
 | The task is done but a staff recipient got nothing | No subject and no text is stored for the staff e-mail, in the order's language or in the default content language. Nothing is sent to that recipient and no outcome is recorded for it. |
