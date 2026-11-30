@@ -122,7 +122,7 @@ writes as content, on the storefront:
 | **Leave it empty** | Nothing, as if the text were empty |
 
 The texts it covers are the descriptions and meta descriptions of products, of their variants (their two
-descriptions), of categories and of manufacturers, the bodies of the page sections on the **Sections** screen and of
+descriptions), of categories and of manufacturers, the bodies of the shop's sections on the **Sections** screen and of
 a product's own sections, and the text of a product's own label. Names and titles always show the default
 language's text when they are not translated, as do aliases, stock messages, the shop's labels and the New label: a
 product or a section never goes without its name. The administrator, the REST API (its catalogue endpoints included)
