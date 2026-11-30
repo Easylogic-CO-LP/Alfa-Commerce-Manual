@@ -796,3 +796,8 @@ if (!$ran) {
 - `OrderFacts`, `OrderIdentity`, `InventoryBridge` and the other classes of `administrator/src/Service/Order` that
   carry no `@api` line. They are core's own. Those that carry one, `EmailService::orderNumber()` among them, are on
   [Calling core](../plugins/calling-core.md#core-classes-an-extension-calls-by-name).
+- The rest of the orders list (its columns, its search, its other filters and the **Quick view** beyond the notes) and
+  the order screen's other panels one by one (lines, totals, parcels, payments, documents). This page describes the
+  attention badge, the reconciliation filters, the reconciliation panel, the notes and the History.
+- Which History entries `getOrderActivityByEvents()` is asked for when the REST API reads the History the customer may
+  see: that list is the REST API's (see [Orders](../api/orders.md)).
