@@ -83,7 +83,7 @@ sequenceDiagram
     Alfa->>P: onItemPrepareForm: add your fields
     P->>Alfa: Adds a group of fields, which becomes a tab
     Staff->>Alfa: Fills in the form and presses Save
-    Alfa->>Alfa: Writes the row, names, images, prices, categories, fields, combinations and stock, as one save
+    Alfa->>Alfa: Writes the row, names, images, prices, categories, labels, sections, fields, combinations and stock, as one save
     Note over Alfa: The save is final here
     Alfa->>P: onAlfaAdminAfterSave: the whole item is saved
     Alfa->>P: onCatalogVisibilityChanged
@@ -211,8 +211,21 @@ contributes to the same event object.
 | `answering()`, `harvestInto()` | For Alfa. Do not call them. |
 
 The places are the cases of `ItemSurface`: `Title`, `Image`, `ShortDescription`, `FullDescription`, `BuyForm`,
-`PaymentMethods`, `ShipmentMethods`, `NearAddToCart` and `Specifications`. They are the same places an item field
-uses, see [Item field plugins](../plugins/item-field-plugin-events.md#onitemview).
+`PaymentMethods`, `ShipmentMethods`, `NearAddToCart`, `Specifications`, `Price`, `SpecificationsSection`, `Sections`
+and `Manual`. They are the same places an item field uses, see
+[Item field plugins](../plugins/item-field-plugin-events.md#onitemview), and the page draws them where
+[The product page](../services/product-page.md) says. Three of them ask more of your layout:
+
+- `SpecificationsSection`: one row of the Specifications section's table; your layout draws the cells of a table row
+  (a `th` with the label, a `td` with the value).
+- `Sections`: a section of its own under the two columns, after the product's own sections. Your layout data carries
+  the section's title under `title`, and may carry its key under `key` (its element id is then `section-<key>`); your
+  layout draws the body. A section without a title or a body is left out.
+- `Manual`: no template draws it; an override prints it with `Surface::render()`.
+
+In catalogue-only mode the buy form's places, `BuyForm`, `NearAddToCart` and `Manual`, keep only what informational
+fields drew there and core's read-only lists of the fields the customer chooses: what a feature plugin added to them
+is dropped, after your listener ran.
 
 The surfaces of an item page, a catalogue card and a cart line
 (`$item->surfaces`, `$line->surfaces`) are a read-only `SurfaceMap`. Reading a slot with `?? []`, `isset()`,
@@ -309,7 +322,7 @@ cannot be changed:
 | Property | Meaning |
 |---|---|
 | `itemId` | The item. |
-| `combinationId` | The combination with price rows of its own; 0 for the product's own row, the price of every combination of it without its own price rows. |
+| `combinationId` | The combination priced apart from its product; 0 for the product's own row, the price of every combination of it without a row of its own. |
 | `currencyId` | The context's currency, 0 for every currency no price row names. |
 | `placeId` | The place the context is priced at, 0 for none. |
 | `groupSetId` | The context's customer group set. |
@@ -321,9 +334,10 @@ cannot be changed:
 | `userId` | The context's customer, 0 for the context of a customer group set. |
 
 A change names its unit by `combinationId`: 0 is the product itself, and stands for every combination of it without
-its own price rows; a combination with its own price rows has a change of its own. A combination that gains or loses
-its own price rows shows as its row added or removed. A missing old or new price means no row or no valid price; 0 is
-a price.
+a row of its own. A combination priced apart has a row, and a change, of its own: one with price rows of its own, one
+whose own **Discount rules** switch is set, and one a discount rule names under **Products** or **Except: products**. A
+combination that comes to be priced apart, or stops being so, shows as its row added or removed. A missing old or new
+price means no row or no valid price; 0 is a price.
 
 For the cause `window`, `oldFinalPrice` is the final price of the period that ended at that moment and
 `newFinalPrice` that of the period that began; a row whose price did not move is not named. A row with no
@@ -430,8 +444,10 @@ save ([Saving a product](../services/products.md)), as a list of links or of `{i
 ### onAlfaRelatedResolve
 
 **When it fires.** When an item's page is drawn in the shop and shows related products, before any link is judged,
-with the item's stored links in staff order (48 at most). It fires for an item with no stored links too, so a plugin
-may propose some. It does not fire for the buy form's reload of the page.
+with the item's stored links in staff order: every one when the page shows **All** of them, else the first 48
+(`RelatedProducts::READ_MAX`), and of what the listeners leave, the first 48 are judged. It fires for an item with no
+stored links too, so a plugin may propose some. It does not fire when the page shows **None**, nor for the buy form's
+reload of the page.
 
 **Who receives it.** Every loaded plugin that lists it in `getSubscribedEvents()`; Alfa loads the `alfa` group first.
 Delivered isolated: a listener that throws is logged (category `com_alfa.plugins`), the next one still runs, and the
@@ -442,7 +458,7 @@ page shows the links as the failing listener left them.
 | Method | Meaning |
 |---|---|
 | `itemId()` | The item whose page shows the links. |
-| `limit()` | How many related products the page shows at most. |
+| `limit()` | How many related products the page shows at most: the number chosen (12 at most), or `PHP_INT_MAX` when it shows every one that stands. |
 | `links()` | The links, in the order they will be judged. |
 | `add(RelatedLink $link, ?int $at = null)` | Add a link, at the end or at a place (0 for the first). Returns the event, so calls chain. |
 | `remove(int $itemId)` | Remove the links to a product. Returns the event. |
@@ -491,10 +507,23 @@ The first two are notices: sent once, not repeated.
 
 A product's variants written through `CombinationService` (the variant window and the REST API) raise
 `onAlfaCombinationsChanged` once a write, after it is final, with `itemId()`, `created()`, `changed()`, `archived()`,
-`removed()` and `origin()` (`admin`, `api` or `sync`). The variants grid of an item's save and the Generate panel
-write variants on their own paths and raise none. See [Saving a variant](../services/products.md#saving-a-variant).
+`removed()` and `origin()` (`admin`, `api` or `sync`). The variants grid of an item's save and the
+**Generate combinations** window write variants on their own paths and raise none. See
+[Saving a variant](../services/products.md#saving-a-variant).
 
 The events about an item's stock have a page of their own: [Stock events](./stock-events.md).
+
+## Labels, page sections and featured records
+
+The labels and the page sections raise no event of their own. Their screens, **Labels** and **Sections**, are admin
+screens like the others: a plugin takes part in them through the
+[admin screen events](../plugins/admin-screen-events.md), with the entities `label` and `pagesection`. A product's
+labels, its New label choice and its own sections are saved with the product, inside its save, and come in the data of
+`onItemAfterSave`. The **Items** list's batch of labels raises no event.
+
+**Feature** and **Unfeature** on the **Items**, **Categories** and **Manufacturers** lists raise no event either: they
+write the flag alone, and mark a product changed for the REST API's `filter[changed_since]`. A **Featured** switch saved
+in a record's form travels with that form's save and its events.
 
 ## What can go wrong
 
