@@ -244,11 +244,11 @@ A status picks two layouts: one for the customer's e-mail (`email_layout_custome
 The totals block (`order_totals`) is handed `$shipping_tax_parts`: when the order's shipping is charged at several tax
 rates (a parcel's charge split by the order's goods, see
 [A parcel's shipping tax](../services/payments-and-shipments.md#a-parcels-shipping-tax), or parcels at different
-rates), one row for each rate, with `->label`, the rate and the net charged there ("Shipping tax 6% on 0.83"), and `->amount`,
-the tax, as `Money`; the shipped block prints them under the shipping row. It is empty for a shipping charge at one
-rate, and for an order whose parcels cannot be stated per rate (the log says why, and the e-mail is sent all the same).
-A shipping rule's reduction is shared over the rates as the rule reduced the charge, and free shipping shows none. An
-override of `order_totals.php` that does not print `$shipping_tax_parts` shows no such rows.
+rates), one row for each rate, with `->label`, the rate and the net charged there ("Shipping tax 6% on 0.83"), and `->amount`, the tax, as
+`Money`; the shipped block prints them under the shipping row. It is empty for a shipping charge at one rate, and for
+an order whose parcels cannot be stated per rate (the log says why, and the e-mail is sent all the same). A shipping
+rule's reduction is shared over the rates as the rule reduced the charge, and free shipping shows none. An override of
+`order_totals.php` that does not print `$shipping_tax_parts` shows no such rows.
 
 ### Tokens
 

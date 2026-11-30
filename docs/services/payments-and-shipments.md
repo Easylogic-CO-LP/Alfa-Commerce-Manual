@@ -299,10 +299,10 @@ empty, or is empty for another reason). The product page shows, of the shipping 
 product allows. A parcel that staff or a REST client add to an order that is already placed is not judged against the
 products' lists.
 
-**In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to shipping methods**
-(the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them to **Limited to the
-chosen methods alone** or **Limited, with no published method**. A product with no list has no restriction and is none
-of them. The filter lists every method, whatever its state.
+**In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to
+shipping methods** (the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them
+to **Limited to the chosen methods alone** or **Limited, with no published method**. A product with no list has no
+restriction and is none of them. The first filter lists every method, whatever its state.
 
 ## Deleting or unpublishing a shipping method
 
@@ -321,14 +321,14 @@ on the whole selection at once:
 | Some name it beside other methods | Deletes nothing yet and asks: "Nothing was deleted yet: 3 products ship with what you chose to delete, each beside another method. Deleting takes it off their shipping lists; the products keep their other methods.", with **Show these products** and the button **Delete and take it off these lists**. The REST API's delete answers 409 with the sentence and "Send the delete again with force=1 to confirm." |
 | One names nothing but the selection | Refuses, whatever is confirmed: "Nothing was deleted: 2 products ship only with what you chose to delete. Deleting it would leave them with no shipping restriction at all. Give these products another shipping method first, or set them to all methods.", with **Show these products**. Two methods that are each other's only alternative on a product are refused when both are chosen. |
 
-**Show these products** opens the **Items** list filtered to those products, in every state. A confirmed delete removes the method's
-row, its texts, its scope rows and its place on every product's and variant's list in one transaction, so nothing of it
-is left behind; the method's images go after. The methods' rows are locked first and the list rows that name them are
-read under a lock, and a product save reads the methods it names under a shared lock before it writes its list, so a
-delete and a product save never pass each other. A product left with only unpublished methods on its list is counted
-after the delete: "2 products are temporarily without an available shipping method: the methods left on their shipping
-lists are not published. Their lists were not widened. ...". The REST API and a command line run are told the sentences
-alone, with no link and no button.
+**Show these products** opens the **Items** list filtered to those products, in every state. A confirmed delete
+removes the method's row, its texts, its scope rows and its place on every product's and variant's list in one
+transaction, so nothing of it is left behind; the method's images go after. The methods' rows are locked first and the
+list rows that name them are read under a lock, and a product save reads the methods it names under a shared lock
+before it writes its list, so a delete and a product save never pass each other. A product left with only unpublished
+methods on its list is counted after the delete: "2 products are temporarily without an available shipping method: the
+methods left on their shipping lists are not published. Their lists were not widened. ...". The REST API and a command
+line run are told the sentences alone, with no link and no button.
 
 **Unpublish.** Unpublishing, archiving or trashing a method is always allowed and changes no product's list. The
 products whose lists keep no other published method are counted before the change, on the whole selection, and the
