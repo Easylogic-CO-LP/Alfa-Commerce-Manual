@@ -203,14 +203,14 @@ $esc = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 `plugins/alfa-item-fields/picker/language/en-GB/plg_alfa-item-fields_picker.ini`
 
 ```ini
-PLG_ALFA_ITEM_FIELDS_PICKER="Alfa Item Fields - Picker"
+PLG_ALFA_ITEM_FIELDS_PICKER="Picker"
 PLG_ALFA_ITEM_FIELDS_PICKER_XML_DESCRIPTION="Adds the item field type 'picker' to Alfa Commerce: the values of a field as radio buttons."
 ```
 
 `plugins/alfa-item-fields/picker/language/en-GB/plg_alfa-item-fields_picker.sys.ini`
 
 ```ini
-PLG_ALFA_ITEM_FIELDS_PICKER="Alfa Item Fields - Picker"
+PLG_ALFA_ITEM_FIELDS_PICKER="Picker"
 PLG_ALFA_ITEM_FIELDS_PICKER_XML_DESCRIPTION="Adds the item field type 'picker' to Alfa Commerce: the values of a field as radio buttons."
 ```
 
@@ -221,6 +221,10 @@ What the sample relies on:
   field, the values that can still be reached with the other picks, as `[value id => true]`.
 - `$item->options` lists the values the item offers as extras (`value_id`), and `selectedOptionValueIds` the ones
   chosen now.
+- A control the shopper answers goes in `buyForm()`, whatever the field's placement. A plugin that also draws an
+  informational field draws it at `$event->placement()`, the place the shop chose for it (see
+  [Item field plugin events](./item-field-plugin-events.md#onitemview)); this sample draws none.
 
 Install the plugin, enable it, and leave its Access on Public. The type `picker` can then be chosen for a new
-item field.
+item field: the field's type list names it **Picker**, as Extensions: Plugins does. The bundled plugins are named by
+their type alone, as this one is, since the list that shows them names the family already.
