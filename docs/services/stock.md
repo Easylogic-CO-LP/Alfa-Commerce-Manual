@@ -35,6 +35,10 @@ save is final" for the second.
 | A **location** | `#__alfa_inventory_locations` | A warehouse or a shop. Exactly one is the default. |
 | An **operation** | `#__alfa_inventory_operations` | One row for each command that was carried out |
 
+Each movement has a kind (`movement_type`), which **Stock Movements** names: Adjusted (`adjust`), Deducted (`deduct`),
+Restored (`restore`), Opening balance (`migration`) and Received (`receive`, a kind no command of the service writes;
+the list names the movements that hold it).
+
 A **unit** is what is stocked: an item without combinations, or one combination of an item that has them. An item
 with combinations holds stock only through its combinations. A unit is **tracked** when its "manage stock" setting
 is on (a combination's own value, otherwise the item's).
@@ -65,7 +69,7 @@ All are in `Alfa\Component\Alfa\Administrator\Service\Inventory` (`administrator
 | `LocationPolicy` | What an enabled location is | Core's own. Readable. |
 | `ReservationQueue` | In which order a stock record serves its reservations | Core's own |
 | `InventoryEffectOutbox` | Stock movements that are owed and not made yet | Core's own. Do not call. |
-| `InventoryIntegrityReader` | The read-only stock audit | Core's own. Run it through the console command or the audit page. |
+| `InventoryIntegrityReader` | The read-only stock audit | Core's own. The console command and the inventory audit's job run it. |
 | `OpenLineClaims`, `QuantityDecimal`, `CombinationState`, `ReconciliationIntent`, `InventoryIntegrityNotice`, `DefaultReservationPolicy` and the exception classes | Parts of the service | Core's own. Do not call. |
 
 ## When it is used
@@ -75,11 +79,11 @@ All are in `Alfa\Component\Alfa\Administrator\Service\Inventory` (`administrator
 | An order is placed | The order code (`InventoryBridge`) | `recordPlacement()`, `reserve()`, and `commitReservation()` when the first status takes goods |
 | An order's status changes, a line is edited, an order is cancelled or deleted | The order code (`InventoryBridge`) | `commitReservation()`, `restore()`, `release()`, `releaseLine()`, `reserve()` |
 | A document that moves stock is issued or voided | The document code (`StockBridge`, `DocumentIssuer`) | `commitReservation()`, `restore()`, `reverseRestores()` |
-| Staff change a stock figure, a tracking setting or a combination on the item screen, or a stock figure in the items list | The item model, the items list's Stock cell and the combinations editor, each stock figure through `InventoryCommands` | `adjustTo()`, `changeTracking()`, `changeCombinationState()`, `archiveUnits()`, `retireUnits()` and others |
+| Staff change a stock figure, a tracking setting or a combination on the item screen, or a stock figure in the items list | The item model, the items list's Stock cell and its stock window, and the combinations editor, each stock figure through `InventoryCommands` | `adjustTo()`, `changeTracking()`, `changeCombinationState()`, `archiveUnits()`, `retireUnits()` and others |
 | An API client sets or corrects stock (`POST v1/alfa/inventory/adjustments`) | The REST API, through `InventoryCommands` | `adjustTo()` for a figure, `adjust()` for a signed change |
 | An API client writes the stock of units (`PATCH v1/alfa/items/units`) | The REST API (`UnitBatch`), through `InventoryCommands` | `adjustTo()` |
 | Staff enable or disable a location | The location model | `changeLocationState()` |
-| Staff repair a fault on the Inventory audit page | The audit controller | `reconcile()`, `resolveLine()`, `writeOffStock()`, `prioritiseReservations()` |
+| Staff repair a fault on the Inventory audit page | The audit controller, and for more than 50 products or a whole section the job `stock.repair` | `reconcile()`, `resolveLine()`, `writeOffStock()`, `prioritiseReservations()` |
 | The storefront decides how many can go in the cart | The cart | `purchasableCeiling()` |
 
 ## What you must provide
@@ -147,8 +151,8 @@ found nothing to change (`adjustTo()` with an equal figure) returns `operation_i
 
 ### Setting or correcting stock: InventoryCommands
 
-Every stock editor of Alfa (the item's stock figure, the items list's Stock cell, the variants' grid, the variant
-window) and the REST API (its adjustments, the units batch, a product written with its variants' stock) set or
+Every stock editor of Alfa (the item's stock figure, the items list's Stock cell and stock window, the variants' grid,
+the variant window) and the REST API (its adjustments, the units batch, a product written with its variants' stock) set or
 correct stock one way: an adjustment built with `InventoryCommands`.
 It is the one way an extension (a return, an import, a receipt of goods) moves stock, and its code builds the same:
 
@@ -188,6 +192,25 @@ HTTP status the REST API answers it with), `problems` (the dry run's findings as
 are applied in product, combination and location order, the products' stock records locked first. A delta line's
 location and floors are judged when it is applied, and a refusal there undoes every line. Each line that moved stock
 announces `onInventoryAdjusted` once the outermost save is final.
+
+### The stock window of the items list
+
+In the items list, the Stock cell of a product with variants opens a window, and so does the Stock cell of any product
+on a shop with several enabled locations (on a shop with one, a product without variants keeps its figure edited in
+the cell). The window shows the product's own stock as the product form's stock field does (one figure for each
+location on a shop with several), and below it the variants:
+
+| The shop and the product | The variants in the window |
+|---|---|
+| One enabled location | Each variant's stock cell, as the product form's variants grid draws it |
+| Several enabled locations | Each variant's figure at each location, as its Edit window edits them |
+| More cells than the window edits | The first 100 variants, each with its stock on hand, read only, and how many more there are: they are changed in the product |
+
+The window edits at most 100 cells, a variant's figure at one location each (`StockWindow::CELLS`): 100 variants on a
+shop with one location, 50 with two. Every change is a stock instruction the product's save hands to the stock ledger,
+as the product form's are, never a write of a stock column. A product another user holds checked out opens read only.
+The stock is read with its state: a save made on stock that moved since, at any location, is refused whole, and
+nothing of it is kept.
 
 ### One SKU, one unit: SkuIndex
 
@@ -428,7 +451,7 @@ A row is in one of five states:
 | `pending` | Written, not tried yet |
 | `claimed` | One worker is making the movement now. A claim older than 300 seconds counts as abandoned and can be taken again. Such a claim is settled as a failed try ("The process that was applying it stopped before it finished, for example because it ran out of time or memory.") and follows the waits and the limit of `failed`. |
 | `applied` | The movement exists. Final. |
-| `failed` | The try failed. It is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, seven tries in all, then waits for staff with a notice. A new status of the order, and "Apply outstanding stock movements", try it again at once. |
+| `failed` | The try failed. It is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, seven tries in all, then waits for staff with a notice. A new status of the order tries its own movement again at once, and **Apply pending stock movements** on the Background screen tries every failed one, each with a full set of tries again. |
 | `refused` | An order line names a unit that no longer exists, so trying again cannot help. The row waits until staff say which unit the line acts on, on the Inventory audit page. Also a movement that a stock plugin refused on purpose (`InventoryRefusedException`); its notice carries the plugin's sentence. See [Stock events](../events/stock-events.md). |
 
 Until its row is applied, an owed movement counts as a claim on the units of its order: such a unit cannot be
@@ -436,10 +459,12 @@ deleted or archived.
 
 ### The job that makes owed movements
 
-The background job `stock.effects.drain` (`StockEffectsDrainJob`) makes the movements that are still owed. It is
-asked for whenever a movement is found owed. Staff can also apply them with Tools > Database Sync. A failed or
-refused movement raises a notice in the notification bell for the order or the document. A document's movement that
-a stock plugin refused waits as a task in Tools > Tasks, and only its Run again tries it.
+The background job `stock.effects.drain` (`StockEffectsDrainJob`, "Apply outstanding stock movements") makes the
+movements that are still owed. It is asked for whenever a movement is found owed. Staff can also apply them on the
+Background screen (System, Background): **Run pending** applies the ones still pending, and **Apply pending stock
+movements** in its list tries the failed ones too (the notices call it "Apply outstanding stock movements"). A failed
+or refused movement raises a notice in the notification bell for the order or the document. A document's movement that
+a stock plugin refused waits as a task on the Background screen, and only its Run again tries it.
 
 For a plugin this means that a stock event can arrive in a later request than the one in which a person acted, with
 nobody signed in.
@@ -453,8 +478,10 @@ a figure with no records behind it, a figure that disagrees with its records, st
 sold, a reservation on a unit that is gone, an order line whose unit is gone, and others. It only reads. It never
 repairs.
 
-`InventoryIntegrityReader` has two public methods: `__construct(?DatabaseInterface $db = null)` and
-`audit(?array $itemIds): array`, which returns `findings`, `classifications` and `scanned`.
+`InventoryIntegrityReader` has three public methods: `__construct(?DatabaseInterface $db = null)`,
+`audit(?array $itemIds): array`, which returns `findings`, `classifications` and `scanned`, and
+`idsAfter(int $after, int $limit): array`, the next item ids the whole audit covers after a cursor, ascending, so that
+the catalogue is audited a batch at a time without reading the whole list.
 
 ### How to run it
 
@@ -474,9 +501,34 @@ the report as JSON.
 | 1 | At least one finding |
 | 2 | The audit could not run |
 
-The command has no option that repairs. It suits a scheduled check. In the administrator the same audit is the
-Inventory audit page, where staff who hold the administration permission of Alfa Commerce (`core.admin` on
-`com_alfa`) take the repairs.
+The command has no option that repairs. It suits a scheduled check.
+
+### The Inventory audit page
+
+In the administrator the same audit is a [stored result](../architecture/stored-results.md): the background job
+`stock.audit` ("Audit the inventory") runs it over the whole catalogue in batches (the first of 100 items, then sized
+by the time a batch takes) and keeps what it found, and the **Inventory audit** page, its tile on the Dashboard and
+the notification bell read only that. Nothing is audited while the page is served. Each batch is read inside its
+step's transaction, so every figure of a batch is read at one moment.
+
+| Question | Answer |
+|---|---|
+| Who sees it | Staff who hold the administration permission of Alfa Commerce (`core.admin` on `com_alfa`), and only they take the repairs |
+| Where it opens | **Stock Movements**, its toolbar button **Inventory audit**. The page's way back leads there: its toolbar's **Stock Movements**. **Stock Reservations** opens from Stock Movements too, and leads back the same way. |
+| When it runs | Once a day by itself, when staff press **Check again** on the page or on the Dashboard's Stock tile, and after each repair made on the page. One run at a time: a second ask joins the one that waits or runs. While a run waits for a start ahead (a try after a failed step, for one), the button reads **Check now** and starts it at once. |
+| When it is out of date | As soon as a stock command is journaled after the stock version its run began at (every stock command writes one row of `#__alfa_inventory_operations`). The page then says changes were made after the check. |
+| What it shows | First where the check stands (see [Stored results](../architecture/stored-results.md#where-a-result-stands)), then one folded section for each category of fault, with its count in its title and a page of its rows (as many as Joomla's list limit, 20 unless changed), each row with the repair that applies to it. After them, under "For information: not inconsistencies", the order lines classified there and the stock records whose reservations hold more than they have on hand. |
+| What it tells | The bell carries a notice (key `stock-audit`) for staff with `core.admin` while the kept audit has something to act on, and the Dashboard's Stock tile shows the same |
+
+**Repair all.** The sections of figures that disagree with their records (stock figure without stock records, stock
+figure or available figure that differs from the records, stock figure that differs while tracking is off, and units
+unavailable until their figures are repaired) offer **Repair all N products**, which asks first. It sets the stock
+figures of every product the section lists to what their stock records say, one product after the other, each repair
+recorded under the name of the person who asked; the stock records are not changed, and the run stops at the first
+product that refuses. A selection of up to 50 listed products (`StockRepairJob::INLINE_MAX`) is repaired in the
+request; more, and a whole section, is the background job `stock.repair` ("Repair the stock figures of the products a
+stock audit section lists"), which walks the shop's products by id and repairs the ones the section lists. Its
+progress opens on the Background screen, whose **Back** returns to the audit page.
 
 ### A unit that is locked
 
