@@ -373,7 +373,7 @@ public function onAlfaOrderPlaced(OrderPlacedEvent $event): void
 
 **If you are missing or you fail.** The order is placed all the same. An error you throw is written to the log
 (category `com_alfa.plugins`) and the next listener runs. This event is announced once and is not repeated: there is
-no record of it under Tools > Tasks and nobody can run it again. If your work must not be lost, save what you need
+no record of it on the **Background** screen and nobody can run it again. If your work must not be lost, save what you need
 quickly and do the slow part from your own queue.
 
 `onAlfaOrderPlaced` is not `onOrderStatusChange`. Placing an order gives it its first status without announcing a
@@ -473,12 +473,12 @@ done. Nothing else depends on your answer.
 
 | What happened | What Alfa does | What staff see |
 |---|---|---|
-| Your listener throws an error | Records the step as failed with the error, writes it to the log (category `com_alfa.orders`), and still calls the listeners after you. The status change stands. | The task "Plugin reactions to a status change" as **Failed** under Tools > Tasks, and "Plugin reaction failed" on the order's History tab |
+| Your listener throws an error | Records the step as failed with the error, writes it to the log (category `com_alfa.orders`), and still calls the listeners after you. The status change stands. | The task "Plugin reactions to a status change" as **Failed** on the **Background** screen, and "Plugin reaction failed" on the order's History tab |
 | The request stopped in the middle of the listeners | Holds the task | The task as **Outcome unknown**, and "Plugin reaction held" on the order's History tab |
 | No plugin listens | Writes no task and calls nobody | Nothing |
 
 Alfa never runs this task again by itself, because it cannot know what a half-finished listener already did. Staff
-decide: under Tools > Tasks they press **Run again**, or **Mark resolved**. Run again calls only the listeners that
+decide: on the **Background** screen they press **Run again**, or **Mark resolved**. Run again calls only the listeners that
 are not recorded as done. That includes a listener that failed, and a listener that was in the middle of its work
 when the request stopped. This is why rule 1 matters.
 
@@ -496,7 +496,7 @@ reconcile answer. The books it moved (a chargeback at a loss, its reversal at a 
 **Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`. Alfa loads
 the `alfa` group first. The task that calls it is written only when the event has a listener; each listener is called
 on its own, as one recorded step of the task (`administrator/src/Service/Order/Task/OrderDisputeEvent.php`), and a
-failed one is called again by Run again under Tools, Tasks.
+failed one is called again by **Run again** on the **Background** screen.
 
 **What you are given.** `DisputeChangedEvent` (`administrator/src/Event/Payments/DisputeChangedEvent.php`).
 

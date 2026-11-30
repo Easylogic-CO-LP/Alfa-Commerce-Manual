@@ -12,7 +12,7 @@ Alfa Commerce sends an e-mail when an order is placed, when an order enters a st
 when staff send an order's payment link, and to the shop about a card dispute on an order's payment. The e-mail of a
 placement, a status change or a dispute is never sent inside the save. Alfa writes down "this e-mail is owed"
 together with the change, and sends it once the save is final (the commit). That piece of owed work is a **task**.
-Read [Background work](./background-work.md) first: it explains tasks, their states and Tools > Tasks.
+Read [Background work](./background-work.md) first: it explains tasks, their states and the **Background** screen.
 
 ## What it does
 
@@ -127,7 +127,7 @@ second attempt, so that the same message cannot arrive twice.
 
 ### What staff do with a failed or held e-mail
 
-Tools > Tasks lists it, and a danger notification points there.
+The **Background** screen (**System**, **Background**) lists it, and a danger notification points there.
 
 | Button | What it does |
 |---|---|
@@ -295,7 +295,7 @@ For a plugin author: **nothing, because Alfa Commerce offers no hook into order 
 | Add a recipient | No. Recipients come from the order status only. |
 | Change the subject or the content | No event is announced while an e-mail is made. What can be changed is the layout, by a template override, and the texts, on the order status form. |
 | Stop an e-mail | No. Only the code that makes the status change can ask for a silent change. |
-| Learn that an e-mail was sent, failed or is held | No event. The order's History and Tools > Tasks hold it. |
+| Learn that an e-mail was sent, failed or is held | No event. The order's History and the **Background** screen hold it. |
 | Draw its own checkout field in an e-mail | Yes. A form field plugin draws the value of its `{field_<name>}` token. See [Form field plugins](../plugins/form-field-plugins.md). |
 
 A plugin that wants to send a message of its own after a status change listens to `onOrderStatusChange` and sends
