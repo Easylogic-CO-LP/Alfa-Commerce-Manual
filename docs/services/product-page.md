@@ -23,7 +23,8 @@ The page is two columns, then the sections under them, then the related products
    the payment methods block and the shipping methods block (unless the page is set not to show them), the quantity and
    the add to cart button, the NearAddToCart place. Then the product's manufacturers and categories.
 4. **The sections**, under the two columns: the description, the specifications table, the shop's sections, the
-   product's own sections and the sections plugins add.
+   product's own sections and the sections plugins add. A section of the shop placed elsewhere on the page is a small
+   block at its place instead (see [A section placed elsewhere on the page](#a-section-placed-elsewhere-on-the-page)).
 5. **The related products**, as many as **Related Products Shown** says (see
    [Products in the administrator](./products-admin.md#related-products)).
 
@@ -43,7 +44,9 @@ The sections stand in this order (`PageSections::collect()`, `site/src/Helper/Pa
    **In the description, after its text** and the labels at **Above the full description**).
 2. **Specifications**: a table with one row for each field placed **In the Specifications section**, and in
    catalogue-only mode one row for each field the customer chooses, after them. It shows only while it has a row.
-3. The shop's sections that apply to the product, in the order of the **Sections** list.
+3. The shop's sections placed **With the sections under the product** that the visitor is shown on the product now,
+   in the order of the **Sections** list: those for the product's categories, within their publishing dates, whose
+   access level is one of the visitor's.
 4. The product's sections of its own (the rows that replace none of the shop's sections), in the order of its
    **Sections** tab.
 5. The sections plugins contribute, in the order they contribute.
@@ -58,30 +61,41 @@ data gives.
 The shop's sections are records of their own, on the **Sections** screen, in the menu's **Product data** group.
 
 The list shows the drag handle, **Status**, the title with its key under it, **Type** (a section of the **Field** type
-names its field), **Categories** (**Every product** when none) and the ID. Above it a line says: "Every product page
-shows its description and its specifications first, then these sections in this order, then the product's own sections.
-Drag a row to move its section on the page." The order of the list is the order on the page, and a new section stands
-last. A section without a title of its own is named by its field, its block, or else its key, followed by "(no title of
-its own)". The list is searched by title or key and filtered by status and by type.
+names its field), **Placement**, **Categories** (**Every product** when none) and the ID. Under the key, a section shows
+its **Start publishing** and **Finish publishing** when it has them, and its **Access** when that is not Public. The
+status of a published section that has not begun yet, or has ended, carries Joomla's pending or expired mark. Above the
+list a line says: "Every product page shows its description and its specifications first, then these sections in this
+order, then the product's own sections. A section placed elsewhere on the page is shown there, in this order among the
+sections placed with it. Drag a row to move its section on the page." The order of the list is the order on the page,
+at each place, and a new section stands last. A section without a title of its own is named by its field, its block, or
+else its key, followed by "(no title of its own)". The list is searched by title or key and filtered by status and by
+type.
 
-A section's form:
+A section's form has the **Title** and the **Key** at the top, then two tabs. The first holds the content (**Type**,
+**Field**, **Body**) with **Placement on the product page**, **Status**, **Access** and **Categories** beside it; the
+**Publishing** tab holds **Start publishing** and **Finish publishing**, then who made and last changed the section,
+when, and its ID.
 
 | Field | What it does |
 |---|---|
 | **Title** | The section's heading, or its tab, per language. A section of the **Text** type needs one in the shop's default language. Left empty, a section of the **Payment methods** or **Shipment methods** type shows the block's own heading, and one of the **Field** type the field's name. |
-| **Key** | Names the section once: the product page's link to it (`#section-key`) and a template override use it. Made from the title while left empty, in lower-case letters, digits and hyphens, at most 64 characters. |
+| **Key** | Names the section: the product page's link to it (`#section-key`) and a template override use it. It is set once: written while the section is new, or made from the title while left empty, in lower-case letters, digits and hyphens, at most 64 characters (**Warranty and returns** gives `warranty-and-returns`). From the first save on it is read only, so a link to the section keeps working. |
 | **Type** | **Text**: its title and its body. **Payment methods** or **Shipment methods**: that block, each method as its plugin draws it. **Field**: the values the product has for an informational item field. |
 | **Field** | For a section of the **Field** type: the informational item field whose values it shows |
 | **Body** | For a section of the **Text** type: the section's content, per language, with the editor's buttons |
-| **Categories** | Only the products of these categories show the section. None chosen: every product. |
+| **Placement on the product page** | Where the product page shows it: **With the sections under the product** (the default), or **Under the title**, **Under the price**, **Under the short description**, **In the description, after its text**, **Beside add to cart** or **In the buy box, with the specifications**, where it is a small block of its title and its content. For example, **Under the price** shows a section "Delivery in 2 days" right under the product's price. See [A section placed elsewhere on the page](#a-section-placed-elsewhere-on-the-page). |
 | **Status** | Only a published section is shown |
+| **Access** | The visitors who are shown the section: those whose Joomla access levels include this one. **Public**: everyone. For example, **Registered** shows a section with wholesale terms only to customers who are logged in; the other visitors see the page without it. A new section starts on the Global Configuration's default access level. |
+| **Categories** | Only the products of these categories show the section. None chosen: every product. |
+| **Start publishing**, **Finish publishing** | Optional. The product pages show the section from the start and until the finish, in your time zone, and not after the finish; empty is no bound. For example, a "Christmas delivery" section with 1 December 2026 09:00 and 24 December 2026 18:00 shows from that morning and is gone that evening. |
 
-The key is made, while the **Key** box is empty, from the title in the shop's default language (the edit screen fills
-the box as you type the title, until you type a key of your own), else from a title in another language, transliterated
-in its language; else from the field's machine name for a section of the **Field** type; else from the type. A key
-another section holds is saved with `-2`, `-3` after it, and the save says so: "The key ... is another section's, or one
-the product page gives its own sections: the section was saved with the key ...". The keys `description` and
-`specifications`, and `own-` followed by a number, are the page's own: a section never takes one.
+The key of a new section is made, while the **Key** box is empty, from the title in the shop's default language (the
+edit screen fills the box as you type the title, until you type a key of your own), else from a title in another
+language, transliterated in its language; else from the field's machine name for a section of the **Field** type; else
+from the type. A key another section holds is saved with `-2`, `-3` after it, and the save says so: "The key ... is
+another section's, or one the product page gives its own sections: the section was saved with the key ...". The keys
+`description` and `specifications`, and `own-` followed by a number, are the page's own: a section never takes one. A
+section saved before keeps its key: a save that sends none, or the same, keeps it.
 
 The save refuses, and saves nothing:
 
@@ -92,9 +106,22 @@ The save refuses, and saves nothing:
   choose one. Nothing was saved.";
 - a type other than the four (a REST write): "The type ... is not one of Text, Payment methods, Shipment methods or
   Field. Nothing was saved.";
+- a placement other than the seven (a REST write): "The placement ... is not one of the places of the product page a
+  section can be shown at. Nothing was saved.";
+- an access level the site does not have: "The access level ... is not one of the site's access levels (Users > Access
+  Levels). Nothing was saved.";
+- a **Finish publishing** at or before the **Start publishing**: "The section's publishing finishes before it starts.
+  Nothing was saved.";
+- another key for a section saved before (a REST write, since the form shows the key read only): "A section keeps the
+  key it was first saved with, so a link to it keeps working: this section's key stays ...", naming the key, and
+  "Nothing was saved.";
 - a category newly chosen that is archived or trashed, or inside one that is.
 
 A section deleted from the trash takes with it its texts, its categories and every product's row that replaces it.
+
+A save of a section, a change of its state or of the order, and a delete drop the pages Joomla's page cache stored,
+once the change is written, so no stored page keeps showing a section as it was (see
+[Caches and the page cache](../architecture/caches.md)).
 
 The screen has permissions of its own, under **Options** > **Permissions**: View, Create, Edit, Change State and Delete
 (`alfa.pagesections.view`, `.create`, `.edit`, `.edit.state`, `.delete`).
@@ -102,9 +129,10 @@ The screen has permissions of its own, under **Options** > **Permissions**: View
 What each type shows on a product's page:
 
 - **Text**: its title and its body. The body runs Joomla's content plugins (below).
-- **Payment methods**, **Shipment methods**: that block, framed as in the buy form, under the section's heading.
-  While such a section applies to the product, and the product neither hides it nor replaces it with a body of its
-  own, the buy form draws no block of that kind.
+- **Payment methods**, **Shipment methods**: that block, framed as in the buy form, under the section's heading,
+  wherever the section is placed. While such a section is shown on the product's page, and the product neither hides
+  it nor replaces it with a body of its own, the buy form draws no block of that kind. Outside the section's dates, or
+  for a visitor its access level leaves out, the block stays in the buy form.
 - **Field**: the values the product carries for the field, as text (the layout `item.section_field`, class
   `spec-field-values`). A product with no value of the field shows no such section. The field also shows where its own
   **Placement on the product page** puts it: set that to **Not shown automatically** to show it in the section only.
@@ -116,21 +144,23 @@ the subform's buttons. Each row:
 
 | Field | What it does |
 |---|---|
-| The section the row replaces (its first list) | The shop's section the row takes the place of on this product's page, listed as "Title (key)" (an unpublished one marked "not published"), or **None, a section of its own** |
+| **Replaces the section** | The shop's section the row takes the place of on this product's page, listed as "Title (key)" (an unpublished one marked "not published"), or **None, a section of its own**. For example, a row that replaces "Shipping" is shown in the place of the "Shipping" section, under the price when "Shipping" is placed there. |
 | **Hide this section on this product** | On a row that replaces one of the shop's sections. **Yes**: that section is not shown on this product's page, in any language. |
 | **Title**, **Body** | Per language. Folded away on a row that hides its section. |
 
-A row that replaces one of the shop's sections keeps that section's place, with the row's own title and body where
-they are written and the section's own where they are empty, language by language: a body not written in the page's
-language shows the section's. Only **Hide this section on this product** hides it. A row that replaces a section the
-product does not show (one not published, or not for the product's categories) adds nothing.
+A row that replaces one of the shop's sections keeps that section's place, in the order and at its placement, with the
+row's own title and body where they are written and the section's own where they are empty, language by language: a
+body not written in the page's language shows the section's. Only **Hide this section on this product** hides it. A
+row is shown while the section it replaces is: a row that replaces a section the product does not show (one not
+published, not for the product's categories, outside its publishing dates, or for a visitor its access level leaves
+out) adds nothing.
 
 A row that replaces a section of the **Payment methods** or **Shipment methods** type with an empty body keeps the block
 in the section, under the row's title when it gives one. A body of its own shows that text there, and the block goes
 back to the buy form; so does the switch, which hides the section.
 
-A row of its own comes after the shop's sections, in the order of the rows. A row of its own with nothing in it is not
-saved. The save refuses, naming the rows by their place in the list:
+A row of its own comes under the product, after the shop's sections there, in the order of the rows. A row of its own
+with nothing in it is not saved. The save refuses, naming the rows by their place in the list:
 
 - a row of its own with a body and no title in the shop's default language: "...: nothing was saved. These rows have a
   body and no title in ..., the shop's default language: ...";
@@ -153,6 +183,35 @@ item can set its own:
 
 The layouts are overridden at `html/layouts/com_alfa/item/sections.php` (the collection) and at
 `html/layouts/com_alfa/common/sections.php`, `common/tabs.php` and `common/accordion.php` (the three presentations).
+The choice applies to the sections under the product only: a section placed elsewhere is a small block at its place,
+whatever is chosen.
+
+### A section placed elsewhere on the page
+
+A section of the shop whose **Placement on the product page** is not **With the sections under the product** is drawn
+at that place as a small block: its title as a heading and its content under it, the same content its type shows
+under the product. A product's row that replaces it is drawn there in its stead, by the same rules.
+
+| Placement | Where the block is |
+|---|---|
+| **Under the title** | Right under the product's name (the Title place) |
+| **Under the price** | After the price, before the stock line (the Price place) |
+| **Under the short description** | After the short description (the ShortDescription place) |
+| **In the description, after its text** | In the Description section (the FullDescription place) |
+| **Beside add to cart** | After the add to cart button (the NearAddToCart place) |
+| **In the buy box, with the specifications** | The buy box's **Specifications** list (the Specifications place) |
+
+The places are those of [Where an item field sits](#where-an-item-field-sits), and the `PageSectionPlacement` enum
+(`administrator/src/Service/Catalog/PageSectionPlacement.php`) names them in the form's order. At a place, the blocks
+follow the order of the **Sections** list, after what the item fields and plugins put there. A block keeps the
+section's element id, `section-<key>`, so a link to the section is the same wherever it is placed. A block without a
+title, or with nothing in it, is left out.
+
+The block is the layout `item.section_block`, overridden at `html/layouts/com_alfa/item/section_block.php`: a
+`section` of the class `section-block`, with `data-section-key` (the key) and `data-place` (the place), holding the
+heading `section-block-title` and the content `section-block-body`. It is a part of its place, which the page prints
+with `Surface::render()`: an override of `item/default.php` that leaves one of those places out shows no section placed
+there.
 
 ### The texts run Joomla's content plugins
 
@@ -227,7 +286,7 @@ The places are the `FieldPlacement` enum (`administrator/src/Event/ItemFields/Fi
   Specifications section (the layout `item.fields_readonly`). Its form shows a note in place of the setting: "Shown in
   the buy box, where the customer chooses, and in catalogue-only mode its values are listed in the Specifications
   section. To show values anywhere else on the page, use an informational field: put it in a product's text with the
-  editor button Product field, or add a Field section under Sections."
+  editor button Product field, or add a Field section in Product data > Sections."
 - A card of a listing knows no placement: an informational field is in the card's specifications, a field the
   customer chooses in the card's buy form, and in catalogue-only mode its values are listed read only there.
 - To show an informational field's values anywhere else as well, put it in a product's text with the editor button
@@ -306,24 +365,33 @@ no such button; the token works there all the same.
 
 | What | Where it is kept |
 |---|---|
-| The shop's sections | `#__alfa_page_sections` (`section_key`, unique; `type`; `field_id`; `state`; `ordering`), the title and body in `#__alfa_page_sections_<language>` |
+| The shop's sections | `#__alfa_page_sections` (`section_key`, unique; `type`; `field_id`; `placement`, `sections` by default; `state`; `publish_up` and `publish_down`, in UTC, `NULL` for no bound; `access`, a Joomla viewing access level, 1 for Public; `ordering`), the title and body in `#__alfa_page_sections_<language>` |
 | The categories of a section | `#__alfa_page_section_categories`; none: every product |
 | A product's own sections | `#__alfa_item_sections` and `#__alfa_item_sections_<language>` |
 | An informational field's placement | `#__alfa_item_fields.placement`; for a field the customer chooses it is not read |
 | How sections are shown | The Options' and the menu item's `item_sections` |
 | How the buy box shows the methods | The Options' and the menu item's `item_methods`: `frame` or `none` |
 
-The storefront reads the shop's published sections once per request and language, and picks those the product's
-categories admit; the product's own rows are read by its id. The REST API has the shop's sections as a resource
-(`v1/alfa/pagesections`) and a product's sections on the product: see [Catalogue](../api/catalogue.md).
+The storefront reads the shop's published sections once per request and language, whatever their dates and access
+levels, and picks those the product's categories admit, the visitor's access levels include and whose dates hold the
+moment of the request (`PageSectionRecords::forItem()`); the product's own rows are read by its id. The REST API has
+the shop's sections as a resource (`v1/alfa/pagesections`) and a product's sections on the product: see
+[Catalogue](../api/catalogue.md).
+
+A product page whose sections change at a moment is kept out of Joomla's page cache until that moment has passed:
+while one of the shop's sections that the product's categories and the visitor's access levels admit begins or ends
+before a copy of the page stored now would expire (the Global Configuration's **Cache Time**, a minute when it is 0,
+and a minute more for the drawing), the page is drawn afresh for every visitor. So no visitor is shown a section after
+its end, or misses one after its start.
 
 ## What can go wrong
 
 | What you see | The usual cause |
 |---|---|
-| One of the shop's sections does not show on a product | It is unpublished, it names categories the product is not in, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
+| One of the shop's sections does not show on a product | It is unpublished, it names categories the product is not in, it is outside its publishing dates, its **Access** is a level the visitor does not hold, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
+| A section placed elsewhere on the page shows nowhere | A template override of `item/default.php` leaves out the place it is placed at |
 | A section of the **Field** type does not show | The product carries no value of the field, or the field is not informational |
-| The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section of that type applies to the product and draws it in its place, or no method of that kind has **Show on item page** on |
+| The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section of that type is shown on the product's page and draws it in its place, or no method of that kind has **Show on item page** on |
 | A field's form has no **Placement on the product page** | The field is not informational: a field the customer chooses is in the buy box, and in catalogue-only mode its values are a row of the Specifications section |
 | A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a section of the **Field** type |
 | `{alfafield colour}` prints nothing in an article | A token outside a product's page needs `item=` |

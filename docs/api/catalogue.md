@@ -177,8 +177,8 @@ section the shop does not have or one an earlier row already replaces. Rows not 
 (400). The dates of a price row are UTC.
 
 **Publish dates.** `publish_up` and `publish_down` sent with `Z` or an offset are that moment; sent without one, they
-are read in the API account's time zone. The same holds for a category's, a label's, a discount's, a tax's and a cart
-rule's. See [Writing](./overview.md#writing).
+are read in the API account's time zone. The same holds for a category's, a label's, a section's, a discount's, a
+tax's and a cart rule's. See [Writing](./overview.md#writing).
 
 **Prices written by two systems.** One record holds `prices_state`, the state of the item's own price rows (32
 hexadecimal digits). A `PATCH` that sends `prices` may send the `prices_state` it read with them: when the item's
@@ -579,13 +579,17 @@ product replaces or hides one on its own **Sections** tab (see [Items](#items)).
 {
   "translations": {"en_gb": {"title": "Delivery", "body": "<p>Delivered in two working days.</p>"}},
   "type": "text",
+  "placement": "price",
   "categories": [3, 8],
+  "access": 1,
+  "publish_up": "2026-12-01 09:00:00",
+  "publish_down": null,
   "state": 1
 }
 ```
 
-**A list row holds:** `id`, `section_key`, `type`, `field_id`, `title`, `categories`, `state`, `ordering`,
-`modified`.
+**A list row holds:** `id`, `section_key`, `type`, `field_id`, `title`, `placement`, `categories`, `state`,
+`publish_up`, `publish_down`, `access`, `ordering`, `modified`.
 
 **One record holds also:** `body`, and with `include=translations` its `translations` (`title` and `body` by
 language).
@@ -595,8 +599,18 @@ product page's payment or shipping block moves into the section, under the block
 empty), or `field` (the values of the informational item field `field_id` names, under the field's name when the title
 is empty). A text section needs a title in the shop's default content language; a write that leaves the title out
 keeps the stored one. `section_key` is the section's key, unique in the shop: made from the title in the shop's default
-language when none is sent, and given `-2`, `-3` and so on when another section holds it. `categories` are the ids of
-the categories whose products show it, none for every product; a `PATCH` that leaves them out keeps them.
+language when none is sent, and given `-2`, `-3` and so on when another section holds it. The key is set once: a
+`PATCH` that sends another key is refused with 400, naming the key that stays, and one that sends the same key or none
+keeps it. `categories` are the ids of the categories whose products show it, none for every product; a `PATCH` that
+leaves them out keeps them.
+
+`placement` is where the product page shows the section: `sections` (with the sections under the product, the default)
+or `title`, `price`, `short-description`, `full-description`, `near-add-to-cart` or `specifications` (the buy box),
+where it is a small block of its title and its content; any other value is refused with 400. `access` is the id of a
+Joomla viewing access level, 1 for Public; a level the site does not have is refused with 400, and a create that sends
+none takes the Global Configuration's default access level. `publish_up` and `publish_down` bound when it shows, read as
+the publish dates of [Items](#items) are, answered in UTC and `null` for no bound; an end at or before the start is
+refused with 400. A `PATCH` that leaves any of them out keeps it.
 
 The list takes `filter[state]` and `filter[type]`; `filter[search]` finds the sections whose title or key holds it. A
 section is deleted only from the trash; the products' own sections that replace it go with it.

@@ -134,9 +134,10 @@ or never. See [Labels](../services/labels.md).
 
 **Section.** A block of the product page under the gallery and the buy box, after the description and the
 specifications: a text, the payment methods, the shipping methods, or the values of an informational item field. The
-shop's sections are records (**Product data**, **Sections**), each for every product or for some categories; a
-product replaces one, hides one or adds sections of its own on its **Sections** tab. See
-[The product page](../services/product-page.md).
+shop's sections are records (**Product data**, **Sections**), each for every product or for some categories, within
+its publishing dates, for the visitors of its access level; one can be placed elsewhere on the page, under the price
+for example, as a small block. A product replaces one, hides one or adds sections of its own on its **Sections** tab.
+See [The product page](../services/product-page.md).
 
 **Featured.** A product, a category or a manufacturer marked by the star of its list. A menu item or a module set to
 featured ones only shows those, and the catalogue can list featured products first. See

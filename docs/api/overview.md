@@ -432,15 +432,16 @@ without the name, and a `PATCH` that sends the name empty, are refused:
 `groups`, `allowedUsers` or `allowedUserGroups` and they stay as they were. Send `[]` to empty one. An item field's
 `values` cannot be sent at all; a write that carries them answers 422. See [Item fields](./catalogue.md#item-fields).
 
-**Dates.** A record's publish dates (`publish_up` and `publish_down` of an item, a category, a label, a discount, a
-tax or a cart rule) are read as Joomla reads a date: text with `Z` or an offset is that moment
+**Dates.** A record's publish dates (`publish_up` and `publish_down` of an item, a category, a label, a section, a
+discount, a tax or a cart rule) are read as Joomla reads a date: text with `Z` or an offset is that moment
 (`2026-12-01T08:00:00Z`, `2026-12-01T10:00:00+02:00`), and text without one is read in the time zone of the API's
 account (its own Time Zone setting, else the site's) and stored as UTC. Send them with `Z` and the account's zone plays
 no part. The date order of the shop's language, which the edit screens' calendars follow, plays no part over the API.
 A price row's `publish_up` and `publish_down` are UTC text, `Y-m-d H:i:s`, stored as sent. A period whose end is not
-after its start is refused: a price row's, a discount's, a tax's, a label's and a product's own label's. So is a price
-row's sale above its price. A record's save refuses them with 400 and the sentence (Joomla's "Save failed with the
-following error: ..."), a variant's write and a unit of `PATCH v1/alfa/items/units` with 422 at the row's pointer.
+after its start is refused: a price row's, a discount's, a tax's, a label's, a section's and a product's own label's.
+So is a price row's sale above its price. A record's save refuses them with 400 and the sentence (Joomla's "Save
+failed with the following error: ..."), a variant's write and a unit of `PATCH v1/alfa/items/units` with 422 at the
+row's pointer.
 
 **Featured and state.** `state` and `featured` are written by an account that holds the record's Change State
 permission; for any other account a value sent for them is dropped, and the record keeps its own. An order's `state`

@@ -102,6 +102,9 @@ to change the add to cart area from a field event: Alfa keeps the item's `cart` 
 them back to the item after each field, so a change you write on the item directly is not kept.
 
 **What happens next.** Alfa collects the places of every field in order, and the item template renders them. A
+section of the shop placed at one of these places (its **Placement on the product page**, see
+[The product page](../services/product-page.md#a-section-placed-elsewhere-on-the-page)) is drawn there after the
+parts the fields and plugins put in it. A
 [field condition](./form-field-plugins.md#field-conditions-showon) set on the item field is applied around your
 layout by Alfa. Each part of a field is drawn through the layout `item.field`, where a template's override of that one
 field (`html/layouts/com_alfa/item/field/<field name>.php`) or of every field of its type

@@ -118,12 +118,15 @@ Alfa says "this page is the visitor's own" when any one of these is true:
 | The cart could not be read | When in doubt, the page is not shared. The log says why. |
 | The session holds a currency or a place of the visitor's own | Every price on the page is worked out for this visitor |
 
-Two more kinds of page keep themselves out of the page cache, whatever the visitor holds:
+Three more kinds of page keep themselves out of the page cache, whatever the visitor holds:
 
 - **The order-completed page.** It also tells browsers and proxies not to store it, tells search engines not to
   index it, and keeps its address out of the Referer sent to other sites. An error on that page is drawn by the
   page itself, so it is not stored either.
 - **A listing whose search engine marked its result as belonging to this visitor alone.** See below.
+- **A product page whose sections change soon.** While one of the shop's sections that the product's categories and
+  the visitor's access levels admit begins or ends before a copy stored now would expire, the page is drawn afresh for
+  every visitor (see [The product page](../services/product-page.md#what-happens-next)).
 
 These keep themselves out too, whatever the state of "System - Alfa Commerce Sync":
 
@@ -266,7 +269,7 @@ No event lets a plugin tell Alfa "clear your cache". What exists:
 | A tile of your own on the Dashboard's attention strip | Nothing: a tile is never kept. It reads the stored result your job keeps, and that result is out of date when you mark it (`markStale()`), worked out again by your job. See [Stored results](./stored-results.md#a-stored-result-of-a-plugin). |
 | A setup check of your own | Nothing to call. The checklist is a stored result, not a cache: its job runs your check every 6 hours, after the changes listed on [Stored results](./stored-results.md#when-it-is-used), and when staff press **Check again** on the card. |
 | The storefront's category tree | Nothing to call. Change categories and items through Alfa's own administrator screens, which clear it. A plugin that writes to Alfa's category tables directly leaves a stale tree for up to a year. |
-| A whole page in Joomla's page cache | That is Joomla's cache. Alfa does not clear it when a record is saved. It drops every stored page when Online sales is switched in Alfa's Options. |
+| A whole page in Joomla's page cache | That is Joomla's cache. Alfa does not clear it when a record is saved. It drops every stored page when Online sales is switched in Alfa's Options, and when a section of the **Sections** screen is saved, published or unpublished, moved in the order or deleted. |
 
 ## What happens next
 
