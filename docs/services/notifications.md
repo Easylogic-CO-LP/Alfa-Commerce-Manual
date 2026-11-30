@@ -235,7 +235,7 @@ dismissed until something new or worse holds.
 | Joomla page cache | System - Page Cache is enabled. A note while System - Alfa Commerce Sync runs for visitors who are not logged in, a warning while it does not: the plugin is disabled or missing, or visitors who are not logged in do not hold its Access. It comes back unread when it turns into a warning, or from one of these warnings into the other; put right, the note replaces the warning in place. |
 | PDF library for sales documents | dompdf, or a library it needs, is missing or disabled. Sales documents are not made into PDFs until it is back. |
 | Phone number library | libphonenumber is missing or disabled. Until it is back, phone numbers are refused at the checkout, at sign-up, in the account forms and in the telephone fields of the back office's settings (a shipping method's contact phone). |
-| Alfa Commerce extensions to update | An installed Alfa extension needs a build for this version of Alfa Commerce, or does not say which versions it works with. It names them, comes back unread when an extension is newly named or another line of Alfa Commerce is installed, and opens Tools > Extensions. |
+| Alfa Commerce extensions to update | An installed Alfa extension needs a build for this version of Alfa Commerce, or does not say which versions it works with. It names them, comes back unread when an extension is newly named or another line of Alfa Commerce is installed, and opens the Extensions tab of Tools. |
 | Online sales | The shop shows its catalogue only (Options, Cart, Online sales). A note; it opens the Options. |
 | Products priced at the quantity they sell from | Published products sell from a minimum quantity no price covers for every shopper of a currency. It names how many and the first ten, which show no price at the quantity they sell from; raise their minimum or add a price from it. |
 
@@ -243,6 +243,33 @@ A card dispute has one notice of its own, `payments.dispute.<id>` in the Payment
 the case (an inquiry, a chargeback to answer by its deadline, under review, won, lost, closed, the question staff must
 answer). At each step it comes back unread while the case needs staff. A provider's dispute word that Alfa did not
 record is kept for staff as `payments.dispute.refused.<payment>.<key>`. See [Card disputes](./disputes.md#telling-staff).
+
+### What the checks and the background work tell you
+
+The checks that keep their results (see [Stored results](../architecture/stored-results.md)) and the background work
+have notices of their own. A check's notice is written by its job from the result it has just kept, never by a page:
+it is raised when the kept result has something to act on or its last run failed, brought up to date when that
+changes, and withdrawn when neither is left, and a check that never ran raises nothing. Its words name the kinds of
+finding, not their counts, so a count that moves within the same kinds does not ring the bell again; a new kind, or a
+failure, does, unread, also when the last notice was dismissed.
+
+| Notification | Key | Who sees it | Weight | When, and where it leads |
+|---|---|---|---|---|
+| "The prices need a look" | `price-audit` | Super Users (`core.admin` on Alfa Commerce) | Warning | The price check found something, or its last run failed. Opens the price check. |
+| "The stock figures need a look" | `stock-audit` | Super Users | Warning | The inventory audit found something, or its last run failed. Opens the Inventory audit. |
+| "Orders need a look against their documents and payments" | `order-reconciliation` | Staff who may view orders | Danger while orders need reconciliation, else warning (orders overpaid) | The reconciliation check found orders, or its last run failed. Opens the orders list with the filter of the first kind found. |
+| "Store setup incomplete: 2 required step(s) remaining" | the setup checklist's | Everyone; the link to the Dashboard for staff with the Tools permission | Warning, cannot be dismissed | A required step of the setup checklist is not done. It comes back unread only when the number of steps changes, and is deleted when none remains. See [Your first shop](../getting-started/store-setup.md). |
+| "Background work needs attention" | `alfa.tasks.attention` | Staff with the Tools permission | Danger while a failed or held task is an order's or a dispute's e-mail, the announcement of an order's status or of a dispute to plugins, or a plugin's urgent task, or while a failed job is a plugin's urgent one; else warning. Cannot be dismissed. | Background work failed or is held and waits for staff. Opens the Background screen. See [Background work](../architecture/background-work.md). |
+| "Background work is waiting" | `alfa.runner.health` | Staff with the Tools permission | Warning, cannot be dismissed | Due work has waited more than a day and no turn of the engine ran for a day: nobody visited the shop or used the administrator, and no cron runs. Opens the Background tab of Tools, with the cron command and the web-cron address. |
+| "A deleted account (#15) is still named by rules or prices" | `scope.account_deleted.<id>` | Everyone who may open the bell | Warning | A deleted user account is still named by the customer scope of a rule, or by price rows of its own. It names them; each form shows the account as deleted until it is changed. |
+
+A record opened from the bell's panel or from the Notifications list carries the page it was opened from as its way
+back, so its Save & Close and Close return there.
+
+**The orders list's mark.** Beside the number of an order that needs a look, the orders list shows one badge with the
+number of reasons and, in its title, the reasons: "No currency", "Reconciliation drift", "Overpaid", "Unsettled credit
+note". It is red for a defect (an order that names no currency, or needs reconciliation) and amber for work (overpaid,
+or a credit note not settled).
 
 ### The bell and the Notifications list
 
