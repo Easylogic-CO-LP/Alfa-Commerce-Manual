@@ -65,6 +65,7 @@ Language files are not PHP, so PHPStan never reads them.
 |---|---|---|
 | "Access to an undefined property", everywhere | 1 | Joomla's models and views hand out values through magic access, which PHPStan cannot follow. This pattern is broad: it also hides a mistyped property name. |
 | "Call to an undefined method" on nine Joomla types | 9 | The method exists on the class that really runs, for example the site application or the database driver, and not on the interface or base class the code names as the type. |
+| "Parameter #3 `$basePath` of static method `LayoutHelper::render()` expects string, null given" | 1 | A layout of the component is rendered with no base path and its component and client as options, as Joomla's own code renders one (com_fields' `FieldsHelper`), so that a template's override is found first. `LayoutHelper::render()` takes that `null`, though its docblock says string. |
 | "unknown class" or "class not found" for the phone number library | 3 | The library ships as a Joomla library of its own (`libraries/lib_libphonenumber`), installed with Alfa Commerce, so it is not inside the Joomla folder PHPStan scans. |
 | "unknown class" or "class not found" for dompdf and the four libraries it needs | 2 | The same: they ship as Joomla libraries of their own (`libraries/lib_dompdf` and the four beside it). |
 
