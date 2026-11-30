@@ -87,7 +87,7 @@ The **draft** is a plain array. Keys marked required must be there; the others h
 | `id_payment_method`, `id_shipment_method` | The methods | 0, none |
 | `payment_method_name`, `shipment_method_name` | The methods' names as kept on the order | empty |
 | `id_language` | The language the customer is addressed in | 1 |
-| `customer_note`, `note` | Notes | empty |
+| `customer_note`, `note` | The customer's note to the shop, and staff's internal note (see [Notes and the History](#notes-and-the-history)) | empty |
 | `ip_address` | | The current request's address |
 | `created_by` | Who created it | The current user |
 | `deduct_stock` | Whether the order claims stock | `true` |
@@ -232,9 +232,11 @@ The calls you chain, each returning the same object:
 | `to(int $statusId)` | The status to move to. Required. |
 | `byPlugin(string $pluginName)` | Records your plugin as the one that moved the order. Pass the plugin's element. |
 | `byUser(int $userId)` | Records a user instead. Without either, the current user is recorded. |
-| `note(string $note)` | A sentence for the order's History |
+| `note(string $note)` | A sentence for the order's History, for staff. The customer is never sent it. |
+| `customerNote(string $note)` | A note to the customer about this change, plain text: printed in the change's status e-mail after its opening text (the layout's `note` position, see [Order e-mails](../architecture/order-emails.md#a-note-to-the-customer)) and kept on the History entry of the change. The staff the status tells read it in their copy too. The order screen's **Note to the customer** and the REST API's `note_to_customer` use it. |
+| `tellCustomer()` | E-mails the customer about this change even when the status does not e-mail the customer by itself. The order screen's ticked **Notify the customer by e-mail** box and the REST API's `notify_customer` set to true use it. `silent()` and `silentCustomer()` win over it. |
 | `silent()` | Sends no status e-mail |
-| `silentCustomer()` | Sends the status e-mail to the staff the status tells only, not to the customer. The REST API's `silent` uses it. |
+| `silentCustomer()` | Sends the status e-mail to the staff the status tells only, not to the customer. The REST API's `silent`, its `notify_customer` set to false and the order screen's unticked **Notify the customer by e-mail** box use it. |
 | `expectStatus(int $statusId)` | Moves the order only if it is still in this status. Use it when your move was decided earlier and the order may have moved since. |
 | `force()` | Allows the order to leave a cancelled status. That is a decision for a member of staff. Automatic code must never call it. |
 | `from(int $statusId)` | For Alfa's own order screen, which writes the status itself first. Do not call it. |
@@ -247,8 +249,9 @@ The calls you chain, each returning the same object:
 1. Reads the order's status as it is now.
 2. Checks that the target status exists, is published, and that the order may enter it.
 3. Writes the new status.
-4. Records, in the same save, the History entry, the `order.status` change for
-   [outgoing notifications](../api/notifications.md) and the follow-up work the change owes.
+4. Records, in the same save, the History entry (with the note to the customer, and whether the customer is e-mailed
+   when the change said so), the `order.status` change for [outgoing notifications](../api/notifications.md) and the
+   follow-up work the change owes.
 5. Makes the save final and releases the order.
 6. Carries out the follow-up work.
 
@@ -258,7 +261,7 @@ What it guarantees:
 |---|---|
 | **The same move twice moves once** | A second request for the status the order already has returns `false` and does nothing: no second e-mail, no second document. This is what makes a provider callback that arrives twice harmless. |
 | **The change and what it owes are saved together** | If the change is undone, no follow-up work is left behind. If the request stops after the save, the work is still recorded and Alfa carries it out later. |
-| **Work only where there is work** | A step is recorded only when it has something to do: the stock step when the new status asks something else of the stock or an earlier change left a stock movement owed, the documents step when the status issues documents, the e-mail when the status notifies, `onOrderStatusChange` when a plugin listens. |
+| **Work only where there is work** | A step is recorded only when it has something to do: the stock step when the new status asks something else of the stock or an earlier change left a stock movement owed, the documents step when the status issues documents, the e-mail when the status notifies or the change asks for the customer's (`tellCustomer()`), `onOrderStatusChange` when a plugin listens. |
 | **The follow-up work runs after the save is final** | And after Alfa's locks are released. When you call `save()` inside a database transaction of your own, the work waits until your transaction is final. Until then the order has its new status and nothing else has happened. |
 | **A refusal that matters is visible** | A change refused because of the target status, because the order is cancelled, or because the order was busy is written to the log (category `com_alfa.orders`). The first and the last are also written to the order's History. |
 
@@ -504,6 +507,96 @@ credit note grants a code added, another sales document reverses one removed ([D
 | `OrderCoupons::GONE` | The code named is not on the order |
 
 An exception means the change was not written; nothing on the order moved.
+
+## Notes and the History
+
+### What it does
+
+An order carries three kinds of note, each for its own reader, and a History of what happened to it.
+
+| Note | Written by | Read by | Kept in |
+|---|---|---|---|
+| The customer's note to the shop | A REST client that creates or changes the order (`customer_note`, a marketplace order's note for example) | Staff, in the orders list's **Quick view**, and the REST API | `#__alfa_orders.customer_note` |
+| The internal note | Staff, on the order screen: **Order details**, **Internal Note**, also when they create an order | Staff alone. The orders list marks an order that has one with a note icon beside its number, whose hover text is the note, and the **Quick view** prints it in full. It is never in an e-mail, on the customer's pages or in the REST API, which refuses a create or an update that carries `note`. | `#__alfa_orders.note`. Each save of it is a History entry. |
+| A note to the customer | Staff, with a status change on the order screen or with the status e-mail sent again; a REST client with a status change (`note_to_customer`, see [Orders](../api/orders.md)) | The customer, in that one e-mail, after its opening text; the staff the status tells, in their copy | The History entry of the change or of the send, and the task of the e-mail |
+
+### When it is used
+
+- Staff move an order to another status and tell the customer something with it: a delivery date, a parcel split in two.
+- Staff send the e-mail of the order's present status again, with or without a note, for example after the customer
+  lost it.
+- Staff keep a note on the order for each other.
+
+### What you must provide
+
+**A status change with a note.** On the order screen, choose another status in the status field of **Order details**.
+While the chosen status differs from the stored one, two fields show under it:
+
+| Field | What it does |
+|---|---|
+| **Note to the customer** | Plain text, at most 2,000 characters. It goes into the e-mail of this status change, after its opening text, and is kept on the History. Empty for none. |
+| **Notify the customer by e-mail** | Ticked by itself when the chosen status e-mails the customer, each time the status field is changed. Untick it to make this change without the customer's e-mail: the staff the status tells still get theirs. Tick it on a status that does not e-mail the customer to send that status's e-mail to the customer this once. |
+
+Saving the order makes the change, which needs the permission **Orders: Change State**. In code the same two choices
+are `Transition::customerNote()` and `tellCustomer()` or `silentCustomer()` (see [Transition](#transition)); a
+change made without the box (the orders list's status select, the REST API without `notify_customer`) leaves the
+customer's e-mail to the status.
+
+**The status e-mail sent again.** While the status field holds the stored status, the **Status e-mail** card under
+**Order details** sends the e-mail of the present status again: to the customer, whatever the status says about the
+customer, and to the staff the status tells, with the order as it stands now. Its **Note to the customer** goes into
+that e-mail alone, after the opening text, and is kept on the History. The button is **Send the status e-mail again**.
+The card needs **Orders: Edit**; for an order with no customer e-mail address it says "The order has no customer
+e-mail address, so its status e-mail cannot be sent." and offers no button. The send is recorded on the History in the
+operator's name before the e-mail's own entry, and written to Joomla's User Actions Log with the address. The operator
+then reads where it ended: sent ("The e-mail for the status Shipped was sent again to anna@example.com."), not sent,
+with the reason and the number of the task, or still being sent, with the number of the task.
+
+**The internal note.** **Order details**, **Internal Note**, saved with the order.
+
+### What happens next
+
+The order screen's **History** tab lists the order's entries newest first, at most 100 (`OrderModel::HISTORY_SHOWN`).
+When the order has more, a line under the list says so: "The newest 100 of this order's 140 history entries are shown:
+the history shows at most 100." The older entries stay stored. Buttons above the list show one kind at a time: **All**,
+**Order**, **Items**, **Payments**, **Shipments** and **Coupon**.
+
+Each entry carries a badge of its kind, so a status change and its e-mails are told apart at a glance: a status change,
+a refused status change, and an e-mail sent, sent again, held, failed, or not sent to a recipient who can no longer log
+in to the administrator, each in a colour of its own. The lines say what was told:
+
+| Entry | Its line |
+|---|---|
+| A status change | "Status changed from Processing to Shipped by Anna", then "Note to the customer:" and the note when there is one, and "The customer is e-mailed about it." or "The customer is not e-mailed about it." when the change chose for the customer |
+| The e-mail of a change | Who it reached and when, with the note it carried |
+| The status e-mail sent again | "the e-mail for the status Shipped was sent again by staff (task #12).", with the note when there is one |
+| A save of the internal note alone | "Internal note saved:" and the note, or "Internal note cleared." |
+
+The e-mail entries themselves are listed on [Order e-mails](../architecture/order-emails.md#the-entries-on-the-orders-history).
+
+**Where it is kept, for developers.** Every entry is a row of `#__alfa_order_activity_log`: `id_order`, `event`
+(`entity.action`, for example `order.status_changed`, `order.email_resent`), the status and the employee as they were,
+a `summary` in English, and `context`, the entry's facts as JSON. A status change's context holds `old_status`,
+`new_status`, `actor`, `note` (the History's sentence), `note_to_customer` when there is one, and `customer_emailed`
+when the change chose for the customer (`tellCustomer()`, `silentCustomer()` or `silent()`). The e-mail task carries
+the note in its payload, so a retry sends the same note.
+
+The readers are core's own: `OrderModel::getOrderActivityLog()` reads the newest entries, by default
+`HISTORY_SHOWN` of them, `countOrderActivity()` counts them all, `getOrderActivityByEvents()` reads every entry of named
+events with no limit (the REST API reads the History the customer may see that way), and `OrderHistoryHelper::line()`
+words an entry in the reader's language. An extension writes an entry of its own with `OrderModel::logOrderActivity()`
+(see [The order's history and the notification bell](../plugins/calling-core.md#the-orders-history-and-the-notification-bell)).
+The note to the customer of a change reaches no event: `onOrderStatusChange` carries the History's note alone.
+
+### What can go wrong
+
+| What you see | The cause |
+|---|---|
+| The fields **Note to the customer** and **Notify the customer by e-mail** do not show | The status field holds the order's stored status: there is no change to tell. Use the **Status e-mail** card. A new order, which opens in its status, has neither. |
+| The box was ticked and the customer got nothing | The status has no customer e-mail texts in the order's language or in the default content language. The customer's part of the e-mail fails with "The status #N has no customer e-mail texts (Order statuses, the Customer tab), so nothing was composed for the customer." and the History says **E-mail failed**. |
+| The **Status e-mail** card is missing | The operator does not hold **Orders: Edit**, or the order is not saved yet |
+| An old entry is not on the **History** tab | The tab shows the newest 100. The entry is still stored. |
+| A REST create or update is refused for `note` | The internal note is written on the order screen only |
 
 ## OrderStatusHelper
 

@@ -64,6 +64,20 @@ order's language. Its subject and opening are its own (`COM_ALFA_ORDEREMAIL_PAYL
 `COM_ALFA_ORDEREMAIL_PAYLINK_INTRO`); the other positions show the default texts of the language file, not the texts
 typed on the order status. It carries **Pay now** and no download links or attachments. Staff get no copy.
 
+### A note to the customer
+
+A status e-mail can carry a note that staff typed for that one send: the **Note to the customer** of a status change on
+the order screen, or of **Send the status e-mail again**, or the `note_to_customer` of a status change through the REST
+API (`Transition::customerNote()` in code). It goes into the e-mail of that change or that send alone, never into a
+later one, and the e-mail's task keeps it, so a retry sends the same note.
+
+The note fills the layout's `note` position. The shipped layout prints it after the opening text (`intro`), under the
+heading "A note from the shop" (`COM_ALFA_ORDEREMAIL_NOTE_LABEL`, in the e-mail's language), each paragraph of the
+note as a paragraph, its text made safe for HTML. The staff copy prints it too, so staff read what the customer was
+told. The position has no editor on the order status form: it is never typed on the status, and a send without a note
+leaves it empty, so `$hasPosition('note')` is `false`. A layout of your own prints the note where it calls
+`$position('note')`, and a layout that never calls it prints no note.
+
 ### The order of things
 
 ```mermaid
@@ -98,12 +112,17 @@ The e-mails of one order go out in the order their statuses were entered. The pl
 
 - At checkout, at a placement from the order builder, and when an order is created with its lines through the REST
   API, for the status the new order opens in.
-- At every status change, when the new status tells somebody.
-- Not when the code that makes the change asks for no e-mail. Code that calls `Transition::silent()` sends nothing,
-  to the customer or to staff, and `Transition::silentCustomer()` leaves out the customer alone. The REST API's
-  status change accepts `"silent": true`, which leaves out the customer's e-mail only: the staff the status tells
-  are still sent theirs. An order created through the REST API takes the same `silent` for its confirmation.
-  Everything else still happens.
+- At every status change, when the new status tells somebody, or when the change asks for the customer's e-mail: the
+  order screen's ticked **Notify the customer by e-mail** box on a status that does not e-mail the customer, the REST
+  API's `"notify_customer": true`, `Transition::tellCustomer()` in code.
+- When staff press **Send the status e-mail again** on the order screen: the e-mail of the order's present status, to
+  the customer whatever the status says about the customer, and to the staff the status tells (see
+  [Notes and the History](../services/orders.md#notes-and-the-history)).
+- Not when the change asks for no e-mail. Code that calls `Transition::silent()` sends nothing, to the customer or to
+  staff, and `Transition::silentCustomer()` leaves out the customer alone, as the order screen's unticked **Notify the
+  customer by e-mail** box does. The REST API's status change accepts `"silent": true` or `"notify_customer": false`,
+  which leave out the customer's e-mail only: the staff the status tells are still sent theirs. An order created through
+  the REST API takes the same `silent` for its confirmation. Everything else still happens.
 
 ## What happens next
 
@@ -144,7 +163,7 @@ itself, so a copy of a shop kept with mail off does not send old e-mails when ma
 | E-mail sent | The task ended done. | Each recipient it reached and when the message was handed over. Saved in the same save that marks the task done, so it stays after the task is deleted. |
 | E-mail failed | The task ended Failed | The recipients it could not reach, and the ones it had already reached |
 | E-mail held | The task is held | The recipients whose outcome is unknown, and the ones it had already reached |
-| E-mail resent | Staff pressed Resend | The new task, who pressed it, and to whom it is sent |
+| E-mail resent | Staff pressed Resend on the **Background** screen, or **Send the status e-mail again** on the order screen | The new task, who pressed it, and to whom it is sent; for the order screen's send, the note to the customer it carries |
 | Task marked resolved | Staff pressed Mark resolved | Who, and the reason |
 
 Each entry reads in the language of the administrator who reads it.
@@ -169,7 +188,7 @@ out blank in a language whose texts were never saved for the status.
 | Piece | What it is | Where it comes from |
 |---|---|---|
 | The layout | A PHP file that draws the frame of the e-mail | `administrator/components/com_alfa/layouts/emails/order/default.php`. The layout's id is `emails.order.default`. |
-| Positions | Named places in the layout that staff fill with text, for each language: `header`, `intro`, `outro`, `legal` in the shipped layout | Typed on the order status form, one editor for each position and language, with a Subject above them |
+| Positions | Named places in the layout that staff fill with text, for each language: `header`, `intro`, `outro`, `legal` in the shipped layout. The shipped layout has one more, `note`, the note to the customer of one send. | Typed on the order status form, one editor for each position and language, with a Subject above them. The `note` position has no editor: staff type it on the order (see [A note to the customer](#a-note-to-the-customer)). |
 | Blocks | The order's items, totals, payments, shipments and download links | Five small layouts under `layouts/emails/partials/`: `order_items`, `order_totals`, `order_payments`, `order_shipments`, `order_downloads`. Staff can only show or hide each. |
 | Pay now | The link to pay the order again, on the customer's e-mail while the order may be paid again | Drawn by the shipped layout from `$payUrl`, which is empty when the order may not be paid again, and on the staff copy, a preview and a test |
 | Tokens | Words in curly brackets that are replaced when the e-mail is made | See below |
@@ -305,9 +324,10 @@ it itself. See [Order and cart events](../events/order-and-cart-events.md).
 
 | What you see | The usual cause |
 |---|---|
-| No e-mail and no task | The status tells nobody: "notify the customer" is off and no staff recipient is listed. Or the change was made silent by code (`Transition::silent()`). A silent change through the REST API still has an e-mail task when the status tells staff. |
+| No e-mail and no task | The status tells nobody: "notify the customer" is off and no staff recipient is listed, and the change did not ask for the customer's e-mail. Or the change was made silent by code (`Transition::silent()`). A change silent for the customer (the order screen's unticked box, the REST API's `silent`) still has an e-mail task when the status tells staff. |
 | A task but no e-mail to the customer | The order has no e-mail address. The log (category `com_alfa.orders`) says so. |
-| The task is done but a recipient got nothing | No subject and no text is stored for that recipient's e-mail, in the order's language or in the default content language. Nothing is sent to that recipient and no outcome is recorded for it. |
+| The customer's part of the task is Failed with "The status #N has no customer e-mail texts" | The customer was to be e-mailed (the status tells the customer, or the change or **Send the status e-mail again** asked for it) and no customer subject and text is stored for the status, in the order's language or in the default content language. Type them on the status's **Emails** tab, **Customer**, then Resend. |
+| The task is done but a staff recipient got nothing | No subject and no text is stored for the staff e-mail, in the order's language or in the default content language. Nothing is sent to that recipient and no outcome is recorded for it. |
 | The task is Failed at once | Joomla's Send Mail is No, or the order names no currency, so no amount can be stated |
 | The task is "Outcome unknown" | The mail server took the message and did not answer. Check the mailbox, then Resend or Mark resolved. |
 | The e-mail is in the wrong language | It follows the order's language, not the administrator's. An order without a language uses the default content language. |

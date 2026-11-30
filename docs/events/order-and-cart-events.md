@@ -431,7 +431,7 @@ task (`administrator/src/Service/Order/Task/OrderStatusEvent.php`).
 | `leftCompleted()` | `true` when the order was completed and no longer is. |
 | `leftCancelled()` | `true` when a cancelled order was brought back. |
 | `getActor()` | Who moved it: `user:<id>` or `plugin:<element>`. |
-| `getNote()` | The note given with the change, or an empty string. |
+| `getNote()` | The History's note given with the change (`Transition::note()`), or an empty string. The note to the customer of the change is not on the event: it goes into the status e-mail and onto the History (see [Notes and the History](../services/orders.md#notes-and-the-history)). |
 | `getTransitionTime()` | When the change was made, as a UTC date and time in SQL format. |
 
 The event has no setters. A listener watches the change; it cannot alter it.
