@@ -68,7 +68,8 @@ Each step in plain words:
    group, with or without publish dates. One row wins (see [Which price row is used](#which-price-row-is-used)). A
    row's price and sale price are stored exactly as typed, to eight decimals: a price that is not a number, has more
    than eight decimals or more than sixteen digits before the point is refused, and the save names the row (the
-   product's prices) or the combination (the combinations grid) and what was typed.
+   product's prices) or the combination (the combinations grid) and what was typed. How staff type the rows is in
+   [The price rows of a product](#the-price-rows-of-a-product).
 2. **The line.** The row's unit price is multiplied by the quantity before anything is rounded. If the row carries a
    sale price (`override_value`), the sale replaces every regular discount of step 3 and step 6.
 3. **Discounts before tax** are taken from that exact amount.
@@ -121,16 +122,37 @@ index](#the-stored-price-index)).
 
 ### Which discounts and taxes apply (the scope)
 
-A discount and a tax each have a **scope** of five parts: categories, manufacturers, places, customer groups and
-customers. A rule applies to an item only when all five match. One part matches when:
+A discount and a tax each have a **scope**. Its parts are, on the product side, categories, manufacturers and
+products, and, on the shopper side, places, customer groups and customers. A rule applies to a unit of an item (the
+item itself, or one of its variants) only when every part matches. One part matches when:
 
 - the rule has no entry for that part, or
-- the rule's entry is 0, which means "all", or
-- the rule names a value the item or the visitor has (one of the item's categories or manufacturers, the visitor's
-  place or a place above it, one of the visitor's groups, the visitor's own account).
+- the rule's entry is 0, which means "all" (the products part has no such entry: a rule that names no product takes
+  in every product its other parts take in), or
+- the rule names a value the item or the visitor has: one of the item's own categories or manufacturers, the item
+  itself (for a discount, also one of its variants), the visitor's place or a place above it, one of the visitor's
+  groups, the visitor's own account.
 
-A rule must also be published and inside its period (its publish dates). The customer groups compared are the
-visitor's own groups, not the groups that may see the item.
+The rules are matched through the product's categories, so a product with no category (the product's save requires
+one) is reached by none. A rule must also be published and inside its period (its publish dates). The customer groups
+compared are the visitor's own groups, not the groups that may see the item.
+
+A discount then leaves units out, whatever its parts take in, and an exception always wins:
+
+- **Except: products** leaves out a product it names whole, with every variant, or one variant it names, alone.
+- **Except: categories** leaves out a product in one of its categories, also when another category of the product, or
+  **Products**, takes it in.
+- **Newly added products** can leave out the products that count as new, for the shop's days or the rule's own.
+- The product's own **Discount rules** switch set to **Excluded from all rules** takes the product, and every variant
+  that follows it, out of every rule. A variant's own switch decides for that variant: **Apply** takes the rules that
+  reach it, even while its product is excluded; **Excluded from all rules** takes none.
+
+A discount whose **Products** names one variant reaches that variant alone: not the product's own price and not its
+other variants. The engine gives each unit only the rules that take it in (`PriceDataCollection::getUnitDiscountsFor()`),
+so the product page, the card, the cart, the price editor's preview and the price index price a variant by one path. A
+tax has the products part, whole products only, and none of the exceptions, the new products choice or the switches.
+Each part as the forms word it, the switches and the new products are on
+[Discount rules and taxes](./discounts.md).
 
 A rule scoped to a place matches a visitor at that place or at any place inside it. A rule for a country reaches its regions and towns. An item's own price row for a
 place applies to that place only. So publishing a region inside a country
@@ -143,22 +165,27 @@ the region's own price rows, or keep the items' prices for every place.
 Rules are read in one order, the same for the goods and for the shipping taxes. Rules with no place (or "every
 place") keep their ordering, then id, among themselves. Rules scoped to a place come nearest place first (the visitor's own place, then
 the region above it, then the country), each place's rules by ordering, then id. The two lists are then merged by
-ordering and id. On a shop whose places are all countries, that is simply ordering, then id. Each
-rule has a **behaviour**:
+ordering and id. On a shop whose places are all countries, that is simply ordering, then id. A rule's ordering is its
+place in the **Discounts** or the **Taxes** list, set by dragging it while the list is sorted by its ordering column
+(**Order Ascending**); the lists open newest first, by id, and nothing reorders the rules by itself. Each rule has a
+**Behavior**:
 
-| Behaviour | Value | For discounts | For taxes |
+| Behavior | Value | For discounts | For taxes |
 |---|---|---|---|
-| Only this | `0` | The rules read before it are dropped and reading stops. This rule applies alone. | This tax applies alone |
-| Combine | `1` | The combined rules of a stage form one pool. Their percentages are added and taken once from the amount that enters the stage. Their fixed amounts are added to that. | The combined rates are added into one rate, which is charged first |
-| Sequential | `2` | Each rule is taken from what the rule before it left | Each rate charges on the amount plus the tax of the rates before it |
+| **Only this discount**, **Only this tax** | `0` | The rules read before it are dropped and reading stops. This rule applies alone. | This tax applies alone |
+| **Combined** | `1` | The combined rules of a stage form one pool. Their percentages are added and taken once from the amount that enters the stage. Their fixed amounts are added to that. | The combined rates are added into one rate, which is charged first |
+| **One after another** | `2` | Each rule is taken from what the rule before it left | Each rate charges on the amount plus the tax of the rates before it |
 
-"Only this" is decided by position, not by size: nothing compares amounts.
+**Only this discount** and **Only this tax** are decided by position, not by size: nothing compares amounts. So the
+first tax that reaches a product decides its rate when it is **Only this tax**; to give one product another rate than
+its category, a tax that names the product is placed above the category's tax (see
+[Discount rules and taxes](./discounts.md#giving-one-product-another-rate)).
 
-A stage is "before tax" or "after tax" (the discount's `apply_before_tax`). Inside one stage the pool is taken
-first, then the sequential rules.
+A stage is "before tax" or "after tax" (the discount's **Apply before tax**, **Before Tax** or **After Tax**,
+`apply_before_tax`). Inside one stage the pool is taken first, then the rules applied one after another.
 
-Two 10 percent discounts on 100.00 show the difference. Combined, they are one 20 percent, and 80.00 is left.
-Sequential, the first takes 10.00 and the second takes 10 percent of 90.00, and 81.00 is left.
+Two 10 percent discounts on 100.00 show the difference. Combined, they are one 20 percent, and 80.00 is left. One after
+another, the first takes 10.00 and the second takes 10 percent of 90.00, and 81.00 is left.
 
 Limits that always hold:
 
@@ -208,6 +235,94 @@ The result then gives:
 | `getBaseTotalWithTax()` | 37.20 |
 | `getSavingsTotalWithoutTax()` | 3.00 |
 | `getSavingsTotalWithTax()` | 3.72 |
+
+## The price rows of a product
+
+A product's prices are its price rows. One editor draws them in three places: the product form, tab **Pricing &
+Combinations**, under **Prices**; a variant's Studio, tab **Pricing**; and the products list's price window (see
+[The price window](#the-price-window)). A row has its **Amount** (**Price**, **Final price**, **After discounts** and
+**Custom discount**), its **Conditions** (**Quantity**, from and to, and **Active**) and what it **Applies to**
+(**Currency**, **Country**, **User group** and **User**, each **Any** for all of them). Which row applies to a shopper
+is decided as [Which price row is used](#which-price-row-is-used) says.
+
+**Price** is the price without tax, the figure stored. **Final price** is the same price with the row's own taxes:
+typing it works the price back out, and it is never stored. A product not saved yet offers it once its default
+category is chosen, since its taxes depend on its categories: until then the field says "Choose the item's default
+category first: its price with tax depends on the taxes of its categories and manufacturer. Until then, enter the price
+without tax." A variant's rows also choose **Set**, a price of the variant's own, or **Adjust**, a change of the
+product's price (see [Not documented yet](#not-documented-yet)).
+
+### The period
+
+**Active from** and **Active until** are Joomla calendars. A date is typed and shown in the signed-in operator's time
+zone (their own time zone setting, else the site's) and in the date order of their administrator language, and it is
+stored in UTC, which is what the engine and the price index compare. The publish dates of products, categories,
+discounts and taxes are the same calendars. A save refuses a period whose end is not after its start, naming the row:
+"Price row 2: the end of the period must be after its start." A period with one end, or none, is accepted. The REST
+API reads and writes the dates in UTC; see [Catalogue](../api/catalogue.md).
+
+### A sale: Custom discount
+
+**Custom discount** gives the row a sale, which replaces every discount rule of the unit (step 2 of
+[The order](#the-order)). Its three choices are **Off**, normal pricing; **Price**, the sale is a price without tax and
+the taxes are added on top; and **Final price**, the customer pays exactly the sale and the tax is carved out of it.
+
+Under **Price** or **Final price** the sale is one line: the **Amount** or **Percent** button, the input it names right
+after it, then the other figure as text. With **Amount** the figure is the share the sale takes off the price it
+replaces ("= 26.98%"); with **Percent** it is the amount that share gives ("= 12.34"), the price less the share, at
+the decimals of the row's currency. The share is of the price without tax under **Price**, and of the price with the
+row's taxes under **Final price**; the figure's tip and the percent input's name say which price ("Percent off 16.90").
+The figure turns orange when the sale takes more than half of that price, or is above it. Only the amount is posted
+and stored: while **Percent** is chosen the line says "The amount is what is stored: a later change of the base price
+does not move this sale.", so a later change of the price keeps the sale's amount, and the percent shown follows the
+new price. The button keeps one width for both words, so the input after it stays in place.
+
+A sale above the price under **Price** is refused on save: "Price row 1: the sale price 20 is above the price 10. A
+custom discount on the price must be below it." A sale equal to the price is accepted. A sale under **Final price** is
+not compared on save, since the price with tax depends on the row's own dimensions; the price check lists one above
+the price with tax (see [The price check](./price-check.md)).
+
+### The rules a row takes now
+
+Each row says which discount rules apply to it now, under its own currency, country, user group, user and quantity,
+each rule by its name, a percentage rule with its rate:
+
+- "Discount rules applied now: ..." when rules apply;
+- "The sale replaces the rules ..., which would give 31.20." when the row carries a sale: the rules it replaces and the
+  price with them;
+- "Excluded from every discount rule." when the product's own **Discount rules** switch, or for a variant's row the
+  variant's own switch, takes it out of every rule.
+
+**After discounts** shows what the engine charges for one piece today, at the row's starting quantity and under its
+dimensions: the sale when the row carries one, else the price with the rules running now. It shows only while a rule
+applies. A variant's rows in its Studio follow the variant's own **Discount rules** switch as it is set on the screen,
+before the save, and are worked out again when it changes. A row's figures come from the shop's own engine: two runs
+of it under the row's dimensions give the row's coefficients (`AlfapricesField::rowPreview()`), from which the editor
+works the figures out as the price is typed.
+
+### The User of a row
+
+A row's **User** is a search, not a list of every account. It offers **Any** and the account the row holds. Typing the
+first 2 or more letters of a name, a username or an e-mail ("Type the first 2 or more letters of a name, a username or
+an e-mail") lists the accounts whose name, username or e-mail begins with them, by name, at most 100
+(`AccountSearch::MIN_TERM`, `AccountSearch::PAGE`, the page size of the REST lists); a search that finds more is
+narrowed by typing more. An account deleted since shows as "#45 (deleted)" and stays on the row, so a save that changes
+nothing keeps it. A copied row keeps its account. The search answers a user who may create or edit products,
+categories, discounts, taxes, cart rules, payment methods, shipping methods or form fields; the users fields of those
+records (**Allowed users** on a discount or a tax) search the same way.
+
+### Saving the rows
+
+A save of the product form or of the price window writes the rows its editor holds. Deleting every row and saving
+removes them: the editor posts a marker, `jform[prices_posted]`, whatever rows it holds, so the marker with no row
+means none (`ItemController::postedPriceRows()`). A form without the editor keeps the stored rows, and so does a REST
+or code write that leaves `prices` out. A variant's Studio writes its rows whole.
+
+A save refuses, before anything is written and naming the row: a price or a sale the columns cannot store (not a
+number, more than eight decimals or more than sixteen digits before the point), a sale above the price under **Price**,
+and a period whose end is not after its start (`ItemModel::priceRefusals()`). The rows of a variant, of the price window
+and of the REST API are judged by the same rule. A save of a product's own rows marks the price check's result out of
+date.
 
 ## What you must provide
 
@@ -517,8 +632,9 @@ values (`PriceUnits::published()`): `price` becomes `amount`, `formatted` and `m
 | `breakdown` | `steps`, the steps of the calculation |
 
 Each entry of `discounts.applied` has `id`, `name`, `code`, `amount`, `percent`, `type` (`percentage` or
-`fixed_amount`), `timing` (`before_tax` or `after_tax`) and the badge settings (`tag_list_show`, `tag_list_slot`,
-`tag_item_show`, `tag_item_slot`, `tag_bg`, `tag_color`, `tag_class`). For a fixed discount, `amount` is
+`fixed_amount`), `timing` (`before_tax` or `after_tax`) and the badge settings (`tag_list_slot`, `tag_item_slot`,
+`tag_bg`, `tag_color`, `tag_class`, `tag_corner`): a slot is where the rule's sale badge sits on the cards or on the
+product page, empty for none, and `tag_corner` is its corner of the image. For a fixed discount, `amount` is
 `['value' => ..., 'formatted' => ..., 'basis' => ...]`. Its `basis` is `tax_excluded` for a rule applied before tax
 and `tax_included` for a rule applied after tax. For a percentage, `amount` is `null`.
 
@@ -806,7 +922,7 @@ The shipping taxes follow the same order as the goods' taxes (see
 | What you see | The usual cause |
 |---|---|
 | `LogicException`: this price result carries no figure | No price row matched the quantity, the currency, the customer and the place. Ask `isPriced()` before the figures. |
-| A discount never applies | One of the five parts of its scope does not match, or it is outside its period. Check the visitor's groups, not the groups that may see the item. |
+| A discount never applies | One part of its scope does not match; an exception, its new products choice or the product's or the variant's own **Discount rules** switch leaves the unit out; or it is outside its period. Check the visitor's groups, not the groups that may see the item. The rule's **Reach** lists the published products it reaches (see [Discount rules and taxes](./discounts.md)). |
 | An item in a list is priced at its minimum quantity although you passed a quantity | The map given to `PricingIntent::cart()` is not keyed by the integer item id |
 | `calculate()` fails for an array of ids | The quantity map does not hold every id of the array. Give each id a quantity. |
 | A unit price prints as 0.00 | It was printed with a per unit method of the result. Use `PriceUnits::page()`. |
@@ -815,6 +931,7 @@ The shipping taxes follow the same order as the goods' taxes (see
 | `Non-static method ... cannot be called statically` on the index service | Its sync methods are instance methods. The service is core's own, see [PriceIndexSyncService](#priceindexsyncservice). |
 | The price filter or the sort by price uses an old price after price data was written without Alfa's models | The index was not rebuilt for those items. Staff rebuild it with Tools > Database Sync, "Rebuild catalogue projections". |
 | For a while some customers are filtered and sorted by another group's prices | Their pricing context is still being prepared by the `price.set.prepare` job; until then they read the nearest prepared group's prices |
+| A price row's **User** finds nobody | Fewer than 2 letters were typed, or the letters are not the beginning of the name, the username or the e-mail |
 | `add()` or `subtract()` throws | The two `Money` objects are in different currencies |
 
 ## Not documented yet
@@ -826,7 +943,9 @@ The shipping taxes follow the same order as the goods' taxes (see
   `fromDatabase()`).
 - The other methods of `PriceUnits` (`line()`, `publishedLine()`, `exact()`, `published()`).
 - `DiscountSummary`, `TaxSummary` and `PriceBreakdown` beyond their data shape.
-- How a combination's own price and adjustments form the unit price of a variant.
+- How a combination's own price and adjustments form the unit price of a variant: a variant row's **Set** and
+  **Adjust**, its operations and **Apply on**, and the variants grid's quick price cell beyond what the price window
+  shows of it.
 - The price staff agree for one line of a customer's cart (`ExplicitPriceInstruction`, `CustomPriceCommand`).
 - The shipping classes themselves (`ShippingCharge`, `ShippingTaxResolver` and the others).
 - `ProjectionManager` and the `catalogue.rebuild` job.
