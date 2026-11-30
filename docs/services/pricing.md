@@ -717,7 +717,8 @@ heading's tip says what the figure is: "The final price with tax a visitor who i
 card in the shop shows it: a piece, at the product's minimum quantity, in the shop's default currency (EUR). With
 variants priced differently, the lowest to the highest. Click a price to change it." The visitor has no place
 (`AlfapricesField::anyContext()`, the context the product's price card shows its figures for), and the quantity is the
-one the product opens with, its minimum, by the rule the shop's cards and the price index use (`PricingIntent::catalog()`).
+one the product opens with, its minimum, by the rule the shop's cards and the price index use
+(`PricingIntent::catalog()`).
 
 | The cell shows | When |
 |---|---|
@@ -755,8 +756,9 @@ as plain text, and "not shown on this page" past the first 100.
 
 ### The price window
 
-A click on a figure opens the product's price window in the shared modal, `index.php?option=com_alfa&view=item&layout=prices&id=`
-followed by the product's id, for a user who may edit products. Its title is "Prices: " and the product's name, and
+A click on a figure opens the product's price window in the shared modal,
+`index.php?option=com_alfa&view=item&layout=prices&id=` followed by the product's id, for a user who may edit
+products. Its title is "Prices: " and the product's name, and
 its toolbar has **Save**, **Open in the product** (the product form, with the products list as its way back) and
 **Close**.
 
@@ -1132,9 +1134,9 @@ A carrier that states its charge itself (net, tax, gross and rate) is taken as s
 setting; a payment method's fee keeps its own tax rules. A method made on a new shop, or made after an update, starts
 at **Proportional to the items**, and a REST create that leaves `shipping_tax_mode` out takes it too. An update gives
 the methods a shop already has **Fixed**: their charges, and the documents of their orders, stay taxed by their
-**Shipping taxes** until the shop chooses otherwise. The field's description adds: "Under the EU VAT rules, transport the seller
-charges counts as part of the price of the goods, so for orders that mix tax rates Proportional to the items is the
-right choice; confirm it with your accountant."
+**Shipping taxes** until the shop chooses otherwise. The field's description adds: "Under the EU VAT rules, transport
+the seller charges counts as part of the price of the goods, so for orders that mix tax rates Proportional to the items
+is the right choice; confirm it with your accountant."
 
 A cart reads the setting each time it is priced, so an open cart follows a change. A placed order keeps the shipping
 tax it was placed with, and so do its documents. `ShippingTaxSplit::charge()` (`site/src/Service/Shipping`) is the
