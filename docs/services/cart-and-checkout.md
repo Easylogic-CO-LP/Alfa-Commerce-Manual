@@ -253,7 +253,7 @@ Every method below is public. **Looks** never create a cart. **Changes** may cre
 | `currency` | `Currency` | The cart's currency |
 | `totals` | `CartTotalsView` | What it costs, see below |
 | `rules` | `CartRulesView` | The cart rules applied (`applied`), the codes held (`codes`), rules the shopper is close to (`progress`), and their sum (`total`) |
-| `offers` | `?CartOffersView` | The payment and shipping methods offered (on the storefront, a shipping method only when its plugin answers a price for the cart as the checkout stands), the chosen ones, and `shipmentNeeds` with `needsKey()`: what the checkout has not given yet that a withheld method waits for. Null on the cart module's reading, `CartService::summary()`, which reads the lines and the totals only. |
+| `offers` | `?CartOffersView` | The payment and shipping methods offered (a shipping method only when every line allows it, and on the storefront only when its plugin answers a price for the cart as the checkout stands), the chosen ones, and `shipmentNeeds` with `needsKey()`: what the checkout has not given yet that a withheld method waits for. Null on the cart module's reading, `CartService::summary()`, which reads the lines and the totals only. |
 | `customer` | `User` | Whose cart it is |
 | `placeId` | `?int` | The delivery place of this request, and the place the cart's goods are priced at. |
 | `shipmentId` | `int` | The chosen shipping method, or 0, on every reading. |
@@ -299,8 +299,11 @@ The charges are the plugins' charges and then the chosen payment method's fee
 total, not only the items and the shipping. The fee's percentage is taken of the rest of the total: the line totals,
 the shipping and the plugins' charges, less the cart rules. The offers reading (`CartOffersView`) gives each offered
 payment method's fee before it is chosen: `feeFor($methodId)` answers it as a `Money` with tax, or `null` for none.
-Its `shipmentRefusals` holds, by method id, why the cart's goods keep a shipping method off the list
-([Shipping restrictions per category](./payments-and-shipments.md#shipping-restrictions-per-category)).
+Its `shipmentRefusals` holds, by method id, why the cart's goods keep a shipping method off the list: a category the
+method does not deliver ([Shipping restrictions per category](./payments-and-shipments.md#shipping-restrictions-per-category))
+or a product's own list that leaves it out. Its `shipmentNotShared` holds the sentence that names the products whose
+own lists leave the cart no method at all, `''` otherwise
+([Shipping methods per product and variant](./payments-and-shipments.md#shipping-methods-per-product-and-variant)).
 
 ## CartRepository
 

@@ -214,6 +214,95 @@ The rule is read in one place, `MethodCategoryScope` (`site/src/Service/Cart/`),
   deliver Sofa A; nothing was written." A product to download on the parcel is not judged, as at the checkout.
   Parcels already written are not judged again, and a parcel that carries no lines is not judged.
 
+## Shipping methods per product and variant
+
+A product says which shipping methods it ships with, on its **Logistics** tab, **Shipping methods**:
+
+| Choice | What it means |
+|---|---|
+| **All methods** | Every method the shop offers. The default. |
+| **Only these** | The methods chosen in **Allowed shipping methods**, at least one: "Only these" with none chosen is refused ("Nothing was saved: "Only these" needs at least one shipping method. Choose the methods, or choose all methods."). |
+
+A variant chooses in its window, on its **Logistics** tab, under **Shipping methods**: **As the product** (the
+default), **All methods** (every method, whatever its product says) or **Only these**, with its own list. A product to
+download is not shipped and has no such choice.
+
+The lists are kept in one table, `#__alfa_items_shipments` (`item_id`, `combination_id`, `shipment_id`), and read in
+one place, `ItemShipments` (`administrator/src/Service/Catalog/`), so every reader agrees: a product with no row ships
+with every method, a product with rows with those only; a variant with no row ships as its product, a variant whose row
+names method 0 with every method, a variant with method rows with those only.
+
+**Two states, never one.** A list that names methods none of which is published now is not "no list": the product
+keeps its restriction and ships with no method until one of its methods is published again or it is given another.
+The product form and the variant window list the published methods and, marked "(not published)", the unpublished
+ones the list holds, so a save keeps them. A save that names a method that no longer exists is refused ("Nothing was
+saved: a shipping method chosen for the shipping list no longer exists (ID 7). Open the product again and choose its
+shipping methods."). The REST API reads a product's list and each variant's (`shipments`, see
+[Catalogue](../api/catalogue.md)) and does not write them: the product screen and the variant window set them.
+
+**In the cart and at the checkout.** A cart is offered the methods every line allows: a line's list is its variant's
+own when the variant has one, else its product's, and a line with no list allows every method. A method that a line
+does not allow is kept off the list, and the checkout says why under the offered methods: "Courier X is not available
+for Sofa A, Lamp B." (for a method that the customer group, the user, the destination and the categories would have
+offered). When the lines' own lists leave no method at all, the checkout says "No shipping method is available for this
+order and delivery address." and names the products that restrict their methods: "The shipping methods allowed for Sofa
+A, Lamp B leave no method for this order." The order builder shows the same sentences, and placement refuses a method
+that is not offered, so an order that needs shipping is not placed without one. `CartOffersView::shipmentRefusals`
+holds the first sentences by method id and `CartOffersView::shipmentNotShared` the last one (`''` when the list is not
+empty, or is empty for another reason). The product page shows, of the shipping methods it lists, only those its
+product allows. A parcel that staff or a REST client add to an order that is already placed is not judged against the
+products' lists.
+
+**In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to shipping methods**
+(the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them to **Limited to the
+chosen methods alone** or **Limited, with no published method**. A product with no list has no restriction and is none
+of them. The filter lists every method, whatever its state.
+
+## Deleting or unpublishing a shipping method
+
+Deleting or unpublishing a shipping method never turns a restricted product into an unrestricted one.
+
+**Delete.** A method that an order or a parcel names is never deleted ("Shipment method #7 is used by 12 order(s) and
+12 shipment record(s); deleting it would leave them unable to track or fulfil. Unpublish it instead to hide it from
+checkout."), so placed orders keep the method they were shipped with, and so is a method that a payment method is
+offered with ("Shipment method #7 is one of the shipping methods the payment method(s) Bank transfer are offered with;
+remove it from their shipping methods first, or unpublish it instead."). Otherwise the products' lists decide, judged
+on the whole selection at once:
+
+| The products' lists | What the delete does |
+|---|---|
+| None names the method | Deletes it |
+| Some name it beside other methods | Deletes nothing yet and asks: "Nothing was deleted yet: 3 products ship with what you chose to delete, each beside another method. Deleting takes it off their shipping lists; the products keep their other methods.", with **Show these products** and the button **Delete and take it off these lists**. The REST API's delete answers 409 with the sentence and "Send the delete again with force=1 to confirm." |
+| One names nothing but the selection | Refuses, whatever is confirmed: "Nothing was deleted: 2 products ship only with what you chose to delete. Deleting it would leave them with no shipping restriction at all. Give these products another shipping method first, or set them to all methods.", with **Show these products**. Two methods that are each other's only alternative on a product are refused when both are chosen. |
+
+**Show these products** opens the **Items** list filtered to those products, in every state. A confirmed delete removes the method's
+row, its texts, its scope rows and its place on every product's and variant's list in one transaction, so nothing of it
+is left behind; the method's images go after. The methods' rows are locked first and the list rows that name them are
+read under a lock, and a product save reads the methods it names under a shared lock before it writes its list, so a
+delete and a product save never pass each other. A product left with only unpublished methods on its list is counted
+after the delete: "2 products are temporarily without an available shipping method: the methods left on their shipping
+lists are not published. Their lists were not widened. ...". The REST API and a command line run are told the sentences
+alone, with no link and no button.
+
+**Unpublish.** Unpublishing, archiving or trashing a method is always allowed and changes no product's list. The
+products whose lists keep no other published method are counted before the change, on the whole selection, and the
+operator is told after it, with **Show these products**: "3 products now have no published shipping method on their
+shipping lists, so they cannot be shipped. Their lists were not changed: they ship again when one of their methods is
+published, or when they are given another." The list's state buttons and the method's own save say it alike.
+Publishing the method again restores what it served, with no list touched.
+
+## What a method's scope keeps
+
+A payment or shipping method serves the categories, manufacturers, places, customer groups and customers its edit
+screen names; a part with nothing chosen serves every one. So nothing deleted elsewhere silently widens a method:
+
+| Deleted elsewhere | What happens |
+|---|---|
+| The last category, manufacturer or place a method names on that part | The delete is refused, naming the methods ("Nothing was deleted: the selection is the last category of the shipping method "Courier" (#3). A method with no category left would serve every category the next time it is saved. ..."); in the back office each name opens the method's editor. While another entry remains on the part, the row goes with the delete. |
+| A category among a shipping method's **Categories not delivered** | The delete is refused: its products would then be delivered through their other categories. Remove it from the method's list first. |
+| The last customer group of a method, deleted in Joomla's Users: Groups | The delete is refused by the plugin System - Alfa Commerce Sync, naming the methods, as for a discount's or a tax's last group |
+| An account a method names, deleted in Joomla | Joomla deletes it (it asks nothing first). The method keeps the account on its part, shown in its picker as "#12 (deleted)", so a save that changes nothing writes the part back as it is stored, and the notification bell names the rules and methods that still name it. A deleted customer group a method still names is shown the same way. |
+
 ## What can go wrong
 
 | What you see | The usual cause |
@@ -224,6 +313,8 @@ The rule is read in one place, `MethodCategoryScope` (`site/src/Service/Cart/`),
 | The order did not move after `save()` | The row was new (a new row never moves the order), or the method's settings name no status. Inside a lock or a transaction of your own, the order moves after it ends. |
 | A refund is refused though money is left | The refund block holds: an unresolved report of a provider refund is open on the order |
 | A row you wrote with your own SQL is not counted, or breaks a total | The ledger was bypassed. Do not write these tables. |
+| The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Items** list's filter **Limited, with no published method** finds them. |
+| A shipping method cannot be deleted | An order or a parcel names it, a payment method is offered with it, or a product ships with it alone. Unpublish it instead, or give the products another method. |
 
 ## Not documented yet
 
