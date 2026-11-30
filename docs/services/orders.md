@@ -27,7 +27,7 @@ parcels are on [Payments and shipments](./payments-and-shipments.md).
 | `OrderHelper` (`administrator/src/Helper/OrderHelper.php`) | Reads an order's lines for the order screen | Core's own |
 | `OrderHistoryHelper` (`administrator/src/Helper/OrderHistoryHelper.php`) | Turns a stored History entry into the line staff read | Core's own |
 | `StockPolicy` (`administrator/src/Service/Order/StockPolicy.php`) | What an order status asks of the stock | Core's own. Described so that you can follow the stock events. |
-| `OrderMoneyLock`, `ShipmentBookingLock` (`administrator/src/Service/Order/`) | One capture at a time per order, one booking at a time per shipment | Their class comments address a payment plugin and a shipping plugin. Nothing in Alfa Commerce calls them, so there is no shipped example. See [The two locks](#the-two-locks). |
+| `OrderMoneyLock`, `ShipmentBookingLock` (`administrator/src/Service/Order/`) | One capture at a time per order, one booking at a time per shipment | Their class comments address a payment plugin and a shipping plugin, and the comment of the shipping plugins' base class shows the booking lock. Nothing in Alfa Commerce calls them, so there is no shipped example. See [The two locks](#the-two-locks). |
 
 ## When it is used
 
@@ -740,10 +740,11 @@ the lock.
 
 ### When they are used
 
-Their class comments address plugins: a gateway for `OrderMoneyLock`, a carrier for `ShipmentBookingLock`. Core itself
-takes neither, and the standard plugins do not take them either. `ShipmentBookingLock::run()` has no caller
-anywhere in the code. The base classes have no method that reaches them, so a plugin that uses one calls the class.
-There is no shipped example of either.
+Their class comments address plugins: a gateway for `OrderMoneyLock`, a carrier for `ShipmentBookingLock`. The comment
+of `ShipmentsPlugin`, the shipping plugins' base class, shows a carrier's booking inside `ShipmentBookingLock::run()`
+(see [One booking at a time](../plugins/shipment-plugins.md#one-booking-at-a-time)). Core itself takes neither, and
+the standard plugins do not take them either: neither `run()` has a caller anywhere in the code. The base classes have
+no method that reaches them, so a plugin that uses one calls the class. There is no shipped example of either.
 
 | Your plugin | What the class comment says |
 |---|---|

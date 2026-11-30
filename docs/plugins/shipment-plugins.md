@@ -230,6 +230,7 @@ Nothing marks an order as partly shipped. Alfa works it out from the units on sh
 | `$this->deleteShipment($shipmentId, $orderId)` | Deletes a parcel, its lines and writes the History entry, in one save | A parcel that is not recorded as yours |
 | `$this->getShipment($shipmentId)` | Reads one parcel, with its method's record on `->params`, or `null`. `->params` is `null` when the parcel names no method or its method was deleted, so test it before you read it. | |
 | `$this->getShipmentsByOrder($orderId)` | Reads the rows of an order's parcels | |
+| `$this->shipmentByReference($reference)` | Reads your plugin's parcel whose tracking number is `$reference`, or `null`: the parcel a carrier's message names (see [The parcel a carrier's message names](#the-parcel-a-carriers-message-names)) | Another plugin's parcel with the same number: `null` |
 | `$this->getOrder($orderId)` | Loads an order as the same `Order` reader the events hand over, or `null`. For a webhook, which has no order. | |
 | `$this->orderLanguage($order)` | The language tag of the order's buyer (`el-GR`), for a message or a carrier's page | |
 
@@ -261,6 +262,34 @@ if ($verdict === self::WRITE_RACED) {
 
 The status names are constants of the base class: `STATUS_PENDING`, `STATUS_SHIPPED`, `STATUS_DELIVERED`,
 `STATUS_CANCELLED`, `STATUS_ON_HOLD`, `STATUS_RETURNED`.
+
+### The parcel a carrier's message names
+
+A carrier's message, a webhook or a status you poll, names its parcel by the number your booking stored with
+`trackingNumber()`. `shipmentByReference()` finds your parcel holding it. Move the parcel with `settleAttempt()`, so
+that a message delivered twice moves it once:
+
+```php
+$parcel = $this->shipmentByReference($parcelId);
+
+if ($parcel === null) {
+    // A parcel this shop never booked: log it, act on nothing.
+} else {
+    $verdict = $this->settleAttempt(
+        $this->shipmentUpdate($parcel->id())->delivered(),
+        $parcel->orderId(),
+        self::STATUS_SHIPPED,
+    );
+}
+```
+
+| | |
+|---|---|
+| **Signature** | `shipmentByReference(string $reference): ?Shipment`, a protected method of the base class |
+| **What it answers** | Your plugin's parcel whose tracking number is `$reference`, as the `Shipment` reader (`id()`, `orderId()`, `status()`, `trackingNumber()`, `pluginData()`), its `row()` loaded as `getShipment()` loads it, with the method's record on `->params`. `null` when none of your parcels holds it, or when the reference is empty. |
+| **How it matches** | The whole reference, byte for byte: letter case and trailing spaces count. When several of your parcels hold it, the newest answers. |
+| **What it never answers** | Another plugin's parcel, even one with the same number. A parcel is your plugin's when its row records your plugin, which stays so when its method is changed or deleted. |
+| **What it reads** | One read on the tracking number's index: at most 20 of your parcels whose number matches with letter case set aside, newest first, of which the first that holds it exactly answers |
 
 ### Facts of your own on a parcel
 
@@ -306,6 +335,29 @@ if ($collect->isPositive()) {
 of its payments, in the order's currency, never negative. `0.00` means nothing is owed: book the parcel without cash
 on delivery. `$order` is the order reader a hook was handed, or a loaded row. Never read the payments table or
 `PaymentLedger` for it yourself.
+
+### One booking at a time
+
+A booking reads whether the shipment is booked yet, asks the carrier and records the parcel, and the carrier can take
+seconds to answer. A second booking of the same shipment in that time, from a second tab or a second member of staff,
+would find it still unbooked and book a second parcel. Run the whole booking inside the shipment's booking lock:
+
+```php
+use Alfa\Component\Alfa\Administrator\Service\Order\ShipmentBookingLock;
+
+$ran = ShipmentBookingLock::run($shipmentId, function () use ($shipmentId): void {
+    // Is it booked yet? If not, ask the carrier, then record the parcel with shipmentUpdate().
+});
+
+if (!$ran) {
+    // Another request is booking this shipment right now, and your work did not run:
+    // tell the person who clicked, and book nothing.
+}
+```
+
+`run()` takes the lock without waiting. It returns `false`, without running your function, while another request holds
+the lock, and throws a `RuntimeException` when the lock cannot be taken. The base class has no method of its own for
+it: call the class. The lock is described with the payment lock on [Orders](../services/orders.md#the-two-locks).
 
 ## What happens next
 
@@ -500,6 +552,8 @@ Your plugin owns its texts. Alfa Commerce does not carry them.
 | `save()` returns `false` on a new parcel | The charge has tax but no rate, the net is above the gross, the order's method is not a method of your plugin, or, in `onOrderAfterPlace`, the rate is not `$order->shipmentTaxRate()`, or on an order whose shipping was split over several rates the cost is neither the order's charge nor 0 |
 | `save()` throws a `RuntimeException` on a new parcel | No status was set. Call `pending()` or another status before `save()`. |
 | `save()` returns `false` on a change | The parcel is not recorded as your plugin's. A plugin changes only its own parcels. |
+| `shipmentByReference()` answers `null` for a parcel you booked | The reference differs from the stored tracking number, in letter case or trailing spaces too, or the parcel is recorded as another plugin's |
+| The carrier holds two parcels for one shipment | The booking ran outside `ShipmentBookingLock::run()`, and a second tab or a second member of staff booked while the carrier was answering the first |
 | A second parcel is saved with a charge of 0 | Shipping is charged once per order. The first parcel carries it. |
 | A setting is never saved | Its field is outside `<fields name="shipmentsparams">` |
 | A setting reads as `null` in a staff action | On the action events the settings are at `$shipment->params->params[...]` |
@@ -521,8 +575,9 @@ Your plugin owns its texts. Alfa Commerce does not carry them.
   [onCalculateShippingCost](./shipment-plugin-events.md#oncalculateshippingcost)); and `isWithinLimits()` reads a
   postcode or a band limit made only of digits and spaces (412 22, 410 00) as that number, and a band may be whole
   postcodes (41000 to 41999) or their first digits (410 to 419).
-- Making sure a parcel is booked with the carrier only once. Alfa has a lock for it (`ShipmentBookingLock`), but the
-  base class has no method that reaches it.
+- A booking inside `ShipmentBookingLock` and a `shipmentByReference()` call from a shipped plugin. No plugin that
+  ships with Alfa books with a carrier or reads a carrier's message, so the samples on this page follow the class
+  comments.
 - The address reader in full (`role()`, `firstFilled()`, `fields()`, `getName()`, `getEmail()`), and the `Order` and
   `Shipment` readers.
 - An address of your own for your cart script (Joomla's `com_ajax`), and the cart's script events.

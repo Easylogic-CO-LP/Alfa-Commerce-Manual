@@ -254,7 +254,7 @@ filled only on the order handed to `onOrderAfterPlace`. An order read anywhere e
 | **When it fires** | When the carrier's server calls your plugin's webhook address: picked up, delivered, returned, a label is ready. |
 | **Who receives it** | The plugin named in the address. |
 | **What you are given** | `ShipmentWebhookEvent`. `getMethod()` is your element. There is no order on the event, no shopper, no session and no token. Read the request yourself. |
-| **What you are expected to do** | Three duties. Check that the call is genuine (the carrier's signature or shared secret): Alfa checks nothing. Find the parcel yourself. Cope with the same call arriving twice, with `settleAttempt()` (see below). Then set the answer. |
+| **What you are expected to do** | Three duties. Check that the call is genuine (the carrier's signature or shared secret): Alfa checks nothing. Find the parcel the message names with `$this->shipmentByReference($number)`: your plugin's parcel holding that tracking number, or `null` for a parcel this shop never booked (log it and act on nothing). Cope with the same call arriving twice, with `settleAttempt()`. Both are on [The parcel a carrier's message names](./shipment-plugins.md#the-parcel-a-carriers-message-names). Then set the answer. |
 | **What happens next** | Alfa sends your answer to the carrier and ends the request. A status e-mail that the order's move owes (a parcel status your method's settings map) is not sent in the carrier's request: it is left to the background runner, due at once. |
 | **If you are missing or you fail** | See [Return and webhook addresses](./shipment-plugins.md#return-and-webhook-addresses). |
 
@@ -305,7 +305,7 @@ $event->add('mark_shipped', Text::_('PLG_ALFA_SHIPMENTS_STANDARD_MARK_SHIPPED'))
 | **When it fires** | When staff press one of your buttons. Staff need the permission to edit orders. |
 | **Who receives it** | The plugin recorded on the shipment row. |
 | **What you are given** | `ExecuteShipmentActionEvent`: `getAction()` (the button's id), `getShipment()`, `getOrderShipment()`, `getOrder()`. `getData()` is always empty for shipments. |
-| **What you are expected to do** | Do the action, then say what happened on the event. Check first that the row is yours: compare `$shipment->shipment_method_type` with your element. |
+| **What you are expected to do** | Do the action, then say what happened on the event. Check first that the row is yours: compare `$shipment->shipment_method_type` with your element. A booking with the carrier runs whole inside the shipment's booking lock (see [One booking at a time](./shipment-plugins.md#one-booking-at-a-time)). |
 | **What happens next** | Staff see your message, your popup, or the reloaded order page. |
 | **If you are missing or you fail** | When the plugin of record cannot be used the action is refused, staff are told which plugin and how to restore it, and no other plugin is asked. If you do not write the method, the base class answers "Unknown action". |
 
