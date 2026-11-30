@@ -711,12 +711,13 @@ echo $line->format(false);           // without it
 
 ## The products list's Price column
 
-The administrator's products list (**Items**) has a **Price** column between **SKU** and **Stock**. Its heading's tip
-says what the figure is: "The final price with tax a visitor who is not signed in pays, as the product's card in the
-shop shows it: a piece, at the product's minimum quantity, in the shop's default currency (EUR). With variants priced
-differently, the lowest to the highest. Click a price to change it." The visitor has no place (`AlfapricesField::anyContext()`,
-the context the product's price card shows its figures for), and the quantity is the one the product opens with, its
-minimum, by the rule the shop's cards and the price index use (`PricingIntent::catalog()`).
+The administrator's products list (**Items**, its other columns, filters and toolbar on
+[Products in the administrator](./products-admin.md)) has a **Price** column between **SKU** and **Stock**. Its
+heading's tip says what the figure is: "The final price with tax a visitor who is not signed in pays, as the product's
+card in the shop shows it: a piece, at the product's minimum quantity, in the shop's default currency (EUR). With
+variants priced differently, the lowest to the highest. Click a price to change it." The visitor has no place
+(`AlfapricesField::anyContext()`, the context the product's price card shows its figures for), and the quantity is the
+one the product opens with, its minimum, by the rule the shop's cards and the price index use (`PricingIntent::catalog()`).
 
 | The cell shows | When |
 |---|---|

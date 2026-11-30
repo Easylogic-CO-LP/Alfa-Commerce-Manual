@@ -142,7 +142,8 @@ variants: ...".
 
 The list is the products list's own layout, with its search, filters, ordering and paging, kept apart from the products
 screen's; the rule and the published state are fixed. A product's name opens its form in a new tab, so the rule's form
-stays as it is. The products list's filter **Reached by discount rule** lists the same set.
+stays as it is. The products list's filter **Reached by discount rule** lists the same set (see
+[Products in the administrator](./products-admin.md)).
 
 Above the list:
 
