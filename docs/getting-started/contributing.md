@@ -102,6 +102,24 @@ A table you remove leaves the install SQL, is dropped in the update file with `D
 `REMOVED_TABLES`, a constant of the installer class in `script.php` that lists the tables the release's update file
 drops.
 
+A table or a column you add is also named in the installer class, so that every installation and update makes it
+where the site lacks it. Joomla runs an update file once for each schema version it records, so a table added to the
+release's file after a site recorded that version would otherwise never be made there.
+
+| List in `script.php` | What one entry is |
+|---|---|
+| `NEW_TABLES` | The name of a table the release adds, with the `#__` prefix. The installation reads the table's definition from the install SQL and creates it where it is missing. |
+| `NEW_COLUMNS` | A column the release adds to a table an earlier release created: the table, the column, its definition exactly as the install SQL's `CREATE` has it, and the column it follows. |
+| `NEW_KEYS` | A key over such a column: the table, the key's name and its definition exactly as the install SQL's `CREATE` has it. |
+
+Each step reads what the table already has first, so a fresh installation, an update run again and a table kept by an
+uninstall all go on. A table, column or key the database refuses is named in an error on the installation page and in
+the log `com_alfa_maintenance.php`, and the next installation tries again.
+
+For a table in `NEW_TABLES`, write its statement in the install SQL as `CREATE TABLE IF NOT EXISTS` with the table's
+name in backticks, and end it with the semicolon at the end of its `ENGINE` line: the installation takes the
+statement up to the first semicolon that closes a line, so a comment inside it may hold a semicolon of its own.
+
 Rules for an update file:
 
 - Write the table prefix as `#__`, never the prefix of your own site. Joomla puts in each site's real prefix.
