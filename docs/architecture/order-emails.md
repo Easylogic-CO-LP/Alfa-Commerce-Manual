@@ -320,7 +320,7 @@ Never edit the files inside `administrator/components/com_alfa/`. An update repl
 |---|---|
 | **Notify customer**, yes or no | `#__alfa_orders_statuses.notify_customer` |
 | The two layouts | `#__alfa_orders_statuses.email_layout_customer`, `email_layout_admin` |
-| Attach the documents, yes or no | `#__alfa_orders_statuses.attach_document_pdf` |
+| **Attach document PDF to email**, yes or no | `#__alfa_orders_statuses.attach_document_pdf` |
 | The staff recipients | `#__alfa_orderstatus_recipients` (one row for each status and user) |
 | The subject and the positions, for each language | `#__alfa_orders_statuses_<langtag>` (for example `#__alfa_orders_statuses_en_gb`), columns `email_positions_customer` and `email_positions_admin`. Each holds one JSON object: `subject`, one entry for each position, and the show or hide setting of each block (`_show_<block>`), the same in every language. |
 
@@ -331,7 +331,7 @@ The tables are described on the [database page](./database-schema.md).
 
 ## PDF attachments
 
-When a status has **attach the documents** switched on (`attach_document_pdf`), the customer's e-mail carries a PDF
+When a status has **Attach document PDF to email** switched on (`attach_document_pdf`), the customer's e-mail carries a PDF
 of every issued document of the order. Voided documents are left out. The PDFs are made at the moment of sending
 and are not stored as files. If one PDF cannot be made, that is written to the log and the e-mail still goes out
 with the others. The staff copy never carries attachments. Download links, too, are put only in the customer's
