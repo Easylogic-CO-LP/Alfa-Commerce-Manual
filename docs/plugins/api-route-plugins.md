@@ -66,7 +66,8 @@ came through.
 
 The smallest plugin that uses everything on this page: one address, `GET v1/alfa/ext/example/hello`, behind its own
 permission, answering plain JSON; one setting; one stock event heard. It also checks the product's stock 15 minutes
-after it moved, in one background job, walked line by line on
+after it moved, in a background job, and shows the shop's units low on stock as a tile on the Dashboard, counted by a
+second job once a day; both jobs are walked on
 [Background work of a plugin](./background-work-plugins.md#the-example-plugins-job-line-by-line). Copy it, rename
 `example` and `Acme`, and it installs and answers.
 
@@ -75,7 +76,8 @@ plg_alfa_example/
     example.xml                              the manifest
     services/provider.php                    Joomla's service provider: builds the plugin
     src/Extension/Example.php                the plugin
-    language/en-GB/plg_alfa_example.ini      the setting's, the permission's and the job's texts
+    src/Result/LowStockResult.php            the stored result the Dashboard tile reads
+    language/en-GB/plg_alfa_example.ini      the setting's, the permission's, the jobs' and the tile's texts
     language/en-GB/plg_alfa_example.sys.ini  the name in the extension lists
     language/el-GR/...                       the same keys in Greek
 ```
@@ -94,7 +96,7 @@ are the plugin's settings, read as `$this->params`.
     <creationDate>2026-11</creationDate>
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later</license>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <alfacore min="2.3" max="2.3"/>
     <description>PLG_ALFA_EXAMPLE_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\Alfa\Example</namespace>
@@ -161,17 +163,24 @@ namespace Acme\Plugin\Alfa\Example\Extension;
 
 \defined('_JEXEC') or die;
 
+use Acme\Plugin\Alfa\Example\Result\LowStockResult;
 use Alfa\Component\Alfa\Administrator\Background\BackgroundWork;
+use Alfa\Component\Alfa\Administrator\Card\AttentionTile;
+use Alfa\Component\Alfa\Administrator\Card\CardRegistry;
 use Alfa\Component\Alfa\Administrator\Event\Access\GetAccessActionsEvent;
 use Alfa\Component\Alfa\Administrator\Event\Api\ApiRequestEvent;
 use Alfa\Component\Alfa\Administrator\Event\Api\ApiRoutesEvent;
 use Alfa\Component\Alfa\Administrator\Event\Background\DeclareWorkEvent;
 use Alfa\Component\Alfa\Administrator\Event\Background\RunJobEvent;
+use Alfa\Component\Alfa\Administrator\Event\Card\CollectCardsEvent;
 use Alfa\Component\Alfa\Administrator\Event\Inventory\InventoryAdjustedEvent;
+use Alfa\Component\Alfa\Administrator\Helper\AlfaHelper;
 use Alfa\Component\Alfa\Administrator\Service\Inventory\InventoryAvailabilityService;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Router\Route as AdminRoute;
 use Joomla\Database\DatabaseAwareInterface;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Database\ParameterType;
@@ -187,7 +196,11 @@ final class Example extends CMSPlugin implements SubscriberInterface, DatabaseAw
     /** @return array<string, string> */
     public static function getSubscribedEvents(): array
     {
-        return ['onAlfaGetAccessActions' => 'onAlfaGetAccessActions', 'onInventoryAdjusted' => 'onInventoryAdjusted'];
+        return [
+            'onAlfaGetAccessActions' => 'onAlfaGetAccessActions',
+            'onInventoryAdjusted' => 'onInventoryAdjusted',
+            'onAlfaCollectCards' => 'onAlfaCollectCards',
+        ];
     }
 
     public function onAlfaGetAccessActions(GetAccessActionsEvent $event): void
@@ -225,7 +238,8 @@ final class Example extends CMSPlugin implements SubscriberInterface, DatabaseAw
         ), Log::INFO, 'plg_alfa_example');
 
         // The product's stock moved: check it in 15 minutes. Every change of the same product in those minutes joins
-        // this one waiting job, so a busy product is checked once, and no running check is restarted.
+        // this one waiting job, so a busy product is checked once. A change that comes once the check has started
+        // makes it run once more from the start when it finishes, so the check always ends having seen the last one.
         $itemId = (int) $event->argument('itemId');
 
         BackgroundWork::of($this)
@@ -236,18 +250,138 @@ final class Example extends CMSPlugin implements SubscriberInterface, DatabaseAw
             ->enqueue();
     }
 
+    /**
+     * The plugin's tile on the Dashboard's attention strip: the units low on stock as the job lowstock.count last
+     * counted them, at place 950, between core's Out of stock (900) and Prices (1000). It shows only while there is
+     * something to act on; its Check again and the Dashboard's Update all run its job.
+     */
+    public function onAlfaCollectCards(CollectCardsEvent $event): void
+    {
+        if ($event->screen() !== CardRegistry::SCREEN_DASHBOARD) {
+            return;
+        }
+
+        $event->attention('alfa.example', 'lowstock')
+            ->reads(new LowStockResult())
+            ->ordering(950)
+            ->when(static fn (): bool => AlfaHelper::can(section: 'items', action: 'view'))
+            ->shows(static function (AttentionTile $tile, array $status): void {
+                $low = LowStockResult::counts(summary: (array) ($status['summary'] ?? []))['low'] ?? 0;
+
+                if ($low === 0) {
+                    return;
+                }
+
+                $tile->severity('info')
+                    ->kind(Text::_('PLG_ALFA_EXAMPLE_TILE_KIND'))
+                    ->figure(number_format($low, 0, Text::_('DECIMALS_SEPARATOR'), Text::_('THOUSANDS_SEPARATOR')))
+                    ->sentence(Text::plural('PLG_ALFA_EXAMPLE_TILE_SENTENCE', $low))
+                    ->link(Text::_('PLG_ALFA_EXAMPLE_TILE_GO'), AdminRoute::_('index.php?option=com_alfa&view=items&filter[stock]=low', false));
+            });
+    }
+
     public function onAlfaDeclareWork(DeclareWorkEvent $work): void
     {
         $work->job('stock.check')
             ->label('PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK')
             ->covers('PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK_COVERS');
+
+        // The count the Dashboard tile reads, once a day, and whenever Check again or Update all asks for it.
+        $work->job('lowstock.count')
+            ->label('PLG_ALFA_EXAMPLE_JOB_LOW_COUNT')
+            ->every(days: 1);
     }
 
     public function onAlfaRunJob(RunJobEvent $job): void
     {
         match ($job->getWorkName()) {
             'stock.check' => $this->checkStock($job),
+            'lowstock.count' => $this->countLow($job),
         };
+    }
+
+    /**
+     * One step of the shop's count of the units low on stock: first the published products without published
+     * variants, then the published variants of published products, at most getUnits() rows a step after the bookmark
+     * (the phase, the last row read, the count so far and the moment the count began). The last step keeps the result
+     * for the tile (LowStockResult::store()) and reports the count.
+     */
+    private function countLow(RunJobEvent $job): void
+    {
+        $db = $this->getDatabase();
+        $units = $job->getUnits();
+        $mark = $job->getCheckpoint() + ['phase' => 'products', 'after' => 0, 'low' => 0, 'begun' => gmdate('Y-m-d H:i:s')];
+        $noVariants = 'NOT EXISTS (SELECT 1 FROM ' . $db->quoteName('#__alfa_item_combinations', 'v')
+            . ' WHERE ' . $db->quoteName('v.item_id') . ' = ' . $db->quoteName('i.id') . ' AND ' . $db->quoteName('v.state') . ' = 1)';
+
+        if ($job->getCheckpoint() === []) {
+            $products = (int) $db->setQuery($db->getQuery(true)->select('COUNT(*)')->from($db->quoteName('#__alfa_items', 'i'))->where($db->quoteName('i.state') . ' = 1')->where($noVariants))->loadResult();
+            $variants = (int) $db->setQuery(
+                $db->getQuery(true)
+                    ->select('COUNT(*)')
+                    ->from($db->quoteName('#__alfa_item_combinations', 'c'))
+                    ->join('INNER', $db->quoteName('#__alfa_items', 'i'), $db->quoteName('i.id') . ' = ' . $db->quoteName('c.item_id'))
+                    ->where($db->quoteName('c.state') . ' = 1')
+                    ->where($db->quoteName('i.state') . ' = 1'),
+            )->loadResult();
+            $job->total($products + $variants);
+        }
+
+        if ($mark['phase'] === 'products') {
+            $rows = $db->setQuery(
+                $db->getQuery(true)
+                    ->select($db->quoteName(['i.id', 'i.manage_stock', 'i.stock_low', 'i.available_quantity']))
+                    ->from($db->quoteName('#__alfa_items', 'i'))
+                    ->where($db->quoteName('i.state') . ' = 1')
+                    ->where($db->quoteName('i.id') . ' > :after')
+                    ->where($noVariants)
+                    ->bind(':after', $mark['after'], ParameterType::INTEGER)
+                    ->order($db->quoteName('i.id'))
+                    ->setLimit($units),
+            )->loadObjectList();
+
+            foreach ($rows as $product) {
+                $mark['low'] += self::isLow($product, null) ? 1 : 0;
+            }
+
+            // The products done, the variants next; else the next products after the last one read.
+            $mark = \count($rows) < $units ? ['phase' => 'variants', 'after' => 0] + $mark : ['after' => (int) end($rows)->id] + $mark;
+            $job->walked(\count($rows))->next($mark);
+
+            return;
+        }
+
+        $rows = $db->setQuery(
+            $db->getQuery(true)
+                ->select($db->quoteName(['c.id', 'c.manage_stock', 'c.stock_low', 'c.available_quantity']))
+                ->select($db->quoteName(['i.manage_stock', 'i.stock_low', 'i.available_quantity'], ['item_manage_stock', 'item_stock_low', 'item_available_quantity']))
+                ->from($db->quoteName('#__alfa_item_combinations', 'c'))
+                ->join('INNER', $db->quoteName('#__alfa_items', 'i'), $db->quoteName('i.id') . ' = ' . $db->quoteName('c.item_id'))
+                ->where($db->quoteName('c.state') . ' = 1')
+                ->where($db->quoteName('i.state') . ' = 1')
+                ->where($db->quoteName('c.id') . ' > :after')
+                ->bind(':after', $mark['after'], ParameterType::INTEGER)
+                ->order($db->quoteName('c.id'))
+                ->setLimit($units),
+        )->loadObjectList();
+
+        foreach ($rows as $variant) {
+            $product = (object) ['manage_stock' => $variant->item_manage_stock, 'stock_low' => $variant->item_stock_low, 'available_quantity' => $variant->item_available_quantity];
+            $mark['low'] += self::isLow($product, $variant) ? 1 : 0;
+        }
+
+        if (\count($rows) === $units) {
+            $job->walked(\count($rows))->next(['after' => (int) end($rows)->id] + $mark);
+
+            return;
+        }
+
+        // Every unit read: the count kept where the tile reads it, as of the moment the count began.
+        (new LowStockResult())->store(
+            summary: ['now' => $mark['begun'], 'finished_at' => gmdate('Y-m-d H:i:s'), 'sections' => ['low' => ['count' => $mark['low']]]],
+            rowsBySection: [],
+        );
+        $job->walked(\count($rows))->finished(['low' => $mark['low']]);
     }
 
     /**
@@ -346,10 +480,72 @@ What each part does:
 - **`onAlfaApiRequest`** (targeted) answers it. The shop's name is Alfa Commerce, Options, General, Store name:
   `ComponentHelper::getParams('com_alfa')->get('store_name', '')`, empty while it is not set.
 - **`onInventoryAdjusted`** (broadcast) is a stock adjustment, announced once it is committed. The stock events'
-  names carry no `onAlfa` prefix. It logs the adjustment and asks for the product's check, 15 minutes ahead.
-- **`onAlfaDeclareWork`** and **`onAlfaRunJob`** (targeted) declare the job `stock.check` and run its steps;
-  `checkStock()` and `isLow()` are the job's own code. See
+  names carry no `onAlfa` prefix. It logs the adjustment and asks for the product's check, 15 minutes ahead. A change
+  of the same product while the check waits joins it; one that comes once the check has started makes it run once
+  more from the start when it finishes.
+- **`onAlfaCollectCards`** (broadcast) declares the plugin's tile on the Dashboard's attention strip, at place 950,
+  between core's Out of stock (900) and Prices (1000). The tile reads the stored result `LowStockResult`, shows to an
+  account that may view products, and is drawn only while the last count found units low on stock. See
+  [Notification and setup events](../events/notification-and-setup-events.md).
+- **`onAlfaDeclareWork`** and **`onAlfaRunJob`** (targeted) declare the jobs `stock.check` and `lowstock.count` (once
+  a day, `every(days: 1)`) and run their steps; `checkStock()`, `countLow()` and `isLow()` are the jobs' own code. See
   [Background work of a plugin](./background-work-plugins.md#the-example-plugins-job-line-by-line).
+
+### src/Result/LowStockResult.php
+
+The count the tile reads, kept by core beside the shop's other facts under the plugin's own key, with where it stands:
+when it was counted, a count running, the last count failed. See
+[Stored results](../architecture/stored-results.md).
+
+```php
+<?php
+
+namespace Acme\Plugin\Alfa\Example\Result;
+
+\defined('_JEXEC') or die;
+
+use Alfa\Component\Alfa\Administrator\Service\Stored\StoredResult;
+
+/**
+ * The shop's units low on stock, as the plugin's job lowstock.count last counted them: the stored result the plugin's
+ * Dashboard tile reads. Core keeps it beside the shop's other facts (#__alfa_meta, under the key) and says where it
+ * stands: when it was counted, a count running, the last count failed.
+ */
+final class LowStockResult extends StoredResult
+{
+    /** The prefix of its rows, beginning with the plugin's element so it is the plugin's own. */
+    public static function key(): string
+    {
+        return 'example_low_stock';
+    }
+
+    /** The job that counts it, declared in onAlfaDeclareWork. */
+    public static function handler(): string
+    {
+        return 'lowstock.count';
+    }
+
+    /** The plugin whose job it is, as group.element. */
+    public static function owner(): string
+    {
+        return 'alfa.example';
+    }
+
+    /** One section, the count; the job keeps no list of rows. */
+    public static function sections(): array
+    {
+        return ['low'];
+    }
+
+    /** What there is to act on: the units low on stock, when there are any. */
+    public static function counts(array $summary): array
+    {
+        $low = (int) ($summary['sections']['low']['count'] ?? 0);
+
+        return $low > 0 ? ['low' => $low] : [];
+    }
+}
+```
 
 ### Calling it
 
