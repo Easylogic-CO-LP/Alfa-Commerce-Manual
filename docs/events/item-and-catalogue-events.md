@@ -392,8 +392,8 @@ public function onAlfaPricesChanged(PricesChangedEvent $event): void
 
 **If you are missing or you fail.** The prices are stored all the same. An error you throw is written to the log
 and the next listener runs. The event is a notice: it is sent once and is not repeated, and there is no record of
-it under Tools > Tasks. When no plugin listens and no outgoing notification takes price changes, Alfa does not even
-compare the rows, so the shop pays nothing for the event.
+it on the **Background** screen (**System**, in the menu). When no plugin listens and no outgoing notification takes
+price changes, Alfa does not even compare the rows, so the shop pays nothing for the event.
 
 ## Related products
 
