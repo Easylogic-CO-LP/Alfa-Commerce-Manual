@@ -443,8 +443,9 @@ write to no engine.
 The built-in search reads one table, `#__alfa_search_words`: one row per word of a product in each content language,
 with the parts of the product the word comes from and the weight of the best of them. A search reads it by language
 and by the beginning of a word, on the table's key, and never reads the product texts themselves. The storefront's
-listing, the list a search box shows while the shopper types, the search modules and the REST API's catalogue list
-read it whenever no engine is chosen and ready; the administrator's Items list reads it too.
+listing ([The product listing](../services/listing.md)), the list a search box shows while the shopper types, the
+search modules and the REST API's catalogue list read it whenever no engine is chosen and ready; the administrator's
+Items list reads it too.
 
 A product's words are those of its search document (`SearchDocumentBuilder`, the same document an engine's writer
 receives):
