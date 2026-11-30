@@ -68,8 +68,8 @@ Read the comment at the top of the plugin's class first. It lists what you still
 1. In the Joomla administrator go to **System**, **Install**, **Extensions** and upload the ZIP.
 2. Joomla installs a new plugin disabled. Enable it under **System**, **Plugins**.
 3. A payment, shipping, item field or form field plugin does nothing until a method or a field of its type
-   exists. Create a payment method, a shipment method or a form field under Alfa Commerce's **Configuration**
-   menu, and an item field under **Item Fields**.
+   exists. Create a payment method, a shipment method or a form field under **Configuration** in Alfa Commerce's
+   menu, and an item field under **Product data**, **Fields**.
 
 ## What can go wrong
 
