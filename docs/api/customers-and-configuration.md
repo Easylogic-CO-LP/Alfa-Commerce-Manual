@@ -28,6 +28,8 @@ for every new Joomla user, so a create is needed only for a user that has none.
 
 **A list row holds:** `id`, `id_user`, `note`, `username`, `email`, `joomla_name`, `lastvisitDate`.
 
+`filter[search]` finds the customers whose account's name, username or e-mail begins with it.
+
 **One record holds:** `id`, `id_user`, `note`, `joomla_name`, `joomla_username`, `joomla_email`.
 
 A customer has no state, so it cannot be moved to the trash. Deleting the row leaves the Joomla user. To create or
@@ -82,6 +84,12 @@ How `prices_display` is written:
 
 **One record holds:** `id`, `usergroup_id`, `prices_enable`, `prices_display`, `name`.
 
+A delete here removes Alfa Commerce's row of the group, not the Joomla group. A Joomla group that is the last customer
+group of a discount, a tax, a payment method or a shipping method, or that price rows are for, is not deleted, by
+Joomla's Users screen or by its route `v1/users/groups`: the refusal names the rules and methods and counts the price
+rows. A Joomla account those name alone is deleted all the same, and staff are told which rules, methods and price rows
+still name it; they keep naming it, so they reach nobody rather than everyone.
+
 ## Currencies
 
 `v1/alfa/currencies`. `code` is the three-letter code and is unique in the shop.
@@ -125,13 +133,17 @@ See [Status codes](./overview.md#status-codes).
 
 **A list row holds:** `id`, `name`, `value`, `behavior`, `state`, `ordering`, `publish_up`, `publish_down`.
 
-**One record holds also:** `desc`, `categories`, `manufacturers`, `places`, `users`, `usergroups`, and with
+**One record holds also:** `desc`, `categories`, `items`, `manufacturers`, `places`, `users`, `usergroups`, and with
 `include=translations` its `translations`.
 
-**Related lists you can send:** `categories`, `manufacturers`, `places`, `users`, `usergroups`. They limit where
-the tax applies.
+**Related lists you can send:** `categories`, `items`, `manufacturers`, `places`, `users`, `usergroups`. They limit
+where the tax applies. `items` are the ids of the products the tax reaches alone, within its categories and
+manufacturers; none, every product the other parts take in. To give one product another rate than its category's, a
+tax names it and comes before the category's tax in the Taxes list's order. Deleting the only product a tax names is
+refused, naming the tax.
 
-A change that alters prices can leave work for the price index; the answer's `meta.tasks` lists it.
+A period whose end is not after its start is refused (400). A change that alters prices can leave work for the price
+index; the answer's `meta.tasks` lists it.
 
 Reading a tax that does not exist answers 404.
 
@@ -150,13 +162,44 @@ Reading a tax that does not exist answers 404.
 }
 ```
 
-**A list row holds:** `id`, `name`, `value`, `is_amount`, `behavior`, `apply_before_tax`, `state`, `ordering`,
-`publish_up`, `publish_down`.
+**A list row holds:** `id`, `name`, `value`, `is_amount`, `behavior`, `apply_before_tax`, `new_products`,
+`new_days`, `state`, `ordering`, `publish_up`, `publish_down`.
 
-**One record holds also:** `name_customer`, `categories`, `manufacturers`, `places`, `users`, `usergroups`, and
-with `include=translations` its `translations`.
+**One record holds also:** `name_customer`, `categories`, `manufacturers`, `items`, `places`, `users`, `usergroups`,
+`excluded_items`, `excluded_categories`, and with `include=translations` its `translations`.
 
-**Related lists you can send:** `categories`, `manufacturers`, `places`, `users`, `usergroups`.
+**Related lists you can send:** `categories`, `manufacturers`, `items`, `places`, `users`, `usergroups`,
+`excluded_items`, `excluded_categories`.
+
+**Products and exceptions.** `items` (the form's **Products**) and `excluded_items` (**Except: products**) read as
+lists of units, each `{"item_id": 42, "combination_id": null}`: a product whole (`combination_id` null) or one of its
+variants. A write takes the same objects, or plain product ids, a plain id naming the product whole. A rule that names
+products reaches those alone within its other parts: a product named whole with every variant, a variant named alone
+without its product's own price or its other variants. An exception always wins: a product named whole is left out
+with every variant, a variant alone is left out while the rule keeps the product and its other variants.
+`excluded_categories` (**Except: categories**) are the ids of categories whose products the rule never reaches. A
+variant its row's product does not have is refused, naming the rows, and nothing is saved. A product's own switch
+(`discount_rules` of [Items](./catalogue.md#items)), and a variant's, takes it out of every rule whatever the lists
+say.
+
+```json
+{"items": [{"item_id": 42, "combination_id": null}, {"item_id": 57, "combination_id": 305}],
+ "excluded_items": [{"item_id": 42, "combination_id": 301}], "excluded_categories": [12]}
+```
+
+**New products.** `new_products` is `0` (**Applies to new products too**, the default), `1` (**Not applied to new
+products, for the days set in Options > General > Products**) or `2` (**Not applied to new products, for this many
+days:**, with `new_days`, the rule's own days, a whole number of 1 or more). A product's own choice of the New label (`new_label` of
+[Items](./catalogue.md#items)) counts first: a product set always new is always left out, one set never new is always
+reached.
+
+**The sale tag.** A write takes the fields of the discount's sale tag as its form's Advanced tab keeps them:
+`tag_list_slot` and `tag_item_slot` (the places of a card and of the product page, empty for **Not shown**, the
+default), `tag_corner` (`top-left`, the default, `top-right`, `bottom-left` or `bottom-right`, counted where the tag
+sits in the image), `tag_bg`, `tag_color` and `tag_class`. A read does not return them.
+
+A period whose end is not after its start is refused (400). Deleting the only product or the only variant a discount
+names under Products is refused, naming the rule.
 
 Reading a discount that does not exist answers 404.
 
@@ -204,8 +247,8 @@ exist answers 404.
   (`GR-I` under Greece). A country sent without its codes, or a code of another country, is refused with the
   reason.
 - Deleting a place that has places inside it is refused with 409, naming them, unless they are deleted with it.
-  Deleting the last place a discount or a tax names (the rule would then apply in every place) is refused with 409,
-  naming the rules.
+  Deleting the last place a discount, a tax, a payment method or a shipping method names (the rule would then apply in
+  every place, the method would serve every place once it is saved again) is refused with 409, naming them.
 
 ## Payment methods
 
@@ -256,9 +299,19 @@ The payments of one order are not here. They are under the order: see
 
 ## Shipping methods
 
-`v1/alfa/shipmentmethods`. As payment methods, with two more fields: `price_entry_mode` says whether the method's
-prices were typed with tax (`tax_included`) or without (`tax_excluded`), and `taxes` lists the taxes its charge is
-taxed with (none: no tax on it).
+`v1/alfa/shipmentmethods`. As payment methods, with three more fields: `price_entry_mode` says whether the method's
+prices were typed with tax (`tax_included`) or without (`tax_excluded`), `shipping_tax_mode` (**Shipping tax**) says
+how the tax on its charge is worked out, and `taxes` lists the taxes its charge is taxed with under `fixed` (none: no
+tax on it).
+
+`shipping_tax_mode` is `fixed` (the tax rules of `taxes`, whatever the order holds), `proportional` (**Proportional to
+the items**: the charge is split by the value of the order's items at each tax rate, each item after its own discounts,
+and each part is taxed at its own rate) or `highest` (**Highest rate of the items**: the whole charge at the highest
+rate in the order). With these two, items with no tax take their part untaxed, an order of untaxed items only pays no
+shipping tax, and products that are not shipped (downloads) take no part. A create that leaves it out takes
+`proportional`, and a `PATCH` that leaves it out keeps the method's own. A cart reads the setting each time it is
+priced; a placed order and its parcels keep the shipping tax they were placed with (see
+[Orders](./orders.md#shipments)).
 
 ```json
 {
@@ -273,7 +326,7 @@ taxed with (none: no tax on it).
 ```
 
 **A list row holds:** `id`, `name`, `type`, `color`, `bg_color`, `show_on_product`, `price_entry_mode`,
-`ordering`, `state`.
+`shipping_tax_mode`, `ordering`, `state`.
 
 **One record holds also:** `categories`, `excluded_categories`, `manufacturers`, `places`, `users`, `usergroups`,
 `taxes`, `medias`, and with `include=translations` its `translations`.
@@ -283,6 +336,13 @@ taxed with (none: no tax on it).
 `excluded_categories` the ones it does not deliver (none by default); each covers its subcategories. A `PATCH` that
 does not send `excluded_categories` keeps them. See
 [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category).
+
+**Delete and the products' shipping lists.** A product, or one of its variants, can ship with chosen methods only. A
+`DELETE` of a method no such list names deletes it, once it is in the trash. One that lists name beside other methods
+is refused with 409, saying how many products ship with it, until the request confirms it with `force=1`
+(`DELETE v1/alfa/shipmentmethods/9?force=1`): it is then taken off those lists, and the products keep their other
+methods. One that is the only method a product's list names is refused with 409 whatever is sent, since a list left
+with no method would mean every method: give those products another method first, or set them to all methods.
 
 ## Form fields
 
