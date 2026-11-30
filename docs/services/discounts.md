@@ -19,11 +19,11 @@ a variant, the **Reach** of a discount, what a save does to the stored prices, a
 
 | Screen | What it holds |
 |---|---|
-| **Discounts** | The discount rules, each with its place in the order they are read (the ordering column), a **Period** column and filter, and **Price check** in the toolbar |
+| **Discounts** | The discount rules in the order they apply, top to bottom, under a line on how that order decides; a **Period** column and filter, and **Price check** in the toolbar |
 | A discount, tab **Discount** | Its value, its type, when it applies, its behaviour, its period, and **Applies to**: what it reaches, part by part |
 | A discount, tab **Advanced** | Its sale badge: **Catalogue card**, **Item page** and **Appearance** |
 | A saved discount, toolbar **Reach** | The published products the rule reaches, listed live; **Check again** in its menu |
-| **Taxes** | The tax rules, each with its place in the order they are read (the ordering column), and **Price check** in the toolbar |
+| **Taxes** | The tax rules in the order they apply, top to bottom, under a line on how that order decides, and **Price check** in the toolbar |
 | A tax, tab **Taxes** | Its rate, its behaviour, its scope and its period |
 | A product's **Pricing & Combinations** tab, a variant's Studio **Pricing** tab | The product's and the variant's own **Discount rules** switch |
 
@@ -40,6 +40,12 @@ live prices follow a save at once; the stored prices follow as [What a save re-p
 ## A discount rule
 
 ### The Discounts list
+
+The list opens sorted by the rules' order, top to bottom in the order they apply. A line above the rows says how that
+order decides: "When several discounts match a product, they apply in their order, top to bottom. A discount set to
+"Only this discount" applies alone, and when two such discounts match the same product, the higher one applies. One
+exception: among discounts scoped to a place, the one of the place nearest the customer comes first. Drag a row, with
+the list sorted by its order, to change it." Nothing reorders the rules by itself.
 
 Besides the usual columns, **Period** says where each rule's period stands against the clock the pricing engine reads,
 in UTC: **In its period**, "Expired on" with the date, or "Starts on" with the date, each date shown in the operator's
@@ -207,9 +213,11 @@ A variant whose own switch is set, or that a rule names, is priced apart in the 
 
 A product's taxes are read by their ordering, then id, the rules scoped to a place nearest place first, as
 [Pricing](./pricing.md#when-several-discounts-or-taxes-apply-the-behaviour) says. A tax's ordering is its place in the
-**Taxes** list, set by dragging it while the list is sorted by its ordering column (**Order Ascending**); the list
-opens newest first, by id. Nothing reorders the taxes by itself. The **Discounts** list orders the discount rules the
-same way.
+**Taxes** list, which opens sorted by it, top to bottom in the order the taxes apply, under the line "When several
+taxes match a product, they apply in their order, top to bottom. A tax set to "Only this tax" applies alone, and when
+two such taxes match the same product, the higher one applies. One exception: among taxes scoped to a place, the one of
+the place nearest the customer comes first. Drag a row, with the list sorted by its order, to change it." Nothing
+reorders the taxes by itself.
 
 ### The tax form
 
@@ -229,7 +237,8 @@ does not have, for example books at 6% and one book at 24%:
 
 1. Make a tax of 24% whose **Products** names that book.
 2. Keep it **Only this tax**.
-3. Sort the **Taxes** list by its ordering column and drag the new tax above the books' tax.
+3. Drag the new tax above the books' tax in the **Taxes** list, which opens sorted by the order (after sorting it
+   another way, sort it by its order again to drag).
 
 The book is taxed 24% and the other books keep 6%. The field's description says the same.
 
@@ -271,7 +280,7 @@ still for it.
 | A variant cannot be removed | A discount names no other product or variant: name another one under its **Products**, or delete the rule |
 | The **Reach** count says 2000+ | The count stops at 2,000; the list pages through every product |
 | The reach check card shows an old result | It is the check of the rule as last checked; press **Check again** |
-| One product's tax rate is not the one its own tax names | A tax read before it, set to **Only this tax**, reaches it first: sort the **Taxes** list by its ordering column and drag the product's tax above it |
+| One product's tax rate is not the one its own tax names | A tax higher in the **Taxes** list, set to **Only this tax**, reaches it first: drag the product's tax above it |
 
 ## Not documented yet
 

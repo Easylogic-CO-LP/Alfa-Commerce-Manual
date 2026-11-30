@@ -172,9 +172,9 @@ Rules are read in one order, the same for the goods and for the shipping taxes. 
 place") keep their ordering, then id, among themselves. Rules scoped to a place come nearest place first (the visitor's own place, then
 the region above it, then the country), each place's rules by ordering, then id. The two lists are then merged by
 ordering and id. On a shop whose places are all countries, that is simply ordering, then id. A rule's ordering is its
-place in the **Discounts** or the **Taxes** list, set by dragging it while the list is sorted by its ordering column
-(**Order Ascending**); the lists open newest first, by id, and nothing reorders the rules by itself. Each rule has a
-**Behavior**:
+place in the **Discounts** or the **Taxes** list: both lists open sorted by it, top to bottom in the order the rules
+apply, under a line that says how that order decides between rules, and a row is dragged, with the list sorted by its
+order, to change it. Nothing reorders the rules by itself. Each rule has a **Behavior**:
 
 | Behavior | Value | For discounts | For taxes |
 |---|---|---|---|
