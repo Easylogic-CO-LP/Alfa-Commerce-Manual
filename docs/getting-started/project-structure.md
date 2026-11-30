@@ -61,7 +61,9 @@ Alfa-Commerce/
 │   ├── alfa-form-fields/            # text, textarea, tel, choice, country (Text, Textarea, Phone, Choice, Country)
 │   ├── alfa-item-fields/choice/     # The reference item field (Choice)
 │   ├── content/alfafields/          # {alfafield key}: a product's specification values inside a text
-│   ├── editors-xtd/alfafields/      # The editor button Product field, which writes that token
+│   ├── content/alfaitems/           # {alfaitem 12}, {alfacategory 5}: product cards inside a text
+│   ├── editors-xtd/alfafields/      # The editor button Product field, which writes {alfafield key}
+│   ├── editors-xtd/alfaitems/       # The editor button Alfa product, which writes {alfaitem} and {alfacategory}
 │   ├── webservices/alfa/            # Registers the REST API's routes
 │   ├── console/alfa/                # Console commands (alfa:tasks:run, alfa:tasks:prune, alfa:inventory:audit)
 │   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts)

@@ -630,6 +630,10 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 
 **One record holds also:** `description`, `categories`, `translations`.
 
+`field_name` is the field's key, which a text's `{alfafield key}` token names: made from the name in lower-case letters,
+digits and hyphens when none is sent, and set once. A `PATCH` that sends another key is refused with 400, naming the
+key that stays; one that sends the same key, in any letter case, or none, keeps it.
+
 **Placement** (`placement`) is where the product page shows an informational field: `title` (under the title),
 `price` (under the price), `short-description` (under the short description), `full-description` (in the description,
 after its text), `near-add-to-cart` (beside add to cart), `specifications` (in the buy box, as a specification: the

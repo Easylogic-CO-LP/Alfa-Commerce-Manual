@@ -228,9 +228,9 @@ page (`com_alfa.manufacturer`) run them too. Their editors show the editor butto
 Everywhere else such a text is shown with its plugin tokens taken out, so a token never shows as typed: the search
 index and every search result's line, the category cards of the catalogue module, the manufacturers list, and a page's
 meta description, which is made from the text as written (`AlfaHelper::metaDescription()`). Only the tags of Joomla's
-own content plugins and Alfa Commerce's are taken as tokens: `alfafield`, `loadmodule`, `loadmoduleid`,
-`loadposition`, `emailcloak`, `field` and `fieldgroup`, alone, with what follows a space or `=`, or in their closing
-form. Any other text in braces, such as `Sizes {S M}`, stays.
+own content plugins and Alfa Commerce's are taken as tokens: `alfafield`, `alfaitem`, `alfacategory`, `loadmodule`,
+`loadmoduleid`, `loadposition`, `emailcloak`, `field` and `fieldgroup`, alone, with what follows a space or `=`, or in
+their closing form. Any other text in braces, such as `Sizes {S M}`, stays.
 
 A product's description and the body of a section, the shop's or the product's own, follow
 **When a translation is missing in a text** (**Options** > **General** > **Languages**): see
@@ -326,10 +326,10 @@ for its layout), `field` (the entry above), `item` and `slot`.
 ### A field's values inside a text
 
 The token `{alfafield key}` puts a product's values of an informational field inside a text, where `key` is the
-field's **Machine Key**:
+field's key (**Field Name** on the field's form, the **Machine Key** column of the **Fields** list):
 
-- On a product's page, in its short description, its description and its sections, `{alfafield colour}` shows that
-  product's values.
+- On a product's page, in its short description, its description and its sections (the shop's sections drawn on it
+  and its own), `{alfafield colour}` shows that product's values.
 - `{alfafield colour item=12}` shows product 12's values in any text that runs Joomla's content plugins: an article, a
   module that prepares its content, a category's or a manufacturer's description on its page.
 
@@ -353,13 +353,78 @@ one read, never one per token. A text without the word `{alfafield` costs one se
 read, the tokens of the text are removed and the cause is written to the catalogue log
 (`administrator/logs/com_alfa_catalog.php`).
 
+A field's key is set once, so a text that names the field keeps working: it is written while the field is new, or made
+from its name when left empty (**Colour** gives `colour`), and from the field's first save on its form shows it read
+only. A save that sends another key, over the REST API too, is refused and saves nothing: "A field keeps the key it was
+first saved with, so a text that names the field keeps working: this field's key stays ...", naming the key. A save
+that sends the same key, in any letter case, or none, keeps it.
+
 The token is shown by the plugin **Content - Alfa Commerce Fields** (`plg_content_alfafields`). The plugin
 **Button - Alfa Commerce Fields** (`plg_editors-xtd_alfafields`) adds the editor button **Product field**. Both come
 with Alfa Commerce and are enabled when they are first installed. The button is offered in the administrator, in every
 editor of a product, a section, a category, a manufacturer and a Joomla article, to a user who may enter Alfa
-Commerce and open its **Fields** list (**Item Fields: View**). It opens the shop's informational fields (Name, Key,
-ID, searchable); a click on a name puts `{alfafield key}` where the cursor is. Joomla's article form on the site has
-no such button; the token works there all the same.
+Commerce and open its **Fields** list (**Item Fields: View**); in a text of no product (below), the user must also be
+able to open the products (**Items: View**). It opens the shop's informational fields in a window (Name, Key, ID,
+searched, sorted and in pages); a click on a name puts the token where the cursor is. What the token names follows the
+text the editor writes:
+
+| The text | The token | What the window shows |
+|---|---|---|
+| A product's short description, description or own sections | `{alfafield key}`: the page's product | Beside each field, **This product's values**: the values the product has saved, or **No value** |
+| A section's body (**Product data** > **Sections**) | `{alfafield key}`: the product of each page the section is drawn on | **Choose a product** names one product instead, and its fields then put `{alfafield key item=12}`; **Show the product of the page instead** goes back |
+| Any other text: a category's or a manufacturer's description, a Joomla article | `{alfafield key item=12}`: the product chosen | The products first, with the products list's search by name or SKU, its filters and its pages; a product's name opens the fields with a column of its values, and **Choose another product** goes back to the products |
+
+A product is named by its number (`item=12`), which never changes; the windows show names and SKUs, so nobody has to
+know a number. Joomla's article form on the site has no such button; the token works there all the same.
+
+### Products and categories inside a text
+
+Three more tokens put the shop's products in any text that runs Joomla's content plugins, a Joomla article for example,
+each as the shop's lists draw it, with its price, its stock line and its add to cart:
+
+| Token | What it shows |
+|---|---|
+| `{alfaitem 12}` | The card of product 12 |
+| `{alfaitem sku=AB-12}` | The card of the product whose SKU is AB-12, the letter case aside; in quotes when the SKU holds a space, `sku="AB 12"`. Of several products with the SKU, the one with the lowest number the visitor can see. |
+| `{alfacategory 5}` | The first products of category 5, in the order its page lists them, as a grid of cards, then the link "All products in ...", naming the category |
+
+How many products `{alfacategory}` shows is the option **Products of a category** of the plugin
+**Content - Alfa Commerce Products** (`plg_content_alfaitems`): 1 to 24, 8 by default; with 4, a token shows the
+category's first four products, then the link. The cards are the listing's own (`items/default_item.php`, or a site
+template's override of it), drawn from the product's own settings, its default category's and the Options, never a
+menu item's; a change of variant on a card draws it again from the same settings. A paragraph that holds a token alone
+gives way to it, since a card is a block. The page gets the cards' styles, and the buy form's scripts while the shop
+sells online, only when it draws a card.
+
+A token prints nothing, and leaves nothing in the text, when:
+
+- the visitor cannot see the product: not published, outside its publishing dates, restricted to other users or
+  groups, or out of stock while the shop hides such products, as the shop's lists decide it;
+- the visitor cannot open the category (not published, restricted, or under a category that is not published), or it
+  lists no product to them;
+- it names nothing, or says something else (`{alfaitem}`, `{alfacategory sku=1}`);
+- it names a product beyond the first 24 of its text (`Alfaitems::PRODUCTS_PER_TEXT`) or a category beyond the first
+  4 (`Alfaitems::CATEGORIES_PER_TEXT`), counted in the order the text first names them.
+
+Only a page of the site draws cards. In the search index, in a feed and in the administrator the tokens are taken out,
+and so they are wherever the shop shows a text without the content plugins (see
+[The texts run Joomla's content plugins](#the-texts-run-joomlas-content-plugins)). The products and categories of
+one text are read together, one read of each kind and one read of the listing for every card, never one per token. A
+text without `{alfaitem` and `{alfacategory` costs a search for each. When the cards cannot be read, the tokens of the
+text are removed and the cause is written to the catalogue log.
+
+The cards sit under the root `.alfa-products`, which the shop's list, product and general stylesheets style as they
+style the shop's own pages; every rule weighs nothing (`:where()`), so a template's own rule wins. A token's wrapper is
+the plugin's layout `item.php` (it receives `itemId` and `card`) or `category.php` (`categoryId`, `name`, `link` and
+`cards`), overridden at `html/plg_content_alfaitems/item.php` and `category.php` in the site template.
+
+The plugin **Button - Alfa Commerce Products** (`plg_editors-xtd_alfaitems`) adds the editor button **Alfa product** to
+every editor of the administrator, for a user who may enter Alfa Commerce and open the products (**Items: View**). It
+opens the products in a window, with the products list's search by name or SKU, its filters and its pages: a click on
+a name puts `{alfaitem 12}` where the cursor is. **Choose a category instead** (for a user with **Categories: View**)
+lists the categories, each under its parents' names, and a click puts `{alfacategory 5}`; **Choose a product instead**
+goes back. Both plugins come with Alfa Commerce and are enabled when they are first installed. `{alfaitem sku=...}` is
+the form to type by hand, for a product known by its SKU.
 
 ## What happens next
 
