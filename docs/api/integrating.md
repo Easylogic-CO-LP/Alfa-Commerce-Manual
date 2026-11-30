@@ -9,7 +9,7 @@ description: "What the shop needs from another system that connects to it and wh
 
 This page is for the developers of a system that works with an Alfa Commerce shop: an ERP, a marketplace, a
 warehouse, a connector. It says what the shop needs from that system and what the shop gives it, and points to the
-pages that hold the detail. Every route is in the Postman collection, ready to run: see
+pages that hold the detail. Every route but those of a card dispute is in the Postman collection, ready to run: see
 [The Postman collection](./overview.md#the-postman-collection).
 
 ## Calling the shop
