@@ -119,10 +119,11 @@ for the same thing.
 **Item field.** A property of an item that the shopper sees or chooses, such as a size or a colour (plugin group
 `alfa-item-fields`).
 
-**Placement.** Where the product page shows an item field, set on the field as **Placement on the product page**:
-under the title, under the price, under the short description, in the description, beside add to cart, in the buy box
-as a specification, in the Specifications section, or not shown automatically, for a template override to print. A
-field the customer chooses stays in the buy form while the shop sells online. See
+**Placement.** Where the product page shows an informational item field, set on the field as **Placement on the
+product page**: under the title, under the price, under the short description, in the description, beside add to cart,
+in the buy box as a specification, in the Specifications section, or not shown automatically, for a template override
+to print. A field the customer chooses has no placement: it is in the buy box, and in catalogue-only mode its values
+are listed in the Specifications section. See
 [The product page](../services/product-page.md).
 
 **Label.** A badge a product shows on its picture, or at another place of its card and its page. The shop's labels are
