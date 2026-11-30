@@ -10,15 +10,18 @@ description: The one way to save a product from an extension's code, the same sa
 
 A product is saved one way: through `ItemWriteService`. The item screen and the REST API's create and update use it,
 and an extension's code uses it the same way. The save is the item save the screen runs, with its rules, its refusals
-and its one transaction: the product, its texts, prices, categories, images, variants and stock are saved together,
-or none of them is. Some parts can be refused on their own once the product is written: its stock figure, the changes
-made in the item screen's variants grid, and its Options and Informational lists. The rest is then saved, and the save
-answers a warning for each part refused. A change of the product's stock tracking, or its move into the archive,
-refused at that point leaves the product as it was in that respect and is said in the application's message queue,
-not in the warnings.
+and its one transaction: the product, its texts, prices, categories, images, labels, page sections, shipping methods,
+variants and stock are saved together, or none of them is. Some parts can be refused on their own once the product is
+written: its stock figure, the changes made in the item screen's variants grid, and its Options and Informational
+lists. The rest is then saved, and the save answers a warning for each part refused. A change of the product's stock
+tracking, or its move into the archive, refused at that point leaves the product as it was in that respect and is said
+in the application's message queue, not in the warnings.
 
 The items list's quick edit of a name, a SKU or a stock figure, and the REST API's `PATCH v1/alfa/items/units` of
-prices and stock, write only those, each on a path of its own.
+prices and stock, write only those, each on a path of its own. The items list's price window and stock window save
+through `ItemWriteService`, sending the prices or the stock alone with the state they read them in (see
+[Prices and stock read before the write](#prices-and-stock-read-before-the-write)); they are on
+[Pricing](./pricing.md) and [Stock](./stock.md).
 
 ## The calls
 
@@ -51,14 +54,86 @@ $result = ItemWriteService::change(42)
 - `save()` runs the save and answers what it came to.
 
 The fields are checked by the item form, as the screen's are: a filter cleans each value, and a required field left
-empty refuses the save. The caller checks its own permission first: the service saves what it is given.
+empty refuses the save. The caller checks its own permission first: the service saves what it is given. Two fields
+are the exception: `state` and `featured` are a permission of their own, and the item form drops them when the
+current user may not change the products' state (**Items: Change State**), as the screen shows them read only. Code
+that runs with no such user, on the command line or in a scheduled task, has them dropped too.
 
 ## What a change keeps
 
 On a change, a field you do not give keeps its stored value. That covers the fields the save would otherwise empty
-(`categories`, `manufacturers`, `allowedUsers`, `allowedUserGroups`, `prices`, `robots`, `related`) and every
-translated field in every language. A list you give replaces the stored one; give `[]` to empty it. The REST API's
-`PATCH` keeps what it is not sent by the same list.
+(`categories`, `manufacturers`, `allowedUsers`, `allowedUserGroups`, `prices`, `robots`, `related`, `sections`,
+`labels`; the list is `ItemWriteService::KEPT_WHEN_ABSENT`) and every translated field in every language. A list you
+give replaces the stored one; give `[]` to empty it. The REST API's `PATCH` keeps what it is not sent by the same list,
+so a `PATCH` that leaves the sections or the labels out keeps the product's.
+
+A date you give is read as the item form reads it, in the current user's time zone, and stored as UTC. A stored date
+the change lays back is kept as it is stored: the product's publishing dates and its own labels' periods are not
+turned a second time by the form's filter.
+
+## The parts of a product
+
+Beside its texts, prices and categories, the item form's fields carry the parts the product's tabs show. Each is set
+with `set()` or `with()`, in the shape the tab posts:
+
+| Field | What it holds |
+|---|---|
+| `labels` | The shop's labels the product ticks: a map of label id to `['on' => 1, 'corner' => '', 'list_slot' => '', 'item_slot' => '']`, a choice left `''` being the label's own; or a list of label ids, each placed as the label is. A label not in the value is taken off. See [Labels](./labels.md). |
+| `new_label` | The product's New label: `''` as the shop, `'1'` always new, `'0'` never new |
+| `new_label_corner` | The New label's corner on this product: `''` as the label, or `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `own_labels` | The product's own labels, a list of rows: `name` (`['en_gb' => 'Last pieces']`), `bg`, `color`, `class`, `list_slot`, `item_slot` (`''`: not shown there), `corner`, `publish_up`, `publish_down` (`''`: no limit). A row without a name is left out. |
+| `sections` | The product's own page sections, in order, each `['page_section_id' => 0, 'hidden' => 0, 'title' => ['en_gb' => ...], 'body' => ['en_gb' => ...]]`: `page_section_id` names the page section the row replaces (0: a section of its own), `hidden` 1 hides that section on this product. See [The product page](./product-page.md#a-products-own-sections). |
+| `shipments_scope`, `shipments` | The shipping methods the product ships with: `all`, or `only` with the method ids. See [Payment and shipping methods](./payments-and-shipments.md). |
+| `discount_rules` | `1`: the discount rules apply; `0`: excluded from every rule. See [Pricing](./pricing.md). |
+| `featured` | `1` featured, `0` not. See [Products in the administrator](./products-admin.md#featured). |
+| `stock_low_message_<language>`, `stock_zero_message_<language>` | The product's own low and out of stock messages; empty shows the shop's |
+| `layouts` | The product's **Layouts** tab, among them `related_count` (`-1` every related product, `0` none, `1` to `12`; `''` follows the default category, the menu item and the Options). A `layouts` you give replaces the stored one. |
+
+When the product was made (`#__alfa_items.created`, UTC) is set by its first save and never changed: no field writes
+it. The New label and the discount rules that leave new products out count from it.
+
+A save that gives any of these refuses, with nothing written:
+
+- an own label whose `publish_down` is not after its `publish_up`: "The product's own label ... ends before it starts.
+  Nothing was saved.";
+- a row of its own in `sections` with a body and no title in the shop's default language, or a row that replaces a
+  page section that does not exist or one an earlier row replaces already;
+- `shipments_scope` `only` with no method, or with a method that does not exist.
+
+## Prices and stock read before the write
+
+A writer that read a product's prices or its stock, and changes them from what it read, sends what it read with the
+write. A save whose prices or stock are not in that state any more was made on figures someone else changed meanwhile,
+and is refused whole: `save()` throws `PricesStateChanged` or `StockStateChanged` (`Service/Catalog`), and nothing is
+written.
+
+```php
+use Alfa\Component\Alfa\Administrator\Service\Catalog\ItemWriteService;
+use Alfa\Component\Alfa\Administrator\Service\Catalog\PricesState;
+use Alfa\Component\Alfa\Administrator\Service\Catalog\PricesStateChanged;
+use Alfa\Component\Alfa\Administrator\Service\Catalog\StockState;
+use Alfa\Component\Alfa\Administrator\Service\Catalog\StockStateChanged;
+
+$pricesRead = PricesState::ofItems([42])[42]; // read with the prices the writer shows
+$stockRead = StockState::of(42);              // read with the stock the writer shows
+
+try {
+    $result = ItemWriteService::change(42)
+        ->set('prices', $rows) // the price rows, as the item form posts them
+        ->expectPricesState($pricesRead)
+        ->expectStockState($stockRead)
+        ->save();
+} catch (PricesStateChanged | StockStateChanged $e) {
+    // Nothing was written: read the prices and the stock again, and ask again.
+}
+```
+
+| Call | What it guards |
+|---|---|
+| `expectPricesState(string $state)` | The product's own price rows (`PricesState::ofItems()`): the save throws `PricesStateChanged` when they changed |
+| `expectStockState(string $state)` | Every stock record of the product and its variants, their tracking and status (`StockState::of()`), read under a lock until the commit: the save throws `StockStateChanged` when they moved |
+
+A state is 32 lower-case hexadecimal digits. A write sent without one is written as sent: the last write wins.
 
 ## Related products
 
@@ -139,7 +214,7 @@ An extension's code creates, changes and removes a product's variant (combinatio
 variant window and the REST API's variant routes use it; the rules, the refusals and the one transaction are the
 window's. Changed stock figures are applied after that transaction, as the window applies them: a figure refused there
 leaves the variant saved and comes back as a warning. The item screen's variants grid, saved with the product, and its
-Generate panel write variants on paths of their own.
+**Generate combinations** window write variants on paths of their own.
 
 ```php
 use Alfa\Component\Alfa\Administrator\Service\Catalog\CombinationService;
@@ -167,8 +242,8 @@ $result = CombinationService::remove(itemId: 42, combinationIds: [305]);
 |---|---|
 | `create(int $itemId)`, `values(array $values)` | A new variant, made by its values on the generator's rules |
 | `change(int $itemId, int $combinationId)` | A change of a variant; its values never change |
-| `set(string $field, mixed $value)`, `with(array $fields)` | The window's fields: `sku`, `gtin`, `mpn`, the overrides and quantity rules, `manage_stock`, a name by its language key (`name_en_gb`), `state`, `default`. `sku`, `gtin`, `mpn`, an override, a quantity rule or a name left out keeps its stored value; `''` clears one. |
-| `prices(array $rows)` | The variant's price rows, as the window writes them (`_mode` `price` or `adjust`, `price_status`): a row kept by its `id`, a row not sent removed. Without `prices()` the rows stay as they are. |
+| `set(string $field, mixed $value)`, `with(array $fields)` | The window's fields: `sku`, `gtin`, `mpn`, the overrides and quantity rules, `manage_stock`, a name by its language key (`name_en_gb`), `state`, `default`. `sku`, `gtin`, `mpn`, an override, a quantity rule or a name left out keeps its stored value; `''` clears one. Among the overrides, `discount_rules` is the variant's own **Discount rules** switch: `''` as the product, `1` apply, `0` excluded from every rule. `shipments_scope` is its shipping list, `inherit` (as the product), `all` or `only` with the method ids in `shipments`; left out, the list stays as it is. |
+| `prices(array $rows)` | The variant's price rows, as the window writes them (`_mode` `price` or `adjust`, `price_status`): a row kept by its `id`, a row not sent removed. Without `prices()` the rows stay as they are. The rows are judged as the item screen judges the product's own: a figure the columns cannot store, a sale above its price, a period whose end is not after its start. Each is a refusal with the code `price_row` and the pointer `/prices`. |
 | `stock(array $figures, array $read)` | Tracked figures by location, each with the figure it was read with |
 | `opening(array $figures)` | Opening stock by location, for a save that switches tracking on. On a new variant whose product already tracks stock they are its first stock, set after the save as `stock()` figures are (a refusal there is a warning); on a new variant that does not track stock they are not applied, and a warning says so. |
 | `from(string $origin)` | `admin`, `api` or `sync`, for the event |
@@ -178,9 +253,9 @@ $result = CombinationService::remove(itemId: 42, combinationIds: [305]);
 
 `onAlfaCombinationsChanged` is raised once for each write of `CombinationService`, after its commit, with the `alfa`
 plugin group loaded, to each listener on its own: `itemId()`, `created()`, `changed()`, `archived()`, `removed()`,
-`origin()`. The variants grid and the Generate panel do not raise it. `CombinationReader::of(itemId: 42)` and
-`CombinationReader::one(itemId: 42, combinationId: 305)` read the variants staff manage, published and unpublished,
-with their values, price rows, stock by location, overrides and names.
+`origin()`. The variants grid and the **Generate combinations** window do not raise it.
+`CombinationReader::of(itemId: 42)` and `CombinationReader::one(itemId: 42, combinationId: 305)` read the variants
+staff manage, published and unpublished, with their values, price rows, stock by location, overrides and names.
 
 When a product's whole write carries a variant (see [A product with its graph](#a-product-with-its-graph)), the
 variant's catalogue rebuild is left to that write, which rebuilds the product once after its commit.
