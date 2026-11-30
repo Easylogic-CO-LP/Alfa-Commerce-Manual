@@ -48,7 +48,7 @@ is the class a plugin of that group extends; the base classes are in `administra
 | Media | `alfa-media` | None. Joomla's `CMSPlugin`. | Nothing | [Media plugins](./media-plugins.md) |
 | Search engines | `alfa-search` | `SearchEnginePlugin` | Nothing, on purpose | [Search engine plugins](./search-plugins.md) |
 | Feature plugins | `alfa` | None. Joomla's `CMSPlugin`. | Nothing | [Admin screens](./admin-screen-plugins.md) and [Admin panels](./admin-panels.md) |
-| Stock allocation | `inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
+| Stock allocation | `alfa-inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
 | System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`. `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
 | Content and editor buttons (Joomla's own plugin types) | `content`, `editors-xtd` | None. Joomla's `CMSPlugin`. | `content`: `alfafields` (Content - Alfa Commerce Fields, which shows a product's specification values inside a text, `{alfafield key}`) and `alfaitems` (Content - Alfa Commerce Products, which shows product cards inside a text, `{alfaitem 12}`, `{alfaitem sku=...}`, `{alfacategory 5}`). `editors-xtd`: `alfafields` (Button - Alfa Commerce Fields, the editor button **Product field**) and `alfaitems` (Button - Alfa Commerce Products, the editor button **Alfa product**). | [The product page](../services/product-page.md#products-and-categories-inside-a-text) |
 

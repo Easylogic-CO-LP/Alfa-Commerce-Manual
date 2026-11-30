@@ -224,7 +224,7 @@ events at line 5402. The column gives the line of each command.
 | `onInventoryReleased` | `InventoryReleasedEvent` | Announced | No | After the save is final | `InventoryService.php:815` | [Stock events](./stock-events.md) |
 | `onInventoryAdjusted` | `InventoryAdjustedEvent` | Announced | No | After the save is final | `InventoryService.php:3577`, `:3727` and `:7517` | [Stock events](./stock-events.md) |
 | `onInventoryRestored` | `InventoryRestoredEvent` | Announced | No | After stock was put back, or taken off again when a credit note is voided, and the save is final | `InventoryService.php:3107` | [Stock events](./stock-events.md#oninventoryrestored) |
-| `onCollectStockAllocationProviders` | `CollectStockAllocationProvidersEvent` | Announced, after `inventory` is loaded | No | On request, once per request | `InventoryService.php:5347` | [Stock events](./stock-events.md) |
+| `onCollectStockAllocationProviders` | `CollectStockAllocationProvidersEvent` | Announced, after `alfa-inventory` is loaded | No | On request, once per request | `InventoryService.php:5347` | [Stock events](./stock-events.md) |
 
 ## Documents
 

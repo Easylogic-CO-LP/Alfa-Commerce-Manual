@@ -89,7 +89,7 @@ the list of the Background screen's Run pending tries every failed movement at o
 ## The events at a glance
 
 All of them are announced to everyone (broadcast). Alfa loads the `alfa` plugin group before it announces the stock
-events, and the group `inventory` before `onCollectStockAllocationProviders`.
+events, and the group `alfa-inventory` before `onCollectStockAllocationProviders`.
 
 | Event | Fires | Can it refuse? | If your listener throws |
 |---|---|---|---|
@@ -103,11 +103,11 @@ events, and the group `inventory` before `onCollectStockAllocationProviders`.
 | `onInventoryRestored` | After stock was put back, or taken off again when a credit note is voided, and the save is final | No | Logged, the others still run |
 | `onCollectStockAllocationProviders` | When Alfa needs to know where a reservation's stock comes from | No | Logged, the others still run |
 
-Put a plugin that listens to the first eight in the `alfa` group. The group `inventory` is loaded only when Alfa
+Put a plugin that listens to the first eight in the `alfa` group. The group `alfa-inventory` is loaded only when Alfa
 asks for allocation providers, so a plugin of that group is not always loaded when the other stock events are
 announced.
 
-No plugin that handles these events ships with Alfa Commerce, and no plugin of the group `inventory` ships, so
+No plugin that handles these events ships with Alfa Commerce, and no plugin of the group `alfa-inventory` ships, so
 there is no shipped plugin to copy from. The samples on this page follow the event classes and the interface line by
 line.
 
@@ -470,14 +470,14 @@ the highest priority first. The first usable answer wins.
 
 **When it fires.** When a "set aside" step first needs to place a quantity.
 
-**Who receives it.** Announced to everyone. Alfa loads the plugin group `inventory` just before it. Event class
+**Who receives it.** Announced to everyone. Alfa loads the plugin group `alfa-inventory` just before it. Event class
 `Alfa\Component\Alfa\Administrator\Event\Inventory\CollectStockAllocationProvidersEvent`.
 
 **What you are given.**
 
 | Method | What it does |
 |---|---|
-| `addProvider(string $contributor, StockAllocationProviderInterface $provider, int $priority = 0): static` | Offers your provider. `$contributor` comes first and is your plugin's name as group.element, for example `inventory.mainstore`; then the provider. A higher `$priority` is asked earlier. It answers the event, so further providers chain on. |
+| `addProvider(string $contributor, StockAllocationProviderInterface $provider, int $priority = 0): static` | Offers your provider. `$contributor` comes first and is your plugin's name as group.element, for example `alfa-inventory.mainstore`; then the provider. A higher `$priority` is asked earlier. It answers the event, so further providers chain on. |
 | `getProviders(): array` | The providers offered so far. Alfa reads it; a plugin has no need to. |
 
 **What you are expected to do.** Call `addProvider()` once for each provider you offer.
@@ -525,7 +525,7 @@ it.
 
 ### A minimal provider
 
-The plugin (group `inventory`, element `mainstore`). The setting `location_id` is this sample's own:
+The plugin (group `alfa-inventory`, element `mainstore`). The setting `location_id` is this sample's own:
 
 ```php
 namespace Acme\Plugin\Inventory\Mainstore\Extension;
@@ -547,7 +547,7 @@ final class Mainstore extends CMSPlugin implements SubscriberInterface
     public function onCollectStockAllocationProviders(CollectStockAllocationProvidersEvent $event): void
     {
         $event->addProvider(
-            'inventory.mainstore',
+            'alfa-inventory.mainstore',
             new MainStoreAllocation((int) $this->params->get('location_id', 0)),
             100,
         );

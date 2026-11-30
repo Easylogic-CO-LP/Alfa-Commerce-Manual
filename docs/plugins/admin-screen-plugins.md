@@ -458,7 +458,7 @@ a registry answers the event, so a plugin's contributions chain on it
 (`$event->addProvider('alfa.mypack', $invoices, '1.0.0')->addProvider('alfa.mypack', $credits, '1.0.0')`). There is one
 way to make each call; passing the object first is refused with a type error.
 
-How stock is allocated is not one of these. It belongs to a plugin family of its own, the group `inventory` (see
+How stock is allocated is not one of these. It belongs to a plugin family of its own, the group `alfa-inventory` (see
 [Stock events](../events/stock-events.md#oncollectstockallocationproviders)).
 
 ## Not documented yet

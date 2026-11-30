@@ -68,7 +68,7 @@ its plugin group.
 |---|---|
 | `alfa` (feature plugins) | By Alfa Commerce, every time the component starts: on the storefront, in the administrator, in the REST API and on the command line. Not while Clear everything holds the shop in maintenance. |
 | `system` | By Joomla, on every request |
-| The Alfa families (`alfa-payments`, `alfa-shipments`, `alfa-item-fields`, `alfa-form-fields`, `alfa-search`, `alfa-media`), and `inventory`, the group of the stock allocation providers | By Alfa Commerce, when the work at hand needs that family: the whole group, or the one plugin of it that the work names |
+| The Alfa families (`alfa-payments`, `alfa-shipments`, `alfa-item-fields`, `alfa-form-fields`, `alfa-search`, `alfa-media`), and `alfa-inventory`, the group of the stock allocation providers | By Alfa Commerce, when the work at hand needs that family: the whole group, or the one plugin of it that the work names |
 | Other Joomla groups (`content`, `user`, `task` and the others) | By Joomla, when Joomla itself needs them |
 
 If your plugin exists to react to shop events, put it in the `alfa` group: it is loaded whenever the shop runs and

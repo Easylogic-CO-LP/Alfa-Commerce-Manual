@@ -29,10 +29,10 @@ addresses; nothing lists them.
 stops it. An "after" event reports what already happened; a listener that fails is logged and the others still run.
 
 **Plugin group.** The folder a plugin lives in under `plugins/`, which says what kind of plugin it is: `alfa-payments`,
-`alfa-shipments`, `alfa-form-fields`, `alfa-item-fields`, `alfa-search`, `alfa-media`, `alfa`, `system` and so on. The
-groups whose name starts with `alfa` are Alfa Commerce's, and so is `inventory`, the group of the stock allocation
-providers. `system`, `console`, `task`, `content`, `editors-xtd`, `user` and the rest are Joomla's own, and a plugin
-of such a group is an ordinary Joomla plugin.
+`alfa-shipments`, `alfa-form-fields`, `alfa-item-fields`, `alfa-search`, `alfa-media`, `alfa-inventory` (the stock
+allocation providers), `alfa`, `system` and so on. The groups whose name starts with `alfa` are Alfa Commerce's.
+`system`, `console`, `task`, `content`, `editors-xtd`, `user` and the rest are Joomla's own, and a plugin of such a
+group is an ordinary Joomla plugin.
 
 **Feature plugin.** A plugin of the `alfa` group. Alfa loads the group whenever the shop runs, so it is the home of
 plugins that react to shop events or add screens, cards and tools.
