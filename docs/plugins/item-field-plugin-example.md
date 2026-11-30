@@ -221,8 +221,8 @@ What the sample relies on:
   field, the values that can still be reached with the other picks, as `[value id => true]`.
 - `$item->options` lists the values the item offers as extras (`value_id`), and `selectedOptionValueIds` the ones
   chosen now.
-- A control the shopper answers goes in `buyForm()`, whatever the field's placement. A plugin that also draws an
-  informational field draws it at `$event->placement()`, the place the shop chose for it (see
+- A control the shopper answers goes in `buyForm()`: a field the customer chooses has no placement. A plugin that
+  also draws an informational field draws it at `$event->placement()`, the place the shop chose for it (see
   [Item field plugin events](./item-field-plugin-events.md#onitemview)); this sample draws none.
 
 Install the plugin, enable it, and leave its Access on Public. The type `picker` can then be chosen for a new

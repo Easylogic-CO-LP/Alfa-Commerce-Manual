@@ -195,7 +195,8 @@ On the item page and the cards, a template can also take a field over without to
 the layout `item.field` for one field, `html/layouts/com_alfa/item/field/<field name>.php`, or for every field of a
 type, `html/layouts/com_alfa/item/field/<type>.php`, draws the field in place of your layout, with your data. A
 template override of the item page reads each field in `$this->item->fields`, by its machine name, with its `label`,
-`value`, `placement` and `render()`: see [The product page](../services/product-page.md#a-field-in-a-template-override).
+`value`, `placement` (`null` for a field the customer chooses) and `render()`: see
+[The product page](../services/product-page.md#a-field-in-a-template-override).
 
 ### Settings
 

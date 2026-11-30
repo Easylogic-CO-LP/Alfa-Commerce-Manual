@@ -62,23 +62,24 @@ The places of the item page, each returning a builder:
 | `specificationsSection()` | One row of the Specifications section's table, under the two columns: your layout draws the cells of a table row (a `th` with the label, a `td` with the values) |
 | `sections()` | A section of its own under the two columns, after the shop's page sections and the product's own, its element id `section-<field name>`: your layout data carries the section's title under `title` (the field's name when left out), your layout draws its body |
 | `manual()` | A place no template draws: a template override prints it |
-| `placement()` | The place the shop chose for the field (its **Placement on the product page**): the builder of that place |
+| `placement()` | For an informational field, the place the shop chose for it (its **Placement on the product page**): the builder of that place. For a field the customer chooses, which has no placement, the buy form's builder, as `buyForm()` is. |
 
 `placement()` is where a field the shopper only reads (an informational field) is drawn: the plugin never reads the
 stored placement itself. `FieldPlacement::of($event->getField())` (`administrator/src/Event/ItemFields/FieldPlacement.php`)
 says which place it is, when the layout differs by place: the shipped `choice` draws its `spec-row` layout, the cells of
-a table row, for **In the Specifications section**, and its `spec-default` layout elsewhere. A control the shopper
-answers goes in `buyForm()` whatever the placement: the placement of a field the customer chooses applies in
-catalogue-only mode, where Alfa draws its values there as a read-only list. The places and the placements are on
+a table row, for **In the Specifications section**, and its `spec-default` layout elsewhere. For a field the customer
+chooses it answers `null`, whatever the field's row stores: such a field has no placement. A control the shopper
+answers goes in `buyForm()`; in catalogue-only mode Alfa lists the field's values read only as a row of the
+Specifications section. The places and the placements are on
 [The product page](../services/product-page.md#where-an-item-field-sits).
 
 On a listing card the image place is drawn once by the card's images
 part, over the first image or over the slider.
 
 In catalogue-only mode the buy form's places (`buyForm()`, `nearAddToCart()` and `manual()`) keep only what
-informational fields draw there and core's read-only lists: each field the customer chooses that drew there is listed
-read only at its placement, and the add to cart slot is none. A plugin reads `$item->sellsOnline` to decide what it
-draws in the display places.
+informational fields draw there: each field the customer chooses that drew there is listed read only as a row of the
+Specifications section, and the add to cart slot is none. A plugin reads `$item->sellsOnline` to decide what it draws
+in the display places.
 
 The builder's methods:
 
