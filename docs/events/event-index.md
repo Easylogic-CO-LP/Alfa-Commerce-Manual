@@ -40,12 +40,12 @@ One table per area. Every row is one event name.
 
 | What was counted | Count |
 |---|---|
-| Files under `administrator/src/Event/` | 154 |
+| Files under `administrator/src/Event/` | 156 |
 | Event classes that can be created (not abstract) | 115 |
 | Of those, sent to plugins | 111 |
 | Of those, defined and not sent | 4 |
 | Abstract bases, interfaces and traits | 24 |
-| Other helper classes and enums in the folder | 15 |
+| Other helper classes and enums in the folder | 17 |
 | Different event names sent | 102 |
 
 Eight names are sent with more than one class, because a payment plugin, a shipping plugin and an item field plugin
@@ -66,30 +66,30 @@ The column below gives the line that raises each one.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onAlfaAdminListQuery` | `AdminListQueryEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:156` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistquery) |
-| `onAlfaAdminListFilters` | `AdminListFiltersEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:226` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistfilters) |
-| `onAlfaAdminListRowData` | `AdminListRowDataEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:296` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistrowdata) |
-| `onAlfaAdminListColumns` | `AdminListColumnsEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:319` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistcolumns) |
+| `onAlfaAdminListQuery` | `AdminListQueryEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:176` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistquery) |
+| `onAlfaAdminListFilters` | `AdminListFiltersEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:246` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistfilters) |
+| `onAlfaAdminListRowData` | `AdminListRowDataEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:316` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistrowdata) |
+| `onAlfaAdminListColumns` | `AdminListColumnsEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaListModel.php:339` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistcolumns) |
 | `onAlfaAdminListRowActions` | `AdminListRowActionsEvent` | Announced | No | While a page is drawn | `administrator/src/View/HasAdminEvents.php:278` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistrowactions) |
 | `onAlfaAdminListBulkActions` | `AdminListBulkActionsEvent` | Announced | No | While a page is drawn | `administrator/src/View/HasAdminEvents.php:300` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminlistbulkactions) |
 | `onAlfaAdminToolbar` | `AdminToolbarEvent` | Announced | No | While a page is drawn | `administrator/src/View/HasAdminEvents.php:201` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadmintoolbar) |
 | `onAlfaAdminRender` | `AdminRenderEvent` | Announced | No | While a page is drawn | `administrator/src/View/HasAdminEvents.php:154` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminrender) |
-| `onAlfaAdminForm` | `AdminFormEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaAdminModel.php:273` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminform) |
-| `onAlfaAdminPrepareData` | `AdminPrepareDataEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaAdminModel.php:308` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminpreparedata) |
-| `onAlfaAdminValidate` | `AdminValidateEvent` | Announced | Yes, with `addError()` or by throwing an error | Before the save | `administrator/src/Model/AlfaAdminModel.php:380` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminvalidate) |
-| `onAlfaAdminBeforeSave` | `AdminBeforeSaveEvent` | Announced | Yes, by throwing an error | Before the save | `administrator/src/Model/AlfaAdminModel.php:686` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminbeforesave) |
-| `onAlfaAdminAfterSave` | `AdminAfterSaveEvent` | Announced | No | After the save of the record's own row is final; for an item, a discount, a tax, a cart rule, a payment method and a shipping method, after the whole save is final | `administrator/src/Model/AlfaAdminModel.php:480` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminaftersave) |
-| `onAlfaAdminBeforeDelete` | `AdminBeforeDeleteEvent` | Announced | Yes, with `addError()` or by throwing an error | Before the delete | `administrator/src/Model/AlfaAdminModel.php:774` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminbeforedelete) |
-| `onAlfaAdminAfterDelete` | `AdminAfterDeleteEvent` | Announced | No | After the delete is final | `administrator/src/Model/AlfaAdminModel.php:567` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminafterdelete) |
+| `onAlfaAdminForm` | `AdminFormEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaAdminModel.php:292` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminform) |
+| `onAlfaAdminPrepareData` | `AdminPrepareDataEvent` | Announced | No | While a page is drawn | `administrator/src/Model/AlfaAdminModel.php:327` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminpreparedata) |
+| `onAlfaAdminValidate` | `AdminValidateEvent` | Announced | Yes, with `addError()` or by throwing an error | Before the save | `administrator/src/Model/AlfaAdminModel.php:399` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminvalidate) |
+| `onAlfaAdminBeforeSave` | `AdminBeforeSaveEvent` | Announced | Yes, by throwing an error | Before the save | `administrator/src/Model/AlfaAdminModel.php:707` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminbeforesave) |
+| `onAlfaAdminAfterSave` | `AdminAfterSaveEvent` | Announced | No | After the save of the record's own row is final; for an item, a discount, a tax, a cart rule, a payment method, a shipping method, a label and a page section, after the whole save is final | `administrator/src/Model/AlfaAdminModel.php:500` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminaftersave) |
+| `onAlfaAdminBeforeDelete` | `AdminBeforeDeleteEvent` | Announced | Yes, with `addError()` or by throwing an error | Before the delete | `administrator/src/Model/AlfaAdminModel.php:833` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminbeforedelete) |
+| `onAlfaAdminAfterDelete` | `AdminAfterDeleteEvent` | Announced | No | After the delete is final | `administrator/src/Model/AlfaAdminModel.php:588` | [Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminafterdelete) |
 
 ## Menu, permissions, dashboard, setup and tools
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
 | `onAlfaBuildMenu` | `BuildMenuEvent` in `Menu/` | Announced | No | While a page is drawn | `administrator/src/Menu/MenuBuilder.php:127` | [Creating an Admin Panel](../plugins/admin-panels.md#onalfabuildmenu) |
-| `onAlfaGetAccessActions` | `GetAccessActionsEvent` in `Access/` | Announced | No | While a page is drawn | `administrator/src/Field/AlfarulesField.php:74` and `administrator/src/Service/Api/ApiAddressListing.php:336` | [Creating an Admin Panel](../plugins/admin-panels.md#onalfagetaccessactions) |
-| `onAlfaCollectCards` | `CollectCardsEvent` in `Card/` | Announced | No | While a page is drawn | `administrator/src/Card/CardRegistry.php:364` | [Notification and setup events](./notification-and-setup-events.md) |
-| `onAlfaCollectSetupChecks` | `CollectSetupChecksEvent` in `Setup/` | Announced | No | On request | `administrator/src/Helper/SetupHelper.php:649` | [Notification and setup events](./notification-and-setup-events.md) |
+| `onAlfaGetAccessActions` | `GetAccessActionsEvent` in `Access/` | Announced | No | While a page is drawn | `administrator/src/Field/AlfarulesField.php:74` and `administrator/src/Service/Api/ApiAddressListing.php:337` | [Creating an Admin Panel](../plugins/admin-panels.md#onalfagetaccessactions) |
+| `onAlfaCollectCards` | `CollectCardsEvent` in `Card/`: the cards, and the tiles of the Dashboard's attention strip | Announced | No | While a page is drawn | `administrator/src/Card/CardRegistry.php:408` | [Notification and setup events](./notification-and-setup-events.md) |
+| `onAlfaCollectSetupChecks` | `CollectSetupChecksEvent` in `Setup/` | Announced | No | On request | `administrator/src/Helper/SetupHelper.php:732` | [Notification and setup events](./notification-and-setup-events.md) |
 | `onGetToolActions` | `GetToolActionsEvent` in `Tools/` | Announced. The plugin a tool is claimed for is then asked once more, alone. | No | While a page is drawn | `administrator/src/Helper/ToolRegistry.php:151` and `:587` | [Extending Admin Screens](../plugins/admin-screen-plugins.md#other-things-a-plugin-can-add) |
 | `onExecuteToolAction` | `ExecuteToolActionEvent` in `Tools/` | One plugin | No veto | On request | `administrator/src/Helper/ToolRegistry.php:361` | [Extending Admin Screens](../plugins/admin-screen-plugins.md#other-things-a-plugin-can-add) |
 | `onClearData` | `ClearDataEvent` in `Tools/` | One plugin | No | On request | `administrator/src/Service/ClearData/ClearDataExtensions.php:508` | [Payment plugins](../plugins/payment-plugin-events.md#oncleardata), [Shipping plugins](../plugins/shipment-plugin-events.md#oncleardata), [Item field plugins](../plugins/item-field-plugin-events.md#oncleardata), [Search engine plugins](../plugins/search-plugins.md#oncleardata) |
@@ -117,21 +117,21 @@ classes, the first goes to a payment plugin and the second to a shipping plugin.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onItemView` | `ItemViewEvent` in `Payments/`, `ItemViewEvent` in `Shipments/` | One plugin | No | While a page is drawn | `site/src/View/Item/HtmlView.php:406` | [Payment plugins](../plugins/payment-plugin-events.md#onitemview), [Shipping plugins](../plugins/shipment-plugin-events.md#onitemview) |
-| `onCartViewAssets` | `CartViewAssetsEvent` in `Payments/`, `CartViewAssetsEvent` in `Shipments/` | One plugin | No | While a page is drawn | `site/src/Service/Cart/CartPluginDispatch.php:495` | [Payment plugins](../plugins/payment-plugin-events.md#oncartviewassets), [Shipping plugins](../plugins/shipment-plugin-events.md#oncartviewassets) |
-| `onCartView` | `CartViewEvent` in `Payments/`, `CartViewEvent` in `Shipments/` | One plugin | No | While a page is drawn | `site/src/Service/Cart/CartPluginDispatch.php:410` | [Payment plugins](../plugins/payment-plugin-events.md#oncartview), [Shipping plugins](../plugins/shipment-plugin-events.md#oncartview) |
-| `onCalculateShippingCost` | `CalculateShippingCostEvent` in `Shipments/` | One plugin | Yes. `setUnavailable()`, or an error, takes the method off the cart. | On request: for the chosen carrier each time the cart is totalled, and on the storefront for each carrier the checkout would list | `site/src/Service/Cart/CartPluginDispatch.php:240` | [Shipping plugins](../plugins/shipment-plugin-events.md#oncalculateshippingcost) |
-| `onOrderBeforePlace` | `OrderBeforePlaceEvent` in `Payments/`, `OrderBeforePlaceEvent` in `Shipments/` | One plugin | Yes, by throwing an error | Before the save | `site/src/Service/Checkout/OrderPlacement.php:958` | [Payment plugins](../plugins/payment-plugin-events.md#onorderbeforeplace), [Shipping plugins](../plugins/shipment-plugin-events.md#onorderbeforeplace) |
-| `onOrderAfterPlace` | `OrderAfterPlaceEvent` in `Payments/`, `OrderAfterPlaceEvent` in `Shipments/` | One plugin | No | After the save is final | `site/src/Service/Checkout/OrderPlacement.php:958` | [Payment plugins](../plugins/payment-plugin-events.md#onorderafterplace), [Shipping plugins](../plugins/shipment-plugin-events.md#onorderafterplace) |
-| `onOrderProcessView` | `OrderProcessViewEvent` in `Payments/` | One plugin | No | While a page is drawn | `site/src/Service/Order/GatewayOfRecord.php:72` | [Payment plugins](../plugins/payment-plugin-events.md#onorderprocessview) |
-| `onOrderCompleteView` | `OrderCompleteViewEvent` in `Payments/` | One plugin | No | While a page is drawn | `site/src/Service/Order/GatewayOfRecord.php:72` | [Payment plugins](../plugins/payment-plugin-events.md#onordercompleteview) |
-| `onPaymentResponse` | `PaymentResponseEvent` in `Payments/` | One plugin | No veto | On request, when the shopper comes back | `site/src/Controller/PaymentController.php:89` | [Payment plugins](../plugins/payment-plugin-events.md#onpaymentresponse) |
-| `onPaymentWebhook` | `PaymentWebhookEvent` in `Payments/` | One plugin | No veto. An error is answered "500" so that the provider tries again. | On request, when the provider calls | `site/src/Controller/ProviderCallbacks.php:83` | [Payment plugins](../plugins/payment-plugin-events.md#onpaymentwebhook) |
+| `onItemView` | `ItemViewEvent` in `Payments/`, `ItemViewEvent` in `Shipments/` | One plugin | No | While a page is drawn | `site/src/View/Item/HtmlView.php:454` | [Payment plugins](../plugins/payment-plugin-events.md#onitemview), [Shipping plugins](../plugins/shipment-plugin-events.md#onitemview) |
+| `onCartViewAssets` | `CartViewAssetsEvent` in `Payments/`, `CartViewAssetsEvent` in `Shipments/` | One plugin | No | While a page is drawn | `site/src/Service/Cart/CartPluginDispatch.php:542` | [Payment plugins](../plugins/payment-plugin-events.md#oncartviewassets), [Shipping plugins](../plugins/shipment-plugin-events.md#oncartviewassets) |
+| `onCartView` | `CartViewEvent` in `Payments/`, `CartViewEvent` in `Shipments/` | One plugin | No | While a page is drawn | `site/src/Service/Cart/CartPluginDispatch.php:457` | [Payment plugins](../plugins/payment-plugin-events.md#oncartview), [Shipping plugins](../plugins/shipment-plugin-events.md#oncartview) |
+| `onCalculateShippingCost` | `CalculateShippingCostEvent` in `Shipments/` | One plugin | Yes. `setUnavailable()`, or an error, takes the method off the cart. | On request: for the chosen carrier each time the cart is totalled, and on the storefront for each carrier the checkout would list | `site/src/Service/Cart/CartPluginDispatch.php:244` | [Shipping plugins](../plugins/shipment-plugin-events.md#oncalculateshippingcost) |
+| `onOrderBeforePlace` | `OrderBeforePlaceEvent` in `Payments/`, `OrderBeforePlaceEvent` in `Shipments/` | One plugin | Yes, by throwing an error | Before the save | `site/src/Service/Checkout/OrderPlacement.php:974` | [Payment plugins](../plugins/payment-plugin-events.md#onorderbeforeplace), [Shipping plugins](../plugins/shipment-plugin-events.md#onorderbeforeplace) |
+| `onOrderAfterPlace` | `OrderAfterPlaceEvent` in `Payments/`, `OrderAfterPlaceEvent` in `Shipments/` | One plugin | No | After the save is final | `site/src/Service/Checkout/OrderPlacement.php:974` | [Payment plugins](../plugins/payment-plugin-events.md#onorderafterplace), [Shipping plugins](../plugins/shipment-plugin-events.md#onorderafterplace) |
+| `onOrderProcessView` | `OrderProcessViewEvent` in `Payments/` | One plugin | No | While a page is drawn | `site/src/Service/Order/GatewayOfRecord.php:75` | [Payment plugins](../plugins/payment-plugin-events.md#onorderprocessview) |
+| `onOrderCompleteView` | `OrderCompleteViewEvent` in `Payments/` | One plugin | No | While a page is drawn | `site/src/Service/Order/GatewayOfRecord.php:75` | [Payment plugins](../plugins/payment-plugin-events.md#onordercompleteview) |
+| `onPaymentResponse` | `PaymentResponseEvent` in `Payments/` | One plugin | No veto | On request, when the shopper comes back | `site/src/Controller/PaymentController.php:92` | [Payment plugins](../plugins/payment-plugin-events.md#onpaymentresponse) |
+| `onPaymentWebhook` | `PaymentWebhookEvent` in `Payments/` | One plugin | No veto. An error is answered "500" so that the provider tries again. | On request, when the provider calls | `site/src/Controller/ProviderCallbacks.php:85` | [Payment plugins](../plugins/payment-plugin-events.md#onpaymentwebhook) |
 | `onShipmentResponse` | `ShipmentResponseEvent` in `Shipments/` | One plugin | No veto | On request, when the shopper comes back | `site/src/Controller/ShipmentController.php:100` | [Shipping plugins](../plugins/shipment-plugin-events.md#onshipmentresponse) |
-| `onShipmentWebhook` | `ShipmentWebhookEvent` in `Shipments/` | One plugin | No veto. An error is answered "500" so that the carrier tries again. | On request, when the carrier calls | `site/src/Controller/ProviderCallbacks.php:83` | [Shipping plugins](../plugins/shipment-plugin-events.md#onshipmentwebhook) |
-| `onGetActions` | `GetPaymentActionsEvent` in `Payments/`, `GetShipmentActionsEvent` in `Shipments/` | One plugin | No | While a page is drawn | `administrator/src/Helper/ActionRegistry.php:2244` | [Payment plugins](../plugins/payment-plugin-events.md#ongetactions), [Shipping plugins](../plugins/shipment-plugin-events.md#ongetactions) |
+| `onShipmentWebhook` | `ShipmentWebhookEvent` in `Shipments/` | One plugin | No veto. An error is answered "500" so that the carrier tries again. | On request, when the carrier calls | `site/src/Controller/ProviderCallbacks.php:85` | [Shipping plugins](../plugins/shipment-plugin-events.md#onshipmentwebhook) |
+| `onGetActions` | `GetPaymentActionsEvent` in `Payments/`, `GetShipmentActionsEvent` in `Shipments/` | One plugin | No | While a page is drawn | `administrator/src/Helper/ActionRegistry.php:2250` | [Payment plugins](../plugins/payment-plugin-events.md#ongetactions), [Shipping plugins](../plugins/shipment-plugin-events.md#ongetactions) |
 | `onExecuteAction` | `ExecutePaymentActionEvent` in `Payments/`, `ExecuteShipmentActionEvent` in `Shipments/` | One plugin | No veto | On request, when staff press a button | `administrator/src/Helper/ActionRegistry.php:668` and `:726` | [Payment plugins](../plugins/payment-plugin-events.md#onexecuteaction), [Shipping plugins](../plugins/shipment-plugin-events.md#onexecuteaction) |
-| `onAdminOrderDelete` | `AdminOrderDeleteEvent` in `Payments/`, `AdminOrderDeleteEvent` in `Shipments/` | One plugin | Yes. `setResult(false)` keeps the order. | Before the save | `administrator/src/Model/OrderModel.php:3850` | [Payment plugins](../plugins/payment-plugin-events.md#onadminorderdelete), [Shipping plugins](../plugins/shipment-plugin-events.md#onadminorderdelete) |
+| `onAdminOrderDelete` | `AdminOrderDeleteEvent` in `Payments/`, `AdminOrderDeleteEvent` in `Shipments/` | One plugin | Yes. `setResult(false)` keeps the order. | Before the save | `administrator/src/Model/OrderModel.php:3883` | [Payment plugins](../plugins/payment-plugin-events.md#onadminorderdelete), [Shipping plugins](../plugins/shipment-plugin-events.md#onadminorderdelete) |
 | `onPaymentCheckup` | `PaymentCheckupEvent` in `Payments/` | One plugin | No | On request, from the method's settings page | `administrator/src/Helper/PaymentCheckupHelper.php:102` | [Payment plugins](../plugins/payment-plugin-events.md#onpaymentcheckup) |
 | `onAlfaDisputeRefresh` | `DisputeRefreshEvent` in `Payments/` | One plugin | No veto. An error tells staff the provider could not be asked, and nothing is saved. | On request, when staff press "Ask the provider again" on a dispute | `administrator/src/Helper/ActionRegistry.php:1775` | [Payment plugins](../plugins/payment-plugin-events.md#onalfadisputerefresh-and-onalfadisputeaccept) |
 | `onAlfaDisputeAccept` | `DisputeAcceptEvent` in `Payments/` | One plugin | No veto. An error tells staff the provider could not be asked, and nothing is saved. | On request, when staff press "Accept at the provider" on an inquiry or an open dispute | `administrator/src/Helper/ActionRegistry.php:1775` | [Payment plugins](../plugins/payment-plugin-events.md#onalfadisputerefresh-and-onalfadisputeaccept) |
@@ -140,12 +140,12 @@ classes, the first goes to a payment plugin and the second to a shipping plugin.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onCartTotals` | `CartTotalsEvent` in `Cart/` | Each in turn | No | On request, each time the cart is totalled | `site/src/Service/Cart/CartPluginDispatch.php:325` | [Order and cart events](./order-and-cart-events.md) |
+| `onCartTotals` | `CartTotalsEvent` in `Cart/` | Each in turn | No | On request, each time the cart is totalled | `site/src/Service/Cart/CartPluginDispatch.php:372` | [Order and cart events](./order-and-cart-events.md) |
 | `onCartItemDisplay` | `CartItemDisplayEvent` in `Items/` | Each in turn | No | While a page is drawn | `site/src/Service/Cart/CartLinePresenter.php:153` | [Order and cart events](./order-and-cart-events.md) |
-| `onOrderPlaceValidate` | `OrderPlaceValidateEvent` in `Orders/` | Each in turn | Yes. `reject()`, or an error, refuses the order, and so does `OrderPlaceRefusedException`, read in its own words. | Before the save | `site/src/Service/Checkout/OrderPlacement.php:1231` | [Order and cart events](./order-and-cart-events.md) |
-| `onAlfaOrderPlaced` | `OrderPlacedEvent` in `Orders/` | Announced | No | After the save is final | `site/src/Service/Checkout/OrderPlacement.php:707` | [Order and cart events](./order-and-cart-events.md) |
+| `onOrderPlaceValidate` | `OrderPlaceValidateEvent` in `Orders/` | Each in turn | Yes. `reject()`, or an error, refuses the order, and so does `OrderPlaceRefusedException`, read in its own words. | Before the save | `site/src/Service/Checkout/OrderPlacement.php:1247` | [Order and cart events](./order-and-cart-events.md) |
+| `onAlfaOrderPlaced` | `OrderPlacedEvent` in `Orders/` | Announced | No | After the save is final | `site/src/Service/Checkout/OrderPlacement.php:722` | [Order and cart events](./order-and-cart-events.md) |
 | `onOrderStatusChange` | `OrderStatusChangeEvent` in `Orders/` | Announced. Each listener is called on its own and its result is recorded. | No | After the save is final | `administrator/src/Service/Order/Task/OrderStatusEvent.php:149` | [Order and cart events](./order-and-cart-events.md) |
-| `onAlfaDisputeChanged` | `DisputeChangedEvent` in `Payments/` | Announced, after `alfa` is loaded. Each listener is called on its own and its result is recorded. | No | After the save is final: a dispute moved or its facts changed | `administrator/src/Service/Order/Task/OrderDisputeEvent.php:103` | [Order and cart events](./order-and-cart-events.md) |
+| `onAlfaDisputeChanged` | `DisputeChangedEvent` in `Payments/` | Announced, after `alfa` is loaded. Each listener is called on its own and its result is recorded. | No | After the save is final: a dispute moved or its facts changed | `administrator/src/Service/Order/Task/OrderDisputeEvent.php:104` | [Order and cart events](./order-and-cart-events.md) |
 
 ## Item fields and form fields
 
@@ -154,16 +154,16 @@ The item field classes are in `ItemFields/`. Each event goes to the plugin of on
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onItemView` | `ItemViewEvent` in `ItemFields/` | One plugin | No | While a page is drawn | `site/src/Model/ItemModel.php:382` and `administrator/src/Model/OrderModel.php:2585` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemview) |
-| `onItemListPrepare` | `ItemListPrepareEvent` | One plugin | No | While a page is drawn | `site/src/Model/ItemsModel.php:2560` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemlistprepare) |
-| `onItemsListPrepare` | `ItemsListPrepareEvent` | Announced, after the plugins of `alfa-item-fields` are loaded | No | While a page is drawn | `site/src/Model/ItemsModel.php:2487` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemslistprepare) |
-| `onItemFieldValueFacetGroups` | `ValueFacetGroupsEvent` | One plugin | No | While a page is drawn | `site/src/Model/ItemsModel.php:3344` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemfieldvaluefacetgroups) |
+| `onItemView` | `ItemViewEvent` in `ItemFields/` | One plugin | No | While a page is drawn | `site/src/Model/ItemModel.php:420` and `administrator/src/Model/OrderModel.php:2618` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemview) |
+| `onItemListPrepare` | `ItemListPrepareEvent` | One plugin | No | While a page is drawn | `site/src/Model/ItemsModel.php:2863` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemlistprepare) |
+| `onItemsListPrepare` | `ItemsListPrepareEvent` | Announced, after the plugins of `alfa-item-fields` are loaded | No | While a page is drawn | `site/src/Model/ItemsModel.php:2790` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemslistprepare) |
+| `onItemFieldValueFacetGroups` | `ValueFacetGroupsEvent` | One plugin | No | While a page is drawn | `site/src/Model/ItemsModel.php:3952` | [Item field plugins](../plugins/item-field-plugin-events.md#onitemfieldvaluefacetgroups) |
 | `onValidateCartAdd` | `ValidateCartAddEvent` | One plugin | Yes. `setError()`, or an error, refuses the selection. | Before the save, when an item is added to the cart | `administrator/src/Helper/ItemConfigurationHelper.php:161` | [Item field plugins](../plugins/item-field-plugin-events.md#onvalidatecartadd) |
 | `onPrepareForCart` | `PrepareForCartEvent` | One plugin | Yes. `setError()`, or an error, refuses the selection. | Before the save, when an item is added to the cart | `administrator/src/Helper/ItemConfigurationHelper.php:651` | [Item field plugins](../plugins/item-field-plugin-events.md#onprepareforcart) |
 | `onCalculateItemPrice` | `CalculateItemPriceEvent` | One plugin | No | On request, each time a price is worked out | `site/src/Helper/VariantHelper.php:552` | [Item field plugins](../plugins/item-field-plugin-events.md#oncalculateitemprice) |
 | `onCartItemView` | `CartItemViewEvent` | One plugin | No | While a page is drawn | `site/src/Service/Cart/CartLinePresenter.php:114` | [Item field plugins](../plugins/item-field-plugin-events.md#oncartitemview) |
 | `onGetFieldActions` | `GetFieldActionsEvent` | One plugin | No | While a page is drawn | `administrator/src/Helper/ActionRegistry.php:2159` | [Item field plugins](../plugins/item-field-plugin-events.md#ongetfieldactions) |
-| `onExecuteFieldAction` | `ExecuteFieldActionEvent` | One plugin | No veto | On request, when staff press a button | `administrator/src/Controller/ItemController.php:1240` and `administrator/src/Helper/ActionRegistry.php:542` | [Item field plugins](../plugins/item-field-plugin-events.md#onexecutefieldaction) |
+| `onExecuteFieldAction` | `ExecuteFieldActionEvent` | One plugin | No veto | On request, when staff press a button | `administrator/src/Controller/ItemController.php:1201` and `administrator/src/Helper/ActionRegistry.php:542` | [Item field plugins](../plugins/item-field-plugin-events.md#onexecutefieldaction) |
 | `onAlfaFormFieldsPrepareDom` | `PrepareDomEvent` in `Fields/` | One plugin. It is not declared as a handler: Alfa calls the plugin's `prepareDom()` method and hands it this object. | No | While a form is built | `administrator/src/Helper/FieldsHelper.php:310` | [Form field plugins](../plugins/form-field-plugins.md#the-operation-preparedom) |
 
 `onCalculateItemPrice` has one exception. When Joomla's debug mode is on, an error in the handler is thrown again,
@@ -173,16 +173,16 @@ so that a developer sees it.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onItemDisplay` | `ItemDisplayEvent` in `Items/` | Announced | No | While a page is drawn | `site/src/Model/ItemModel.php:442` | [Item and catalogue events](./item-and-catalogue-events.md) |
-| `onItemPrepareForm` | `ItemPrepareFormEvent` in `Items/` | Announced | No | While a page is drawn | `administrator/src/Model/ItemModel.php:436` | [Item and catalogue events](./item-and-catalogue-events.md) |
-| `onItemAfterSave` | `ItemAfterSaveEvent` in `Items/` | Announced | No | After the whole item's save is final, never for a save that was undone | `administrator/src/Model/ItemModel.php:1425` | [Item and catalogue events](./item-and-catalogue-events.md) |
-| `onAlfaPricesChanged` | `PricesChangedEvent` in `Catalog/` | Announced | No | After the save is final, and when a stored price period begins | `administrator/src/Service/PriceIndexSyncService.php:2786` | [Item and catalogue events](./item-and-catalogue-events.md) |
-| `onAlfaCombinationsChanged` | `CombinationsChangedEvent` in `Catalog/` | Announced, after `alfa` is loaded; each listener on its own | No | Once a write of a product's variants through `CombinationService`, after it is final | `administrator/src/Service/Catalog/CombinationService.php:684` | [Saving a product](../services/products.md#saving-a-variant) |
-| `onAlfaRelatedResolve` | `RelatedResolveEvent` in `Catalog/` | Announced, after `alfa` is loaded, each listener isolated | No | While a page is drawn, before the related products are judged | `site/src/Service/Catalog/RelatedProducts.php:84` | [Item and catalogue events](./item-and-catalogue-events.md#onalfarelatedresolve) |
-| `onAlfaRelatedLinksChanged` | `RelatedLinksChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded, each listener isolated | No | After the change is final, never for one that was undone | `administrator/src/Service/Catalog/RelatedItems.php:684` | [Item and catalogue events](./item-and-catalogue-events.md#onalfarelatedlinkschanged) |
-| `onAlfaCatalogEntityChanged` | `CatalogEntityChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | Right after the record is written. It does not wait for a bigger save around it. | `administrator/src/Service/Catalog/EntityChangeNotifier.php:73` | [Search engine plugins](../plugins/search-plugins.md#onalfacatalogentitychanged) |
-| `onCatalogVisibilityChanged` | `VisibilityChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | Right after the record is written. It does not wait for a bigger save around it. | `administrator/src/Service/Catalog/VisibilityNotifier.php:113` | [Search engine plugins](../plugins/search-plugins.md#oncatalogvisibilitychanged) |
-| `onCollectCatalogProjections` | `CollectCatalogProjectionsEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | On request | `administrator/src/Service/Projection/ProjectionManager.php:118` | [Search engine plugins](../plugins/search-plugins.md#oncollectcatalogprojections) |
+| `onItemDisplay` | `ItemDisplayEvent` in `Items/` | Announced | No | While a page is drawn | `site/src/Model/ItemModel.php:480` | [Item and catalogue events](./item-and-catalogue-events.md) |
+| `onItemPrepareForm` | `ItemPrepareFormEvent` in `Items/` | Announced | No | While a page is drawn | `administrator/src/Model/ItemModel.php:584` | [Item and catalogue events](./item-and-catalogue-events.md) |
+| `onItemAfterSave` | `ItemAfterSaveEvent` in `Items/` | Announced | No | After the whole item's save is final, never for a save that was undone | `administrator/src/Model/ItemModel.php:1815` | [Item and catalogue events](./item-and-catalogue-events.md) |
+| `onAlfaPricesChanged` | `PricesChangedEvent` in `Catalog/` | Announced | No | After the save is final, and when a stored price period begins | `administrator/src/Service/PriceIndexSyncService.php:3139` | [Item and catalogue events](./item-and-catalogue-events.md) |
+| `onAlfaCombinationsChanged` | `CombinationsChangedEvent` in `Catalog/` | Announced, after `alfa` is loaded; each listener on its own | No | Once a write of a product's variants through `CombinationService`, after it is final | `administrator/src/Service/Catalog/CombinationService.php:702` | [Saving a product](../services/products.md#saving-a-variant) |
+| `onAlfaRelatedResolve` | `RelatedResolveEvent` in `Catalog/` | Announced, after `alfa` is loaded, each listener isolated | No | While a page is drawn, before the related products are judged | `site/src/Service/Catalog/RelatedProducts.php:107` | [Item and catalogue events](./item-and-catalogue-events.md#onalfarelatedresolve) |
+| `onAlfaRelatedLinksChanged` | `RelatedLinksChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded, each listener isolated | No | After the change is final, never for one that was undone | `administrator/src/Service/Catalog/RelatedItems.php:682` | [Item and catalogue events](./item-and-catalogue-events.md#onalfarelatedlinkschanged) |
+| `onAlfaCatalogEntityChanged` | `CatalogEntityChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | Right after the record is written. It does not wait for a bigger save around it. | `administrator/src/Service/Catalog/EntityChangeNotifier.php:76` | [Search engine plugins](../plugins/search-plugins.md#onalfacatalogentitychanged) |
+| `onCatalogVisibilityChanged` | `VisibilityChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | Right after the record is written. It does not wait for a bigger save around it. | `administrator/src/Service/Catalog/VisibilityNotifier.php:116` | [Search engine plugins](../plugins/search-plugins.md#oncatalogvisibilitychanged) |
+| `onCollectCatalogProjections` | `CollectCatalogProjectionsEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | On request | `administrator/src/Service/Projection/ProjectionManager.php:139` | [Search engine plugins](../plugins/search-plugins.md#oncollectcatalogprojections) |
 
 ## Search
 
@@ -190,23 +190,23 @@ The classes are in `Search/`.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onCollectSearchEngines` | `CollectSearchEnginesEvent` | Announced, after `alfa-search` is loaded | No | On request | `administrator/src/Service/Search/SearchEngineRegistry.php:226` | [Search engine plugins](../plugins/search-plugins.md#oncollectsearchengines) |
+| `onCollectSearchEngines` | `CollectSearchEnginesEvent` | Announced, after `alfa-search` is loaded | No | On request | `administrator/src/Service/Search/SearchEngineRegistry.php:227` | [Search engine plugins](../plugins/search-plugins.md#oncollectsearchengines) |
 | `onAlfaSearchInputLayout` | `SearchInputLayoutEvent` | One plugin | No | While a page is drawn | `site/layouts/list/filter_form.php:115` | [Search engine plugins](../plugins/search-plugins.md#onalfasearchinputlayout) |
-| `onAlfaResultSetRender` | `ResultSetRenderEvent` | Announced, after `alfa-search` is loaded | No | While a page is drawn | `site/src/View/Items/HtmlView.php:425` | [Search engine plugins](../plugins/search-plugins.md#onalfaresultsetrender) |
+| `onAlfaResultSetRender` | `ResultSetRenderEvent` | Announced, after `alfa-search` is loaded | No | While a page is drawn | `site/src/View/Items/HtmlView.php:489` | [Search engine plugins](../plugins/search-plugins.md#onalfaresultsetrender) |
 
 ## Media
 
 All five are announced after the plugins of `alfa-media` are loaded, in
-`administrator/src/Helper/MediaHelper.php:2716`. The classes are in `Media/`. The column gives the line that builds
+`administrator/src/Helper/MediaHelper.php:2726`. The classes are in `Media/`. The column gives the line that builds
 each one. They fire while a record is being saved. A media event does not tell you whether that save is final.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onAlfaMediaValidate` | `ValidateEvent` | Announced | Yes. `setValid(false)` skips the file. An error does not. | Before the image is stored | `administrator/src/Helper/MediaHelper.php:2546` | [Media plugins](../plugins/media-plugins.md#onalfamediavalidate) |
-| `onAlfaMediaBeforeProcess` | `BeforeProcessEvent` | Announced | No | Before the image is stored | `administrator/src/Helper/MediaHelper.php:2621` | [Media plugins](../plugins/media-plugins.md#onalfamediabeforeprocess) |
-| `onAlfaMediaThumbnail` | `ThumbnailEvent` | Announced | No | When a thumbnail is made | `administrator/src/Helper/MediaHelper.php:2620` | [Media plugins](../plugins/media-plugins.md#onalfamediathumbnail) |
-| `onAlfaMediaAfterProcess` | `AfterProcessEvent` | Announced | No | After the file is stored, before the image's row is written | `administrator/src/Helper/MediaHelper.php:2648` | [Media plugins](../plugins/media-plugins.md#onalfamediaafterprocess) |
-| `onAlfaMediaBeforeDelete` | `BeforeDeleteEvent` | Announced | No | Before the files and rows of an image are removed, on every delete path; inside a save, once the save is final, the rows already gone and the files not yet | `administrator/src/Helper/MediaHelper.php:2690` | [Media plugins](../plugins/media-plugins.md#onalfamediabeforedelete) |
+| `onAlfaMediaValidate` | `ValidateEvent` | Announced | Yes. `setValid(false)` skips the file. An error does not. | Before the image is stored | `administrator/src/Helper/MediaHelper.php:2556` | [Media plugins](../plugins/media-plugins.md#onalfamediavalidate) |
+| `onAlfaMediaBeforeProcess` | `BeforeProcessEvent` | Announced | No | Before the image is stored | `administrator/src/Helper/MediaHelper.php:2631` | [Media plugins](../plugins/media-plugins.md#onalfamediabeforeprocess) |
+| `onAlfaMediaThumbnail` | `ThumbnailEvent` | Announced | No | When a thumbnail is made | `administrator/src/Helper/MediaHelper.php:2630` | [Media plugins](../plugins/media-plugins.md#onalfamediathumbnail) |
+| `onAlfaMediaAfterProcess` | `AfterProcessEvent` | Announced | No | After the file is stored, before the image's row is written | `administrator/src/Helper/MediaHelper.php:2658` | [Media plugins](../plugins/media-plugins.md#onalfamediaafterprocess) |
+| `onAlfaMediaBeforeDelete` | `BeforeDeleteEvent` | Announced | No | Before the files and rows of an image are removed, on every delete path; inside a save, once the save is final, the rows already gone and the files not yet | `administrator/src/Helper/MediaHelper.php:2700` | [Media plugins](../plugins/media-plugins.md#onalfamediabeforedelete) |
 
 ## Stock
 
@@ -224,7 +224,7 @@ events at line 5402. The column gives the line of each command.
 | `onInventoryReleased` | `InventoryReleasedEvent` | Announced | No | After the save is final | `InventoryService.php:815` | [Stock events](./stock-events.md) |
 | `onInventoryAdjusted` | `InventoryAdjustedEvent` | Announced | No | After the save is final | `InventoryService.php:3577`, `:3727` and `:7517` | [Stock events](./stock-events.md) |
 | `onInventoryRestored` | `InventoryRestoredEvent` | Announced | No | After stock was put back, or taken off again when a credit note is voided, and the save is final | `InventoryService.php:3107` | [Stock events](./stock-events.md#oninventoryrestored) |
-| `onCollectStockAllocationProviders` | `CollectStockAllocationProvidersEvent` | Announced, after `alfa-inventory` is loaded | No | On request, once per request | `InventoryService.php:5347` | [Stock events](./stock-events.md) |
+| `onCollectStockAllocationProviders` | `CollectStockAllocationProvidersEvent` | Announced, after `inventory` is loaded | No | On request, once per request | `InventoryService.php:5347` | [Stock events](./stock-events.md) |
 
 ## Documents
 
@@ -233,9 +233,9 @@ The classes are in `Documents/`.
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
 | `onCollectDocumentTypeProviders` | `CollectDocumentTypeProvidersEvent` | Announced | No | On request, when the Document Types screen is shown and when staff press its sync button | `administrator/src/Service/DocumentTypes/DocumentTypeRegistry.php:556` | [Document events](./document-events.md) |
-| `onDocumentBeforeIssue` | `DocumentBeforeIssueEvent` | Announced | Yes, by throwing an error | Before the save, with no save open | `administrator/src/Service/Document/DocumentIssuer.php:3065` | [Document events](./document-events.md) |
-| `onDocumentIssued` | `DocumentIssuedEvent` | Announced | No | After the save is final | `administrator/src/Service/Document/DocumentIssuer.php:625`, handed over at `:3884` | [Document events](./document-events.md) |
-| `onDocumentVoided` | `DocumentVoidedEvent` | Announced | No | After the save is final | `administrator/src/Service/Document/DocumentIssuer.php:1073`, handed over at `:3884` | [Document events](./document-events.md) |
+| `onDocumentBeforeIssue` | `DocumentBeforeIssueEvent` | Announced | Yes, by throwing an error | Before the save, with no save open | `administrator/src/Service/Document/DocumentIssuer.php:3091` | [Document events](./document-events.md) |
+| `onDocumentIssued` | `DocumentIssuedEvent` | Announced | No | After the save is final | `administrator/src/Service/Document/DocumentIssuer.php:627`, handed over at `:3912` | [Document events](./document-events.md) |
+| `onDocumentVoided` | `DocumentVoidedEvent` | Announced | No | After the save is final | `administrator/src/Service/Document/DocumentIssuer.php:1078`, handed over at `:3912` | [Document events](./document-events.md) |
 
 ## Notifications
 
@@ -247,8 +247,8 @@ The classes are in `Documents/`.
 
 | Event | Class | Delivered | Can refuse | Fires | Sent in | Documented on |
 |---|---|---|---|---|---|---|
-| `onAlfaOutboundTopics` | `OutboundTopicsEvent` in `Outbound/` | One plugin | No | On request: when the plugin is saved or enabled | `administrator/src/Service/Outbound/OutboundConsumers.php:545` | [Outgoing notifications](../api/notifications.md#telling-through-a-plugin) |
-| `onAlfaOutboundDeliver` | `OutboundDeliverEvent` in `Outbound/` | One plugin | No veto: each change is answered delivered, retry or refused | After the save is final, in the background | `administrator/src/Service/Outbound/OutboundDelivery.php:301` | [Outgoing notifications](../api/notifications.md#telling-through-a-plugin) |
+| `onAlfaOutboundTopics` | `OutboundTopicsEvent` in `Outbound/` | One plugin | No | On request: when the plugin is saved or enabled | `administrator/src/Service/Outbound/OutboundConsumers.php:1028` | [Outgoing notifications](../api/notifications.md#telling-through-a-plugin) |
+| `onAlfaOutboundDeliver` | `OutboundDeliverEvent` in `Outbound/` | One plugin | No veto: each change is answered delivered, retry or refused | After the save is final, in the background | `administrator/src/Service/Outbound/OutboundDelivery.php:412` | [Outgoing notifications](../api/notifications.md#telling-through-a-plugin) |
 
 ## The REST API and background work
 
@@ -257,9 +257,9 @@ The classes are in `Documents/`.
 | `onAlfaBeforeApiRoute` | `ApiRoutesEvent` in `Api/` | One plugin | No veto. An error makes the plugin's addresses answer 503. | On request: a REST request under the plugin's address `v1/alfa/ext/<element>/`, and Tools, Security | `administrator/src/Service/Api/ApiRouteRegistrar.php:210` and `:268` | [Adding routes to the REST API](../plugins/api-route-plugins.md#what-it-does) |
 | `onAlfaApiRequest` | `ApiRequestEvent` in `Api/` | One plugin | No veto. An error is answered 500. | On request: a REST request on one of the plugin's routes | `api/src/Controller/ExtController.php:189` | [Adding routes to the REST API](../plugins/api-route-plugins.md#answering-a-request) |
 | `onAlfaDeclareWork` | `DeclareWorkEvent` in `Background/` | One plugin | No veto. An error keeps the plugin's previous declarations. | On request: when the plugin is installed, updated, saved or enabled | `administrator/src/Service/Task/WorkDeclarations.php:292` | [Background work of a plugin](../plugins/background-work-plugins.md#declaring-the-work) |
-| `onAlfaRunTask` | `RunTaskEvent` in `Background/` | One plugin | No veto. `WorkFailure` says how the run failed; any other error is tried again or held. | After the save is final, and in the background | `administrator/src/Service/Task/PluginTask.php:79` | [Background work of a plugin](../plugins/background-work-plugins.md#running-a-task) |
-| `onAlfaRunJob` | `RunJobEvent` in `Background/` | One plugin | No veto. `WorkFailure` says how the step failed; any other error is tried again. | In the background, once a step | `administrator/src/Service/Task/PluginJob.php:135` | [Background work of a plugin](../plugins/background-work-plugins.md#running-a-job) |
-| `onAlfaWorkSettled` | `WorkSettledEvent` in `Background/` | One plugin | No veto. An error is tried again later. | In the background, after the save that ended the plugin's task or job is final | `administrator/src/Service/Task/WorkSettled.php:121` | [Background work of a plugin](../plugins/background-work-plugins.md#told-when-it-ends) |
+| `onAlfaRunTask` | `RunTaskEvent` in `Background/` | One plugin | No veto. `WorkFailure` says how the run failed; any other error is tried again or held. | After the save is final, and in the background | `administrator/src/Service/Task/PluginTask.php:80` | [Background work of a plugin](../plugins/background-work-plugins.md#running-a-task) |
+| `onAlfaRunJob` | `RunJobEvent` in `Background/` | One plugin | No veto. `WorkFailure` says how the step failed; any other error is tried again. | In the background, once a step | `administrator/src/Service/Task/PluginJob.php:136` | [Background work of a plugin](../plugins/background-work-plugins.md#running-a-job) |
+| `onAlfaWorkSettled` | `WorkSettledEvent` in `Background/` | One plugin | No veto. An error is tried again later. | In the background, after the save that ended the plugin's task or job is final | `administrator/src/Service/Task/WorkSettled.php:122` | [Background work of a plugin](../plugins/background-work-plugins.md#told-when-it-ends) |
 
 ## Joomla events Alfa raises or relies on
 
@@ -268,12 +268,13 @@ listens to, with the page cache answers of the shipped plugin and module.
 
 | Joomla event | What Alfa does with it | Where |
 |---|---|---|
-| `onContentAfterSave`, `onContentAfterDelete` | Joomla announces them when a record is saved or deleted. When Alfa's save runs inside a bigger save or under one of Alfa's locks, Alfa holds them back and announces them itself once the save is final, never for a change that was undone. | `administrator/src/Model/AlfaAdminModel.php:732` |
-| The model's before-delete event (`onContentBeforeDelete` unless a model names another) | A model that deletes inside a save or a lock of its own asks this event itself, before it opens them. A listener that answers `false`, or throws, refuses the delete. | `administrator/src/Model/AlfaAdminModel.php:618` |
+| `onContentAfterSave`, `onContentAfterDelete` | Joomla announces them when a record is saved or deleted. When Alfa's save runs inside a bigger save or under one of Alfa's locks, Alfa holds them back and announces them itself once the save is final, never for a change that was undone. | `administrator/src/Model/AlfaAdminModel.php:791` |
+| The model's before-delete event (`onContentBeforeDelete` unless a model names another) | A model that deletes inside a save or a lock of its own asks this event itself, before it opens them. A listener that answers `false`, or throws, refuses the delete. | `administrator/src/Model/AlfaAdminModel.php:639` |
 | `onContentBeforeSave` and Joomla's other save events | Announced by Joomla itself, inside the record's write. Alfa does not send them. An item's save is one unit, so what a listener writes to the shop's database there is undone with a save that fails. | Joomla's `AdminModel` |
 | `onTableBeforeStore` | Alfa listens to it, last of all listeners, while an item's row is stored. It sends nothing. | `administrator/src/Table/ItemTable.php:155` |
-| `onPageCacheIsExcluded` | Alfa listens to it and answers "yes", so that the cart and filtered listings are not served from Joomla's page cache. "System - Alfa Commerce Sync" answers for the cart and a visitor with a cart, typed checkout details, or a currency or place of their own; the pages that keep themselves out (the cart page in every form, the item page opened to change a line of the cart, a page whose cart module shows items, the registration page showing a refusal, a listing marked `responseSpecific`, the items module's recently viewed list, a page priced in a currency or place of the visitor's own) answer through one helper that needs no Alfa plugin. The easy articles module answers with a listener of its own while it shows a visitor's recently read list. | `plugins/system/alfasync/src/Extension/Alfasync.php:411`, `site/src/Helper/PageCache.php:70`, `modules/mod_easy_articles/src/Helper/EasyArticlesHelper.php:433` |
+| `onPageCacheIsExcluded` | Alfa listens to it and answers "yes", so that the cart and filtered listings are not served from Joomla's page cache. "System - Alfa Commerce Sync" answers for the cart and a visitor with a cart, typed checkout details, or a currency or place of their own; the pages that keep themselves out (the cart page in every form, the item page opened to change a line of the cart, a page whose cart module shows items, the registration page showing a refusal, a listing marked `responseSpecific`, the items module's recently viewed list, a page priced in a currency or place of the visitor's own) answer through one helper that needs no Alfa plugin. The easy articles module answers with a listener of its own while it shows a visitor's recently read list. | `plugins/system/alfasync/src/Extension/Alfasync.php:446`, `site/src/Helper/PageCache.php:70`, `modules/mod_easy_articles/src/Helper/EasyArticlesHelper.php:433` |
 | `onAfterDispatch` | Alfa listens to it to place its menu in the administrator's sidebar. | `administrator/src/Extension/AlfaComponent.php:118` |
+| `onContentPrepare` | Alfa raises it, through Joomla's `content.prepare`, on the texts of a product page (the short description, the description and the bodies of the page sections, context `com_alfa.item`), on a category's description on its page (`com_alfa.category`) and on a manufacturer's description on its page (`com_alfa.manufacturer`), each text once in a request. Joomla's content plugins answer it, and so does the shipped Content - Alfa Commerce Fields, which shows a product's specification values for `{alfafield key}`. | `site/src/Helper/ContentPrepare.php:72` |
 | `onBeforeApiRoute` | Joomla's API application announces it to the `webservices` and `system` plugins. Alfa's webservices plugin listens to it to add the core routes and, after them, the routes of the `alfa` plugins (`onAlfaBeforeApiRoute`). Tools, Security raises it itself, asking that plugin alone, to list the core routes. | `plugins/webservices/alfa/src/Extension/Alfa.php:68`, `administrator/src/Service/Api/ApiRouteRegistrar.php:317` |
 
 Two more names appear in the code and are not events for plugins: `onAlfaContentAfterTheCommit` and
@@ -302,7 +303,7 @@ These files are in the same folder, but a plugin never receives them as an event
 | Interface (1) | `ScopedFieldEvent` in `ItemFields/` |
 | Traits (7) | `AlfaAdminAware` in `Admin/`. `HasMethodArgumentTrait` in `General/Traits/`. `ContributedSurfaces`, `HasCartLayout`, `HasSelections` and `HasSurfaces` in `ItemFields/Concern/`. `HasColumns` in `Lists/`. |
 | Helper classes (10) | `ActionBuilder`, `AdminActions`, `AdminColumns` and `AlfaAdminContext` in `Admin/`. `PriceChange` in `Catalog/`. `SelectorDescriptor`, `SurfaceBuilder` and `Surfaces` in `ItemFields/`. `ColumnBuilder` in `Lists/`. `OutboundChange` in `Outbound/`. |
-| Enums (3) | `CartSurface`, `ItemListSurface` and `ItemSurface` in `ItemFields/` |
+| Enums (5) | `CartSurface`, `CheckoutSurface`, `FieldPlacement`, `ItemListSurface` and `ItemSurface` in `ItemFields/` |
 
 ## What you must provide
 
