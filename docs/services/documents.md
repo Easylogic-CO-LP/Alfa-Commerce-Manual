@@ -118,7 +118,7 @@ in the comment above `issue()`.
 | **One document at a time per order** | The order's row is locked for the whole issue |
 | **Numbers without gaps** | The number is drawn at the last moment, inside the save. A failed issue never uses one. |
 | **The draft is checked after the listeners** | A listener of `onDocumentBeforeIssue` may change the draft. The changed draft passes every check, as if staff had typed it. |
-| **The order is never over-documented** | The quantities and amounts of all issued sales documents together never exceed the order. Credits draw on issued sales documents. Delivery notes are counted on their own. An order's discount follows the goods. An order or item discount is kept as its share of each order line it took money off, and each sales document takes, for every line it invoices, that line's share for the quantity it invoices, at the line's own tax rate: the document that invoices a line's last units takes the rest of the line's share, the one that takes the order's last goods takes the rest of the discount, and none takes it from the shipping or the fees. The document screen has no tick for such a discount. An invoice that was issued without its share of a discount leaves that part unclaimable: the document screen says how much, the order's invoices exceed the order by it until a credit note gives it back, and an automatic issue says so in the order's notifications. Issued documents are never rewritten. |
+| **The order is never over-documented** | The quantities and amounts of all issued sales documents together never exceed the order. Credits draw on issued sales documents. Delivery notes are counted on their own. An order's discount follows the goods. An order or item discount is kept as its share of each order line it took money off, and each sales document takes, for every line it invoices, that line's share for the quantity it invoices, at the line's own tax rate: the document that invoices a line's last units takes the rest of the line's share, the one that takes the order's last goods takes the rest of the discount, and none takes it from the shipping or the fees. The document screen has no tick for such a discount. Goods invoiced without their share of a discount leave that share unclaimable, whether the invoice was issued without its share or before the discount was on the order (a coupon added after a partial invoice): the document screen says how much from the moment it is unclaimable, the order's invoices exceed the order by it until a credit note gives it back, and an automatic issue says so in the order's notifications. See [Discounts, line by line](#discounts-line-by-line). Issued documents are never rewritten. |
 | **Kept as issued** | The stored document is never edited or deleted. See [Kept as issued](#kept-as-issued). |
 | **Totals from the lines** | The document's totals and its summary per tax rate are worked out from its own stored lines |
 | **A delivery note carries no money** | Its amounts are stored as zero whatever the draft says |
@@ -276,6 +276,18 @@ tax included and excluded, and the rule's row is the sum of its shares. Document
 A line's quantity changed on the order screen moves its shares in proportion (the gross rounded once, the net at the
 line's rate), and a line removed takes its shares. An item or order rule stored as one figure for the whole order,
 without shares of its lines, is shared over the goods by their value instead.
+
+**What no invoice can claim.** A rule held as its shares of the lines can still claim its shares of the quantities
+still to invoice, and a rule stored as one figure its balance as far as the goods still to invoice carry it. The rest
+stays unclaimed: what an invoice issued without its share of the rule left, and a coupon's shares of the quantities
+invoiced before it was added to the order, from the moment it is added. Under such a discount the document screen
+says, in red: "4,00 of this discount can no longer be claimed by an invoice: it is the share of goods invoiced without
+it, by an invoice issued without its share or before the discount was on the order. The order's invoices then total
+that much more than the order until a credit note gives it back." When an automatic issue issues the order's invoices
+without it, the documents log and a notification of the order name the amount, and the notification says: "Goods of
+this order were invoiced without their share of a discount: by an invoice issued without it, or before the discount (a
+coupon added later) was on the order. No invoice can claim that share any more. The order's document screen names the
+amount under the discount; a credit note gives it back."
 
 ## A shipping charge split over several rates
 
