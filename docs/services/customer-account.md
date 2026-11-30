@@ -121,10 +121,10 @@ The cancel is refused while a payment of the order is still open at a payment pr
 authorisation pending or held), until it settles or fails. It is refused as well when the order is no longer in the
 status the customer saw (someone changed it meanwhile).
 
-What happens is the order's ordinary status change to the chosen status (`Transition`), attributed to the customer,
-with "Cancelled by the customer" in its history: that status decides the stock, the customer's e-mail and the staff
-e-mail to its recipients, as for any order moved to it. Staff also get a notification. Nothing is refunded by the
-cancel: refund what was paid from the order.
+What happens is the order's ordinary status change to the status that holds the role (`Transition`), attributed to the
+customer, with "Cancelled by the customer" in its history: that status decides the stock, the customer's e-mail and
+the staff e-mail to its recipients, as for any order moved to it. Staff also get a notification. Nothing is refunded
+by the cancel: refund what was paid from the order.
 
 `CustomerCancel` (`site/src/Service/Order/CustomerCancel.php`) holds the rule:
 
