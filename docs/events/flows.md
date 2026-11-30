@@ -386,7 +386,7 @@ What the two pictures mean:
 - **A new parcel never moves the order.** Only a change that gives a parcel a new status does, and only when the
   method's settings name an order status for it. The move is recorded in the same save as the parcel and carried out
   after that save is final. It is the flow [Changing an order's status](#changing-an-orders-status). When the carrier's
-  call made the move (step 9), its status e-mail is left to the background runner, so the carrier's request never
+  call made the move (steps 5 to 8), its status e-mail is left to the background runner, so the carrier's request never
   waits for the mail server; a move made from a staff button sends its e-mail in that request.
 - **Before the order exists**, the same plugin was asked `onCalculateShippingCost` (the price in the cart) and
   `onOrderBeforePlace`. See [Placing an order](#placing-an-order).
