@@ -172,7 +172,7 @@ index and every search result's line, the category cards of the catalogue module
 meta description, which is made from the text as written (`AlfaHelper::metaDescription()`). Only the tags of Joomla's
 own content plugins and Alfa Commerce's are taken as tokens: `alfafield`, `loadmodule`, `loadmoduleid`,
 `loadposition`, `emailcloak`, `field` and `fieldgroup`, alone, with what follows a space or `=`, or in their closing
-form. Any other text in braces, such as "Sizes {S M}", stays.
+form. Any other text in braces, such as `Sizes {S M}`, stays.
 
 A product's description and the body of a page section or of a product's own section follow
 **When a translation is missing in a text** (**Options** > **General** > **Languages**): see
