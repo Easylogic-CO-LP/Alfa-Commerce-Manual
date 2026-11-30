@@ -456,7 +456,9 @@ Staff build an order for a customer on the screen of one cart (Sales > Carts, a 
 order an order is worked:
 
 1. **Customer and addresses.** Who the cart is for (read from the cart, never changed on it), the customer's address
-   book, and the delivery and invoice addresses the cart points at.
+   book, and the delivery and invoice addresses the cart points at. The **Customer** card shows an account's name,
+   e-mail, username and customer groups, and **Open customer** opens the customer's profile on the Users screen in a
+   new tab, for staff who hold **Users: Edit**; an account with no profile row shows no button.
 2. **Items.** The cart's lines in one table: each line's configuration, quantity, unit price without and with tax,
    tax, discount and total, and an Edit button that opens the line in a popup (quantity, configuration, a custom price,
    Remove). The Add item button is in the section's heading. Under the lines, the goods before and after rules, each

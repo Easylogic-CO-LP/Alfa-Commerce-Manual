@@ -9,7 +9,8 @@ description: The services that write an order, change its status and read it, wi
 <AlfaVersion verified="2.3.0" />
 
 An order is written by one class, changes status through one class, and is handed to plugins as one read-only
-object. This page describes those three, the helpers around them, and the two locks.
+object. This page describes those three, the helpers around them and the two locks, then an order's notes and History,
+and what the orders list and the order screen show.
 
 The events an order announces are on [Order and cart events](../events/order-and-cart-events.md). Payments and
 parcels are on [Payments and shipments](./payments-and-shipments.md).
@@ -597,6 +598,63 @@ The note to the customer of a change reaches no event: `onOrderStatusChange` car
 | The **Status e-mail** card is missing | The operator does not hold **Orders: Edit**, or the order is not saved yet |
 | An old entry is not on the **History** tab | The tab shows the newest 100. The entry is still stored. |
 | A REST create or update is refused for `note` | The internal note is written on the order screen only |
+
+## The orders list and the order screen
+
+### What it does
+
+**The orders list** (Sales, **Orders**) marks an order that needs a look with one badge beside its number, with no
+column of its own. The badge counts the order's reasons, its hover text names them, and it is red for a defect and
+amber for work:
+
+| Reason | Colour | When |
+|---|---|---|
+| **Reconciliation drift** | Red | The order's documents do not match its lines and charges (see below) |
+| **No currency** | Red | The order names no currency, so none of its figures can be stated |
+| **Overpaid** | Amber | The shop holds more than the order asks |
+| **Unsettled credit note** | Amber | A credit note of the order is not settled (refunded, or paid into the customer's credit), or only in part |
+
+The badge of each row is worked out from the order's own facts while the page is drawn, for all the page's orders at
+once. An order with an internal note carries a note icon beside its number too (see
+[Notes and the History](#notes-and-the-history)).
+
+**The Reconciliation and Overpaid filters** (**Needs reconciliation**, **Overpaid**) read a stored result instead: the
+orders that the reconciliation check found when it last ran. The check is a background job, "Check the orders against
+their documents and payments" (`order.reconciliation`), that walks every order by id, a batch at a time (100 orders in
+its first step, then as many as the runner sizes by the time the last batch took), judges each order that can carry a
+verdict (one with an issued document or a completed payment) with the facts the order screen reads, and keeps the
+orders that need reconciliation, with the orders that name no currency, and the overpaid orders. While either filter is
+on, a note above the list says "The orders this filter lists are those the reconciliation check found when it last ran;
+each row shows its order as it stands now.", when the check ran or that it is running, waiting or out of date, and
+**Check again**. The Dashboard's **Reconciliation** tile and the notification bell read the same stored result. How a
+stored result is kept and read is on [Background work](../architecture/background-work.md).
+
+**The order screen** has two tabs, **Order** and **History**, and one tab for each fieldset a plugin adds. The **Order**
+tab holds the addresses, **Order details** (the status, its note and e-mail box, the internal note) with the **Status
+e-mail** card, and the panels of the order's lines, totals, parcels, payments, disputes, documents and
+reconciliation. The **History** tab is described under [Notes and the History](#notes-and-the-history).
+
+The **Reconciliation** panel says whether the order's documents match it (**Reconciled** or **Needs reconciliation**)
+and why, and under the reasons it names each issued document that differs, as a link to what corrects it: "From
+document INV-0007: issue a correcting document" opens that document's correction, the one the **Documents** panel
+offers on its row; "From document INV-0007: Void & Replace" opens its Void & Replace, for a document that states
+another tax rate or another item than the order holds, since no amount corrects that (when Void & Replace is not
+offered for it, the link is its correction, which says why none is issued). The documents named are the issued sales
+documents whose lines claim more than the order holds (a line removed or a charge lowered after the invoice), every
+sales document when no document names what differs (a discount given after the invoice), and the documents a mismatch
+names. A document whose action is not on the page, for an operator who may not issue documents or a shop whose
+documents an outside system issues, is named with no link. See [Documents](./documents.md#kept-as-issued).
+
+On a phone, below 480 px wide, the order's tables fold: each row's cells wrap onto as many lines as the screen needs,
+each with its heading above its value, and the row's buttons take a line of their own. The order builder's tables fold
+the same way.
+
+### What can go wrong
+
+| What you see | The cause |
+|---|---|
+| An order is in the list under **Needs reconciliation** and its row shows no red badge | The filter lists what the check found when it last ran, and the order was corrected since: each row shows its order as it is now. Press **Check again**. |
+| An order needs reconciliation and is not under the filter | The check has not run since the order changed. The note above the list says when it ran and whether the result may be out of date. |
 
 ## OrderStatusHelper
 

@@ -292,7 +292,11 @@ without shares of its lines, is shared over the goods by their value instead.
 ## Kept as issued
 
 Once a document has its number, its content never changes. It can only be voided. There is no edit, no delete and
-no "un-void" anywhere in Alfa Commerce. A mistake is corrected with a credit note or with void and replace.
+no "un-void" anywhere in Alfa Commerce. A mistake is corrected with a credit note or with void and replace. The order
+screen's **Reconciliation** panel names each issued document that differs from the order and opens what corrects it:
+its correction ("From document INV-0007: issue a correcting document"), or its Void & Replace for a document that
+states another tax rate or another item than the order holds ("From document INV-0007: Void & Replace"). See
+[The orders list and the order screen](./orders.md#the-orders-list-and-the-order-screen).
 
 What is kept on the document, as it was at the issue:
 
