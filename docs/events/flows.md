@@ -457,7 +457,7 @@ What the picture means:
 | `onInventoryBeforeReserve`, `onInventoryBeforeCommit`, `onInventoryBeforeRelease` | Everyone who listens | [Stock events](./stock-events.md) |
 | `onInventoryReserved`, `onInventoryCommitted`, `onInventoryReleased`, `onInventoryAdjusted` | Everyone who listens | [Stock events](./stock-events.md) |
 | `onInventoryRestored` | Everyone who listens | [Stock events](./stock-events.md#oninventoryrestored) |
-| `onCollectStockAllocationProviders` | Everyone who listens, after the group `alfa-inventory` is loaded | [Stock events](./stock-events.md) |
+| `onCollectStockAllocationProviders` | Everyone who listens, after the group `inventory` is loaded | [Stock events](./stock-events.md) |
 
 ## Documents
 
