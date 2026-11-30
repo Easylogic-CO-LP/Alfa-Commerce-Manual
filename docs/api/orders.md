@@ -65,9 +65,11 @@ your shop.
 
 A line is priced as the shop prices it for this customer, unless it states its own price. The payment is judged
 against the lines and the shipping charge: it cannot be more than the order owes. The parcel carries every unit of the
-lines the create wrote, so a shipping method that does not deliver one of them (a product to download is not judged)
-is refused with 409 at `/shipment`, naming the method and the products (see
-[Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category)). An
+lines the create wrote, so a shipping method that does not deliver one of them, by its categories or by a product's
+or variant's own shipping list (a product to download is not judged), is refused with 409 at `/shipment`, naming the
+method and the products (see
+[Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category) and
+[Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). An
 order takes its payment and shipping methods from its payments and parcels: send them inside `payment` and
 `shipment`. `id_payment_method`, `payment_method_name`, `id_shipment_method` or `shipment_method_name` at the top
 level of the body is refused with 422, and nothing is created.
@@ -517,9 +519,10 @@ A parcel with no charge needs no rate: send the method alone, or `0.00`. How the
 
 `shipping_tax_mode` and `shipping_tax_parts` in the body are not read: the parcel takes its method's setting. A charge
 the shop refuses is answered 409 with the reason, for example a rate stated where no shipping tax applies. So is a
-parcel whose method does not deliver one of its `items`, when it is added and when a change gives it another method or
-other `items` (see
-[Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category)).
+parcel whose method does not deliver one of its `items`, by the method's categories or by a product's or variant's own
+shipping list, when it is added and when a change gives it another method or other `items` (see
+[Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category) and
+[Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)).
 
 The order after it, shortened. The parcel's charge is now part of the order's total:
 

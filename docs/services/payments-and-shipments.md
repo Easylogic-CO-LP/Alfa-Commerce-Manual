@@ -258,10 +258,11 @@ The rule is read in one place, `MethodCategoryScope` (`site/src/Service/Cart/`),
 - **Placement** refuses a method that is not offered, as it always does.
 - **The shipments ledger** refuses a parcel of such a method that carries such a line: on the order screen, through
   `POST v1/alfa/orders/:id/shipments` with its `items`, in an order created over the REST API in one call (its parcel
-  carries the order's lines; the create answers 409 and no order is made), and when a parcel is moved to another
-  method or given other lines (`PATCH v1/alfa/orders/:id/shipments/:shipmentId`). The reason is "Courier X does not
-  deliver Sofa A; nothing was written." A product to download on the parcel is not judged, as at the checkout.
-  Parcels already written are not judged again, and a parcel that carries no lines is not judged.
+  carries the order's lines; the create answers 409 and no order is made), when a parcel is moved to another
+  method or given other lines (`PATCH v1/alfa/orders/:id/shipments/:shipmentId`), and when a shipping plugin gives its
+  own parcel lines (`assignShipmentItems()`). The reason is "Courier X does not deliver Sofa A; nothing was written." A
+  product to download on the parcel is not judged, as at the checkout. Parcels already written are not judged again,
+  and a parcel that carries no lines is not judged.
 
 ## Shipping methods per product and variant
 
@@ -299,8 +300,15 @@ A, Lamp B leave no method for this order." The order builder shows the same sent
 that is not offered, so an order that needs shipping is not placed without one. `CartOffersView::shipmentRefusals`
 holds the first sentences by method id and `CartOffersView::shipmentNotShared` the last one (`''` when the list is not
 empty, or is empty for another reason). The product page shows, of the shipping methods it lists, only those its
-product allows. A parcel that staff or a REST client add to an order that is already placed is not judged against the
-products' lists.
+product allows.
+
+**On a placed order.** A parcel added to an order that is already placed, moved to another method or given other
+lines is judged by the products' and variants' own lists as the cart was, whoever writes it: staff on the order
+screen, a REST client (`POST v1/alfa/orders/:id/shipments`, `PATCH v1/alfa/orders/:id/shipments/:shipmentId`, answered
+409) or a shipping plugin (`assignShipmentItems()`). A method that a line's list leaves out refuses the parcel, naming
+the method and the products, and nothing is written: "Courier X is not available for Sofa A: the shipping methods
+chosen for them leave it out; nothing was written." A product to download is not judged, and a parcel already written
+is not judged again.
 
 **In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to shipping
 methods** (the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them to

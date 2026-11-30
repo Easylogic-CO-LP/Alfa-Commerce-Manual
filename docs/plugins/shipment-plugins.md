@@ -209,7 +209,7 @@ repairs every old order.
 | **A charge you change** | A change of a parcel's charge through `shipmentUpdate()` is your own statement, taxed at the one rate you pass: a parcel whose charge was split then keeps no parts and reads `fixed`. A change staff make on the order screen is split again by the parts the parcel froze (see [A parcel's shipping tax](../services/payments-and-shipments.md#a-parcels-shipping-tax)). |
 | **The order's currency** | An amount in another currency is refused. For an order that names no currency, an error is thrown and nothing is written. |
 | **Parcels that do not count** | A cancelled or returned parcel does not count in the order's total. |
-| **The method's categories** | A parcel of a method that does not deliver one of the lines it carries is refused, on a new parcel and on a parcel moved to another method or given other lines: see [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category). |
+| **The method's categories and the products' lists** | A parcel of a method that does not deliver one of the lines it carries is refused, on a new parcel and on a parcel moved to another method or given other lines: a line in a category the method does not deliver (see [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category)), or a line whose product's or variant's own shipping list leaves the method out (see [Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). |
 | **When a write is refused** | `save()` returns `false` and the reason is written to the log (category `com_alfa.orders`). In the administrator and the API it is also shown as an error message. Check the return value. |
 
 ### Lines and several parcels
@@ -226,7 +226,7 @@ Nothing marks an order as partly shipped. Alfa works it out from the units on sh
 
 | Method | What it does | What it refuses |
 |---|---|---|
-| `$this->assignShipmentItems($shipmentId, $orderId, $items)` | Replaces the lines of a parcel. `$items` is a list of order line ids or a map of line id to quantity. Quantities above what is left are lowered. Returns `true` or `false`. | A parcel that is not recorded as yours. Lines of another order are skipped. |
+| `$this->assignShipmentItems($shipmentId, $orderId, $items)` | Replaces the lines of a parcel. `$items` is a list of order line ids or a map of line id to quantity. Quantities above what is left are lowered. Returns `true` or `false`. | A parcel that is not recorded as yours. Lines the parcel's method may not carry, judged as an operator's parcel is: a line in a category the method does not deliver, or whose product's or variant's own shipping list leaves the method out. The call then returns `false`, writes nothing, and the reason, the sentence staff read on the order screen, goes to the log (category `com_alfa.orders`). Lines of another order are skipped. |
 | `$this->deleteShipment($shipmentId, $orderId)` | Deletes a parcel, its lines and writes the History entry, in one save | A parcel that is not recorded as yours |
 | `$this->getShipment($shipmentId)` | Reads one parcel, with its method's record on `->params`, or `null`. `->params` is `null` when the parcel names no method or its method was deleted, so test it before you read it. | |
 | `$this->getShipmentsByOrder($orderId)` | Reads the rows of an order's parcels | |
