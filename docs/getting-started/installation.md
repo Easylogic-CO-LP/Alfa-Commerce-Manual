@@ -273,16 +273,17 @@ What else an update does:
   they are.
 - **Plugins.** Each plugin of the package that staff disabled (for example Web Services - Alfa Commerce) stays
   disabled and is named on the update page and in the maintenance log.
-- **Countries and regions.** Every installation and every update apply Alfa Commerce's list of countries and
-  regions: each place keeps its number, a name or a code the shop changed is never written over, a missing country is
-  added unpublished, a place the list no longer has is marked retired, and nothing is deleted, moved, published or
-  unpublished. An update from the 2.2.x line moves each place's name into the places' language tables, one name per
-  language, and links the shop's places to the list by their codes; the four rows an earlier installation kept because
-  they are no ISO country are marked retired. The update page says what it did and names the places whose names the
-  shop kept, the places marked retired and any code held by more than one place. The names of every content language
-  other than English arrive as a background task, shown on the **Background** screen; until then that language shows
-  the English names. A country's regions are added with **Load regions** on **Countries/Regions**. See
-  [Countries and regions](../services/countries-and-regions.md).
+- **Countries and regions.** Every installation and every update apply the countries of Alfa Commerce's list: each
+  place keeps its number, a name or a code the shop changed is never written over, a missing country is added
+  unpublished, a place the list no longer has is marked retired, and nothing is deleted, moved, published or
+  unpublished. An update adds no region. An update from the 2.2.x line moves each place's name into the places'
+  language tables, one name per language, and links the shop's places to the list by their codes; the four rows an
+  earlier installation kept because they are no ISO country are marked retired. The update page says what it did and
+  names the places whose names the shop kept, the places marked retired and any code held by more than one place. The
+  names of every content language other than English arrive as a background task, shown on the **Background** screen;
+  until then that language shows the English names. An update that brings another version of the list also loads again,
+  in the background, the regions of the countries whose regions the shop loaded. A country's regions are added with
+  **Load regions** on **Countries/Regions**. See [Countries and regions](../services/countries-and-regions.md).
 - **Place keys.** Each checkout field of the place type keeps its column in the customers' addresses with a key, which
   the installation adds where a column has none, so a delete of a place finds the addresses that use it at once. A
   column the installation could not key is named in a warning and in the maintenance log; the next installation adds

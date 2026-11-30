@@ -22,83 +22,112 @@ this release brings version 2026.11.1. It holds 250 countries, each with its two
 where it has one, its default currency, and the regions of 200 of them, 5,027 in all, each with its ISO 3166-2 code,
 inside its country or inside a larger region of it.
 
-The package carries the countries, with their English names. A country's regions, and the names in every other
-language, are files on `cdn.alfacommerce.gr`, each taken only when it is exactly the file the release names; a
-download that fails, or brings anything else, changes nothing. A storefront request never asks `cdn.alfacommerce.gr`:
-the shop's places and their names are in its own database.
+The package carries the countries, with their English names, and a manifest that names every file of the list with its
+size and fingerprint. A country's regions, with their English names, are one file a country on `cdn.alfacommerce.gr`,
+and the names of the countries and regions in another language are one file a Joomla language there. A file is taken
+only when it is exactly the file the release names; a download that fails, or brings anything else, changes nothing.
+Every download is written in the background work's log (`com_alfa_tasks.php` in Joomla's log folder). A storefront
+request never asks `cdn.alfacommerce.gr`: the shop's places and their names are in its own database.
 
 ### What an installation and an update do
 
-Every installation and every update apply the list the package carries, in one transaction; a failure leaves every
-place as it was, and the next installation applies the list again.
+Every installation and every update apply the countries the package carries, in one transaction; a failure leaves
+every place as it was, and the next installation applies the list again.
 
 - **Every place keeps its number.** The addresses, orders, price rows and rules that name a place keep naming it.
 - **Nothing the shop changed is written over.** A name or a code still as the list gave it follows the list; one the
   shop changed stays the shop's.
 - **Nothing is deleted, moved, published or unpublished.** A place the shop made itself is never touched.
 - **A missing country is added, unpublished.** A new shop gets every country of the list, one of them published and the
-  others unpublished, and no regions. Later, a country is added only when a newer list brings it, so a country staff
-  deleted is not brought back.
+  others unpublished, and no region. Later, a country is added only when a newer list brings it, so a country staff
+  deleted is not brought back. An update adds no region.
 - **A place the list no longer has is marked retired.** It keeps its row, its names and its state, with the day the
-  shop learned it; one the list has again is no longer marked.
+  shop learned it; one the list has again is no longer marked. A region is judged so when its country's regions are
+  loaded.
 
 An update from the 2.2.x line also moves each place's name into the places' language tables, one name per language,
 and links the shop's places to the list by their codes, never by their names: a country by its two letters, when no
 other country of the shop has them, and a region by its ISO 3166-2 code inside its country, when that country's regions
-are loaded. A place named as the list names it, or still exactly as an earlier installation wrote it, takes the list's
-names and follows the list from then on; any other name is the shop's and stays. The four rows an earlier installation
-kept because they are no ISO country are marked retired. When more than one place of the shop holds the code of a
-place of the list, none of them is linked: keep one with that code (give the others another code, or delete them), and
-the next installation links it. The update page names
-the places whose names the shop kept, the places marked retired and the codes held more than once.
+are loaded. A region an earlier installation wrote, still exactly as it wrote it, is linked by its code at once, with
+no download. A place named as the list names it in English, or still exactly as an earlier installation wrote it,
+takes the list's names and follows the list from then on; any other name is the shop's and stays. The four rows an
+earlier installation kept because they are no ISO country are marked retired. When more than one place of the shop
+holds the code of a place of the list, none of them is linked: keep one with that code (give the others another code,
+or delete them), and the next installation links it. The update page names the places whose names the shop kept, the
+places marked retired and the codes held more than once.
 
-A newer version of the list reaches a shop with the next release of Alfa Commerce: its update applies it once, to the
-countries, to the regions of the countries the shop loaded and to the names in its languages. Nothing checks for a
-newer list in between.
+**A newer version of the list** reaches a shop once, with the release of Alfa Commerce that brings it, and in the
+background: its update applies the countries, each content language gets its names again, and the regions of every
+country whose regions the shop loaded are loaded again, one background task a country ("Bring a new version of the
+countries and regions list to the regions of a country"). The regions the version adds come unpublished, the names and
+codes the shop changed stay, and nothing is deleted. A task whose download fails changes nothing and is tried again by
+itself, an hour later at first and later at longer waits, until its file comes. Nothing checks for a newer list in
+between.
 
 ### Names in each language
 
 A place's name is per language, as every translated name of the shop: the place form has one box for each content
-language. The package carries the countries' English names. Every other content language of the site gets its names
-as a background task, one for each language, which the **Background** screen shows as "Download the names of the
-countries and regions in a language": the installation and every update ask for it, and so does a content language
-added later (the plugin System - Alfa Commerce Sync asks when the language is saved). Until its names are in, a
-language shows the English names. A shop without a connection to `cdn.alfacommerce.gr` types the names, language by
-language, in each place's form. The task never writes over a name the shop changed.
+language. Every content language starts with the English names: the package's for the countries, a country's region
+file's for its regions. Every content language other than English, Greek included, then gets its names as a background
+task, one a language, which the **Background** screen shows as "Download the names of the countries and regions in a
+language". It is asked by the installation, by an update that brings another version of the list, by a content
+language added later (the plugin System - Alfa Commerce Sync asks when the language is saved) and after a country's
+regions are loaded; nobody presses anything for it. Until it ends, the language shows the English names. The task never
+writes over a name the shop changed.
+
+A names download that fails changes nothing, and the language keeps the names it has. The task is tried again by
+itself, an hour later the first time and a day later after that, and once a day after the background runner gives up,
+until the names come. While it waits, a line above the list on **Countries/Regions** names the language and why:
+"The names of the countries and regions in ... could not be downloaded: ... Nothing changed: the download is tried
+again later by itself, first after an hour, then once a day, until it succeeds." A shop without a connection to
+`cdn.alfacommerce.gr` types the names, language by language, in each place's form.
 
 ### Loading a country's regions
 
-A country's regions are added when staff ask for them: select the country, or several, on **Countries/Regions** and
-press **Load regions**. For each country the regions are downloaded from `cdn.alfacommerce.gr` on the click, the same
-for every country, and added unpublished, inside the country and inside their larger region. For example, choose a
-country and press **Load regions**: its regions are added unpublished, and you publish the ones you serve. A region the
-shop already has keeps its number, and the names and the code the shop gave it; a region the list no longer has is
-kept as it is and marked retired. The names of the new regions in the other content languages arrive the same way as
-the countries' names.
+A country's regions are added when staff ask for them, on **Countries/Regions**: **Load regions** on the country's own
+row, or **Load regions** in the toolbar for the countries ticked. For each country the regions are downloaded from
+`cdn.alfacommerce.gr` on the click, the same for every country, and added unpublished, inside the country and inside
+their larger region. For example, choose a country and press **Load regions**: its regions are added unpublished, and
+you publish the ones you serve. A region the shop already has keeps its number, and the names and the code the shop
+gave it; a region the list no longer has is kept as it is and marked retired. The new regions get their names in the
+other content languages in the background: "The new regions get their names in ... in the background (Background)."
 
 One message for each country says what was done: how many regions were added, unpublished, and how many were already
 there; how many keep the names the shop gave them; how many the list no longer has; how many were not added because
-the region they sit in is not in the shop (load the regions again once it is back, or add them by hand). A country the
-list has no regions for, or a place that is not a country of the list, is said so, and nothing is added.
+the region they sit in is not in the shop (load the regions again once it is back, or add them by hand). A place that
+is not a country of the list is said so, and nothing is added.
 
-When the regions cannot be downloaded, nothing is changed and the message says so: press **Load regions** again later,
-or add the regions by hand with **New**, the country as their **Parent Place**. Once `cdn.alfacommerce.gr` cannot be
+When the regions cannot be loaded, nothing is changed, and the message says why and what to do, for example: "...:
+cdn.alfacommerce.gr could not be reached, so its regions were not loaded and nothing changed. Press Load regions again
+later, or add the regions by hand: press New on this list and choose ... as their Parent Place." The other causes are
+said the same way: the file of the country's regions is not on `cdn.alfacommerce.gr`, the CDN sent another file than
+the one this version names, or the installation's own list cannot be read (install Alfa Commerce again). A country the
+list has no regions for is said so too, with the same way to add regions by hand. Once `cdn.alfacommerce.gr` cannot be
 reached, the other countries of the same press are said so at once, without a wait for each. **Load regions** needs
-the permission **Places: Create**.
+the permission **Places: Create**: a user without it sees neither button.
 
 ### The Countries/Regions screen
+
+Above the list stands one tip: "Choose a country and press Load regions: its regions are added unpublished, and you
+publish the ones you serve.", and under it the line of each content language whose names wait for a new try (see
+[Names in each language](#names-in-each-language)).
 
 The list shows the drag handle, **Status**, **Name**, **Code2**, **Code3**, **Currency** and the ID. The name of a
 place inside another carries a dash for each level above it. **Code2** holds a country's two letters, or a region's
 ISO 3166-2 code. A badge after the name says where a place stands with the list: **Retired** (its title says since
 when the list no longer has it) or **Own**, a place that is not linked to the list. A place of the list carries no
-badge.
+such badge. A country's row also shows how many places the shop has inside it, at every level, once it has any
+("1 region", "12 regions"), and, when the list has regions for the country, its own **Load regions**. The row's parts are the layout
+`places.country`, and the tip the layout `places.tip`, which an administrator template overrides in
+`html/layouts/com_alfa/places/`.
 
 The search finds a place by a part of its name, in the language of the screen, or by its exact code (a country's two
 or three letters, a region's ISO 3166-2 code), at any depth; `id:12` finds one place. The filter **Origin** keeps
-**From the list**, **Made in the shop** or **Retired from the list**. Above the list, one line gives a tip.
+**From the list**, **Made in the shop** or **Retired from the list**.
 
-The form of a place, **Country/Region** (**New** opens it empty):
+The form of a place is titled **Country/Region** (**New** opens it empty). Its first tab is named for what is open:
+**Country**, **Region** for a place inside a country, or **Country/Region** for a new place whose parent is not chosen
+yet.
 
 | Field | What it does |
 |---|---|
@@ -176,7 +205,8 @@ place itself or one inside it. The field type `categories` with `model="places"`
 | The names | `#__alfa_places_<language>` (`id_place`, `name`) |
 | The list's version the shop applied | The `#__alfa_meta` row `places.release` |
 | Where each content language's names stand | The `#__alfa_meta` row `places.names` |
-| What an installation or a load did | The places log, `com_alfa_places.php` in Joomla's log folder, and the maintenance log |
+| Each download of the list's files | The background work's log, `com_alfa_tasks.php` in Joomla's log folder |
+| What an installation or an update did to the places | The update page, and the maintenance log |
 
 Over the REST API a place's name follows the request's language and is written per language in `translations`; a
 place carries `source_key` and `source_retired`, read only. See
@@ -186,8 +216,9 @@ place carries `source_key` and `source_retired`, read only. See
 
 | What you see | The usual cause |
 |---|---|
-| **Load regions** says the regions could not be loaded | `cdn.alfacommerce.gr` could not be reached, does not have the file, or sent another file than the one the release names; the message says which. Nothing was changed: press it again later, or add the regions with **New**. |
-| A language shows the countries' English names | Its names task waits or failed: see the **Background** screen. Type the names in the place's form where the shop has no connection. |
+| **Load regions** says the regions could not be loaded | `cdn.alfacommerce.gr` could not be reached, does not have the file, or sent another file than the one the release names, or the installation's own list cannot be read; the message says which. Nothing was changed: press it again later, or add the regions with **New**, the country as their **Parent Place**. |
+| A country's row has no **Load regions** | The list has no regions for the country, or the user lacks **Places: Create** |
+| A language shows the countries' English names | Its names task has not ended yet (see the **Background** screen), or its download failed and waits to be tried again: the line above the list says why. Type the names in the place's form where the shop has no connection. |
 | A place cannot be deleted | An order or a customer's address uses it, places are inside it, or it is the last place of a rule or a method: unpublish it instead |
 | A country is not offered at checkout | It is not published |
 | A region is not offered at checkout | It, or a place above it, is not published |
