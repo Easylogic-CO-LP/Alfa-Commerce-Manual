@@ -249,7 +249,9 @@ Combinations**, under **Prices**; a variant's Studio, tab **Pricing**; and the p
 [The price window](#the-price-window)). A row has its **Amount** (**Price**, **Final price**, **After discounts** and
 **Custom discount**), its **Conditions** (**Quantity**, from and to, and **Active**) and what it **Applies to**
 (**Currency**, **Country**, **User group** and **User**, each **Any** for all of them). Which row applies to a shopper
-is decided as [Which price row is used](#which-price-row-is-used) says.
+is decided as [Which price row is used](#which-price-row-is-used) says. A row's controls (its inputs and selects, every
+cycle button, the segments of **Custom discount** and the calendars) stand at one height, the small Joomla control's,
+and so do the controls of a variant's price cell in the variants grid.
 
 **Price** is the price without tax, the figure stored. **Final price** is the same price with the row's own taxes:
 typing it works the price back out, and it is never stored. A product not saved yet offers it once its default
