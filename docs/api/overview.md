@@ -6,18 +6,21 @@ description: "The REST API of Alfa Commerce: how to call it, how to run the Post
 
 # REST API
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="2.3.0" />
 
 Alfa Commerce has a REST API: other programs read and change the shop's data over HTTP, as JSON. It is built on
 Joomla's own Web Services, so the address, the token and the shape of the answers are Joomla's.
 
-This page has the rules that hold for every route. The routes themselves are on four pages:
+This page has the rules that hold for every route. The routes themselves are on five pages:
 
-- [Catalogue](./catalogue.md): items, categories, manufacturers, item fields, and the storefront's view of an item
+- [Catalogue](./catalogue.md): items, categories, manufacturers, labels, page sections, item fields, and the
+  storefront's view of an item
+- [Variants and stock](./variants.md): a product's variants, options and specifications, item field values, a product
+  written with its whole graph, stock adjustments and the stock records
 - [Customers and configuration](./customers-and-configuration.md): customers, customer groups, currencies, taxes,
   discounts, cart rules, places, payment and shipping methods, form fields, stock locations and stock movements
-- [Orders](./orders.md): orders, order statuses, and the operations on an order (lines, payments, refunds,
-  shipments, status)
+- [Orders](./orders.md): orders, order statuses, and the operations on an order (lines, payments, refunds, card
+  disputes, coupons, shipments, status)
 - [Documents and tasks](./documents-and-tasks.md): sales documents, document types and background work
 
 The shop can also tell another system of its changes as they happen, without being asked: see
@@ -158,16 +161,19 @@ the rules of a save are the same. See
 
 ## The routes at a glance
 
-Alfa Commerce registers 119 routes (`plugins/webservices/alfa/src/Extension/Alfa.php`), and after them the routes its
-plugins add under `v1/alfa/ext/` (see [Adding routes to the REST API](../plugins/api-route-plugins.md)).
+Alfa Commerce registers 154 routes (`plugins/webservices/alfa/src/Extension/Alfa.php`), each an address with the
+methods it answers, as the API routes page lists them, and after them the routes its plugins add under `v1/alfa/ext/`
+(see [Adding routes to the REST API](../plugins/api-route-plugins.md)).
 
-Eighteen resources have the five standard routes: list, read one, create, change, delete.
+Twenty resources have the five standard routes: list, read one, create, change, delete.
 
 | Resource | Address under `v1/alfa/` | Page |
 |---|---|---|
 | Items | `items` | [Catalogue](./catalogue.md) |
 | Categories | `categories` | [Catalogue](./catalogue.md) |
 | Manufacturers | `manufacturers` | [Catalogue](./catalogue.md) |
+| Labels | `labels` | [Catalogue](./catalogue.md#labels) |
+| Page sections | `pagesections` | [Catalogue](./catalogue.md#page-sections) |
 | Item fields | `itemfields` | [Catalogue](./catalogue.md) |
 | Customers | `users` | [Customers and configuration](./customers-and-configuration.md) |
 | Customer groups | `usergroups` | [Customers and configuration](./customers-and-configuration.md) |
@@ -194,15 +200,20 @@ The five standard routes of a resource, with `items` as the example:
 | `PATCH v1/alfa/items/:id` | Changes a record |
 | `DELETE v1/alfa/items/:id` | Deletes a record |
 
-Twenty-nine more routes are single purpose:
+Fifty-four more routes are single purpose; three of them answer both `PATCH` and `DELETE` on one address:
 
 | Group | Routes | Page |
 |---|---|---|
 | The storefront's view of an item | 2, read only | [Catalogue](./catalogue.md#the-storefronts-view) |
 | An order's payments and parcels | 2, read only | [Orders](./orders.md#reading-an-orders-payments-and-parcels) |
-| Operations on an order | 12 | [Orders](./orders.md#operations-on-an-order) |
+| Operations on an order | 20 | [Orders](./orders.md#operations-on-an-order) |
 | The prices and stock of many units | 1 | [Catalogue](./catalogue.md#many-units-in-one-request) |
 | The light list of stock and prices | 1, read only | [Catalogue](./catalogue.md#the-light-list-of-stock-and-prices) |
+| A product's variants | 5 | [Variants and stock](./variants.md#variants) |
+| An item field's values | 4 | [Variants and stock](./variants.md#item-field-values) |
+| A product's options and specifications | 6 | [Variants and stock](./variants.md#options-and-specifications) |
+| Stock adjustments | 1 | [Variants and stock](./variants.md#stock-adjustments) |
+| Stock records | 1, read only | [Variants and stock](./variants.md#stock-records) |
 | Stock movements | 1, read only | [Customers and configuration](./customers-and-configuration.md#stock-movements) |
 | Sales documents | 5 | [Documents and tasks](./documents-and-tasks.md) |
 | Document types | 2, read only | [Documents and tasks](./documents-and-tasks.md#document-types) |
@@ -233,10 +244,28 @@ A list has `data` as a list, the links `next` and `last` when there are more pag
 }
 ```
 
-A write of an order that changed what was sent on its own says so in `meta.warnings`: each entry has a `code` that
-never changes, a `detail` in words, in the language of the API's messages (not the one `lang` asks for), and a
-`pointer` into the body you sent. `pointer` is a JSON pointer (RFC 6901): a key that holds `~` or `/` is written with
-`~0` and `~1`, and a key is shown to its first 64 characters.
+A list says in `meta.warnings` when a bound or a search acted on it. Each entry has a `code` that never changes, a
+`detail` in words, in the language of the API's messages (not the one `lang` asks for), and the `parameter` it is
+about:
+
+| `code` | On | When |
+|---|---|---|
+| `page_limit` | the lists that page by `page[offset]`, but an order's payments and parcels | `page[limit]` asked more than 100 records: the page holds 100 |
+| `search_limit` | `catalog/items` | more products matched `filter[search]` than one search reads, 1,000: the list is made from the first 1,000 matches |
+| `search_partial` | `catalog/items`, `items` | the shop's search index is still being built, and more products wait for it than one search reads directly, 500: matching products may be missing |
+| `search_cut` | `items` | a word of `filter[search]` begins more than 20,000 indexed words, and the search read that many: matching products may be missing |
+
+```json
+{"meta": {"total-pages": 7, "warnings": [{"code": "page_limit", "detail": "A page of this list holds at most 100 records, so this page holds up to 100 instead of the 500 asked for. Read the next ones with page[offset] or links.next.", "parameter": "page[limit]"}]}}
+```
+
+Two lists say more in `meta`: `catalog/items` carries `prices-pending: true` while the caller's own prices are not in
+the price index yet (see [The storefront's view](./catalogue.md#the-storefronts-view)), and `orders` carries
+`reconciliation` under its Reconciliation and Overpaid filters (see [Orders](./orders.md#orders)).
+
+A write of an order that changed what was sent on its own says so in `meta.warnings` too: each entry has a `code`, a
+`detail` in words and a `pointer` into the body you sent. `pointer` is a JSON pointer (RFC 6901): a key that holds `~`
+or `/` is written with `~0` and `~1`, and a key is shown to its first 64 characters.
 
 The examples in these pages are shortened where marked.
 
@@ -244,8 +273,8 @@ The examples in these pages are shortened where marked.
 
 | You want | Send | Notes |
 |---|---|---|
-| Pages | `page[limit]` (20 when left out) and `page[offset]` | An offset past the end is answered 404. `stockprices` pages by key, `page[after]`: see [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-and-prices) |
-| An order of the rows | `list[ordering]` and `list[direction]` | A column the list does not allow is ignored without an error, and a direction that is not `asc` or `desc` counts as `asc` |
+| Pages | `page[limit]` (20 when left out, at most 100) and `page[offset]` | A `page[limit]` above 100 is served at 100, and `meta.warnings` says so (`page_limit`): read the rest with `page[offset]` or `links.next`. An offset past the end is answered 404. An order's payments and parcels take `page[limit]` as sent. `stockprices`, the flat list of variants and the stock records page by key, `page[after]`, 1 to 1,000 a page: see [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-and-prices) and [Variants and stock](./variants.md) |
+| An order of the rows | `list[ordering]` and `list[direction]` | A column the list does not allow is ignored without an error, and a direction that is not `asc` or `desc` counts as `asc`. Every list orders by the record's id after the column asked, in the same direction, so the order is total: a row is never read twice or skipped from one page to the next while the rows stay as they are |
 | Some of the rows | `filter[...]` | Each list has its own filters: see [The filters of each list](#the-filters-of-each-list). |
 | Texts in one language | `lang=el-GR` | Without `lang`, or with a language the shop does not publish, the texts are in the shop's default content language. `Content-Language` says which language you got. |
 | Storefront prices in a currency or for a place | `currency=` and `place=` on the storefront routes | Without them the shop's defaults are used |
@@ -265,29 +294,32 @@ first second to its last. A bound that states its zone is read in it: `2026-11-1
 
 ### The filters of each list
 
-Every list takes `filter[search]`, which searches the list's text columns, but those the table says take none. The
-other filters take one value each. A list sent where one value is expected (for example `filter[state][]=1`) is
-answered 400. The `filter[category]` and `filter[manufacturer]` of `items` take a list, and `filter[fields]` of
-`items` takes a map (below).
+Every list takes `filter[search]` (below), but those the table says take none. The other filters take one value each.
+A list sent where one value is expected (for example `filter[state][]=1`) is answered 400. The `filter[category]` and
+`filter[manufacturer]` of `items` take a list, `filter[label]` and `filter[discount]` of `catalog/items` take one id or
+a list, and `filter[fields]` of `items` takes a map (below).
 
 | List | Filters besides `filter[search]` |
 |---|---|
-| `items` | `filter[state]`, `filter[sku]`, `filter[category]`, `filter[manufacturer]`, `filter[changed_since]` |
-| `catalog/items` | `filter[category]`, `filter[manufacturer]` |
-| `categories`, `manufacturers`, `currencies`, `taxes`, `discounts`, `places`, `paymentmethods`, `shipmentmethods`, `orderstatuses`, `documenttypes`, `formfieldgroups` | `filter[state]` |
+| `items` | `filter[state]`, `filter[featured]`, `filter[sku]`, `filter[category]`, `filter[manufacturer]`, `filter[changed_since]` |
+| `catalog/items` | `filter[category]`, `filter[manufacturer]`, `filter[featured]`, `filter[new]`, `filter[label]`, `filter[discount]` |
+| `categories`, `manufacturers` | `filter[state]`, `filter[featured]` |
+| `labels` | `filter[state]`, `filter[filterable]` |
+| `pagesections` | `filter[state]`, `filter[type]` |
+| `currencies`, `taxes`, `discounts`, `places`, `paymentmethods`, `shipmentmethods`, `orderstatuses`, `documenttypes`, `formfieldgroups` | `filter[state]` |
 | `itemfields` | `filter[state]`, `filter[type]`, `filter[informational]` |
 | `formfields` | `filter[state]`, `filter[group_id]` |
 | `cartrules` | `filter[state]`, `filter[activation]`, `filter[discount_class]` |
 | `locations` | `filter[state]`, `filter[location_type]` |
 | `users`, `usergroups` | None |
-| `orders` | `filter[id_order_status]`, `filter[id_payment_method]`, `filter[id_shipment_method]`, `filter[show_trashed]`, `filter[dispute]`, `filter[dispute_due_before]` |
+| `orders` | `filter[id_order_status]`, `filter[id_payment_method]`, `filter[id_shipment_method]`, `filter[show_trashed]`, `filter[dispute]`, `filter[dispute_due_before]`, `filter[changed_since]` |
 | `documents` | `filter[doc_type]`, `filter[status]`, `filter[id_order]` |
 | `inventorymovements` | `filter[movement_type]`, `filter[location_id]`, `filter[combination_id]`, `filter[operation_id]`, `filter[source_type]` |
 | `tasks` | `filter[state]`, `filter[type]`, `filter[owner]`, each left out when it is not one value, and no `filter[search]` |
 | `stockprices` | `filter[changed_since]`, and no `filter[search]` |
 | `orders/:id/payments`, `orders/:id/shipments` | None, and no `filter[search]` |
 
-Five lists take more filters. Those their administrator screens apply mean what they mean there.
+More filters, list by list. Those their administrator screens apply mean what they mean there.
 
 | List | Filters added | What they keep |
 |---|---|---|
@@ -296,7 +328,8 @@ Five lists take more filters. Those their administrator screens apply mean what 
 | `orders` | `filter[dispute]` | The orders with a card dispute: `undecided` (an inquiry, open or under review), one state (`inquiry`, `open`, `under_review`, `won`, `lost`, `closed`), or `due` (an inquiry or open dispute with evidence to send within seven days) |
 | `orders` | `filter[dispute_due_before]` | The orders with an inquiry or open dispute whose evidence is due before a UTC time (`YYYY-MM-DD` or with `HH:MM:SS`), none sent yet |
 | `orders` | `filter[waiting]` | `placed_48`: placed more than 48 hours ago. `untouched_48`: not changed for 48 hours. |
-| `orders` | `filter[reconciliation]`, `filter[overpaid]` | With `1` or `true`: the orders the order page says need reconciliation (and the orders that name no currency); the orders that hold more than they ask. With `0`, `false` or an empty value: no filter. |
+| `orders` | `filter[reconciliation]`, `filter[overpaid]` | With `1` or `true`: the orders the reconciliation check the shop keeps found needing reconciliation (and the orders that name no currency); the orders that hold more than they ask. The answer's `meta.reconciliation` says when the check ran and where it stands (see [Orders](./orders.md#orders)). With `0`, `false` or an empty value: no filter. |
+| `orders` | `filter[changed_since]` | The orders with an entry in their history at or after that time, read to the second (see [Orders](./orders.md#orders)). A time without a zone is UTC; one with `Z` or an offset is read in its zone. A value that is not a date and time answers 400. |
 | `orders` | `filter[date_start]`, `filter[date_end]` | The order's date, in UTC. With `filter[payment]` `failed` or `refunded`, the payment's date, in UTC. |
 | `orders` | `filter[item_id]` | The orders with a line of that item |
 | `orders` | `filter[id_user]` | The orders of that Joomla user. `0`: the guests' orders, those placed without an account. |
@@ -310,6 +343,13 @@ Five lists take more filters. Those their administrator screens apply mean what 
 | `inventorymovements` | `filter[item_id]` | The movements of that item |
 | `items` | `filter[stock]` | `in`, `low` or `out`, as the dashboard counts them |
 | `items` | `filter[fields]` | `filter[fields][<field id>][]=<value id>`. An item must match every field sent, and any one of the values sent for a field. A field sent with no value keeps the items that use it. |
+| `items`, `categories`, `manufacturers` | `filter[featured]` | `1`: the featured ones; `0`: the others. Any other value answers 400. |
+| `catalog/items` | `filter[featured]` | `1`: the featured products. The storefront lists no products for not being featured, so `0`, or any other value, answers 400. |
+| `catalog/items` | `filter[new]` | `1`: the products that count as new, by each product's own choice, else the shop's days (Options); `0`: no filter |
+| `catalog/items` | `filter[label]` | `filter[label][]=3&filter[label][]=5`, or one id: the products that tick any of those labels |
+| `catalog/items` | `filter[discount]` | `filter[discount][]=14`, or one id: the products whose price for the caller comes from any of those discount rules now, as the price index records it. A product whose own sale stands in for the rules is not listed, nor one a rule reaches by its scope alone. While the caller's own prices are not in the index yet, and while the shop shows its catalogue only, it lists nothing. |
+| `labels` | `filter[filterable]` | `1`: the labels the storefront filters offer; `0`: the others |
+| `pagesections` | `filter[type]` | `text`, `payment-methods`, `shipment-methods` or `field` |
 
 The date bounds are UTC, as [Reading](#reading) says (`Y-m-d` or `Y-m-d H:i:s`, or with their zone). An end given
 as a day (`Y-m-d`) is that whole day, to its last second, and a start given as a day is its first second. A bound
@@ -317,11 +357,26 @@ that cannot be read is left out, so it does not narrow the list. The screens' da
 "This week") are not read by the API. An empty value is no filter, and a value a list does not know narrows nothing,
 as on the screen.
 
+What `filter[search]` finds, list by list:
+
+| List | Finds |
+|---|---|
+| `items` | The products of which each word sent begins a word of the name, the alias or a code (SKU, GTIN, MPN, the product's or a variant's), through the shop's search index; letter case and accents do not count |
+| `catalog/items` | What the storefront's listing finds for the words, through the shop's search index or the search engine the shop uses, in its order of relevance when no other order is asked. The first page is the search as sent and the next pages continue it, and one search reads at most 1,000 matches (`search_limit` above) |
+| `orders` | The order with that number (`123` or `#123`), the orders whose reference, customer's e-mail or customer's name on the order, or a later word of that name, begins with it, and the orders of the accounts whose name, username or e-mail begins with it |
+| `users` | The customers whose account's name, username or e-mail begins with it |
+| `documents` | The document with that number as counted (a number alone), and the documents whose printed number, buyer's VAT number or buyer's name begins with it |
+| `inventorymovements` | The movements of the products whose SKU, GTIN or MPN begins with it, of the variants whose SKU begins with it, and of a source type that begins with it |
+| `labels` | The labels whose name holds it |
+| `pagesections` | The sections whose title or key holds it |
+| The other lists | The rows whose text columns hold it |
+
 `filter[search]` also takes a short form for an exact match:
 
 | In the list | Send | Finds |
 |---|---|---|
 | Every list that takes `filter[search]`, but `locations` and `inventorymovements` | `filter[search]=id:123` | The record with that id |
+| `documents` | `filter[search]=order:123` | The documents of that order |
 | `inventorymovements` | `filter[search]=id:123` | The movements of the item with that id |
 | `inventorymovements` | `filter[search]=op:...` | The movements of one stock operation |
 
@@ -332,8 +387,8 @@ Three questions that come up often:
   `shipments`; `GET v1/alfa/orders/:id` holds them too, beside `lines` and `history`. See
   [Orders](./orders.md#reading-an-orders-payments-and-parcels).
 - **The stock movements of one item.** `GET v1/alfa/inventorymovements?filter[search]=id:123`, where 123 is the
-  item's id. A text in `filter[search]` is matched against the item's SKU, the movement's note and its source.
-  `filter[item_id]=123` does the same.
+  item's id. `filter[item_id]=123` does the same. A text in `filter[search]` finds the movements of the products and
+  variants whose codes begin with it, and of a source type that begins with it.
 - **The orders of one customer.** `filter[id_user]` for an account (`0` for the guests' orders), and
   `filter[email]` for the e-mail on the order, which finds a guest's orders too, with letter case and accents set
   aside.
@@ -371,9 +426,23 @@ without the name, and a `PATCH` that sends the name empty, are refused:
 ```
 
 **Lists of related records are kept unless you send them.** Leave out `categories`, `manufacturers`, `places`,
-`users`, `usergroups`, `taxes`, `prices`, `groups`, `allowedUsers` or `allowedUserGroups` and they stay as they were.
-Send `[]` to empty one. An item field's `values` cannot be sent at all; a write that carries them answers 422. See
-[Item fields](./catalogue.md#item-fields).
+`users`, `usergroups`, `taxes`, `items`, `excluded_items`, `excluded_categories`, `prices`, `related`, `sections`,
+`groups`, `allowedUsers` or `allowedUserGroups` and they stay as they were. Send `[]` to empty one. An item field's
+`values` cannot be sent at all; a write that carries them answers 422. See [Item fields](./catalogue.md#item-fields).
+
+**Dates.** A record's publish dates (`publish_up` and `publish_down` of an item, a category, a label, a discount, a
+tax or a cart rule) are read as Joomla reads a date: text with `Z` or an offset is that moment
+(`2026-12-01T08:00:00Z`, `2026-12-01T10:00:00+02:00`), and text without one is read in the time zone of the API's
+account (its own Time Zone setting, else the site's) and stored as UTC. Send them with `Z` and the account's zone plays
+no part. The date order of the shop's language, which the edit screens' calendars follow, plays no part over the API.
+A price row's `publish_up` and `publish_down` are UTC text, `Y-m-d H:i:s`, stored as sent. A period whose end is not
+after its start is refused: a price row's, a discount's, a tax's, a label's and a product's own label's. So is a price
+row's sale above its price. A record's save refuses them with 400 and the sentence (Joomla's "Save failed with the
+following error: ..."), a variant's write and a unit of `PATCH v1/alfa/items/units` with 422 at the row's pointer.
+
+**Featured and state.** `state` and `featured` are written by an account that holds the record's Change State
+permission; for any other account a value sent for them is dropped, and the record keeps its own. An order's `state`
+is its trash flag and asks Change State outright (see [Orders](./orders.md#orders)).
 
 **Pictures and files of a record.** Send a list named `media`:
 
@@ -409,13 +478,13 @@ or applied it with a remark, answers with `meta.warnings`, each entry a `code` a
 | 201 | Created: the answer to a create. The body is the new record, and the header `Location` holds its address. The operations on an order keep 200. |
 | 202 | A task is still working. See [Tasks](./documents-and-tasks.md#tasks). |
 | 204 | Deleted. No body. |
-| 400 | The input cannot be used: a required field is missing, an amount is finer than the currency, a list is sent where one value is expected. |
+| 400 | The input cannot be used: a required field is missing, an amount is finer than the currency, a list is sent where one value is expected, a filter's value the list does not take (`filter[featured]`, `filter[changed_since]`, `filter[sku]`), a field outside its choices (an item field's unknown `placement`, for example), or a save the record's own rules refuse (a period that ends before it starts, a sale above its price), in Joomla's words "Save failed with the following error: ...". |
 | 401 | No token, a token that is not valid, or an account without Web Services Login or outside the token plugin's Allowed User Groups. |
 | 403 | The token's user lacks the permission. |
 | 406 | A core route asked without `Accept: application/vnd.api+json` (or `*/*`). |
 | 404 | No such record, no such route, or a page past the end. |
-| 409 | A rule of the shop refuses the request, or a delete names a record that must be in the trash first. The answer says which. |
-| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` other than -2 or 1 or sent with other attributes, a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
+| 409 | A rule of the shop refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
+| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` other than -2 or 1 or sent with other attributes, a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
 | 500 | A fault on the server. The server's log says what. |
 | 503 | The shop is being maintained (Clear everything), a PDF is asked for and the dompdf library, which ships with Alfa Commerce, or a library it needs, is missing or disabled, or the plugin that answers an address under `v1/alfa/ext/` cannot be loaded now (with `Retry-After`). The answer says so in words. |
 
@@ -429,10 +498,17 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 - a category that still has sub-categories or is the default category of an item, a place that has places inside
   it, an order that has sales documents, a refund not settled yet or no currency, or whose payment or shipping
-  plugin cannot be asked, a record whose removal would widen a discount, a tax or a cart rule;
-- an order status that orders are in, or the last status that holds a role;
+  plugin cannot be asked;
+- a record whose removal would widen a discount, a tax, a cart rule, a payment method or a shipping method: the last
+  category, manufacturer, place or product a discount or a tax names, the last category, manufacturer or place a
+  payment or shipping method names, a category a discount or a shipping method excludes, a category or manufacturer a
+  cart rule's "is not one of" condition names, and the variant a discount's Products names alone;
+- an order status that orders are in, or the last published status that holds the Initial, Cancellation or Completed
+  role;
 - a payment or shipping method that orders, payments, parcels or stored payment references use, and a shipping
   method that a payment method's list of shipping methods names;
+- a shipping method that products' own shipping lists name beside other methods, until the `DELETE` confirms it with
+  `force=1`, and one that is the only method a product's list names, whatever is sent;
 - a currency that orders, item prices or places use;
 - an item that still holds stock, has open reservations or open order lines to deliver, or whose stock figures
   disagree with its stock records (bring its stock to zero first);
@@ -440,9 +516,9 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 Two more rules:
 
-- **From the trash only.** An item, a category, a manufacturer, an item field, a currency, a tax, a discount, a
-  cart rule, a place, a payment or shipping method, a form field, a form field group, an order and an order status
-  are deleted only while they are in the trash (`state` -2), as the administrator deletes them. A record in any
+- **From the trash only.** An item, a category, a manufacturer, a label, a page section, an item field, a currency,
+  a tax, a discount, a cart rule, a place, a payment or shipping method, a form field, a form field group, an order
+  and an order status are deleted only while they are in the trash (`state` -2), as the administrator deletes them. A record in any
   other state answers 409 and nothing is deleted:
 
   ```json
@@ -469,9 +545,12 @@ operations on an order need "Orders: Edit". The status change needs "Orders: Cha
 Moving an order to the trash and back needs "Orders: Edit" and "Orders: Change State", and the lists of an order's
 payments and parcels need "Orders: View". Voiding a document needs the documents' Change State permission.
 
-Tools, Security lists every Alfa Commerce endpoint with the permission it asks, and in its API internals the groups
-that hold it and the accounts in them with an enabled token. See
-[The REST API's endpoints](../architecture/integrity-and-security.md#the-rest-apis-endpoints).
+The **API routes** page lists every Alfa Commerce endpoint, core's and those its extensions add, with the method,
+the address and the permission each asks, filtered by who adds it, by permission or by a word, and under **API
+internals** the groups that hold each permission, whether each may sign in with a token, the accounts in them with an
+enabled token, and each extension endpoint's format and largest body. It opens from **Tools**, its **Security** tab
+(which shows the counts), and from the Webhooks list's toolbar, for staff with the permission **Use Maintenance
+Tools**. See [The REST API's endpoints](../architecture/integrity-and-security.md#the-rest-apis-endpoints).
 
 ## Known limitations
 
@@ -485,11 +564,13 @@ What Alfa Commerce does today that a program or a shop must allow for.
   second request is a cost only.
 - The filters module's form does not carry the listing's keyword: applying a filter on a search result drops the
   search word.
-- A shopper whose customer groups, place or own prices change is filtered and sorted, until their new prices are
-  prepared, by the prices of the nearest prepared group of shoppers (the guest's, the place above, the prices of
-  everyone). When an update changes the price index's tables, the price filters and the sort keep reading the shop's
-  earlier prices until the new index is complete. The prices the storefront routes return are worked out live
-  throughout. See [The stored price index](../services/pricing.md#the-stored-price-index).
+- While a shopper's own prices are being prepared in the price index (a customer group new to pricing, for example),
+  the list is neither filtered nor sorted by a price or a discount rule for that shopper: a filter by a price, a
+  saving or a discount rule lists nothing, a sort by price or saving falls back to the list's default order, and
+  `v1/alfa/catalog/items` says so with `meta.prices-pending: true`. While the price index's tables are rebuilt after an
+  installation that changes them, the price filters and the sort read the index as it was until the new one is
+  complete. The prices the storefront routes return are worked out live throughout. See
+  [The stored price index](../services/pricing.md#the-stored-price-index).
 
 For plugin authors, see also the cart area in
 [Item field plugin events](../plugins/item-field-plugin-events.md#onitemview).
