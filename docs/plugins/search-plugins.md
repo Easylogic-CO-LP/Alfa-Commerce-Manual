@@ -123,8 +123,9 @@ the listing's answer: its ids, `limitApplied` and `partial`, without its `eventI
 Such reads are the filters' counts and the other re-reads of the search (a filters module's panel, a manufacturer
 list); an expressed search and its continuation on a later page count as the same search here. A re-read that comes
 before the listing's own read asks your reader itself, with no `context`. So a page of the results asks your reader
-once while no field value is selected in the filters. With one selected, the filters are read first, to apply their
-show rules, and your reader is asked a second time, without a `context`.
+once while no value of a field, nor a group of its values, is chosen in the filters. With one chosen, the filters are
+read first, so that a filter hidden by its field condition does not narrow the results, and your reader is asked a
+second time, without a `context`.
 
 ### The writer (`SearchIndexerInterface`)
 
@@ -428,7 +429,8 @@ you, without reading it:
 
 1. A query that fills a visible list carries a `ResultSetContext`. For such a query your reader may return an
    `eventId`. When a later page is asked past the last one, your reader is asked twice, and only the second answer's
-   `eventId`, the one for the last page's offset, is printed.
+   `eventId`, the one for the last page's offset, is printed. An `eventId` returned to a query without a `context` is
+   never printed.
 2. Alfa prints it on the list's container as `data-search-enhance-event`, with the order shown as
    `data-search-enhance-order`. Each item card gets `data-position`, its place in the whole result set counted across
    pages, starting at 1.
