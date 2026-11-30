@@ -94,9 +94,9 @@ module's **Style** tab changes that with these settings (numbers in pixels, from
 |---|---|---|
 | **Background** | Paints the column, and gives it its padding, so the filters never touch the painted edge. In dark mode the column takes **Background (dark)**, or the module's own dark colour when that is empty. Over the page the panel always has a background: this colour, or the shop's own. | No background in the column |
 | **Background (dark)** | The colour in dark mode. Chosen alone, it paints the column in dark mode only. | The module's own dark colour |
-| **Padding in the column** | The space between the column's painted edge and the filters. It applies only while a Background colour is chosen, and the form offers it only then. | 16 |
+| **Padding in the column** | The space between the column's painted edge and the filters. It applies only while a Background colour is chosen, and the form offers it only then. | `1rem` (16 at the usual text size) |
 | **Margin in the column** | The space around the column. | 0 |
-| **Padding over the page** | The space between the edge of the panel that opens over the page and the filters inside it. 0 removes it. | 16 |
+| **Padding over the page** | The space between the edge of the panel that opens over the page and the filters inside it, the same on every side. 0 removes it. | `1em` on the top and the sides and `2em` at the bottom (16 and 32 at the usual text size) |
 
 The column's settings show only while **Fixed Positioning** is off: a fixed module has no column. The module writes
 them as custom properties on its own class (`.mod-alfa-filters-<module id>`): `--alfa-filters-column-surface`,
