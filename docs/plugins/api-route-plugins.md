@@ -372,9 +372,9 @@ token the answer is 401; with an account that lacks `alfa.example.hello`, 403.
 
 The router a plugin writes on is its own for that call and starts empty. `createCRUDRoutes()`, `addRoutes()`,
 `addRoute()`, `get()`, `post()`, `patch()`, `put()` and `delete()` work as on Joomla's router. Alfa Commerce adds a
-route only when it keeps every rule; a route that breaks one is not added, the plugin's other routes are. Tools,
-Security lists the refused ones with their rule, and listing them writes each to the log `com_alfa_api.php` (WARNING,
-naming the plugin, the pattern and the rule); nothing is logged while a request is routed.
+route only when it keeps every rule; a route that breaks one is not added, the plugin's other routes are. The **API
+routes** page lists the refused ones with their rule, and listing them writes each to the log `com_alfa_api.php`
+(WARNING, naming the plugin, the pattern and the rule); nothing is logged while a request is routed.
 
 | Part | The rule |
 |---|---|
@@ -391,7 +391,7 @@ naming the plugin, the pattern and the rule); nothing is logged while a request 
 | Other keys | None. |
 | Unique | One route a method and pattern. |
 
-The names a plugin's element cannot take, Alfa Commerce's permission sections and screens: `cart`, `cartrule`, `cartrules`, `carts`, `categories`, `category`, `currencies`, `currency`, `data`, `discount`, `discounts`, `document`, `documents`, `documentseries`, `documenttype`, `documenttypes`, `formfield`, `formfieldgroup`, `formfieldgroups`, `formfields`, `inventorymovement`, `inventorymovements`, `item`, `itemdownload`, `itemdownloads`, `itemfield`, `itemfields`, `items`, `location`, `locations`, `manufacturer`, `manufacturers`, `notification`, `notifications`, `order`, `orders`, `orderstatus`, `orderstatuses`, `payment`, `payments`, `place`, `places`, `reservation`, `reservations`, `series`, `shipment`, `shipments`, `tax`, `taxes`, `tools`, `user`, `usergroup`, `usergroups`, `users`, `webhook`, `webhooks`.
+The names a plugin's element cannot take, Alfa Commerce's permission sections and screens: `cart`, `cartrule`, `cartrules`, `carts`, `categories`, `category`, `currencies`, `currency`, `data`, `discount`, `discounts`, `document`, `documents`, `documentseries`, `documenttype`, `documenttypes`, `formfield`, `formfieldgroup`, `formfieldgroups`, `formfields`, `inventorymovement`, `inventorymovements`, `item`, `itemdownload`, `itemdownloads`, `itemfield`, `itemfields`, `items`, `label`, `labels`, `location`, `locations`, `manufacturer`, `manufacturers`, `notification`, `notifications`, `order`, `orders`, `orderstatus`, `orderstatuses`, `pagesection`, `pagesections`, `payment`, `payments`, `place`, `places`, `reservation`, `reservations`, `series`, `shipment`, `shipments`, `tax`, `taxes`, `tools`, `user`, `usergroup`, `usergroups`, `users`, `webhook`, `webhookdeliveries`, `webhookdelivery`, `webhooks`.
 
 `createCRUDRoutes()` makes five routes at once (`displayList`, `displayItem`, `add`, `edit`, `delete`), each with the
 permission given, so that permission must be declared like any other, and the plugin answers every one of the five
@@ -493,10 +493,13 @@ An integrator calls with the Joomla API token of an account of its own, never a 
    integrator does (for example Orders: Create), nothing else.
 5. The account signs in once, enables its token on its profile's **Joomla API Token** tab and copies it.
 
-Tools, Security lists every Alfa Commerce endpoint: the plugin's endpoints in a section of their own beside core's,
-each with its method, its full address and the permission it asks, the routes refused with their rule, and a mark when
-the plugin cannot be loaded. Its API internals name the groups that hold each permission, whether each has Web Services
-Login and is in the token groups, the accounts in them with an enabled token, and each endpoint's format and largest body. See
+The **API routes** page lists every Alfa Commerce endpoint: the plugin's endpoints in a section of their own beside
+core's, each with its method, its full address and the permission it asks, the routes refused with their rule, and a
+mark when the plugin cannot be loaded; its filters narrow it by who adds an endpoint, by permission or by a word. Its
+**API internals** name the groups that hold each permission, whether each has Web Services Login and is in the token
+groups, the accounts in them with an enabled token, and each endpoint's format and largest body. It opens from
+**Tools**, its **Security** tab, which shows the counts, and from the Webhooks list's toolbar, for staff with the
+permission **Use Maintenance Tools**. See
 [The REST API's endpoints](../architecture/integrity-and-security.md#the-rest-apis-endpoints).
 
 ## Background work of a plugin
