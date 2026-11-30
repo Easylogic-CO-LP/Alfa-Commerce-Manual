@@ -56,10 +56,12 @@ all get the same result.
 | Move or reserve stock | `InventoryService` in `administrator/src/Service/Inventory` |
 | Issue a document | The classes in `administrator/src/Service/Document` |
 | Run work later | `Tasks` in `administrator/src/Service/Task` |
+| Keep the result of a check over the whole shop | `StoredResult` in `administrator/src/Service/Stored` |
 
 The folders under `administrator/src/Service` are Api, Card, Cart, Catalog, ClearData, Credit, Document,
-DocumentTypes, Download, Inventory, ItemFields, Log, Maintenance, Media, Order, Outbound, Place, Projection, Search,
-Setup, Stats, Task, Tools and ValuePool, plus the file `PriceIndexSyncService.php`. The folders under
+DocumentTypes, Download, Inventory, ItemFields, Log, Maintenance, Media, Order, Outbound, Place, Pricing, Projection,
+Search, Setup, Stats, Stored, Task, Tools and ValuePool, plus the files `PriceIndexSyncOutcome.php`,
+`PriceIndexSyncService.php`, `PriceIndexWorkPolicy.php` and `Refusal.php`. The folders under
 `site/src/Service` are Cart, CartRules, Catalog, Checkout, Data, Facet, FieldState, Order, Place, Pricing, Shipping,
 ShowOn, Summary and Variant, plus the storefront router `Router.php`. The services a developer calls are described in
 [Services](../services/overview.md).
@@ -116,21 +118,42 @@ sequenceDiagram
     Service->>Service: Opens a transaction
     Service->>Service: Writes the order, notes the work it owes, deletes the cart
     Note over Service: The save is final here
-    Service->>Service: Runs the owed work (download access, confirmation e-mail)
+    Service->>Service: Runs the owed work (download access), leaves the confirmation e-mail to the background
     Service->>Plugins: Announces that an order was placed
     Plugins->>Service: Finished
     Service->>Alfa: The order's id
     Alfa->>Shopper: Shows the next page
+    Shopper->>Alfa: The page, once loaded, asks for a turn of the background work
+    Alfa->>Alfa: Sends the confirmation e-mail
 ```
 
 In the code: `placeOrder()` in `site/src/Controller/CartController.php` checks the security token and the form, then
 calls `OrderPlacement`. The service opens a database transaction, writes the order through `OrderCreator`, writes one
 task row for each thing the order owes (`Tasks::single()`), and commits. Only after the commit does it run those
-tasks and announce `onAlfaOrderPlaced`. If anything fails before the commit, nothing was saved: no order, no
-e-mail, and the cart is still there.
+tasks and announce `onAlfaOrderPlaced`. The confirmation e-mail is one of those tasks, and nobody waits for the mail
+server: the request leaves it to the background work, and the page the shopper lands on asks for the turn that sends
+it once it has loaded (when another page of the last 30 seconds has not asked already; any other turn sends it then,
+see [Background work](background-work.md#what-makes-the-engine-run)). If anything fails before the commit, nothing
+was saved: no order, no e-mail, and the cart is still there.
 
 Every save of the shop follows this shape. The full flows, with the events of each step, are in
 [Flows](../events/flows.md).
+
+### Work a request does, and work it leaves to the background
+
+A request somebody waits for does work whose cost is known before it starts, and leaves the rest to the background
+work, which runs it in parts of about 100 milliseconds each. Four rules hold everywhere:
+
+| Rule | What it means in the code |
+|---|---|
+| A request's work is bounded | Work a request may do is weighed first against a bound the code names. A change of prices works out the price index in its own request only within 2,000 rows and one second (`PriceIndexWorkPolicy`), and leaves the rest owed to the catalogue job. A stock repair of up to 50 listed products runs in the request (`StockRepairJob::INLINE_MAX`), more is a job. |
+| Long work is a job | A job of the background work runs in bounded parts, in the turns of the engine, never in the request that asked for it. See [Background work](background-work.md). |
+| Pages read what was kept | The Dashboard, the price check, the Inventory audit, the setup checklist and the orders' reconciliation filters read results their own jobs keep. No page works out a check of the whole shop while it is served. See [Stored results](stored-results.md). |
+| Every limit has a name and a kind | A limit is a constant in the code: a work bound of one request, a display limit (a list that shows its first rows says how many more there are), a retention, or a safety limit. |
+
+A plugin follows the same rules: its work over many records is a job of its own (see
+[Background work of a plugin](../plugins/background-work-plugins.md)), and its tile on the Dashboard reads a result
+that job keeps.
 
 ## How it starts
 
@@ -192,8 +215,10 @@ Two classes in `administrator/src/Helper` do this.
 - **Every level closes through `TransactionState`.** Every level in which work may be deferred is closed through
   `TransactionState::commitLevel()` or `rollBackLevel()`: the helper runs the work after the outermost commit, hands
   a savepoint's work to the level around it, and drops what a rollback discards. A level closed by the driver's own
-  commit or rollback would leave that work waiting, or lose it to a later rollback. The inventory audit reads one
-  read-only snapshot in a transaction of its own, always rolled back; it runs only outside any other transaction.
+  commit or rollback would leave that work waiting, or lose it to a later rollback. The console command
+  `alfa:inventory:audit` reads one read-only snapshot in a transaction of its own, always rolled back; it runs only
+  outside any other transaction. The inventory audit's background job reads each of its batches inside the
+  transaction of its step, so each batch's figures are read at one moment.
 - **With no transaction open, the work runs at once.**
 - **Locks count too.** While Alfa holds one of its named locks (an order's money lock, a shipment's booking lock),
   waiting work stays waiting until the lock is released, so that it does not run while another request is being
@@ -282,6 +307,7 @@ Write your extension for these floors. You may use PHP 8.3 syntax and Joomla 6.2
 | The tables | [Database schema](database-schema.md) |
 | How translated content is stored and read | [Multilingual](multilingual.md) |
 | Work that runs after a save or in the background | [Background work](background-work.md) |
+| The checks and figures over the whole shop that pages read | [Stored results](stored-results.md) |
 | The e-mails an order sends | [Order e-mails](order-emails.md) |
 | What Alfa caches and when it clears it | [Caches](caches.md) |
 | File integrity, permissions and the security tools | [Integrity and security](integrity-and-security.md) |
