@@ -29,7 +29,11 @@ flowchart LR
 
 `v1/alfa/orders`, the five standard routes. The filters of the list are in
 [The filters of each list](./overview.md#the-filters-of-each-list): they include filters by payment,
-fulfilment, waiting time, reconciliation, overpayment, date, item and customer.
+fulfilment, waiting time, reconciliation, overpayment, date, item, customer and the time an order last changed. A page
+holds at most 100 orders (see [Reading](./overview.md#reading)). `filter[search]` finds an order by its number (`123`
+or `#123`), by the beginning of its reference, of the customer's e-mail or name on the order, or of a later word of
+that name, and the orders of the accounts whose name, username or e-mail begins with it; `id:123` is the order with
+that number.
 
 **Create.** `POST v1/alfa/orders` creates an order in one call: the customer's details and, when you have them, its
 lines, its parcel and its payment. Everything is written together or nothing is. The order has the source `api`, or
@@ -77,8 +81,13 @@ the part with a JSON pointer into your body, and no order is created:
 
 The status the order opens in sends its e-mail once the order is created, as a status change does: to the customer
 when the status has `notify_customer`, and to the status's administrator recipients (see
-[Order statuses](#order-statuses)). `"silent": true` leaves the customer out. An order created without lines is
-created and sends no e-mail; its lines, parcels, payments and status are then added with the operations below.
+[Order statuses](#order-statuses)). `"silent": true` leaves the customer out. The e-mails are left to the shop's
+background work, due at once, so the request never waits for the mail server: the API runs that work right after its
+answer, at most once every 5 seconds, for up to 1,000 ms where the server finishes the answer first (PHP-FPM,
+LiteSpeed) and for up to 250 ms while the caller still waits where it cannot, and any other trigger of the shop's runner
+sends them otherwise (see [Background work](../architecture/background-work.md)). A shop whose Send Mail is off sends
+none and records that at once. An order created without lines is created and sends no e-mail; its lines, parcels,
+payments and status are then added with the operations below.
 
 A create sent twice without `external_source` and `external_reference` creates two orders: when an answer is lost,
 look the order up before you send it again (`filter[search]` matches the customer's name and e-mail and the order's
@@ -156,8 +165,26 @@ The answer, status 201, shortened:
 
 **One record holds also:** `id_user`, `conversion_rate`, `delivery_date`, `id_address_delivery`,
 `id_address_invoice`, `contributions_total`, `customer_note`, and the lists `lines`, `payments`, `disputes`
-([Card disputes](#card-disputes)), `shipments`, `contributions` and `history`, and the objects `delivery_address` and
-`invoice_address`. The order's number is its `id`.
+([Card disputes](#card-disputes)), `coupons` ([Coupons](#coupons)), `shipments`, `contributions` and `history`, and the
+objects `delivery_address` and `invoice_address`. The order's number is its `id`. The internal note staff keep on the
+order screen is never read or written through the API: a create or a `PATCH` that carries `note` answers 422.
+
+**The history** is the order's timeline as the customer may see it, newest first: each status change and each status
+e-mail staff sent again, and nothing else (not the internal note, not a change's internal note, not who on staff did
+it, not a plugin's or a task's record). Each entry has `id`, `kind` and `created` (UTC), and by its kind:
+
+| `kind` | Also holds |
+|---|---|
+| `status_change` | `from_status` and `to_status`, each `{"id": 3, "name": "Shipped"}` (null when not known), `note`: the note to the customer the change carried (null for none), `customer_emailed`: whether the customer was e-mailed about it (null when not recorded) |
+| `status_email_again` | `status`, `{"id": 3, "name": "Shipped"}`, and `note`: the note to the customer it carried (null for none) |
+
+```json
+"history": [
+  {"id": 812, "kind": "status_change", "created": "2026-11-28 09:14:02",
+   "from_status": {"id": 1, "name": "Pending"}, "to_status": {"id": 3, "name": "Shipped"},
+   "note": "Your parcel left our warehouse today.", "customer_emailed": true}
+]
+```
 
 `id_payment_method` and `payment_method_name` are the method of the order's latest payment that is not failed or
 cancelled (a payment from the customer's credit is left out); `id_shipment_method` and `shipment_method_name` the
@@ -191,6 +218,35 @@ was placed: `id`, `code` (what the charge is: a plugin's own code, or `payment_f
 ```
 
 `customer_note` in a `PATCH` is written. The order edit screen neither shows nor changes it.
+
+**The orders changed since a time.** `filter[changed_since]` keeps the orders that changed at or after a time: UTC
+when it states no zone, read in its own zone with `Z` or an offset (`2026-11-20T10:00:00Z`), the start of the day for a
+date alone; a value that is not a date and time answers 400. An order counts as changed when its history has an entry
+at or after the bound, read to the second, so an order changed within that second is listed again rather than missed:
+its placement, a status change, and a change of its details, lines, payments, parcels, disputes or coupons each write
+one. Moving an order to the trash and back writes none, and the list leaves trashed orders out unless
+`filter[show_trashed]` is 1. Page through the list in a fixed order, `list[ordering]=a.id&list[direction]=ASC`, to its
+end. See [The integrator's recipe](./notifications.md#the-integrators-recipe).
+
+```bash
+curl -H "X-Joomla-Token: YOUR_TOKEN" \
+  "https://your-shop.example/api/index.php/v1/alfa/orders?filter[changed_since]=2026-11-20T10:00:00Z&list[ordering]=a.id&list[direction]=ASC&page[limit]=100"
+```
+
+**Reconciliation and overpayment.** `filter[reconciliation]=1` and `filter[overpaid]=1` answer from the reconciliation
+check the shop keeps: a background job that runs once a day, and 10 minutes after a write that can change an order's
+facts (a payment or a parcel written or deleted, a payment's status moved, a document issued, voided or replaced, a line
+saved or deleted, a coupon added or removed). Under either filter the answer's `meta.reconciliation` says where that
+check stands:
+
+```json
+{"meta": {"total-pages": 1, "reconciliation": {"state": "complete", "checked_at": "2026-11-30 03:12:40", "stale_since": null}}}
+```
+
+`state` is `never` (not checked yet: the filters list no order), `running` (a check is on, and the orders listed are
+those of the check before it), `complete`, `stale` (an order changed after the check, since `stale_since`) or `failed`
+(the last check failed, and the orders listed are those of the check before it). `checked_at` is when the check the
+list answers from finished, null when none has; both times are UTC.
 
 `state` is the order's trash flag, not its status. A `PATCH` with `"state": -2` moves the order to the trash and one
 with `"state": 1` takes it out, as the Orders list's Trash and Untrash do. Send `state` on its own: with other
@@ -283,9 +339,9 @@ Orders: View (403 without it), and an order that does not exist answers 404.
 
 ## Operations on an order
 
-An existing order is changed with these eighteen routes, one change each. Each answers 200 with the whole order as
+An existing order is changed with these twenty routes, one change each. Each answers 200 with the whole order as
 it is after the change, so one answer shows the new totals. An order id that does not exist, or a line, payment,
-shipment or dispute of another order, answers 404; a line added to an order that does not exist answers 409, "Order not
+shipment, dispute or coupon of another order, answers 404; a line added to an order that does not exist answers 409, "Order not
 found". They do what the order screen does, with its rules, and ask the
 permission it asks: Orders: Edit, and for the status Orders: Change State with Orders: View.
 
@@ -303,6 +359,8 @@ permission it asks: Orders: Edit, and for the status Orders: Change State with O
 | `POST v1/alfa/orders/:id/disputes/:disputeId/close` | Closes a dispute with the outcome |
 | `POST v1/alfa/orders/:id/disputes/:disputeId/reopen` | Opens a won or lost dispute again |
 | `POST v1/alfa/orders/:id/disputes/:disputeId/reconcile` | Says whether a provider's dispute is the one recorded by hand |
+| `POST v1/alfa/orders/:id/coupons` | Adds a coupon code to the order, or puts it in place of one the order holds ([Coupons](#coupons)) |
+| `DELETE v1/alfa/orders/:id/coupons/:couponId` | Removes a coupon from the order |
 | `PATCH v1/alfa/orders/:id/payments/:paymentId` | Changes a payment's method, reference or note |
 | `DELETE v1/alfa/orders/:id/payments/:paymentId` | Removes a payment that moved no money |
 | `POST v1/alfa/orders/:id/shipments` | Adds a parcel |
@@ -442,12 +500,25 @@ the reason. The order's `history` records the removal.
 }
 ```
 
-A parcel with no charge needs no rate: send the method alone, or `0.00`. `shipping_cost_tax_incl` alone is a charge
-without tax, which stands only where no shipping tax applies. A charge with tax needs all three of
-`shipping_cost_tax_incl`, `shipping_cost_tax_excl` and `shipping_tax_rate` (text, at most three decimals), and
-they must agree with each other and with the shipping tax that applies to the order. A charge the shop refuses is
-answered 409 with the reason, for example a rate stated where no shipping tax applies. So is a parcel whose method does
-not deliver one of its `items`, when it is added and when a change gives it another method or other `items` (see
+A parcel with no charge needs no rate: send the method alone, or `0.00`. How the charge is taxed is its method's
+**Shipping tax** (`shipping_tax_mode` of [Shipping methods](./customers-and-configuration.md#shipping-methods)):
+
+- **Fixed** (`fixed`): the method's own tax rules. `shipping_cost_tax_incl` alone is a charge without tax, which stands
+  only where no shipping tax applies. A charge with tax needs all three of `shipping_cost_tax_incl`,
+  `shipping_cost_tax_excl` and `shipping_tax_rate` (text, at most three decimals), and they must agree with each other
+  and with the shipping tax that applies to the order.
+- **Proportional to the items** (`proportional`) or **Highest rate of the items** (`highest`): the charge is taxed by
+  the order's shipped lines instead (lines with a quantity, not virtual, at the tax rate each line froze). Send the cost
+  the method's prices are entered as (`shipping_cost_tax_incl` for a method whose prices include tax,
+  `shipping_cost_tax_excl` for one whose prices exclude it) and leave the other cost and the rate out: they are worked
+  out. A figure sent is checked exactly against the one worked out, and a mismatch is refused naming the figures and
+  each part. Under Proportional, lines at several rates split the charge by their value, each part taxed at its own
+  rate, and the parcel answers its `shipping_tax_parts`.
+
+`shipping_tax_mode` and `shipping_tax_parts` in the body are not read: the parcel takes its method's setting. A charge
+the shop refuses is answered 409 with the reason, for example a rate stated where no shipping tax applies. So is a
+parcel whose method does not deliver one of its `items`, when it is added and when a change gives it another method or
+other `items` (see
 [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category)).
 
 The order after it, shortened. The parcel's charge is now part of the order's total:
@@ -476,7 +547,10 @@ A line asked for more units than it still has to send is given what is left, and
 
 **Change a parcel.** `status`, `tracking_number`, `carrier`, `id_shipment_method`, `weight`, the charge fields,
 `items`. A parcel has no note: a `note` is refused with 422. For `items`: left out keeps the parcel's lines, `[]`
-empties the parcel, a list replaces them. The status `cancelled` cancels the parcel.
+empties the parcel, a list replaces them. The status `cancelled` cancels the parcel. A charge field the body leaves out
+is the parcel's own, judged with the entry mode and the rates the parcel froze; a parcel whose charge was split over
+several rates is split again as it was, by the items' value each part froze, and the cost or rate the body leaves out
+is worked out, not kept.
 
 ```json
 {"status": "shipped", "tracking_number": "TRK-1002"}
@@ -495,9 +569,33 @@ What a single order carries:
   `shipment_method_name`, `carrier_name`, `shipped` and `delivered` (when it went out and arrived, null until then),
   `items` (the order lines in the parcel, each `{"id_order_item": 1, "quantity": 1}`), `added` (when the parcel was
   recorded), `shipping_charge_basis` (what its costs were worked out from: `tax_included`, `tax_excluded` or
-  `carrier_stated`) and `shipping_tax_chain` (the tax rates its charge was calculated with, in the order they apply,
+  `carrier_stated`), `shipping_tax_chain` (the tax rates its charge was calculated with, in the order they apply,
   each `{"rate": "24", "name": "VAT"}`, the rate as exact decimal text; a chain stored as its rates alone gives each
-  an empty name).
+  an empty name; `[]` for a charge split over several rates), `shipping_tax_mode` (how the charge's tax was decided:
+  `fixed`, `proportional` or `highest`; a carrier's own restatement of a charge is `fixed`) and `shipping_tax_parts`
+  (for a charge split over two rates or more, each part's `rate`, the `name` of its tax rule, the items' net it was
+  split by `items_net`, its `net` and its `tax`, as exact decimal texts; `[]` for a charge at one rate or untaxed). For
+  a split charge `shipping_tax_rate` holds the parts' rates weighted by the items' net, for display and reconciliation
+  only: documents and the order's views read the parts.
+
+A parcel whose charge was split, for a book of 10.00 at 6% and a lamp of 50.00 at 24%, both without tax, and a
+Proportional method whose prices exclude tax, charging 5.00:
+
+```json
+{
+  "id": 2, "id_shipment_method": 3, "status": "pending",
+  "shipping_cost_tax_excl": {"amount": "5.00", "formatted": "5,00 €", "minor_units": 500},
+  "shipping_cost_tax_incl": {"amount": "6.05", "formatted": "6,05 €", "minor_units": 605},
+  "shipping_tax_rate": "21",
+  "shipping_charge_basis": "tax_excluded",
+  "shipping_tax_chain": [],
+  "shipping_tax_mode": "proportional",
+  "shipping_tax_parts": [
+    {"rate": "6", "name": "VAT 6%", "items_net": "10.00", "net": "0.83", "tax": "0.05"},
+    {"rate": "24", "name": "VAT 24%", "items_net": "50.00", "net": "4.17", "tax": "1.00"}
+  ]
+}
+```
 
 
 ### Card disputes
@@ -515,8 +613,9 @@ are UTC `Y-m-d H:i:s`, in and out.
 | 422 | A field: the title is led by the field's name and `errors[0].source.pointer` points at it. A key the route does not take is refused, a language-suffixed one included. An `amount` in the order's currency is read exactly, with a point: finer than the order's money or larger than an amount holds is refused in the money reader's words. |
 | 503 | Another operation held the order, or the write failed: nothing was written; send it again after `Retry-After` |
 
-**Record.** `state` (`inquiry` or `open`, a chargeback) and `amount` are required; `currency` (the order's when left
-out: a figure in another currency waits, at a loss, for its amount in the order's currency), `reason` (`fraud`,
+**Record.** `state` (`inquiry` or `open`, a chargeback) and `amount` are required; `currency` (the ISO code of the
+currency the bank or the provider stated the amount in; the order's when left out: a figure in another currency waits,
+at a loss, for its amount in the order's currency), `reason` (`fraud`,
 `not_received`, `not_as_described`, `duplicate`, `credit_not_processed`, `cancelled`, `unrecognised`, `other`),
 `reason_text`, `reference` (the provider's dispute id, so its notifications join this record), `evidence_due_by`,
 `fee`, `fee_currency`, `note`.
@@ -526,12 +625,16 @@ out: a figure in another currency waits, at a loss, for its amount in the order'
  "reference": "77812", "evidence_due_by": "2026-12-04 21:59:59", "note": "Customer says the parcel never came"}
 ```
 
-**Change** (a dispute recorded by hand): any of the record's fields but `state`; a field left out keeps its value. A
-dispute that follows its provider answers 409 `dispute_follows_provider`. On a lost dispute stated in another currency,
-`{"amount_in_order_currency": "45.12"}` alone books the loss.
+**Change** (a dispute recorded by hand): any of the record's fields but `state`; a field left out keeps its value,
+the amount and the currency as the dispute states them, so changing the reason or the deadline of a dispute stated in
+another currency keeps it in that currency. A dispute that follows its provider answers 409
+`dispute_follows_provider`. On a lost dispute stated in another currency, `{"amount_in_order_currency": "45.12"}` alone
+books the loss.
 
-**Evidence.** `{"sent_at": "2026-11-23 10:00:00", "note": "Tracking sent"}`, both optional (`sent_at` now when left out).
-On a won or lost dispute it starts a new round, under review.
+**Evidence.** `{"sent_at": "2026-11-23 10:00:00", "note": "Tracking sent"}`, both optional (`sent_at` is the moment of
+the request when left out). On a won or lost dispute it opens a new round under review, as Reopen does, and only when
+the body asks it with `"reopen": true`; without it the answer is 422 at `/reopen` and the dispute stays as it was.
+`reopen` on a dispute that is not decided, or a `reopen` that is not `true` or `false`, answers 422 too.
 
 **Close.** `outcome`: `won`, `lost`, `inquiry_ended` (an inquiry) or `in_error` (a dispute recorded by hand); `amount`
 only with `lost` on a dispute recorded by hand (a provider's dispute books the provider's amount: 409
@@ -559,18 +662,51 @@ another currency's figure is known), `currency` (the order's), `stated_amount`, 
 within seven days, a passed one included). `filter[dispute_due_before]`: the orders with an inquiry or open chargeback
 to answer before a UTC time (`Y-m-d` or `Y-m-d H:i:s`) and no evidence sent.
 
+### Coupons
+
+The order screen's coupons through the API, with its rules, under Orders: Edit; each route answers 200 with the whole
+order. A code is asked of the shop's cart rules as the storefront asks a cart's code: the order's customer and customer
+groups, the rule's dates, targeting and usage limits, and its conditions on the order's lines as they stand. Letter case
+does not count. Only the code's own rule is asked: the automatic rules frozen when the order was placed are not asked
+again. The rule's discount is frozen with its share of each line, and the next invoice states it; documents issued
+before keep what they state. A code joins the rules of its class already on the order only when it and every one of
+them combine with that class.
+
+**Add.** `{"code": "WELCOME10"}`. With `"replaces": 7` (a coupon's `id` in the order's `coupons`) the code takes that
+coupon's place in one step: when the code is refused, the coupon stays.
+
+**Remove.** `DELETE v1/alfa/orders/:id/coupons/7`. The coupon's row stays, marked removed, for the documents that stated
+it, and the rule's usage no longer counts it.
+
+| Answer | When |
+|---|---|
+| 200 | Added, put in place or removed |
+| 404 | The order does not exist, or the coupon removed is not on it (removed already, or never there) |
+| 409 | The order does not take the code: `errors[0].title` says why in the order screen's words and `meta.code` is the stable code: `not_found`, `unpublished`, `not_yet_active`, `expired`, `usage_limit_reached`, `customer_limit_reached`, `requires_login`, `not_eligible`, `conditions_not_met`, `on_order` (the code is on the order already), `not_combinable`, `nothing_off` (the rule takes nothing off this order), `gone` (`replaces` names no coupon of the order), `shares_not_kept` (the order holds a discount frozen without its share of each line: its coupons stay as they are). Branch on the code, never on the sentence. |
+| 422 | A field: no `code`, a `code` that is not text, a `replaces` that is not a positive whole number sent as a JSON number, a key the route does not take; `errors[0].source.pointer` points at it |
+
+```json
+{"meta": {"code": "expired"}, "errors": [{"title": "The rule with this code has ended.", "code": 409}]}
+```
+
+**The order's `coupons`.** The codes the order holds, in the order they were frozen, each: `id` (what Remove and
+`replaces` take), `id_cart_rule`, `code`, `name`, `discount_class` (`product`, `order` or `shipping`), `free_shipping`
+(`true` or `false`), `value_tax_incl` and `value_tax_excl` (what it takes off, as money).
+
 ### The status
 
 `POST v1/alfa/orders/:id/status` is the only way to change an order's status through the API.
 
 ```json
-{"id_order_status": 2, "note": "Picked", "silent": true}
+{"id_order_status": 2, "note": "Picked", "note_to_customer": "Your order is being packed.", "silent": false}
 ```
 
 | Field | Meaning |
 |---|---|
 | `id_order_status` | The status to move to. An id that is not a status answers 422. |
-| `note` | A note for the order's history |
+| `note` | The change's internal line on the order's history, for staff |
+| `note_to_customer` | A note the customer reads: printed in the status e-mail where its template places the note, and kept on the history as the customer's (the read's `history` gives it as the entry's `note`) |
+| `notify_customer` | `true` e-mails the customer about the change whatever the status says; `false` leaves the customer out, as `silent` does. Left out, the status decides. |
 | `silent` | `true` sends no e-mail to the customer. The staff the status tells are still sent theirs, and everything else still happens. The customer is told when the status has `notify_customer`, the staff by the status's administrator recipients (see [Order statuses](#order-statuses)). |
 | `force` | `true` is needed to bring a cancelled order back |
 
@@ -590,7 +726,11 @@ A cancelled order is not brought back by accident:
 `v1/alfa/orderstatuses`, the five standard routes. `name` (for staff) is needed in the default language.
 `name_customer` (for the shopper) is optional: where it is empty in a language, customers read `name` of that language.
 `customer_can_cancel` (0 or 1) lets customers cancel their orders in the status from their account (see [The
-customer's account](../services/customer-account.md#cancelling)).
+customer's account](../services/customer-account.md#cancelling)). `is_customer_cancel` (0 or 1) is the **Customer
+cancel status** role: the status an order moves to when its customer cancels it. One status at most holds it: writing 1
+on a status takes the role from the status that had it. Only a cancellation status (`is_cancelled` 1) may hold it, so
+a write that would leave the role on a status that is not one, `"is_cancelled": 0` alone on the holder included, is
+refused. With no status holding it, customers cannot cancel their orders.
 
 ```json
 {
@@ -602,7 +742,7 @@ customer's account](../services/customer-account.md#cancelling)).
 ```
 
 **A list row holds:** `id`, `name`, `color`, `bg_color`, `stock_operation`, `is_initial`, `is_cancelled`,
-`is_completed`, `notify_customer`, `notifies_staff`, `ordering`, `state`.
+`is_completed`, `is_customer_cancel`, `notify_customer`, `notifies_staff`, `ordering`, `state`.
 
 **One record holds also:** `name_customer`, `customer_can_cancel`, `admin_recipient_ids`, and with `include=translations` its
 `translations`.
@@ -622,12 +762,15 @@ A status can issue sales documents when an order reaches it: a create or a `PATC
 
 An order status is deleted only while it is in the trash, as in the administrator. Move it to the trash first with a
 `PATCH` of `state` -2, then delete it; a status in any other state answers 409 and nothing is deleted. A status that
-orders are in, and the last status that holds a role, are refused with 409 and the reason. A status that holds the
-last role of its kind cannot be moved to the trash, so its delete answers 409.
+orders are in, and the last published status that holds the Initial, Cancellation or Completed role, are refused with
+409 and the reason; such a status cannot be moved to the trash either, so its delete answers 409. The Customer cancel
+status role has no such guard: its holder may give it up, be unpublished or be deleted, and then customers cannot
+cancel.
 
 ## Not documented yet
 
-- The entries of `history`, `delivery_address` and `invoice_address` field by field.
+- The fields of `delivery_address` and `invoice_address` one by one.
 - The allowed values of `transaction_status` and `payment_type`.
 - `overpaid`, `excess` and `still_held` one by one. See [Orders](../services/orders.md) for the money terms.
-- An example of a parcel with tax.
+- How an invoice issued before a coupon was added or removed is corrected (the correction flow of
+  [Documents](../services/documents.md)).
