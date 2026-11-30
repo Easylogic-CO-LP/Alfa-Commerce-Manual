@@ -32,10 +32,19 @@ Who receives a confirmation or a status e-mail is set on the order status, not i
 | Recipient | When it is sent | The address |
 |---|---|---|
 | The customer | When the status has **notify the customer** switched on (`notify_customer`) | A registered customer's present account address while the account exists. Otherwise the address kept on the order. |
-| Staff recipients | When the status lists users to tell. Blocked users and users with no address are left out. | Each listed user's account address |
+| Staff recipients | When the status lists accounts to tell (**Admin recipients**, on the status's **Emails** tab, **Admin**). Only an account that can log in to the administrator is sent it: a Super User, or an account one of whose groups allows the administrator login while none denies it, as Joomla decides it. Blocked accounts and accounts with no address are left out. | Each listed account's address, once for an address two accounts share |
 
-A status change into a status that tells nobody creates no e-mail task at all. A new order always has its
-confirmation task, which sends nothing when the status tells nobody.
+A status change into a status that tells nobody creates no e-mail task at all; a status whose listed accounts can all no
+longer log in to the administrator tells no staff. A new order always has its confirmation task, which sends nothing
+when the status tells nobody.
+
+**Admin recipients** searches as it is typed, from the first 2 letters of a name, a username or an e-mail, and lists
+at most 100 accounts at a time (`AccountSearch::PAGE`), only accounts not blocked that can log in to the administrator.
+An account the status holds that is no longer one of them stays selected and marked: "(blocked)", "(no administrator
+access)" or "#12 (deleted)". A listed account that can no longer log in to the administrator is never sent the order's
+details: the e-mail's run names it once on the order's History, before anything is sent ("Did not send the e-mail for
+the status Shipped to Anna (anna), anna@example.com: the account can no longer log in to the administrator, so it is
+not sent the order's details."), and neither a retry nor a Resend sends to it or names it again.
 
 The dispute e-mail goes to the shop's own address (Options, General, **Store contact email**), the task's one
 recipient, named `store:shop@example.com`. It says what the dispute's notice says, in the shop's default administrator
@@ -163,6 +172,7 @@ itself, so a copy of a shop kept with mail off does not send old e-mails when ma
 | E-mail sent | The task ended done. | Each recipient it reached and when the message was handed over. Saved in the same save that marks the task done, so it stays after the task is deleted. |
 | E-mail failed | The task ended Failed | The recipients it could not reach, and the ones it had already reached |
 | E-mail held | The task is held | The recipients whose outcome is unknown, and the ones it had already reached |
+| "Did not send ..." | The task meets a staff recipient that can no longer log in to the administrator, before it sends anything | That recipient, once |
 | E-mail resent | Staff pressed Resend on the **Background** screen, or **Send the status e-mail again** on the order screen | The new task, who pressed it, and to whom it is sent; for the order screen's send, the note to the customer it carries |
 | Task marked resolved | Staff pressed Mark resolved | Who, and the reason |
 
@@ -324,7 +334,7 @@ it itself. See [Order and cart events](../events/order-and-cart-events.md).
 
 | What you see | The usual cause |
 |---|---|
-| No e-mail and no task | The status tells nobody: "notify the customer" is off and no staff recipient is listed, and the change did not ask for the customer's e-mail. Or the change was made silent by code (`Transition::silent()`). A change silent for the customer (the order screen's unticked box, the REST API's `silent`) still has an e-mail task when the status tells staff. |
+| No e-mail and no task | The status tells nobody: "notify the customer" is off and no listed staff recipient can log in to the administrator, and the change did not ask for the customer's e-mail. Or the change was made silent by code (`Transition::silent()`). A change silent for the customer (the order screen's unticked box, the REST API's `silent`) still has an e-mail task when the status tells staff. |
 | A task but no e-mail to the customer | The order has no e-mail address. The log (category `com_alfa.orders`) says so. |
 | The customer's part of the task is Failed with "The status #N has no customer e-mail texts" | The customer was to be e-mailed (the status tells the customer, or the change or **Send the status e-mail again** asked for it) and no customer subject and text is stored for the status, in the order's language or in the default content language. Type them on the status's **Emails** tab, **Customer**, then Resend. |
 | The task is done but a staff recipient got nothing | No subject and no text is stored for the staff e-mail, in the order's language or in the default content language. Nothing is sent to that recipient and no outcome is recorded for it. |
