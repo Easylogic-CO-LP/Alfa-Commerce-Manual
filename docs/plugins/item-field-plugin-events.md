@@ -53,17 +53,32 @@ The places of the item page, each returning a builder:
 | Method | Place |
 |---|---|
 | `buyForm()` | Inside the buy form. This is where a control the shopper answers goes. |
-| `specifications()` | The read only specifications block |
-| `title()`, `image()` | Beside the title, on the image |
-| `shortDescription()`, `fullDescription()` | In the description blocks |
+| `specifications()` | The read only **Specifications** list of the buy box |
+| `title()`, `image()` | Under the product's name, on the images |
+| `shortDescription()` | After the short description |
+| `fullDescription()` | In the Description section, after the product's text |
+| `price()` | After the price, before the stock line |
 | `nearAddToCart()` | Next to the add to cart button |
+| `specificationsSection()` | One row of the Specifications section's table, under the two columns: your layout draws the cells of a table row (a `th` with the label, a `td` with the values) |
+| `sections()` | A section of its own under the two columns, after the shop's page sections and the product's own, its element id `section-<field name>`: your layout data carries the section's title under `title` (the field's name when left out), your layout draws its body |
+| `manual()` | A place no template draws: a template override prints it |
+| `placement()` | The place the shop chose for the field (its **Placement on the product page**): the builder of that place |
+
+`placement()` is where a field the shopper only reads (an informational field) is drawn: the plugin never reads the
+stored placement itself. `FieldPlacement::of($event->getField())` (`administrator/src/Event/ItemFields/FieldPlacement.php`)
+says which place it is, when the layout differs by place: the shipped `choice` draws its `spec-row` layout, the cells of
+a table row, for **In the Specifications section**, and its `spec-default` layout elsewhere. A control the shopper
+answers goes in `buyForm()` whatever the placement: the placement of a field the customer chooses applies in
+catalogue-only mode, where Alfa draws its values there as a read-only list. The places and the placements are on
+[The product page](../services/product-page.md#where-an-item-field-sits).
 
 On a listing card the image place is drawn once by the card's images
 part, over the first image or over the slider.
 
-In catalogue-only mode the buy slots (`buyForm()` and `nearAddToCart()`) keep no field's surface, only core's read-only
-lists, and the add to cart slot is none; a plugin reads `$item->sellsOnline` to decide what it draws in the display
-slots.
+In catalogue-only mode the buy form's places (`buyForm()`, `nearAddToCart()` and `manual()`) keep only what
+informational fields draw there and core's read-only lists: each field the customer chooses that drew there is listed
+read only at its placement, and the add to cart slot is none. A plugin reads `$item->sellsOnline` to decide what it
+draws in the display places.
 
 The builder's methods:
 
@@ -87,7 +102,9 @@ them back to the item after each field, so a change you write on the item direct
 
 **What happens next.** Alfa collects the places of every field in order, and the item template renders them. A
 [field condition](./form-field-plugins.md#field-conditions-showon) set on the item field is applied around your
-layout by Alfa.
+layout by Alfa. Each part of a field is drawn through the layout `item.field`, where a template's override of that one
+field (`html/layouts/com_alfa/item/field/<field name>.php`) or of every field of its type
+(`html/layouts/com_alfa/item/field/<type>.php`) takes over from your layout; it receives your data as `data`.
 
 **If you are missing or you fail.**
 
