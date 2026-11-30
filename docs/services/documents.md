@@ -75,7 +75,7 @@ What the picture means:
 - **The order is locked first (step 5).** Two documents for the same order are issued one after the other, never
   at the same moment.
 - **The number is drawn last (step 7), inside the save.** If the save fails, the number is not used.
-- **The save is final at `DocumentIssuer.php` line 532** (the commit). The document exists from there.
+- **The save is final at `DocumentIssuer.php` line 534** (the commit). The document exists from there.
 - **Steps 9 and 10 run only after the save is final.** When the document is issued inside a bigger save, they wait
   for that save. If that save is undone, they never run.
 - **The stock step (step 9) cannot undo the document.** If it fails, the document stays, the stock step stays owed
