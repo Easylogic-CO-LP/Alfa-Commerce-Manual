@@ -16,6 +16,14 @@ The cart is priced at its delivery place. Its goods and its carriage are
 priced at one place: the place the request bound, else the place field of the delivery address. Item lists and
 item pages keep the visitor's own place.
 
+Which checkout field is that place field is **Options**, **Cart**, **Checkout**, **Delivery destination field**.
+**Detect automatically** uses the one country field of the delivery details; when the delivery details ask for more
+than one country, it does not guess, and the shop chooses the one the parcel goes to. The line under the setting says
+which field the cart uses now, as last saved ("Used now: Country (delivery details), detected automatically as the only
+country field of the delivery details."), or why it uses none: the delivery details ask for no country, ask for several
+under **Detect automatically**, or the field chosen is no longer a published country field of the delivery details that
+a visitor sees. It is not a default country: a customer's destination is never assumed.
+
 The events of the cart and the checkout are on [Order and cart events](../events/order-and-cart-events.md). The
 order of the events is on [Event flows](../events/flows.md#placing-an-order). This page does not repeat them.
 
@@ -499,6 +507,16 @@ The pieces the builder prints in more than one place are layouts, which an admin
 
 The page itself (`tmpl/cart/default.php`) and its sections (`default_customer.php`, `default_lines.php`,
 `default_methods.php`, `default_place.php`) are overridden in `html/com_alfa/cart/` of the administrator template.
+
+## The cart page under a sticky header
+
+**Use these details**, beside the cart's **Use saved info** list, posts the cart form and opens the cart page again at
+that list. Once the page has loaded, the cart brings the list's box just under the page's sticky header, with the same
+measure the product listing uses to bring its results under the header. A template that states its header's height in
+the CSS custom property `--alfa-scroll-offset` is read as it states it: the box keeps that height, and `1rem` more,
+above it (`scroll-margin-top`). Without it, the script measures the page's elements that are sticky or fixed at the
+top of the screen and no taller than half of it, and keeps the same `1rem` under them (`Alfa.headerOffset()`, of the
+asset `com_alfa.site.header-offset`).
 
 ## What you must provide
 
