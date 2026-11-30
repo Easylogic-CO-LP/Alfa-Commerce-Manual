@@ -219,6 +219,13 @@ in the order's language, else the internal name in that language, then the defau
 e-mail's subject and content blocks are stored together, so they come from one language. So an e-mail does not go
 out blank in a language whose texts were never saved for the status.
 
+The links an e-mail carries name the order's language too: **View your order** and **Pay now** open the page under the
+menu item of the order's language, wherever the e-mail is sent from (an administrator's request, the storefront, the
+REST API or the background runner). One class answers an order's language for the e-mails and their links,
+`OrderLanguage` (`administrator/src/Service/Order/OrderLanguage.php`): the language tag of the order's `id_language`,
+else the site's default content language when the order names none or names a language that is gone. A download link
+names no language: it serves its file.
+
 ## Layouts, and how a template changes them
 
 ### What an e-mail is made of
