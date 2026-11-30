@@ -213,7 +213,7 @@ use Joomla\CMS\Language\Text;
 
 /** @var array $displayData What the column's data function returned for this row. */
 ?>
-<span class="badge bg-info"><?php echo Text::_('PLG_ALFA_KEEPLIST_BADGE'); ?></span>
+<span class="badge text-bg-info"><?php echo Text::_('PLG_ALFA_KEEPLIST_BADGE'); ?></span>
 ```
 
 **`language/en-GB/plg_alfa_keeplist.ini`**
