@@ -59,12 +59,16 @@ option left for the current results is not drawn.
   Labels screen), and that at least one product of the results carries, in the Labels screen's order. Several ticked
   list the products that carry any of them.
 - **Discount** is drawn only when the switch **Discount rules** on the **Panel Sections** tab is on (off by default).
-  It offers the published discount rules that price at least one product of the results now, each by its **Customer
-  label**, else its **Name**, in the Discounts screen's order. Several ticked list the
-  products any of them prices. A product whose own sale stands in for the rules does not count for them, nor does a
-  product a rule reaches by its scope without pricing it. The section is not drawn while the price index is built
-  after an update, nor for a visitor whose own prices are being prepared, nor when the shop sells nothing online. No
-  setting of the Options hides it: the module's switch decides.
+  It offers the published discount rules set to show in the shop's filters that price at least one product of the
+  results now, each by its **Customer label**, else its **Name**, in the Discounts screen's order. Several ticked list
+  the products any of them prices. A product whose own sale stands in for the rules does not count for them, nor does
+  a product a rule reaches by its scope without pricing it. The section is not drawn while the price index is built
+  after an update, nor for a visitor whose own prices are being prepared, nor when the shop sells nothing online. Two
+  switches decide which rules the shop's filters may show at all:
+  - a rule's own **In the shop's filters** (on the rule's **Discount** tab, Yes by default; the Discounts list shows it
+    in its **Filters** column): No, and the rule is never offered here;
+  - **Options**, **General**, **Catalog**, **Discount filter** (**Show** by default): **Hide**, and no filter of the
+    shop shows a discount rule, whatever a module or a rule says. A menu item's preset still lists its rules' products.
 - **New arrivals** keeps the products the shop counts as new (**Options**, **General**, **Products**, and each
   product's own New label choice).
 - **Price** draws its slider only when the products the other filters leave have a price above 0. There is no
@@ -275,7 +279,7 @@ while the dialog lies over the page (`.filters-offcanvas:modal`).
 | A button with the attribute does nothing | The number is not this module's, or the module is not on that page. |
 | A group shows no search box | It has fewer options than **From how many options**, or it is shown as a dropdown. |
 | A group shows no Show more | It holds at most one option more than its number, its number is 0, or it is shown as a dropdown. |
-| No Discount section | **Discount rules** is off on the **Panel Sections** tab, no published rule prices a product of the results now, the price index is being built after an update, the visitor's own prices are being prepared, or the shop shows its catalogue only. |
+| No Discount section | **Discount rules** is off on the **Panel Sections** tab, **Options**, **General**, **Catalog**, **Discount filter** is **Hide**, no published rule set to **In the shop's filters** prices a product of the results now, the price index is being built after an update, the visitor's own prices are being prepared, or the shop shows its catalogue only. |
 | No Labels section | No label that is published and within its dates has **Offered as a filter** on, or no product of the results carries one. |
 | No price slider | The products the other filters leave have no price above 0, the visitor's own prices are being prepared, or the shop shows its catalogue only. |
 | A count includes a product whose publishing window has ended | The window ended without a save, which moves no number; the kept counts follow within 300 seconds. |

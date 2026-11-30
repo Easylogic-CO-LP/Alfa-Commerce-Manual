@@ -49,7 +49,9 @@ own; a request with filters is the whole state.
 - **Discount** lists the published discount rules. The page lists the products whose price for the visitor comes
   from one of the chosen rules now, as the price index recorded it: a product whose own sale stands in for the rules
   is not listed, nor one a rule reaches by its scope without pricing it. When the rules end, the list is empty. A rule
-  the preset holds that is not published shows as its name with "(not published)".
+  the preset holds that is not published shows as its name with "(not published)". A preset lists its rules' products
+  whatever the rule's **In the shop's filters** switch and the Options' **Discount filter** say: those decide only
+  what the shop's filters show (see [The filter bar](#the-filter-bar)).
 - **Labels** lists the labels that are published, within their dates, with **Offered as a filter** on: the page lists
   the products that carry any of the chosen labels (see [Labels](labels.md)).
 - **New arrivals** keeps the products the shop counts as new: each product's own New label choice, else the shop's
@@ -94,10 +96,15 @@ panel** takes the item fields' filters out of the bar, for a page where the filt
 change the module. **Collapse Filter Options When Filtered** (Yes until set) keeps that section closed while the list
 is filtered, until the visitor opens it.
 
-The bar offers no list of discount rules and no featured filter of its own. While the list is narrowed by a discount
-rule (a preset, a link), the bar shows **Discount** with those rules alone, and while it is narrowed to the featured
-products it shows **Featured items**: the visitor sees what narrows the list and may take it off, and sending the bar
-keeps it. In a shop that shows its catalogue only, the bar has no price, sale, saving or discount filter.
+The bar offers no list of discount rules and no featured filter of its own. While the list is narrowed to the featured
+products it shows **Featured items**, and while it is narrowed by discount rules (a preset, a link) it shows
+**Discount** with those rules alone, when it may show every one of them: **Options**, **General**, **Catalog**,
+**Discount filter** is **Show**, and each rule is set to **In the shop's filters**. The visitor sees what narrows the
+list and may take it off, and sending the bar keeps it. Otherwise the bar carries the rules unseen, as a hidden field,
+so sending it still keeps the list the menu item made. An override of the bar's filters
+(`html/layouts/com_alfa/joomla/searchtools/default/filters.php`) draws a field whose `$field->hidden` is true as its
+input alone, with no wrapper and no label, as the shipped layout does. In a shop that shows its catalogue only, the bar
+has no price, sale, saving or discount filter.
 
 ### The total and the pages
 
@@ -225,6 +232,7 @@ than its text the text ends with an ellipsis. Its form sends the search to the s
 | A page size asked in the address is ignored | It is not among the **Page Sizes** the page offers. |
 | A list narrowed by a discount rule is empty | The rule prices no product for this visitor now (it ended, or every product it reaches has a sale of its own), or the visitor's own prices are being prepared, or the shop shows its catalogue only. |
 | A list sorted by price is not in price order, with a note above it | The visitor's own prices are being prepared. |
+| A list narrowed by a discount rule shows no **Discount** in its bar | The Options' **Discount filter** is **Hide**, or one of its rules is not set to **In the shop's filters**: the bar carries the rules unseen and the list stays narrowed. A template's override of the bar's filters draws such a field as its input alone. |
 | The subcategory strip disappears | The visitor applied a filter that replaces the category, with **Hide Subcategories When Filtered** on. |
 | A search shows fewer products than match | More than 1000 products match; the note in the results says so. Add a word. |
 | A search says the shop is preparing its search | The word index is still being built, or many products wait for their words. |
