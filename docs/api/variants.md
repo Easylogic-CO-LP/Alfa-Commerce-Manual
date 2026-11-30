@@ -114,17 +114,23 @@ it has none.
 
 **Change.** `PATCH` takes `sku`, `gtin`, `mpn`, `state` (1 or 0), `default` (`true` only: the variant the product
 opens on), `manage_stock` (1, 0, or null to follow the product), `opening_stock` (the figures a variant starts from
-when the change switches its stock tracking on), `overrides` (weight, dimensions, quantity rules, stock rules; null
-follows the product), `translations` (`{"en_gb": {"name": "White"}}`), `prices` (the variant's rows, a row kept by its
-id, a row left out removed; `state` as the read gives it) and `stock` (`[{"location_id": 1, "quantity": "7"}]`, the
-figure each location takes). `sku`, `gtin`, `mpn`, an override, a name, `manage_stock` or `prices` left out keeps what
+when the change switches its stock tracking on), `overrides` (weight, dimensions, quantity rules, stock rules, and
+`discount_rules`, the variant's own discount rules switch: 1 takes the rules that reach it, 0 is excluded from every
+rule; null follows the product), `translations` (`{"en_gb": {"name": "White"}}`), `prices` (the variant's rows, a row
+kept by its id, a row left out removed; `state` as the read gives it) and `stock` (`[{"location_id": 1, "quantity":
+"7"}]`, the figure each location takes). `sku`, `gtin`, `mpn`, an override, a name, `manage_stock` or `prices` left out keeps what
 is stored; `""` clears an identifier. A variant's values are what it is: `values` in a `PATCH` answers 422; make the
 variant with the new values and remove this one. A stock figure the stock records refuse leaves the rest of the change
-saved and is named in `meta.warnings`. The answer is 200 with the variant.
+saved and is named in `meta.warnings`. A price row whose period ends at or before it starts, or whose sale on the price
+is above the price, is refused with 422 at `/prices`, naming the row, and nothing is saved. The answer is 200 with the
+variant.
 
 **Remove.** `DELETE` answers 204. A variant that order history names is archived instead, kept as the stock identity its
 orders are fulfilled against: 200 with the variant and `meta.note`. A variant that still holds stock answers 409, and so
-does any variant while the product itself holds stock.
+does any variant while the product itself holds stock. The discount rules that name the variant under Products or
+Except: products lose it in the same write; a rule whose Products would be left naming nothing (it named this variant
+alone) refuses the removal with 409, naming the rule, since an empty Products list reaches every product. A removed or
+archived variant moves its product's `commerce_changed_at`.
 
 **The flat list.** `GET v1/alfa/combinations` lists the variants published and unpublished. It takes `filter[sku]`
 (exact, letter case aside), `filter[item_id]`, `filter[state]` (1, 0 or 2 for archived) and `page[limit]` (1 to 1,000,
