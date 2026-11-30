@@ -163,7 +163,7 @@ Reading a tax that does not exist answers 404.
 ```
 
 **A list row holds:** `id`, `name`, `value`, `is_amount`, `behavior`, `apply_before_tax`, `new_products`,
-`new_days`, `state`, `ordering`, `publish_up`, `publish_down`.
+`new_days`, `filterable`, `state`, `ordering`, `publish_up`, `publish_down`.
 
 **One record holds also:** `name_customer`, `categories`, `manufacturers`, `items`, `places`, `users`, `usergroups`,
 `excluded_items`, `excluded_categories`, and with `include=translations` its `translations`.
@@ -192,6 +192,15 @@ products, for the days set in Options > General > Products**) or `2` (**Not appl
 days:**, with `new_days`, the rule's own days, a whole number of 1 or more). A product's own choice of the New label
 (`new_label` of [Items](./catalogue.md#items)) counts first: a product set always new is always left out, one set never
 new is always reached.
+
+**In the shop's filters.** `filterable` (**In the shop's filters**, on the form's **Discount** tab) is `1`, the
+default, or `0`. With `1` the shop's filters may offer the rule: a filters module's Discount section lists it while it
+prices products of the list. With `0` it is never offered there, and the list's bar does not show it; a menu item's
+preset can still list its products. A create that leaves it out takes `1`, and a `PATCH` that leaves it out keeps the
+rule's own. While Options > General > Catalog, **Discount filter**, is **Hide**, no filter of the shop offers a rule,
+whatever `filterable` says. Neither changes `filter[discount]` of the storefront list, which lists the products of the
+rules it names whatever they say (see [The filters of each list](./overview.md#the-filters-of-each-list) and
+[Discount rules and taxes](../services/discounts.md)).
 
 **The sale tag.** A write takes the fields of the discount's sale tag as its form's Advanced tab keeps them:
 `tag_list_slot` and `tag_item_slot` (the places of a card and of the product page, empty for **Not shown**, the

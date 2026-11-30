@@ -701,7 +701,8 @@ order). A discount's sale tag is stated in the price's breakdown, not here.
 
 **The list's filters** are `filter[category]`, `filter[manufacturer]`, `filter[featured]` (1 only), `filter[new]`,
 `filter[label]` and `filter[discount]` (see [The filters of each list](./overview.md#the-filters-of-each-list)), and a
-page holds at most 100 products, each priced. `filter[search]` is a listing's search, as the storefront's listing runs
+page holds at most 100 products, each priced. `filter[discount]` takes any discount rule, whatever its **In the shop's
+filters** switch (see [Discounts](./customers-and-configuration.md#discounts)). `filter[search]` is a listing's search, as the storefront's listing runs
 it: the first page is the search as sent and the next pages, asked with `page[offset]`, continue it. One search reads
 at most 1,000 matches; when more products match, the list is made from the first 1,000 and `meta.warnings` says so
 (`search_limit`). While the shop's search index is being built and more products wait for it than one search reads

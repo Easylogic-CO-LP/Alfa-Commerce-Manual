@@ -349,7 +349,7 @@ More filters, list by list. Those their administrator screens apply mean what th
 | `catalog/items` | `filter[featured]` | `1`: the featured products. The storefront lists no products for not being featured, so `0`, or any other value, answers 400. |
 | `catalog/items` | `filter[new]` | `1`: the products that count as new, by each product's own choice, else the shop's days (Options); `0`: no filter |
 | `catalog/items` | `filter[label]` | `filter[label][]=3&filter[label][]=5`, or one id: the products that tick any of those labels |
-| `catalog/items` | `filter[discount]` | `filter[discount][]=14`, or one id: the products whose price for the caller comes from any of those discount rules now, as the price index records it. A product whose own sale stands in for the rules is not listed, nor one a rule reaches by its scope alone. While the caller's own prices are not in the index yet, and while the shop shows its catalogue only, it lists nothing. |
+| `catalog/items` | `filter[discount]` | `filter[discount][]=14`, or one id: the products whose price for the caller comes from any of those discount rules now, as the price index records it. A product whose own sale stands in for the rules is not listed, nor one a rule reaches by its scope alone. While the caller's own prices are not in the index yet, and while the shop shows its catalogue only, it lists nothing. A rule's `filterable` and the Options' **Discount filter** do not change it: they decide what the shop's own filters offer. |
 | `labels` | `filter[filterable]` | `1`: the labels the storefront filters offer; `0`: the others |
 | `pagesections` | `filter[type]` | `text`, `payment-methods`, `shipment-methods` or `field` |
 
