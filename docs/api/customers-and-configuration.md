@@ -346,6 +346,18 @@ priced; a placed order and its parcels keep the shipping tax they were placed wi
 does not send `excluded_categories` keeps them. See
 [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category).
 
+**Taking a method out of the published state.** A `PATCH` that sets `state` to `0`, `2` or `-2` on a published method
+is made at once, even when products' shipping lists then hold no published method. Those products cannot be shipped
+until one of their methods is published again or they are given another; their lists do not change. The answer then
+says how many in `meta.warnings`, `{code, title}`:
+
+```json
+{"meta": {"warnings": [{"code": "no_published_method", "title": "One product now has no published shipping method on its shipping list, so it cannot be shipped. Its list was not changed: it ships again when one of its methods is published, or when it is given another."}]}}
+```
+
+The back office asks before such a change; over REST nothing asks, and the answer says it. See
+[Payments and shipments](../services/payments-and-shipments.md).
+
 **Delete and the products' shipping lists.** A product, or one of its variants, can ship with chosen methods only. A
 `DELETE` of a method no such list names deletes it, once it is in the trash. One that lists name beside other methods
 is refused with 409, saying how many products ship with it, until the request confirms it with `force=1`
