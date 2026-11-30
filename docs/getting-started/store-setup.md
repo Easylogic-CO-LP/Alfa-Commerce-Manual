@@ -58,9 +58,11 @@ Dashboard's title and the notification read what it kept (see
 [Stored results](../architecture/stored-results.md)). So:
 
 - The card says when it was checked: "Checked 9 minutes ago (30/11, 12:30)", "Checking the steps now." while its job
-  runs, or that changes were made after the check.
-- **Check again** asks for a check due at once, which the open Dashboard's own turns of the background work run, and
-  the card updates itself: while the check runs, the card asks for itself again every 2.5 seconds.
+  runs, "Waiting; starts at 30/11, 12:35" while its job waits for a start ahead, or that changes were made after the
+  check.
+- **Check again** asks for a check due at once (a check waiting for its start is so started at once), which the open
+  Dashboard's own turns of the background work run, and the card updates itself: while the check runs, the card asks
+  for itself again every 2.5 seconds; a check that waits for its start is followed from that start.
 - A save that can change a row asks for a check at once; a product's save asks for one 5 minutes later, so that a
   burst of saves is checked once. The checklist is also checked every 6 hours by itself.
 - **Ignore** and **Show again** act at once: they change nothing that is kept.
@@ -140,8 +142,8 @@ Two site modules come with the package, for a sidebar or any template position (
 
 | Module | What it shows | Its settings |
 |---|---|---|
-| Alfa Manufacturers (`mod_alfa_manufacturers`) | The shop's manufacturers as a grid of links, as many columns as the width holds (two on a phone) | Manufacturers (empty: every one the shop shows), Show (logo and name, logo, name; a manufacturer without a logo shows its name), Link to (its products, its page), Ordering (name, the Manufacturers list's order), How many (0: all) |
-| Alfa Categories (`mod_alfa_categories`) | The shop's categories as a nested list of links | Start from (top level or a category), Levels (1 to 10), Open (only the branch of the visitor's category, or all), Number of products |
+| Alfa Manufacturers (`mod_alfa_manufacturers`) | The shop's manufacturers as a grid of links, as many columns as the width holds (two on a phone) | Manufacturers (empty: every one the shop shows), Only featured (the manufacturers starred in the Manufacturers list, of every one or of the chosen ones), Show (logo and name, logo, name; a manufacturer without a logo shows its name), Link to (its products, its page), Ordering (name, the Manufacturers list's order), How many (0: all) |
+| Alfa Categories (`mod_alfa_categories`) | The shop's categories as a nested list of links | Start from (top level or a category), Only featured (the categories starred in the Categories list at the first level, each with all the categories inside it), Levels (1 to 10), Open (only the branch of the visitor's category, or all), Number of products |
 
 The catalogue module (`mod_alfa_catalog`) shows products, categories or manufacturers in tabs, as a grid, a slider or
 a list, and can take the place of these two and of the items module: see [The catalogue module](../modules/catalog.md).
