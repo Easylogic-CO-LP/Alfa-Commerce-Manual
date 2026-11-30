@@ -82,10 +82,11 @@ public function onOrderProcessView($event): void;
 public function onOrderCompleteView($event): void;
 ```
 
-Alfa draws the method on the item page and in the cart itself: its image, its title and its description (and its
-radio in the cart). Your plugin draws only what it adds, through the place its event offers: `paymentMethods()` on
-the item page and in the cart, `orderProcess()` on the order process page, `orderComplete()` on the order completed
-page and on the order's page in the customer's account. Each place is a builder:
+In the cart Alfa draws the method itself: its radio, its image, its title and its description, and your plugin draws
+only what it adds under them, through `paymentMethods()`. On the item page your part in `paymentMethods()` is the
+method's whole row in the payment methods block: when your plugin draws none, Alfa draws the method's image, title and
+description there itself. `orderProcess()` is the place on the order process page, and `orderComplete()` on the order
+completed page and on the order's page in the customer's account. Each place is a builder:
 `$event->paymentMethods()->setLayout('default_cart_view')->setData([...])`. The events have no layout of their own.
 With nothing to add, a hook draws nothing; see [Payment plugin events](./payment-plugin-events.md) for each hook's
 places.

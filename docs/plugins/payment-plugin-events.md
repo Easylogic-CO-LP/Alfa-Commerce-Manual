@@ -44,8 +44,8 @@ loading. The other events are yours to type.
 
 Event class: `ItemViewEvent`. You must write this method.
 
-**When it fires.** While the item page is built, once for each payment method of the item that is set to show on
-the item page.
+**When it fires.** While the item page is built, once for each payment method of the item that has **Show on item
+page** switched on.
 
 **Who receives it.** One plugin: the plugin of that method.
 
@@ -56,20 +56,24 @@ the item page.
 | `getItem()` | The item being shown |
 | `getMethod()` | The method's record: `id`, `name`, `description`, and `params` already decoded to an array |
 
-**What you are expected to do.** Ask the event for a place and set your layout there:
-`$event->paymentMethods()->setLayout('<file in tmpl, without .php>')->setData([...])`. Alfa draws the method itself
-first: its image, its title and its description. Your layout adds only what is yours below them (a "pay in
-instalments" note, for example), never a logo, the title or the description. With nothing to add, draw nothing. The
-other places are `title()` (beside the item's title) and `nearAddToCart()`. Each place returns a builder with
-`setLayout()` and `setData()`; the layout belongs to your plugin unless you name another with `setPluginType()` and
-`setPluginName()`. The event has no layout of its own. Change nothing on the item.
+**What you are expected to do.** The item page shows its payment methods in a framed block, **Payment Methods**, one
+row per method. A method's row is the part its plugin draws in the place `paymentMethods()`:
+`$event->paymentMethods()->setLayout('<file in tmpl, without .php>')->setData([...])`. When you draw one, it is the
+whole row, and Alfa does not draw the method itself: your layout shows the method as you want it shown, its name
+included. When you draw none there, Alfa draws the row itself: the method's image when the shop set one, its title and
+the description the shop wrote. With nothing of your own to show, draw nothing. The other places are `title()`
+(beside the item's title) and `nearAddToCart()`. Each place returns a builder with `setLayout()` and `setData()`; the
+layout belongs to your plugin unless you name another with `setPluginType()` and `setPluginName()`. The event has no
+layout of its own. Change nothing on the item.
 
-**What happens next.** Alfa draws your layout in the place you asked for: under the method in the payment methods
-area, beside the title, or next to the add to cart button.
+**What happens next.** Alfa draws your layout in the place you asked for: as the method's row in the payment methods
+block, beside the title, or next to the add to cart button. While the shop sells nothing online (catalogue only), a part
+next to the add to cart button is not drawn. The block is drawn while at least one payment method shows on the item; a
+page section of the type **Payment methods** that applies to the item draws it in its own place instead.
 
 **If you are missing or you fail.** A method whose plugin is disabled or not installed is not shown on the item page.
-Otherwise Alfa draws the method's image, title and description whatever your plugin does, and the page is shown: a
-plugin that cannot be loaded adds nothing. A thrown error is written to Joomla's log (category `com_alfa`); a place or
+A plugin that cannot be loaded, that has no `onItemView`, or that throws before it draws, draws nothing, and Alfa draws
+the method's row itself; the page is shown. A thrown error is written to Joomla's log (category `com_alfa`); a place or
 a redirect you set before it still counts.
 
 ## onCartViewAssets

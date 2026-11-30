@@ -126,9 +126,10 @@ service costs one call per listed method per state, not one per reading.
 Your class must contain three methods: `onItemView()`, `onCartView()` and `onCalculateShippingCost()`. PHP refuses
 to load the class without them, because the base classes declare them abstract.
 
-Alfa draws the method on the item page and in the cart itself: its image, its title and its description (and its
-radio in the cart). Your plugin draws only what it adds, through the place its event offers: `shipmentMethods()` on
-the item page and in the cart, each a builder:
+In the cart Alfa draws the method itself: its radio, its image, its title and its description, and your plugin draws
+only what it adds under them, through `shipmentMethods()`. On the item page your part in `shipmentMethods()` is the
+method's whole row in the shipping methods block: when your plugin draws none, Alfa draws the method's image, title and
+description there itself. Each place is a builder:
 `$event->shipmentMethods()->setLayout('default_cart_view')->setData([...])`. The events have no layout of their own.
 With nothing to add, a hook draws nothing.
 

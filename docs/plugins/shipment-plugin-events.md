@@ -21,18 +21,18 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 
 | | |
 |---|---|
-| **When it fires** | When the storefront draws an item page, once for each shipping method of your plugin offered for the item that has "Show on item page" switched on. |
+| **When it fires** | When the storefront draws an item page, once for each shipping method of your plugin offered for the item that has **Show on item page** switched on. The item's own shipping list decides which methods are offered for it (see [Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). |
 | **Who receives it** | The plugin of that method. |
 | **What you are given** | `ItemViewEvent`. See the table below. |
-| **What you are expected to do** | Ask the event for a place, then name a layout file of your `tmpl` folder and hand it its data: `$event->shipmentMethods()->setLayout('default_item_view')->setData([...])`. Never print HTML yourself. Alfa draws the method itself first: its image, its title and its description. Your layout adds only what is yours below them (a "ships in two days" note, for example), never a logo, the title or the description. With nothing to add, draw nothing. |
-| **What happens next** | Alfa draws your layout in the place you asked for. A site template can override it at `templates/<template>/html/plg_alfa-shipments_<element>/<layout>.php`. |
-| **If you are missing or you fail** | A missing plugin draws nothing. A thrown error is written to Joomla's log (category `com_alfa`) and the page is still shown; a place or a redirect you set before it still counts. |
+| **What you are expected to do** | Ask the event for a place, then name a layout file of your `tmpl` folder and hand it its data: `$event->shipmentMethods()->setLayout('default_item_view')->setData([...])`. Never print HTML yourself. The item page shows its shipping methods in a framed block, **Shipment Methods**, one row per method, and your part in `shipmentMethods()` is the method's whole row: when you draw one, Alfa does not draw the method itself, so your layout shows the method as you want it shown, its name included. When you draw none there, Alfa draws the row itself: the method's image when the shop set one, its title and the description the shop wrote. With nothing of your own to show, draw nothing. |
+| **What happens next** | Alfa draws your layout in the place you asked for. A site template can override it at `templates/<template>/html/plg_alfa-shipments_<element>/<layout>.php`. While the shop sells nothing online (catalogue only), a part next to the add to cart button is not drawn. The block is drawn while at least one shipping method shows on the item; a page section of the type **Shipment methods** that applies to the item draws it in its own place instead. |
+| **If you are missing or you fail** | A missing plugin, or one that has no `onItemView`, draws nothing, and Alfa draws the method's row itself. A thrown error is written to Joomla's log (category `com_alfa`) and the page is still shown; a place or a redirect you set before it still counts. |
 
 | Method of the event | Meaning |
 |---|---|
 | `getItem()` | The item being shown |
 | `getMethod()` | The method's record, an object with `name`, `description` and the other columns |
-| `shipmentMethods()`, `title()`, `nearAddToCart()` | The three places on the page: under the method in the shipping methods area, beside the item's title, next to the add to cart button. Each returns a builder: `setLayout('badge')` (the layout file, without `.php`), `setData([...])` (what the layout receives in `$displayData`); the layout is your plugin's unless you name another with `setPluginType()` and `setPluginName()`. The event has no layout of its own. |
+| `shipmentMethods()`, `title()`, `nearAddToCart()` | The three places on the page: the method's row in the shipping methods block, beside the item's title, next to the add to cart button. Each returns a builder: `setLayout('badge')` (the layout file, without `.php`), `setData([...])` (what the layout receives in `$displayData`); the layout is your plugin's unless you name another with `setPluginType()` and `setPluginName()`. The event has no layout of its own. |
 | `setRedirectUrl($url)` | Sends the shopper elsewhere instead of showing the page |
 
 ## onCartViewAssets
