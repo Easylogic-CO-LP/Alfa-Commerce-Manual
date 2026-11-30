@@ -60,7 +60,7 @@ The places of the item page, each returning a builder:
 | `price()` | After the price, before the stock line |
 | `nearAddToCart()` | Next to the add to cart button |
 | `specificationsSection()` | One row of the Specifications section's table, under the two columns: your layout draws the cells of a table row (a `th` with the label, a `td` with the values) |
-| `sections()` | A section of its own under the two columns, after the shop's page sections and the product's own, its element id `section-<field name>`: your layout data carries the section's title under `title` (the field's name when left out), your layout draws its body |
+| `sections()` | A section of its own under the two columns, after the shop's sections and the product's own, its element id `section-<field name>`: your layout data carries the section's title under `title` (the field's name when left out), your layout draws its body |
 | `manual()` | A place no template draws: a template override prints it |
 | `placement()` | For an informational field, the place the shop chose for it (its **Placement on the product page**): the builder of that place. For a field the customer chooses, which has no placement, the buy form's builder, as `buyForm()` is. |
 
