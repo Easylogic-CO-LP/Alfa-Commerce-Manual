@@ -273,7 +273,7 @@ PLG_SYSTEM_SHOPNOTES_XML_DESCRIPTION="Notes completed orders in Joomla's log."
 | The tool is not listed on Tools | The plugin lists the tool and declares no `onExecuteToolAction` (Alfa shows a tool only when its plugin can run it), or the tool names no surface with `meta('surface', ...)`. |
 | The targeted method is never called | The method is not public, or its name is not the event's. Listing the event in `getSubscribedEvents()` does not deliver it: Alfa calls the public method of the event's name. |
 | Alfa's log says an event is listed in both places | The event is addressed to this plugin and also listed in `getSubscribedEvents()`. |
-| The plugin does not appear under Tools > Extensions, so its data cannot be cleared from there | Alfa lists there the plugins of groups whose name starts with `alfa`, plugins whose namespace starts with `Alfa\`, and a plugin of any other group whose class has a public `onClearData()` method, enabled or not. If yours is missing, the method is not public or is not named `onClearData`. If it is shown as "Could not be read", its code threw while Alfa loaded it, and the maintenance log (`com_alfa_maintenance.php`) says what. |
+| The plugin does not appear on the Extensions tab of Tools (**Manage Alfa extensions**), so its data cannot be cleared from there | Alfa lists there the plugins of groups whose name starts with `alfa`, plugins whose namespace starts with `Alfa\`, and a plugin of any other group whose class has a public `onClearData()` method, enabled or not. If yours is missing, the method is not public or is not named `onClearData`. If it is shown as "Could not be read", its code threw while Alfa loaded it, and the maintenance log (`com_alfa_maintenance.php`) says what; when loading it stopped the request, it is not loaded again until **Try loading again**. |
 
 ## The system plugin that ships: Alfa Commerce Sync
 
@@ -282,30 +282,31 @@ Commerce. It listens only to Joomla's own events and does the work that has to h
 
 | When | What it does |
 |---|---|
-| A Joomla user is saved or deleted, or Users > Batch changes the groups of accounts | Keeps Alfa's own user records in step, and has the price index follow a user who moved to other customer groups. |
-| A Joomla user group is saved or deleted | Keeps Alfa's customer group records in step. |
-| A content language is added, saved or published | Makes that language's Alfa tables. |
+| A Joomla user is saved or deleted, or Users > Batch changes the groups of accounts | Keeps Alfa's own user records in step, and has the price index follow a user who moved to other customer groups. A deleted account that a rule's customer scope or price rows still name raises the notification "A deleted account (#15) is still named by rules or prices". |
+| A Joomla user group is saved or deleted | Keeps Alfa's customer group records in step. The delete of a group is refused, with Joomla's own error, when the group is the last customer group of a discount, a tax, a payment method or a shipping method, or when price rows are for it ("The group was not deleted: ..." says which and what to do). |
+| A content language is added, saved or published | Makes that language's Alfa tables, and asks the shop's search index for a new build. A deleted content language asks for one too. |
 | An Alfa language pack is installed or updated | Has Alfa name its order statuses and system fields in the new language. |
 | Joomla's registration page is opened | Sends the visitor to Alfa's own registration page. Login, profile and password pages are not touched. |
 | A request on the site calls a payment or shipping webhook task (`task=payment.webhook` or `task=shipment.webhook` of `com_alfa`) | Marks the request before Joomla routes it, so that Joomla's language filter and its SEF plugin leave it alone and a provider's GET to the plain webhook address reaches the plugin without a redirect. See [Return and webhook addresses](./payment-plugin-money.md#return-and-webhook-addresses). |
-| A storefront page, or an administrator page of staff who manage the shop, is drawn | Lets that page start the shop's background work when work is waiting. |
+| A storefront page, or an administrator page of staff who manage the shop, is drawn | Lets that page start the shop's background work when work is waiting. An administrator page drawn while nothing is due, but a job starts within 30 minutes, asks at that start, and again at each later start a turn leaves waiting. |
 | An API request has been answered | Runs waiting background work for a moment. |
 | Joomla's page cache asks | Keeps the cart page, and every page of a visitor who has a cart, typed checkout details, or a currency or a place of their own in the session, out of the cache. The pages that show a visitor's own data also keep themselves out of the cache without this plugin; what only this plugin does is keep such a visitor from being given a page stored for another visitor. |
 | An administrator page starts | Loads the texts of Alfa's guided tours, and on Joomla's own screens the script an Alfa tour needs to step through them. |
-| A site menu item is saved or deleted, a payment or shipping plugin is saved from its form, Alfa's Options are saved, or a staff member completes, skips or puts off one of Alfa's guided tours | Has the setup checklist checked again. Also when a payment or shipping plugin is enabled or disabled from the Plugins list. |
+| A site menu item is saved or deleted, a payment or shipping plugin is saved from its form, Alfa's Options are saved, or a staff member completes, skips or puts off one of Alfa's guided tours | Has the setup checklist checked again. Also when a payment or shipping plugin is enabled or disabled from the Plugins list. A save of the Options that changes what the shop's search covers (the search settings of the Options) asks the shop's search index for a new build. |
 | Clear everything is running (maintenance) | Leaves the Alfa modules out of pages, refuses a save of Alfa's Options, and tells staff on other screens. |
 | An Alfa plugin or package is about to be uninstalled | Says that its data stays. See [the installer gate](./overview.md#the-installer-gate). |
 | An Alfa extension is installed, updated, uninstalled, enabled or disabled (the Plugins list, Extensions: Manage, its own form) | Has the dashboard cards and the setup checklist worked out again, brings a standing notification of extensions not built for this version up to date, and keeps an `alfa` plugin's declared background work and its consumer row of the shop's changes in step with the plugin. See [The Alfa Commerce lines your extension is built for](./overview.md#the-alfa-commerce-lines-your-extension-is-built-for). |
-| The administrator menu is built | Hides the Tools entry from staff without the permission for it. |
-| A request ends in a server error | Writes one line to Alfa Commerce's error log (`com_alfa_errors.php` in Joomla's log folder) and shows the page a sentence with the error's reference instead of the error. |
+| The administrator menu is built | Hides the Tools and Background entries from staff without the permission for them (Use Maintenance Tools). |
+| A request ends in a server error | Writes one line to Alfa Commerce's error log (`com_alfa_errors.php` in Joomla's log folder) and shows the page a sentence with the error's reference instead of the error; a signed-in Super User reads what failed as well. See [The error log](../architecture/integrity-and-security.md#the-error-log). |
 
 Its one setting is Debug Logging, which writes what it does to the file `alfa_sync.php` in Joomla's log folder.
 
 **If it is disabled or missing.** Every Alfa Commerce administrator page shows a warning that Alfa Commerce needs
 it, and says what stops: the guided tours show language keys, Alfa no longer follows Joomla's users and user groups,
 the storefront and the administrator pages outside Alfa Commerce no longer start the background work, which then runs
-only from Alfa Commerce's own administrator pages, Tools > Tasks, the cron command and the web-cron address, and a
-language pack installed meanwhile takes effect only after Language tables is run under Tools > Database Sync. Staff
+only from Alfa Commerce's own administrator pages, the Background screen, the cron command and the web-cron address,
+and a language pack installed meanwhile takes effect only after **Language tables** is run on the Maintenance tab of
+Tools. Staff
 who may manage plugins get a link to the plugin.
 
 The plugin must also run for visitors who are not logged in. Enabled with an Access that they do not hold (a level
@@ -349,15 +350,18 @@ background work.
 
 ### alfa:tasks:prune
 
-**What it does.** Deletes finished tasks that are old enough. It works for up to 25 seconds. Failed tasks and tasks
-whose outcome is unknown stay until staff act on them under Tools > Tasks.
+**What it does.** Deletes finished tasks and jobs that are old enough, by the same rules as the hourly job
+`tasks.prune` and **Clean up completed jobs** on the Background screen. It works for up to 25 seconds. Failed tasks and
+jobs, and tasks whose outcome is unknown, stay until staff act on them on the Background screen. The same pass removes
+the settled rows of the outgoing notifications past their keeping, and the previous secret of a webhook whose 24 hours
+of overlap have ended.
 
 | The task | Deleted |
 |---|---|
 | Done, of one of six kinds whose result the order itself shows: `order.stock`, `order.entitlements`, `order.documents`, `payment.automation`, `shipment.automation`, `payment.refund_flip` | 7 days after it finished |
 | Done, of any other kind (the e-mails, the plugins' reaction to a status change, the jobs, every task and job of an extension) | 30 days after it finished |
 | Resolved or cancelled | 30 days after it was resolved or cancelled |
-| The newest done run of each of the shop-wide jobs (`stock.effects.drain`, `catalogue.rebuild`, `search.rebuild`, `tasks.prune`, `price.index.tidy`, `media.thumbnails.recreate`) | Never. It is kept as the record of the last run. |
+| The newest done run of each job that covers the whole shop, Alfa's or an extension's (a job asked for with no scope, such as `catalogue.rebuild`, `stock.effects.drain`, `search.words`, the checks that keep their results and `tasks.prune` itself), and of `search.rebuild` for each search engine | Never. It is kept as the record of the last run: when it ran and what it reported. |
 
 **Options.** None.
 
@@ -392,7 +396,7 @@ disabled.
 
 Alfa Commerce ships no task plugin.
 
-Alfa has background work of its own: tasks and jobs, run by its task runner and listed under Tools > Tasks. A plugin
+Alfa has background work of its own: tasks and jobs, run by its task runner and listed on the Background screen. A plugin
 of an `alfa` group declares tasks and jobs of its own in `onAlfaDeclareWork`, asks for them through
 `BackgroundWork::of($this)` and runs them in `onAlfaRunTask` and `onAlfaRunJob`; a job declared with `every()` is
 owed by the runner itself, every 5 minutes to 30 days. See
@@ -408,7 +412,7 @@ asks for the job of your `alfa` plugin, handing the plugin Joomla boots for it:
 BackgroundWork::of($this->getApplication()->bootPlugin('example', 'alfa'))->job('report.nightly')->enqueue();
 ```
 
-Joomla's scheduler says when; the job runs, is tried again and shows in Tools > Tasks as any other. If such a plugin
+Joomla's scheduler says when; the job runs, is tried again and shows on the Background screen as any other. If such a plugin
 also handles a targeted Alfa event, it handles it with a public method of the event's name and no Alfa interface, as
 shown above.
 
