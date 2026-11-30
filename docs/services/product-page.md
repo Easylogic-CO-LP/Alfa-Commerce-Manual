@@ -32,8 +32,8 @@ put their parts. The sections and the related products sit after the product's o
 draws the container again and leaves them, and the tab chosen among the sections, as they are.
 
 In catalogue-only mode (**Options** > **Cart** > **Online sales**: **Catalogue only**) the page shows no price and
-nothing can be bought: the buy form is a plain block, and each field the customer chooses shows as a read-only list
-of its values (see [Where an item field sits](#where-an-item-field-sits)).
+nothing can be bought: the buy form is a plain block, and the values of each field the customer chooses are listed
+read only as a row of the Specifications section (see [Where an item field sits](#where-an-item-field-sits)).
 
 ### The sections
 
@@ -41,8 +41,8 @@ The sections stand in this order (`PageSections::collect()`, `site/src/Helper/Pa
 
 1. **Description**: the product's description, then what is placed in it (the fields placed
    **In the description, after its text** and the labels at **Above the full description**).
-2. **Specifications**: a table with one row for each field placed **In the Specifications section**. It shows only
-   while one is.
+2. **Specifications**: a table with one row for each field placed **In the Specifications section**, and in
+   catalogue-only mode one row for each field the customer chooses, after them. It shows only while it has a row.
 3. The shop's page sections that apply to the product, in the order of the **Sections** list.
 4. The product's sections of its own (the rows that replace no page section), in the order of its **Sections** tab.
 5. The sections plugins contribute, in the order they contribute.
@@ -207,7 +207,8 @@ The buy form's reload (a change of variant or of an option) draws the product's 
 
 ### Where an item field sits
 
-An item field's **Placement on the product page** (the field's form, under **Fields**) says where the page shows it:
+An informational field's **Placement on the product page** (the field's form, under **Fields**) says where the page
+shows its values. The form offers it only while **Informational only** is **Yes**:
 
 | Placement | Where |
 |---|---|
@@ -223,22 +224,22 @@ An item field's **Placement on the product page** (the field's form, under **Fie
 The places are the `FieldPlacement` enum (`administrator/src/Event/ItemFields/FieldPlacement.php`), in this order.
 
 - An **informational** field is shown at its placement.
-- A field **the customer chooses** (a variation or an option) is always in the buy form while the shop sells online.
-  Its placement applies in catalogue-only mode, where its values are a read-only list at that place (the layout
-  `item.fields_readonly`).
+- A field **the customer chooses** (a variation or an option) has no placement, whatever its row stores: it is in the
+  buy form while the shop sells online, and in catalogue-only mode its values are listed read only as a row of the
+  Specifications section (the layout `item.fields_readonly`). Its form shows a note in place of the setting: "Shown in
+  the buy box, where the customer chooses, and in catalogue-only mode its values are listed in the Specifications
+  section. To show values anywhere else on the page, use an informational field: put it in a product's text with the
+  editor button Product field, or add a Field section under Sections."
 - A card of a listing knows no placement: an informational field is in the card's specifications, a field the
-  customer chooses in the card's buy form.
-- To show a field as a page section of its own, add a **Field** section under **Sections**.
+  customer chooses in the card's buy form, and in catalogue-only mode its values are listed read only there.
+- To show an informational field's values anywhere else as well, put it in a product's text with the editor button
+  **Product field** (see [A field's values inside a text](#a-fields-values-inside-a-text)), or add a **Field** section
+  under **Sections**.
 
 Any other placement is refused for every writer, the REST API included: "The placement ... is not one of the places of
 the product page a field can be shown at. Nothing was saved." An empty one is the default.
 
-When **Options** > **Cart** > **Online sales** goes from **Catalogue only** back to **Sell online**, the save counts the
-published fields the customer chooses whose placement is outside the buy form (any but
-**In the buy box, as a specification** and **Beside add to cart**) and, when there are any, says so: "Online sales are
-on: ... published fields the customer chooses have a place on the product page outside the buy form, which applies in
-catalogue-only mode only. While the shop sells online they are in the buy form.", with a link to the **Fields** list of
-the fields the customer chooses. A change of **Online sales** also drops the guest pages Joomla's page cache stored.
+A change of **Options** > **Cart** > **Online sales** drops the guest pages Joomla's page cache stored.
 
 ### A field in a template override
 
@@ -249,8 +250,8 @@ name. Each entry has:
 |---|---|
 | `label` | The field's name in the page's language |
 | `value` | The values the product carries for it (objects with `display_name`), `[]` when none |
-| `placement` | Where the shop placed it, a `FieldPlacement` value |
-| `render()` | The field as its placement draws it, with its visibility rules and any override of the field |
+| `placement` | Where the shop placed an informational field, a `FieldPlacement` value; `null` for a field the customer chooses |
+| `render()` | The field as the page draws it, with its visibility rules and any override of the field |
 
 and every property of the field's definition (`id`, `field_name`, `type`, `values`, `informational`, ...). A field
 placed **Not shown automatically** is drawn nowhere by the page, so the override prints it where it wants:
@@ -310,7 +311,7 @@ no such button; the token works there all the same.
 | The page sections | `#__alfa_page_sections` (`section_key`, unique; `type`; `field_id`; `state`; `ordering`), the title and body in `#__alfa_page_sections_<language>` |
 | The categories of a section | `#__alfa_page_section_categories`; none: every product |
 | A product's own sections | `#__alfa_item_sections` and `#__alfa_item_sections_<language>` |
-| A field's placement | `#__alfa_item_fields.placement` |
+| An informational field's placement | `#__alfa_item_fields.placement`; for a field the customer chooses it is not read |
 | How sections are shown | The Options' and the menu item's `item_sections` |
 | How the buy box shows the methods | The Options' and the menu item's `item_methods`: `frame` or `none` |
 
@@ -325,7 +326,7 @@ categories admit; the product's own rows are read by its id. The REST API has th
 | A page section does not show on a product | It is unpublished, it names categories the product is not in, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
 | A **Field** section does not show | The product carries no value of the field, or the field is not informational |
 | The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a page section of that type applies to the product and draws it in its place, or no method of that kind has **Show on item page** on |
-| A field the customer chooses is not where its placement says | The shop sells online: such a field is in the buy form; its placement applies in catalogue-only mode |
+| A field's form has no **Placement on the product page** | The field is not informational: a field the customer chooses is in the buy box, and in catalogue-only mode its values are a row of the Specifications section |
 | A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a **Field** section |
 | `{alfafield colour}` prints nothing in an article | A token outside a product's page needs `item=` |
 | A tab never shows its section | The page has no tabs script (an override left out its layout), so the links jump instead |
