@@ -11,8 +11,10 @@ description: Which e-mails Alfa Commerce sends for an order, what triggers each,
 Alfa Commerce sends an e-mail when an order is placed, when an order enters a status that is set to tell somebody,
 when staff send an order's payment link, and to the shop about a card dispute on an order's payment. The e-mail of a
 placement, a status change or a dispute is never sent inside the save. Alfa writes down "this e-mail is owed"
-together with the change, and sends it once the save is final (the commit). That piece of owed work is a **task**.
-Read [Background work](./background-work.md) first: it explains tasks, their states and the **Background** screen.
+together with the change, and sends it once the save is final (the commit), or leaves it to the background runner when
+somebody waits for the request (see [Nobody waits for the mail server](#nobody-waits-for-the-mail-server)). That piece
+of owed work is a **task**. Read [Background work](./background-work.md) first: it explains tasks, their states and the
+**Background** screen.
 
 ## What it does
 
@@ -117,10 +119,36 @@ Three things follow from this order:
 The e-mails of one order go out in the order their statuses were entered. The plugins' reaction
 (`onOrderStatusChange`) runs after the e-mail.
 
+### Nobody waits for the mail server
+
+The status change in the picture is made by staff on the order screen, and its e-mail is sent in their request, once
+the save is final. A request that a customer, a provider or another system waits for sends no e-mail at all: it leaves
+the e-mails it owes to the background runner, due at once. The runner sends them at its next turn, from whatever gives
+it one: the page the customer lands on, which asks for a turn once it has loaded unless another storefront page asked
+within the last 30 seconds (`Runner::PAGE_GATE_SECONDS`), any other page of the shop or of the administrator, the
+notification bell, the web cron or the console command (see
+[When it first runs](./background-work.md#when-it-first-runs)). On a shop with no other visit and no cron, an e-mail
+whose page did not ask for a turn waits for the next one.
+
+| The request | Who waits | The e-mails left to the runner |
+|---|---|---|
+| The placement of an order, at the checkout or from the order builder | The customer, or the member of staff | The confirmation e-mail, and the status e-mail of a payment completed during the placement |
+| An order created with its lines through the REST API | The other system | The confirmation e-mail. Where the server can finish the answer first, the runner's turn the API takes after its answer sends it from the same process. |
+| A customer's return from a payment provider (`onPaymentResponse`) | The customer | The status e-mail of the move the recorded payment owes |
+| A payment provider's or a carrier's call to its webhook address (`onPaymentWebhook`, `onShipmentWebhook`) | The provider or the carrier | The status e-mail of the move the recorded payment or parcel owes |
+| The order process page and the order completed page, while they ask the payment plugin (`onOrderProcessView`, `onOrderCompleteView`) | The customer | The same, when the plugin records a payment there |
+
+Nothing else of the e-mail changes: its recipients are recorded as they are sent and never sent twice, it is tried
+again on its waits, it is held when its outcome is unknown, it writes its entries on the order's History, and the
+e-mails of one order keep their order (the confirmation before the status e-mail of a payment made during the
+placement). A process whose mail is switched off (Joomla's Send Mail: No) waits on no mail server: it runs its e-mails
+in the request, where they record at once that nothing was sent, so no other process sends them in its place.
+
 ## When it is used
 
 - At checkout, at a placement from the order builder, and when an order is created with its lines through the REST
-  API, for the status the new order opens in.
+  API, for the status the new order opens in. The background runner sends it, right after the request (see
+  [Nobody waits for the mail server](#nobody-waits-for-the-mail-server)).
 - At every status change, when the new status tells somebody, or when the change asks for the customer's e-mail: the
   order screen's ticked **Notify the customer by e-mail** box on a status that does not e-mail the customer, the REST
   API's `"notify_customer": true`, `Transition::tellCustomer()` in code.

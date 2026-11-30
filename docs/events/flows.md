@@ -120,7 +120,7 @@ sequenceDiagram
     Alfa->>Alfa: Records the order's parcel: its shipping charge and every item
     Alfa->>M: onOrderAfterPlace, to the shipping plugin (it completes the parcel)
     Alfa->>L: onInventoryReserved, and onInventoryCommitted if goods were taken
-    Alfa->>Alfa: Runs the steps it owes: download access, then the confirmation e-mail
+    Alfa->>Alfa: Runs the steps it owes: download access; leaves the confirmation e-mail to the background runner
     Alfa->>L: onAlfaNotificationPushed, for the new order alert
     Alfa->>L: onAlfaOrderPlaced
     Alfa->>Shopper: Shows the next page
@@ -137,9 +137,14 @@ What the picture means:
   the one it is handed.
 - **Steps 5, 6 and 7 wait for steps 2 to 4.** Alfa holds its own after-work until both plugins are done, so the
   confirmation e-mail shows the order with its payment and its parcel.
+- **No e-mail is sent in this request.** At step 6 the confirmation e-mail, and any status e-mail a move owes, is left
+  to the background runner, due at once: the shopper never waits for the mail server. The runner sends it at its next
+  turn, from the page the shopper lands on or any other (see
+  [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)).
 - **If the payment is completed already by step 2** (customer credit paid it, or the plugin settled it), the order's
   move to the status that the method's settings name runs inside step 6, before the confirmation e-mail. That move
-  is the flow [Changing an order's status](#changing-an-orders-status).
+  is the flow [Changing an order's status](#changing-an-orders-status), with its status e-mail sent by the runner
+  after the confirmation.
 - **Step 8 is the last event on purpose.** A listener of `onAlfaOrderPlaced` sees the order as the shopper completed
   it.
 
@@ -265,7 +270,9 @@ What the picture means:
   A new row never moves the order. The move is the flow [Changing an order's status](#changing-an-orders-status),
   with its stock, documents, e-mail and `onOrderStatusChange`.
 - **Step 8 runs after the payment's save is final and Alfa's locks are released**, and normally before step 9.
-  If the request stops in between, background work carries it out.
+  If the request stops in between, background work carries it out. The status e-mail the move owes is not sent in
+  the provider's request, nor in the shopper's return or on the order pages: it is left to the background runner
+  (see [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)).
 - **Steps 5 and 10 can arrive in either order**, and each can arrive twice.
 - **An offline method stops after step 3.** Staff settle the payment later with a button of the plugin. That is
   `onExecuteAction`, as in the next picture.
@@ -375,7 +382,9 @@ What the two pictures mean:
   for the order: it completes the one it is handed (`getShipmentId()` on the event).
 - **A new parcel never moves the order.** Only a change that gives a parcel a new status does, and only when the
   method's settings name an order status for it. The move is recorded in the same save as the parcel and carried out
-  after that save is final. It is the flow [Changing an order's status](#changing-an-orders-status).
+  after that save is final. It is the flow [Changing an order's status](#changing-an-orders-status). When the carrier's
+  call made the move (step 9), its status e-mail is left to the background runner, so the carrier's request never
+  waits for the mail server; a move made from a staff button sends its e-mail in that request.
 - **Before the order exists**, the same plugin was asked `onCalculateShippingCost` (the price in the cart) and
   `onOrderBeforePlace`. See [Placing an order](#placing-an-order).
 - **`onShipmentResponse`** fires when a shopper comes back from a carrier's own page. It is not in the pictures

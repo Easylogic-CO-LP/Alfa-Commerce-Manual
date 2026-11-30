@@ -188,7 +188,9 @@ payment status, in fields called `status_on_<payment status>` (the Standard plug
 - A full refund moves the order (through `status_on_refunded`). A partial refund does not.
 
 The order moves after the payment row's save is final and Alfa's locks are released, not before
-`save()` returns when your code holds a lock or a transaction of its own.
+`save()` returns when your code holds a lock or a transaction of its own. The move's status e-mail, when the row
+changed in a provider's call, a shopper's return or an order page, is left to the background runner (see
+[Payment plugins](./payment-plugins.md#what-happens-next-the-life-of-a-payment)).
 
 ## Refunds
 

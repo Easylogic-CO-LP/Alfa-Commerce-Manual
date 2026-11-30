@@ -267,7 +267,7 @@ sequenceDiagram
     Alfa->>Alfa: Writes the order, its lines and the stock, and removes the cart
     Note over Alfa: The save is final here
     Alfa->>Alfa: Has the payment plugin write its record, records the parcel and has the shipping plugin complete it
-    Alfa->>Alfa: Sends the confirmation e-mail
+    Alfa->>Alfa: Leaves the confirmation e-mail to the background runner
     Alfa->>P: onAlfaOrderPlaced: an order was placed
     P->>Alfa: Finished
     Alfa->>Person: Shows the order
@@ -341,8 +341,10 @@ is also written to the log (category `com_alfa.orders`) with the plugin's name.
 ### onAlfaOrderPlaced
 
 **When it fires.** Once, at the very end of a successful placement: after the save is final, after the payment and
-shipping plugins wrote their records and after the confirmation e-mail was handled. It fires in the same request
-that placed the order, so the person who placed it is still the current user.
+shipping plugins wrote their records and after the confirmation e-mail was left to the background runner, which sends
+it right after (see [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)). It fires in
+the same request that placed the order, so the person who placed it is still the current user. Do not count on the
+e-mail being sent when your listener runs.
 
 **Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`, a
 `system` plugin included. Alfa loads the `alfa-search` and `alfa` groups first.

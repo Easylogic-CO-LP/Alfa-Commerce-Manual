@@ -234,7 +234,7 @@ Each entry is `['rate' => ..., 'name' => ...]`.
 | **Who receives it** | The plugin named in the address. |
 | **What you are given** | `ShipmentWebhookEvent`. `getMethod()` is your element. There is no order on the event, no shopper, no session and no token. Read the request yourself. |
 | **What you are expected to do** | Three duties. Check that the call is genuine (the carrier's signature or shared secret): Alfa checks nothing. Find the parcel yourself. Cope with the same call arriving twice, with `settleAttempt()` (see below). Then set the answer. |
-| **What happens next** | Alfa sends your answer to the carrier and ends the request. |
+| **What happens next** | Alfa sends your answer to the carrier and ends the request. A status e-mail that the order's move owes (a parcel status your method's settings map) is not sent in the carrier's request: it is left to the background runner, due at once. |
 | **If you are missing or you fail** | See [Return and webhook addresses](./shipment-plugins.md#return-and-webhook-addresses). |
 
 | Method of the event | Meaning | If you do not call it |

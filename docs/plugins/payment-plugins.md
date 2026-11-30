@@ -147,6 +147,12 @@ What the picture means:
 - **Settling is its own save.** When your plugin settles a payment, Alfa writes the payment row and makes that save
   final. Only then, and after Alfa's locks are released, does the order move to the status the method's settings name
   (see [The order's status](./payment-plugin-money.md#the-orders-status)).
+- **Your handler's request sends no e-mail.** When the settle happens in your `onPaymentWebhook`, your
+  `onPaymentResponse`, or your `onOrderProcessView` or `onOrderCompleteView`, the status e-mail that the order's move
+  owes is left to the background runner, due at once: the provider's call and the shopper's page never wait for the
+  mail server, and the runner sends it right after (see
+  [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)). A settle made from a staff
+  button (`onExecuteAction`) sends it in that request.
 
 The other events are not part of this timeline: `onItemView` (the item page), `onGetActions` and `onExecuteAction`
 (staff), `onAdminOrderDelete`, `onPaymentCheckup` (the method's settings page), `onClearData` (Tools), the stored

@@ -338,6 +338,7 @@ Declare one field for each status your plugin's parcels can reach, named after t
 | **What Alfa does** | Moves the order the same way a status change by staff does, so stock, e-mails, documents and History follow. |
 | **When** | The move is recorded in the same save as the parcel, and carried out once that save is final: before your `save()` returns when no transaction of yours is open around it, and when yours commits otherwise. If the request stops first, [background work](../reference/glossary.md#background-work) carries it out. |
 | **What it guarantees** | The same change arriving twice moves the order once. An order that staff moved in the meantime is left alone, with a line in its History. A busy order is tried again. An order in a cancelled status is never moved out of it. |
+| **Its e-mail** | The move owes its status's e-mail as any move does. When your `onShipmentWebhook` made the change, that e-mail is left to the background runner, due at once: the carrier's request never waits for the mail server (see [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)). A change made from a staff button sends it in that request. |
 | **What you must not do** | Never move the order yourself for a status the settings can map. |
 
 ## Method settings

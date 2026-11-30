@@ -364,7 +364,7 @@ sequenceDiagram
     Note over Alfa: The save is final here
     Alfa->>Alfa: Reads the saved order, raises the new order alert, uses customer credit if asked
     Alfa->>M: onOrderAfterPlace to the payment plugin, records the order's parcel, onOrderAfterPlace to the shipping plugin
-    Alfa->>Alfa: Runs the steps it owes: download access, then the confirmation e-mail
+    Alfa->>Alfa: Runs the steps it owes: download access; the confirmation e-mail is left to the background runner
     Alfa->>L: onAlfaOrderPlaced
     Alfa->>Shopper: Shows the next page
 ```
@@ -385,7 +385,7 @@ drawn one by one.
 | 7 | The cart is deleted **inside** the save. Cart and order never exist together. |
 | The line | The save is final (the commit, `OrderPlacement.php` line 554). The order exists, and nothing after this line can make that untrue. |
 | 9 | The payment plugin writes its row. Alfa records the order's parcel, with the shipping charge and every item, and the shipping plugin completes it. Each is a save of its own. |
-| 10 | The two recorded steps run after both plugins are done, so the confirmation e-mail shows the order with its payment and its parcel. |
+| 10 | The two recorded steps wait until both plugins are done. Download access runs here. The confirmation e-mail is left to the background runner, due at once, so the shopper never waits for the mail server: the runner sends it right after, from the page the shopper lands on or any other turn, and it shows the order with its payment and its parcel. A payment completed during the placement moves the order here, and that status's e-mail follows the confirmation the same way. See [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server). |
 | 11 | `onAlfaOrderPlaced` is announced last, so a listener sees the order as the shopper completed it. |
 
 ### The status an order is placed in

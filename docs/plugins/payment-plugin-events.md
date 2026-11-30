@@ -232,7 +232,9 @@ before it is read.
 | `setRedirectUrl($url)` | Is sent to that address, for example the provider's payment page |
 | `$event->orderProcess()->setLayout(...)->setData([...])` | Sees your layout on the process page: a form that posts to the provider, or a "payment was cancelled" message with a retry button |
 
-**What happens next.** As in the table. A redirect uses the code you set with `setRedirectCode()`, or 303.
+**What happens next.** As in the table. A redirect uses the code you set with `setRedirectCode()`, or 303. A payment
+you settle here moves the order as any settle does, and the status e-mail of that move is left to the background
+runner: the page never waits for the mail server.
 
 **If you are missing or you fail.** The page shows a neutral line with the order's number and a link to try again.
 It does not move on to the completed page, because that would read as a payment taken.
@@ -254,7 +256,8 @@ method no longer exists).
 You may redirect with `setRedirectUrl()` instead.
 
 **What happens next.** Alfa draws your layout on the completed page, and on the order's page in the customer's
-account.
+account. A payment you settle here moves the order, and the status e-mail of that move is left to the background
+runner, as on the process page.
 
 **If you are missing or you fail.** The page is shown without your part, with a neutral line. It never states a
 payment the order does not hold.
@@ -301,7 +304,9 @@ What the session's order needs from you:
   not be confirmed there. Set a redirect all the same: only you know where the shopper belongs.
 
 **What happens next.** Alfa redirects the shopper to the address you set. A plain `index.php?...` address of this
-site is turned into a friendly address for you.
+site is turned into a friendly address for you. A payment your handler recorded moves the order, and the status e-mail
+of that move is left to the background runner, due at once: the shopper's return never waits for the mail server (see
+[Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)).
 
 **If you are missing or you fail.** If the plugin is unavailable, the shopper sees the home page with the message
 that the payment method for this return could not be identified. If your plugin has no `onPaymentResponse`, the
@@ -333,7 +338,9 @@ page.
 by the provider's reference, check the amount against that row, settle once, answer. A full example is under
 [Authenticating a callback](./payment-plugin-money.md#authenticating-a-callback).
 
-**What happens next.** Alfa sends your code, body and content type to the provider and ends the request.
+**What happens next.** Alfa sends your code, body and content type to the provider and ends the request. A status
+e-mail the order's move owes is not sent in the provider's request: it is left to the background runner, due at once,
+so the provider never waits for the mail server, nor times out on it.
 
 **If you are missing or you fail.**
 
