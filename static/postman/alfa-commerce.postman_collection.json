@@ -7324,6 +7324,9 @@
 											"        pm.expect(doc.data.attributes).to.be.an('object');",
 											"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('discountId')));",
 											"    });",
+											"    pm.test('A rule written without filterable is offered in the shop\\'s filters (1)', () => {",
+											"        pm.expect(Number(pm.response.json().data.attributes.filterable)).to.eql(1);",
+											"    });",
 											"}"
 										]
 									}
@@ -7383,6 +7386,9 @@
 											"        pm.expect(doc.data.attributes).to.be.an('object');",
 											"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('discountId')));",
 											"    });",
+											"    pm.test('filterable 0: the rule is not offered in the shop\\'s filters', () => {",
+											"        pm.expect(Number(pm.response.json().data.attributes.filterable)).to.eql(0);",
+											"    });",
 											"}"
 										]
 									}
@@ -7422,7 +7428,7 @@
 								"description": "Partial update: only the keys you send change.\n\n**Multilingual:** send the texts of each language in a `translations` object, `{\"translations\": {\"en_gb\": {\"name\": \"...\"}, \"el_gr\": {\"name\": \"...\"}}}`, as a read with `include=translations` gives them; a key with a language suffix (`name_el_gr`) is refused with 422. The text of every required translated field in the shop's default content language is needed on a create; a PATCH that leaves a required name out keeps the stored names, and one that sends it empty is refused.\n\n**Relations (categories, manufacturers, places, users, usergroups):** omit a key and it is left unchanged; send `[]` to clear it.",
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Έκπτωση 15% {{run}}\"\n    },\n    \"en_gb\": {\n      \"name\": \"15% off {{run}}\"\n    }\n  },\n  \"value\": \"15\",\n  \"state\": 0\n}",
+									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Έκπτωση 15% {{run}}\"\n    },\n    \"en_gb\": {\n      \"name\": \"15% off {{run}}\"\n    }\n  },\n  \"value\": \"15\",\n  \"state\": 0,\n  \"filterable\": 0\n}",
 									"options": {
 										"raw": {
 											"language": "json"
