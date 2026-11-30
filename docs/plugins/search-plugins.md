@@ -93,7 +93,7 @@ What you are given, as read-only properties of `SearchQuery`:
 | `userId`, `groups` | Who is asking: the user's id (0 for a guest) and the ids of the user groups they belong to. |
 | `intent` | Why the search runs (`SearchIntent`): `TYPEAHEAD` while the shopper is typing, `SEARCH` for a search the shopper sent, `SYSTEM`, or `CONTINUATION`. Only `SEARCH` is meant to be counted in statistics (`recordsAnalytics()`). |
 | `entity` | What is searched (`SearchEntity`): `ITEM`, `CATEGORY` or `MANUFACTURER`. |
-| `context` | A `ResultSetContext` when this search fills a list the shopper will see: its `order` (`relevance`, or `sort:` followed by the key and the direction) and its `offset` (the position of the first row, minus one). `null` for any other search. |
+| `context` | A `ResultSetContext` when this search fills a list the shopper will see: its `order` (`relevance`, or `sort:` followed by the key and the direction) and its `offset` (the position of the first row, minus one). `null` for any other search. On a later page of the listing, the count that checks the page's start and the page's cards are one query, with the offset asked for, so your reader is asked once for both. A start past the last page is asked a second time, for the cards, with the last page's offset. |
 
 What you return, a `SearchResult`:
 
@@ -115,7 +115,8 @@ Who may see an item is decided by Alfa's catalogue rules, never by the engine. A
 those rules. An engine may use `userId` and `groups` to apply the same rules earlier. It must not make rules of its
 own.
 
-Within one request Alfa remembers the answer to a query and does not ask the reader twice for the same one.
+Within one request Alfa remembers the answer to a query and does not ask the reader twice for the same one: the same
+words, language, limit, visitor and groups, entity, intent and `context`.
 
 ### The writer (`SearchIndexerInterface`)
 
@@ -418,7 +419,8 @@ An engine that keeps statistics needs to know which list of results a click came
 you, without reading it:
 
 1. A query that fills a visible list carries a `ResultSetContext`. For such a query your reader may return an
-   `eventId`.
+   `eventId`. When a later page is asked past the last one, your reader is asked twice, and only the second answer's
+   `eventId`, the one for the last page's offset, is printed.
 2. Alfa prints it on the list's container as `data-search-enhance-event`, with the order shown as
    `data-search-enhance-order`. Each item card gets `data-position`, its place in the whole result set counted across
    pages, starting at 1.
