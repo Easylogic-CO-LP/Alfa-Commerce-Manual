@@ -25,7 +25,7 @@ holds **Labels**, **Sections** and **Fields**. What a save does, and how code sa
 | **Name** | The name, changed in place; under it the product's labels (below) |
 | **Categories**, **Manufacturers** | Where the product is filed |
 | **SKU** | Changed in place |
-| **Price** | What a visitor pays, which opens the product's price window: see [Pricing](./pricing.md) |
+| **Price** | What a visitor pays, which opens the product's price window: see [The products list's Price column](./pricing.md#the-products-lists-price-column) |
 | **Stock**, **Available** | The stock, changed in place or in the stock window: see [Stock](./stock.md) |
 | **ID** | |
 
@@ -38,7 +38,7 @@ overridden at `html/layouts/com_alfa/item/labels.php` in the administrator templ
 The filters: the search box ("Search by name, SKU, GTIN or MPN", see
 [Search engine plugins](../plugins/search-plugins.md)), **Status**, **Featured** (**Featured**, **Not featured**),
 **Stock** (**In stock**, **Running low**, **Out of stock**), **Categories**, **Manufacturers**, **Labels** (the products that tick
-any of the labels chosen), **Reached by discount rule** (see [Pricing](./pricing.md)), **Limited to shipping methods**
+any of the labels chosen), **Reached by discount rule** (see [Reach](./discounts.md#reach)), **Limited to shipping methods**
 with **Shipping list** (**Limited to the chosen methods alone**, **Limited, with no published method**; see
 [Payment and shipping methods](./payments-and-shipments.md)) and **Item fields**. The list sorts by **Featured** too.
 
@@ -60,7 +60,7 @@ The name and the alias stand above the tabs. The tabs, in this order:
 |---|---|
 | **General** | **Identity** (**SKU**, **GTIN**, **MPN**), the **Short Description** and the **Full Description**. On the right: **Default Category**, **Categories**, **Manufacturers**, **Status**, **Featured**. |
 | **Logistics** | **Stock movements** and **Orders** (the product's, in windows), then stock tracking and figures, the dimensions and weight, **Shipping methods** (see [Payment and shipping methods](./payments-and-shipments.md)), the quantity rules, backorders, the low stock value, and the **Low stock message** and **Out of stock message** |
-| **Pricing & Combinations** | **Discount rules** and the price rows (see [Pricing](./pricing.md)), then the variants, options and informational values |
+| **Pricing & Combinations** | **Discount rules** (see [A product's and a variant's own switch](./discounts.md#a-products-and-a-variants-own-switch)) and the price rows (see [Pricing](./pricing.md)), then the variants, options and informational values |
 | **Images** | The product's images. Each has a **Description** of up to 75 characters, the image's alt text. |
 | **Downloads** | The product's files |
 | **Related** | The related products (below) |
@@ -154,7 +154,7 @@ on a full screen. The window saves the variant on its own. Its tabs:
 |---|---|
 | **General** | **Identity**: **SKU**, **GTIN** and **MPN**, a third of the width each, one under the other on a phone; the variant's texts |
 | **Logistics** | The variant's stock by location and its stock rules, its **Shipping methods** (**As the product**, **All methods** or **Only these**: see [Payment and shipping methods](./payments-and-shipments.md)), its stock messages |
-| **Pricing** | The variant's **Discount rules** switch (**As the product**, **Apply**, **Excluded from all rules**) above its price rows: see [Pricing](./pricing.md) |
+| **Pricing** | The variant's **Discount rules** switch (**As the product**, **Apply**, **Excluded from all rules**) above its price rows: see [A product's and a variant's own switch](./discounts.md#a-products-and-a-variants-own-switch) |
 | **Images** | The variant's own images, as the product's (none: the variant shows the product's gallery), and **Selected image**: the image clicked, large, as stored, with its description |
 | **Downloads** | The files the variant inherits and its own |
 
