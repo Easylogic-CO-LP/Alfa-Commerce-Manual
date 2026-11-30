@@ -142,9 +142,17 @@ On a narrow screen only the grid's table scrolls sideways, and the panel's butto
 
 The grid's **Image** column shows the variant's first image as a 56 pixel thumbnail with the count of its other images
 ("+2"); a click opens the variant's window on its **Images** tab. A variant without an image shows a small drop zone
-("Drop or click"): a file dropped there, or chosen, is stored at once as the variant's image, with its thumbnail and its
-row, through the path the **Images** tab stores a file by (see [Media plugins](../plugins/media-plugins.md)). Nothing
-else of the product is saved, and the cell is drawn again. It needs **Items: Edit**.
+("Drop or click"). A file dropped there, or chosen, is checked as the **Images** tab checks one (the shop's image types,
+the server's upload limit), and the cell then shows it with the note "Stored on Save" and a button that takes it back
+out ("Remove the chosen image"). The file travels with the product's form: the product's **Save** stores it, in the
+product's one transaction, as the variant's image, through the store the variant's own images use (see
+[Media plugins](../plugins/media-plugins.md)). A form closed without saving stores nothing. A chosen image is a change
+of the product: until the product is saved, the guard on unsaved changes lists the variant's row.
+
+The save stores no image for a variant that is not a current variant of the product, and says so: "An image chosen for
+variant #... was not stored: the product has no such variant now." Nor for a file the server did not receive whole:
+"The image chosen for ... was not stored: the server did not receive it whole, as happens with a file larger than it
+accepts. Drop it, or a smaller one, in its Image cell again." The rest of the product is saved.
 
 **Edit** on a row opens the **variant window** (its title **Edit Variant**; the screens' texts call it the Studio), a
 window of 90 percent of the screen's width whose body is 70 percent of its height, so the variant's form is laid out as
@@ -207,7 +215,8 @@ name; the category and manufacturer cards of the catalogue module carry the imag
 | The variant window, **Generate combinations** or **Set options** does not open, and a dialog lists fields | The product has unsaved changes: save it first, or **Cancel** and undo them |
 | The star does nothing, or the **Featured** switch is read only | The user lacks the list's **Change State** permission |
 | The drop zone of a variant's **Image** cell is missing | The variant has an image already: its thumbnail opens the window's **Images** tab |
-| A dropped image is refused | It is not an image of a type the shop takes, or a media plugin refused it: the refusal says so |
+| An image dropped in a variant's **Image** cell is refused at once | It is not an image of a type the shop takes, or it is larger than the server's upload limit |
+| An image chosen in a variant's **Image** cell is not stored by the **Save** | The server did not receive it whole, the variant is not a current one of the product, or a media plugin refused it: the save says which |
 | The product's own stock message never shows | It shows only while the stock is low or out, as the stock values say |
 
 ## Not documented yet

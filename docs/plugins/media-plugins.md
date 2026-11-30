@@ -48,9 +48,9 @@ thumbnail is what shoppers see, so write it in a format and quality fit for disp
   media library. An image given as a web address (`"type": "url"`) is stored as that address and no media event is
   raised for the address itself; only a thumbnail picture named on its tile goes through `onAlfaMediaThumbnail`.
 - When staff drop a file on the **Image** cell of a product's variants grid, or choose one there, for a variant that
-  has no image: the file is stored at once as the variant's image (origin `combination`), in a request of its own,
-  through the same path and the same events as a file dropped on the variant's **Images** tab. Nothing else of the
-  product is saved.
+  has no image, and save the product: the product's save stores the file as the variant's image (origin
+  `combination`), through the same path and the same events as a file dropped on the variant's **Images** tab. A form
+  closed without saving stores nothing.
 - When a REST API client gives an image by a path of the site: it is taken as a file picked from the media library,
   held to the same check (it must lie inside one of the Media folders and be an image of an allowed type).
 - When a REST API client gives an image by its address for the shop to fetch (`{"type": "image", "url": "..."}`):
@@ -129,8 +129,8 @@ An item's save is one transaction, and the media events of its images
 thumbnail made in that save) run inside it. What your listener writes to the shop's database there is undone with a
 save that fails, and your listener is not told. A file you write, or a call to another service, stays. Work that
 must not be undone belongs in an event heard after the save is final: `onContentAfterSave`, `onAlfaAdminAfterSave`
-or `onItemAfterSave`. A file dropped on the variants grid's **Image** cell is in no save of the product: its events run
-in its own request, and its row is written as soon as it is stored.
+or `onItemAfterSave`. The images dropped in the variants grid's **Image** cells are stored in the same save, inside its
+transaction, with their media events.
 
 ## What all media events carry
 

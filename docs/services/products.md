@@ -89,6 +89,24 @@ with `set()` or `with()`, in the shape the tab posts:
 | `stock_low_message_<language>`, `stock_zero_message_<language>` | The product's own low and out of stock messages; empty shows the shop's |
 | `layouts` | The product's **Layouts** tab, among them `related_count` (`-1` every related product, `0` none, `1` to `12`; `''` follows the default category, the menu item and the Options). A `layouts` you give replaces the stored one. |
 
+Images for the product's variants go with the save through `combinationImages()`, by variant id, each a file as PHP
+gives an upload (`name`, `type`, `tmp_name`, `error`, `size`): what the variants grid's **Image** cells post
+(`jform[combination_images][<variant id>]`).
+
+```php
+$result = ItemWriteService::change(42)
+    ->combinationImages([305 => $file]) // the image for variant 305
+    ->save();
+```
+
+The save stores each, inside its transaction, as that variant's next image (its first when it has none), through the
+store the variant's own images use, with the media events (origin `combination`, see
+[Media plugins](../plugins/media-plugins.md)). Only a current variant of the product takes one: another id stores
+nothing, and the answer's warnings say so ("An image chosen for variant #... was not stored: the product has no such
+variant now."), as they say of a file that did not arrive whole. A file the store refuses (not an image of a type the
+shop takes, or one a media plugin refuses) is said in the application's message queue. The rest of the product is
+saved either way.
+
 When the product was made (`#__alfa_items.created`, UTC) is set by its first save and never changed: no field writes
 it. The New label and the discount rules that leave new products out count from it.
 
