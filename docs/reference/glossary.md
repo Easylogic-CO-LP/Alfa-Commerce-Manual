@@ -29,9 +29,10 @@ addresses; nothing lists them.
 stops it. An "after" event reports what already happened; a listener that fails is logged and the others still run.
 
 **Plugin group.** The folder a plugin lives in under `plugins/`, which says what kind of plugin it is: `alfa-payments`,
-`alfa-shipments`, `alfa-form-fields`, `alfa-item-fields`, `alfa-search`, `alfa`, `system` and so on. The groups whose
-name starts with `alfa` are Alfa Commerce's. `system`, `console`, `task`, `content`, `user` and the rest are Joomla's
-own, and a plugin of such a group is an ordinary Joomla plugin.
+`alfa-shipments`, `alfa-form-fields`, `alfa-item-fields`, `alfa-search`, `alfa-media`, `alfa`, `system` and so on. The
+groups whose name starts with `alfa` are Alfa Commerce's, and so is `inventory`, the group of the stock allocation
+providers. `system`, `console`, `task`, `content`, `editors-xtd`, `user` and the rest are Joomla's own, and a plugin
+of such a group is an ordinary Joomla plugin.
 
 **Feature plugin.** A plugin of the `alfa` group. Alfa loads the group whenever the shop runs, so it is the home of
 plugins that react to shop events or add screens, cards and tools.
@@ -79,14 +80,15 @@ carrier's call included. See [Orders](../services/orders.md).
 ## Background work
 
 **Background work.** Follow-up work that Alfa records together with a change and carries out afterwards, so that a
-slow mail server or a closed browser cannot lose it. Staff see it under Tools > Tasks.
+slow mail server or a closed browser cannot lose it. Staff see it on the **Background** screen (**System**,
+**Background** in Alfa Commerce's menu).
 
 **Task.** One small piece of background work: send this e-mail, issue this document. A task that fails is tried again
 later when trying again is safe. Where it is not (an e-mail that may already have left, or the plugins' reaction to a
-status change), it waits for staff, who run it again or mark it resolved under Tools > Tasks.
+status change), it waits for staff, who run it again or mark it resolved on the **Background** screen.
 
 **Job.** Long background work over many records, done a part at a time, which continues from where it stopped: for
-example, rebuilding the search entry of every item.
+example, writing the search words of every product.
 
 **Held.** A task whose outcome cannot be known (an e-mail that may or may not have left). Alfa does not try it again
 by itself; it waits for staff to decide.
@@ -97,6 +99,12 @@ was uninstalled. Alfa's own tasks and jobs are never cancelled.
 **Owner.** Whose work a task or job is: `com_alfa` for Alfa Commerce's own, or the plugin of an Alfa group that
 declared it in `onAlfaDeclareWork`, as `group.element`. A plugin asks for its own work through `BackgroundWork::of()`
 and reaches no other owner's. See [Background work of a plugin](../plugins/background-work-plugins.md).
+
+**Stored result.** What a shop-wide check last found, worked out by its own background job a step at a time and kept:
+the price check, the stock check, the setup checklist, the orders reconciliation and the Dashboard figures. Its page,
+its Dashboard tile and its bell read only what was kept, and say when it was checked, whether it is out of date and
+when it runs next; **Check again** asks its job. A plugin can keep one of its own (`StoredResult`). See
+[Calling core](../plugins/calling-core.md#a-result-of-your-own-and-its-dashboard-tile).
 
 Alfa Commerce's own kinds of task and job are fixed. A plugin of an Alfa group declares tasks and jobs of its own
 (`onAlfaDeclareWork`), asks for them through `BackgroundWork::of($this)`, runs them in `onAlfaRunTask` and
@@ -110,6 +118,25 @@ for the same thing.
 
 **Item field.** A property of an item that the shopper sees or chooses, such as a size or a colour (plugin group
 `alfa-item-fields`).
+
+**Placement.** Where the product page shows an item field, set on the field as **Placement on the product page**:
+under the title, under the price, under the short description, in the description, beside add to cart, in the buy box
+as a specification, in the Specifications section, or not shown automatically, for a template override to print. A
+field the customer chooses stays in the buy form while the shop sells online.
+
+**Label.** A badge a product shows on its picture, or at another place of its card and its page. The shop's labels are
+records (**Product data**, **Labels**), each with its look, its place on a card and on the product page, and whether
+the filters offer it; a product ticks the ones it shows on its **Labels** tab, and may have labels of its own. The
+automatic **New** label is set in the Options: a product shows it while it counts as new by the shop's days, always,
+or never.
+
+**Page section.** A block every product page shows under the gallery and the buy box, after the description and the
+specifications: a text, the payment methods, the shipping methods, or the values of an informational item field. The
+shop's page sections are records (**Product data**, **Sections**), each for every product or for some categories; a
+product replaces one, hides one or adds sections of its own on its **Sections** tab.
+
+**Featured.** A product, a category or a manufacturer marked by the star of its list. A menu item or a module set to
+featured ones only shows those, and the catalogue can list featured products first.
 
 **Combination.** One sellable choice of an item's field values, for example "Large, Blue".
 
@@ -126,7 +153,23 @@ category, a manufacturer, a place, the customers' groups. It announces the rows 
 price period that begins, with the event `onAlfaPricesChanged`. See [Pricing](../services/pricing.md).
 
 **Projection.** Stored data that is derived from the catalogue and can always be rebuilt from it, such as the search
-entry of an item. Tools > Database Sync rebuilds projections.
+entry of an item or its words in the shop's search index. **Tools**, **Rebuild catalogue projections** rebuilds them.
+
+**The shop's search index.** The words of every product in every content language, kept by the shop in its own table
+(`WordIndex`), so that a search reads an index by the beginning of a word and never the product texts. Every save
+keeps it current and a background job builds it; it answers every search while no search engine is chosen and ready.
+See [Search engine plugins](../plugins/search-plugins.md#the-shops-own-search-index).
+
+**Price window.** The window the **Price** column of the Items list opens: a product's prices and its variants', to
+read or change without opening the product.
+
+**Reach.** The products a discount or a tax rule applies to: those of its categories, manufacturers and products,
+less what a discount leaves out (products, categories, new products). A discount's **Reach** button lists them, and
+its reach check compares the saved rule with the other rules it combines with.
+
+**Price check.** The shop's check of its own prices, kept as a stored result: products without a price, sales above
+the price they replace or taking a large share of it, discounts and taxes published outside their period, products
+no tax reaches. It opens from the **Price check** button of the Discounts and Taxes lists and from **Tools**.
 
 **Cart rule.** A promotion applied in the cart, with or without a code the shopper types. Coupons are cart rules
 with a code.
@@ -157,7 +200,9 @@ movements; it is not a figure to write to directly.
 
 **Content language.** A language the site's content exists in, as set up in Joomla's Content Languages.
 
-**Default content language.** The content language whose text is shown wherever a translation is missing.
+**Default content language.** The content language whose text is shown wherever a translation is missing. For the
+descriptions and the other content texts on the storefront, **Options**, **General**, **When a translation is missing
+in a text** decides: the default language's text, or nothing.
 
 **Language pack.** A separate, installable package with Alfa Commerce's texts in one language. Alfa Commerce itself
 ships in English only.
