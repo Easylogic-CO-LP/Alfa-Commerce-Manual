@@ -58,6 +58,10 @@ It keeps these too, or a part stops working:
 The rest (`aria-controls` naming the drawer's `id`, `aria-haspopup="dialog"`, the button's name) is what the shipped
 layout prints, so assistive technology reads the button as the one that opens the drawer.
 
+An override of `default_items.php` (`html/mod_alfa_cart/` in the template) draws the drawer's lines on the page and
+in every redraw after a change of the cart alike, found as Joomla finds a module's layouts. The price of a line is the
+component's layout `item.price`, which the site template overrides at `html/layouts/com_alfa/item/price.php`.
+
 A line's quantity control in `default_items.php` is the shop's shared quantity stepper: the classes `stepper` (the
 box), `stepper-btn` (with `decrement` or `increment`) and `stepper-input`, drawn by Alfa Commerce's `stepper.css`,
 which the module loads. The script works through the line's attributes, not these classes: `data-action` with

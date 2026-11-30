@@ -228,10 +228,9 @@ rules' options), `default_field.php` (an item field's options: checkboxes, butto
 `default_group_icon.php` (a group's opener icon) and `default_arrow.php` (the arrow of the subcategory toggles and of
 the apply buttons).
 
-A template override (`html/mod_alfa_filters/` in the template) replaces `default.php`, `default_filters.php`,
-`default_group_icon.php` and `default_arrow.php`. It replaces `default_form_content.php` only as the page loads: every
-refresh of the panel draws the module's own file. `default_field.php` is always the module's own, drawn from the
-module's folder.
+A template override (`html/mod_alfa_filters/` in the template) replaces any of them, each found as Joomla finds a
+module's layouts, the template's first: on the page and in every refresh of the panel alike, so a change of a filter
+redraws the form with the override's `default_form_content.php`, `default_filters.php` and `default_field.php`.
 
 The script and the stylesheet work through the module's class names and these attributes; an override that keeps them
 keeps the behaviour. The script finds each module by its outer element, `.mod-alfa-filters-wrapper` with
