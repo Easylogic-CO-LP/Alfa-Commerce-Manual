@@ -635,11 +635,19 @@ orders that the reconciliation check found when it last ran. The check is a back
 their documents and payments" (`order.reconciliation`), that walks every order by id, a batch at a time (100 orders in
 its first step, then as many as the runner sizes by the time the last batch took), judges each order that can carry a
 verdict (one with an issued document or a completed payment) with the facts the order screen reads, and keeps the
-orders that need reconciliation, with the orders that name no currency, and the overpaid orders. While either filter is
-on, a note above the list says "The orders this filter lists are those the reconciliation check found when it last ran;
-each row shows its order as it stands now.", when the check ran or that it is running, waiting or out of date, and
-**Check again**. The Dashboard's **Reconciliation** tile and the notification bell read the same stored result. How a
-stored result is kept and read is on [Background work](../architecture/background-work.md).
+orders that need reconciliation, with the orders that name no currency, and the overpaid orders. While either filter
+is on, a note above the list says "The orders this filter lists are those the reconciliation check found when it last
+ran; each row shows its order as it stands now.", then where the check stands: when it last ran ("Checked 5 minutes
+ago (30/11, 14:05)"), that it is running or waits to start, that the result may be out of date ("Payments, documents
+or order lines changed 2 minutes ago (30/11, 14:08), after the check: the result may be out of date."), or that it
+failed, with the next scheduled check and **Check again**. A change to an order's payments, documents or lines marks
+the result out of date and owes a run 10 minutes later (`ReconciliationStore::CHANGE_MINUTES`); the changes made
+before it starts join it, so that a burst of changes is judged once. While that run waits, the note says when it
+starts ("A check starts at 30/11, 14:18; the last complete result is shown below until it ends.") and the button reads
+**Check now**: it makes the waiting run due at once, with no second run. An administrator page left open asks for the
+run at its start, so it starts on time with no cron. The Dashboard's **Reconciliation** tile and the notification bell
+read the same stored result, and the tile offers **Check now** too while the run waits. How a stored result is kept
+and read is on [Background work](../architecture/background-work.md).
 
 **The order screen** has two tabs, **Order** and **History**, and one tab for each fieldset a plugin adds. The **Order**
 tab holds the addresses, **Order details** (the status, its note and e-mail box, the internal note) with the **Status
@@ -665,8 +673,8 @@ the same way.
 
 | What you see | The cause |
 |---|---|
-| An order is in the list under **Needs reconciliation** and its row shows no red badge | The filter lists what the check found when it last ran, and the order was corrected since: each row shows its order as it is now. Press **Check again**. |
-| An order needs reconciliation and is not under the filter | The check has not run since the order changed. The note above the list says when it ran and whether the result may be out of date. |
+| An order is in the list under **Needs reconciliation** and its row shows no red badge | The filter lists what the check found when it last ran, and the order was corrected since: each row shows its order as it is now. Press **Check again**, or **Check now** while a run waits for its start. |
+| An order needs reconciliation and is not under the filter | The check has not run since the order changed: a change owes a run 10 minutes later. The note above the list says when the check ran, when the owed run starts, and whether the result may be out of date. |
 
 ## OrderStatusHelper
 
