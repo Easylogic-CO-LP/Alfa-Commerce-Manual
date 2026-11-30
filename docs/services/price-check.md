@@ -23,10 +23,15 @@ and computes nothing while it is served.
 From the top:
 
 1. Where the check stands: "Checked" and when (the date and how long ago), or "The prices have not been checked yet.",
-   "A check is running; the last complete result is shown below until it ends.", "The last check failed: ..." with
-   the reason, or "Prices or rules changed ..., after the check: the result may be out of date."; under the last three,
-   when an earlier result is kept, the moment it was checked; then "The next scheduled check: ..." or "The scheduled
-   check is off (Background)."; and **Check again**. A running check is followed on the page.
+   "The last check failed: ..." with the reason, or "Prices or rules changed ..., after the check: the result may be
+   out of date."; while its job is on, "A check is running; the last complete result is shown below until it ends.",
+   "A check is waiting to start; the last complete result is shown below until it ends." for a job waiting its turn,
+   or "A check starts at ...; the last complete result is shown below until it ends." for one waiting for a start
+   ahead, such as a run retried after a failed step. Under any state but the first, the moment the kept result was
+   checked, when there is one; then "The next scheduled check: ..." or "The scheduled check is off (Background).";
+   and **Check again**, or **Check now** while the check waits for a start ahead: the same action, which makes the
+   waiting job due now, with no second job. The page follows a check that runs or waits its turn, and one waiting for
+   a start ahead from that start, so looking at the page never starts it early.
 2. What the result was read for: "Read on ... for the shop's currency and the anonymous visitor with no place, the
    shopper the catalogue listing prices for.", the price index context it read ("Price index context #3."), and "The
    pricing engine priced 40 sale rows under their own dimensions; 0 could not be priced (the log says why)."
@@ -42,10 +47,15 @@ When the check found nothing and the index is complete, the page says "No findin
 
 ## When it is used
 
-The check runs in the background once a day, and when **Check again** is pressed. Staff reach its page from:
+The check runs in the background once a day, and when **Check again** or **Check now** is pressed. A check waiting
+for a start ahead begins at that start without a cron job while an administrator page of a user who manages Alfa
+Commerce is open: through the System - Alfa Commerce Sync plugin, the page asks the background work to run at the start
+of the next job that waits for one within 1,800 seconds (`Runner::STAFF_REPEAT_CAP_SECONDS`); see
+[Background work](../architecture/background-work.md). Staff reach its page from:
 
 - **Price check** in the toolbar of **Discounts** and of **Taxes**;
-- Tools > Maintenance, the card **Price check**, with its button **Open the price check** and a line on where it stands;
+- Tools > Maintenance, the card **Price check**, with its button **Open the price check** and a line on where it stands
+  ("Last run ...; the next run starts at ..." while a run waits for its start);
 - the Dashboard's **Worth a look**, the tile **Prices**, when there is something to act on (below);
 - the bell, "The prices need a look", on the same rule.
 
@@ -144,8 +154,10 @@ with nothing found show neither. Both are for Super Users.
 
 - The tile is red when the last run failed, else amber. Its figure is the number of findings; its lines are the kinds of
   finding, the largest first, each a link to its section of the page ("3 sales above the price", "the price index is not
-  complete"); the strip shows three lines and how many more. It says when its data was taken, has its own **Check
-  again**, and leads to the page with **Open the price check**.
+  complete"); the strip shows three lines and how many more. It says when its data was taken or, while its check's job
+  is on, "Waiting; starts at ..." for a start ahead, "Waiting; starts shortly" for a job waiting its turn, or "A check
+  is running, 40% done.". Its action is **Check again**, **Check now** while the check waits for a start ahead, and
+  none while the check runs or is due. It leads to the page with **Open the price check**.
 - The notice, "The prices need a look", says "The price check found:", the kinds of finding with their counts, then
   "Open the price check to see each finding with the product or rule it is about."; for a failed run it says "The
   last price check failed; open the price check to run it again." and the reason. The check's job raises, updates or
@@ -158,6 +170,7 @@ with nothing found show neither. Both are for Super Users.
 | What you see | The usual cause |
 |---|---|
 | The page says the prices have not been checked yet | No run has kept a result: press **Check again** |
+| The page says a check starts at a later moment | Its run waits for that start, for example a run retried after a failed step: **Check now** makes it due at once |
 | The result says it may be out of date | A price row, a discount or a tax changed at or after the moment the run began: press **Check again** |
 | Two sections show "Not available" | The price index holds no prepared context for the anonymous visitor: run **Rebuild catalogue projections** from Tools |
 | A product meant to have no price, or a price of 0, is reported | Set the matching option to No |
