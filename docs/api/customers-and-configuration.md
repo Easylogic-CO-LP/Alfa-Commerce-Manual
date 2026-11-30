@@ -189,9 +189,9 @@ say.
 
 **New products.** `new_products` is `0` (**Applies to new products too**, the default), `1` (**Not applied to new
 products, for the days set in Options > General > Products**) or `2` (**Not applied to new products, for this many
-days:**, with `new_days`, the rule's own days, a whole number of 1 or more). A product's own choice of the New label (`new_label` of
-[Items](./catalogue.md#items)) counts first: a product set always new is always left out, one set never new is always
-reached.
+days:**, with `new_days`, the rule's own days, a whole number of 1 or more). A product's own choice of the New label
+(`new_label` of [Items](./catalogue.md#items)) counts first: a product set always new is always left out, one set never
+new is always reached.
 
 **The sale tag.** A write takes the fields of the discount's sale tag as its form's Advanced tab keeps them:
 `tag_list_slot` and `tag_item_slot` (the places of a card and of the product page, empty for **Not shown**, the
