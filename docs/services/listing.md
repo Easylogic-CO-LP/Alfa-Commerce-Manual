@@ -59,7 +59,9 @@ own; a request with filters is the whole state.
 - **Featured items**, **Featured only**, keeps the featured products (the star of the Items list).
 
 A link can say the same: `index.php?option=com_alfa&view=items&filter[discount][]=14`, `filter[label][]=3`,
-`filter[new]=1`, `filter[featured]=1`. The catalogue module's View all link carries the filters of its tab this way.
+`filter[new]=1`, `filter[featured]=1`. The View all link of a tab of the catalogue or the items module carries the
+filters of its tab this way, `filter[featured]=1` for a tab set to **Only featured** (see
+[The catalogue module](../modules/catalog.md)).
 
 ### Sort and page size
 

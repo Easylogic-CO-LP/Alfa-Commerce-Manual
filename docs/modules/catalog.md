@@ -30,7 +30,8 @@ labels the product shows on the shop's cards (see [Labels](../services/labels.md
 Place it in any template position, on any page (Content, Site Modules, New, **Alfa Catalog**): a showcase of new
 arrivals on the home page, the best sellers of a category beside its listing, a slider of brands, a category tree in
 a sidebar. The items (`mod_alfa_items`), categories (`mod_alfa_categories`) and manufacturers
-(`mod_alfa_manufacturers`) modules ship beside it, and each of them shows what one kind of this module shows; see
+(`mod_alfa_manufacturers`) modules ship beside it, and each of them shows what one kind of this module shows, its
+**Only featured** included; see
 [Using it in place of the other three modules](#using-it-in-place-of-the-other-three-modules).
 
 ## What you must provide
@@ -291,10 +292,13 @@ The module's folder in the source repository holds `MIGRATION-NOTES.md`, the map
 categories and manufacturers modules to this module's. No tool converts a module: a catalogue module is set up by hand
 as below, and placed, assigned to menu items and given its access and language as any module.
 
-**In place of an items module**, make one products tab for each of its tabs. Every setting has the same name and the
-same choices here (Label, Which products, Categories, Labels, Order, Number of products, View all link, Card
-settings), and so do the module's Style tab, its best sellers period and refresh, Custom CSS, Custom JavaScript,
-Caching and Cache Time. Then:
+**In place of an items module**, make one products tab for each of its tabs, with the same values: its Label, Show
+(here **Which products**), Only featured, Categories, Labels, Order, Number of items (here **Number of products**),
+View all link and Card settings are stored under the same names and take the same choices, and so do the module's
+Style tab, its best sellers period and refresh, Custom CSS, Custom JavaScript, Caching and Cache Time. An items tab
+with **Only featured** keeps to the featured products as a products tab does here: whatever its source, its best
+sellers ranked among the featured products and kept apart, its View all link carrying `filter[featured]=1`, and a
+tab of the whole catalogue named **Featured**. Then:
 
 - an override `html/mod_alfa_items/default_card.php` becomes `html/mod_alfa_catalog/default_card_product.php`;
   overrides of `default.php`, `default_group.php` and `default_slider.php` are written again against this module's
@@ -307,8 +311,10 @@ Caching and Cache Time. Then:
   instance on its element is `catalogSlider`.
 
 **In place of a categories module**, make one categories tab: Which categories **Inside a category**, **Start from**,
-**Levels (list)**, **Open (list)** and **Number of products** as the categories module's Start from, Levels, Open and
-Number of products, Order **As in the Categories list**, How many 0, and Show as **List**. Then:
+**Only featured**, **Levels (list)**, **Open (list)** and **Number of products** as the categories module's Start
+from, Only featured, Levels, Open and Number of products, Order **As in the Categories list**, How many 0, and Show
+as **List**. Both keep, with Only featured, the featured categories at the tree's first level, each with all the
+categories inside it. Then:
 
 - an override `html/mod_alfa_categories/default.php` becomes `default_list_category.php`, and `default_level.php`
   becomes `default_list_category_level.php`; a node keeps `id`, `name`, `link`, `count`, `current`, `open` and
@@ -321,9 +327,9 @@ Number of products, Order **As in the Categories list**, How many 0, and Show as
 This module reads the tree a level at a time, and keeps the records in the module cache, one entry per visitor's
 category, which the Advanced tab's Caching switches off.
 
-**In place of a manufacturers module**, make one manufacturers tab: **Manufacturers**, **Each shows**, **Link to**,
-**Order** and **How many** as the manufacturers module's Manufacturers, Show, Link to, Ordering and How many, and Show
-as **Grid** (or **List** for a sidebar: name, small logo, count). Then:
+**In place of a manufacturers module**, make one manufacturers tab: **Manufacturers**, **Only featured**, **Each
+shows**, **Link to**, **Order** and **How many** as the manufacturers module's Manufacturers, Only featured, Show,
+Link to, Ordering and How many, and Show as **Grid** (or **List** for a sidebar: name, small logo, count). Then:
 
 - an override `html/mod_alfa_manufacturers/default.php` becomes `default_card_manufacturer.php` (one card) or
   `default_list_manufacturer.php` (the list); an entry keeps `id`, `name` and `link`, and its logo is `image`, with
