@@ -90,6 +90,7 @@ them:
 |---|
 | The six `onAlfaPanel...` events of a panel your plugin owns ([Creating an Admin Panel](./admin-panels.md)) |
 | `onExecuteToolAction` (a tool your plugin runs) and `onClearData` (clearing the data your plugin owns) |
+| `onAlfaDeclareWork`, `onAlfaRunTask`, `onAlfaRunJob` and `onAlfaWorkSettled` (background work of your plugin, [Background work of a plugin](./background-work-plugins.md)) |
 
 When Alfa addresses one of them to a plugin that also lists it in `getSubscribedEvents()`, it writes an error to
 Joomla's log. The plugin on this page handles no targeted event, so it has none of these methods.
@@ -107,7 +108,7 @@ Every time your plugin adds something, it names itself first, as **group.element
 | Markup in a slot | `$context->append('alfa.keeplist', $html)` |
 | A menu entry, a menu heading | `$event->item('alfa.keeplist', 'keeplist')`, `$event->section('alfa.keeplist', $key, $ordering)` |
 | A permission | `$event->action('alfa.keeplist', 'alfa.keeplist.manage', $titleKey)` |
-| A dashboard card | `$event->main('alfa.keeplist', 'kept', $titleKey)` |
+| A dashboard card, a tile of the attention strip | `$event->main('alfa.keeplist', 'kept', $titleKey)`, `$event->attention('alfa.keeplist', 'kept')` |
 
 The name is a label that tells Alfa which plugin added what. It is not a permission. A name that is not exactly two
 parts joined by one dot, in lower case letters, digits, underscores or hyphens, is refused with an
@@ -155,12 +156,16 @@ public function onAlfaAdminListColumns(AdminListColumnsEvent $event): void
 name by mistake (`list`, `edit`, `save` or `delete`) it throws an error that names the method to use instead.
 
 :::warning A wrong entity name fails silently
-`targets('orders')` (plural) never matches and never complains. Your handler simply does nothing. These are the 26
+`targets('orders')` (plural) never matches and never complains. Your handler simply does nothing. These are the 31
 entity names, exactly as written:
 
-`cart`, `cartrule`, `category`, `currency`, `discount`, `document`, `documenttype`, `formfield`, `formfieldgroup`,
-`inventorymovement`, `item`, `itemfield`, `location`, `manufacturer`, `notification`, `order`, `orderstatus`,
-`payment`, `place`, `reservation`, `series`, `shipment`, `tax`, `user`, `usergroup`, `webhook`
+`cart`, `cartrule`, `category`, `currency`, `delivery`, `discount`, `document`, `documenttype`, `formfield`,
+`formfieldgroup`, `inventorymovement`, `item`, `itemfield`, `label`, `location`, `manufacturer`, `notification`,
+`order`, `orderstatus`, `pagesection`, `payment`, `place`, `reservation`, `series`, `shipment`, `task`, `tax`, `user`,
+`usergroup`, `webhook`, `webhookdelivery`
+
+`delivery` is the list of the outgoing notifications, `task` the Background screen's, `webhookdelivery` a webhook's
+deliveries, and `pagesection` the Sections list.
 
 They are singular and lower case. Each is the value of `protected string $alfaEntity` on a model in
 `administrator/src/Model/`. While developing, `$event->getContext()` shows the one you are on.
@@ -359,6 +364,18 @@ if (!$event->getAdminContext()->user->authorise('alfa.keeplist.manage', 'com_alf
 }
 ```
 
+## What every screen of Alfa Commerce has
+
+Some things are the same on every administrator screen of Alfa Commerce, and a plugin's parts follow them:
+
+| What | How it works | What your plugin does |
+|---|---|---|
+| The wrapper | Every screen, the edit screens and the panels included, is drawn inside `<div id="alfa-app" data-view="...">`, with the view's name in lower case (`orders`, `item`, `panel`). Alfa's administrator styles are scoped to it, so they never reach Joomla's own screens. | Scope your stylesheet the same way (`#alfa-app[data-view="orders"] .your-class`). Your markup in a slot, a cell or a tab takes Alfa's look. |
+| The way back | A record opened from a page carries that page as its way back (`return`, base64 encoded), so its **Close** and **Save & Close** lead back there: to a list, to the Dashboard, to the page whose bell it was opened from. `AlfaHelper::withReturn($url)` adds the current page to a link that opens a record (`task=<view>.edit`) and leaves any other link as it is; `AlfaHelper::returnPage()` gives the current page's address as that value; `AlfaHelper::returnAddress($input)` reads the address a request names, and answers `''` for none or for an address outside the site. | Build a link of yours that opens one of Alfa's records with `withReturn()`, as Alfa's own links are built. |
+| Anchors | An anchor in the address lands below the toolbar, which stays at the top of the page as it scrolls (the custom property `--alfa-anchor-offset`). | Nothing: an element of yours with an `id` inside the wrapper lands the same way. |
+| The action frame | A link marked `data-action-frame-link` opens in a window over the page instead of leaving it, titled by its `data-frame-title`. `data-frame-height` sets the window's height (72 % of the screen's height unless given), and `data-frame-plain` shows the page as it is (a storefront page). A page left in the window by an earlier opening stays hidden until the new one has arrived, and closing the window empties it. When the page in it is an edit form (`layout=edit`) or the Options, and it goes elsewhere (it was saved or closed), the window closes by itself. | Mark a link of yours with the same attributes. The script is the web asset `com_alfa.actions` (`Alfa.openActionFrame(url, title, fields, opts)`): the Dashboard, the orders and items lists, and the order, item and discount edit screens load it; on another screen, load it with `useScript('com_alfa.actions')`. |
+| A list's filters | Each filter's first option has an empty value and names the filter ("- Select Status -", "- Kind of work -"). | Do the same for a filter you add (see [onAlfaAdminListFilters](./admin-screen-events.md#onalfaadminlistfilters)). |
+
 ## Where everything lands on the screen
 
 ```mermaid
@@ -425,12 +442,13 @@ six are announced to everyone and go in `getSubscribedEvents()`.
 |---|---|---|
 | An entry or a heading in the Alfa Commerce menu | `onAlfaBuildMenu` | `$event->item('group.element', $id)`, then `section()`, `title()`, `view()` or `panel()` or `link()`, `icon()`, `ordering()`, `access()`. `$event->section('group.element', $headingKey, $ordering)` places a heading. See [Creating an Admin Panel](./admin-panels.md). |
 | A permission | `onAlfaGetAccessActions` | `$event->action('group.element', $name, $titleKey, $descriptionKey)` |
-| A dashboard card | `onAlfaCollectCards` | `$event->top()`, `metrics()`, `main()`, `side()` or `bottom()`, each `('group.element', $id, $titleKey)` |
+| A dashboard card, or a tile of the Dashboard's attention strip | `onAlfaCollectCards` | `$event->top()`, `metrics()`, `main()`, `side()` or `bottom()`, each `('group.element', $id, $titleKey)`. A tile: `$event->attention('group.element', $id)`, then `reads()`, `ordering()`, `when()` and `shows()`; see [A tile of your own](../events/notification-and-setup-events.md#a-tile-of-your-own). |
 | A line in the setup checklist | `onAlfaCollectSetupChecks` | `$event->add('group.element', $id, $labelKey)`, then `->probe()`, `->reason()` and, for a sentence shown whatever the state, `->note(fn (): string => $key)`. A merchant can ignore a recommended or optional check of yours as they can core's; a required check cannot be ignored. Your check needs nothing for it. The evaluated row says `ignored`. |
-| A tool on the Tools screen | `onGetToolActions` | `$event->add('group.element', $id, $labelKey)`, then `->meta('surface', $tab)` to name the tab of Tools it is drawn on: a tool without a surface is not drawn. The tool is then run by `onExecuteToolAction`, which is addressed to your plugin alone: its public method `onExecuteToolAction(ExecuteToolActionEvent $event): void`. |
+| A tool on the Tools screen, or on the Background screen | `onGetToolActions` | `$event->add('group.element', $id, $labelKey)`, then `->meta('surface', $name)` to name where it is drawn: `maintenance`, `tasks` (the Background tab), `security`, `extensions` or `development` (shown to Super Users only) on Tools, or `background` for the list of **Run pending** on the Background screen. Any other name opens a tab of its own on Tools, titled by `->meta('surface_label', $key)`, else by the tool's label. A tool without a surface is not drawn. The tool is then run by `onExecuteToolAction`, which is addressed to your plugin alone: its public method `onExecuteToolAction(ExecuteToolActionEvent $event): void`. |
 | Document types | `onCollectDocumentTypeProviders` | `$event->addProvider('group.element', $provider, $version)` |
 | Clearing your plugin's data | `onClearData` | Addressed to your plugin alone: its public method `onClearData(ClearDataEvent $event): void`. |
 | A whole screen | The six `onAlfaPanel...` events | See [Creating an Admin Panel](./admin-panels.md) |
+| Background work, and a result kept for a tile | `onAlfaDeclareWork`, `onAlfaRunTask`, `onAlfaRunJob`, `onAlfaWorkSettled` | Addressed to your plugin alone: public methods of those names. See [Background work of a plugin](./background-work-plugins.md) and [Stored results](../architecture/stored-results.md). |
 
 Every contribution names the plugin first, then what it contributes: the entries above and the four registries,
 `addProjection()`, `addEngine()` and both `addProvider()` (document types, and stock allocation). A call that builds an
@@ -439,7 +457,8 @@ a registry answers the event, so a plugin's contributions chain on it
 (`$event->addProvider('alfa.mypack', $invoices, '1.0.0')->addProvider('alfa.mypack', $credits, '1.0.0')`). There is one
 way to make each call; passing the object first is refused with a type error.
 
-How stock is allocated is not one of these. It belongs to a plugin family of its own, `alfa-inventory`.
+How stock is allocated is not one of these. It belongs to a plugin family of its own, the group `inventory` (see
+[Stock events](../events/stock-events.md#oncollectstockallocationproviders)).
 
 ## Not documented yet
 
