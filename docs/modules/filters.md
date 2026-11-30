@@ -54,9 +54,9 @@ section) and hides one (its eye). An arrangement stores only what was changed: a
 its place beside its neighbours, and **Reset to backend ordering** forgets the arrangement. An option group with no
 option left for the current results is not drawn.
 
-- **Labels** offers the published labels whose **Offered as a filter** switch is on (on the Labels screen) and that
-  at least one product of the results carries, in the Labels screen's order. Several ticked list the products that
-  carry any of them.
+- **Labels** offers the labels that are published, within their dates, with **Offered as a filter** on (on the
+  Labels screen), and that at least one product of the results carries, in the Labels screen's order. Several ticked
+  list the products that carry any of them.
 - **Discount** is drawn only when the switch **Discount rules** on the **Panel Sections** tab is on (off by default).
   It offers the published discount rules that price at least one product of the results now, each by its **Customer
   label**, else its **Name**, in the Discounts screen's order. Several ticked list the
@@ -275,9 +275,9 @@ while the dialog lies over the page (`.filters-offcanvas:modal`).
 | A group shows no search box | It has fewer options than **From how many options**, or it is shown as a dropdown. |
 | A group shows no Show more | It holds at most one option more than its number, its number is 0, or it is shown as a dropdown. |
 | No Discount section | **Discount rules** is off on the **Panel Sections** tab, no published rule prices a product of the results now, the price index is being built after an update, the visitor's own prices are being prepared, or the shop shows its catalogue only. |
-| No Labels section | No published label has **Offered as a filter** on, or no product of the results carries one. |
+| No Labels section | No label that is published and within its dates has **Offered as a filter** on, or no product of the results carries one. |
 | No price slider | The products the other filters leave have no price above 0, the visitor's own prices are being prepared, or the shop shows its catalogue only. |
-| A count still shows a product that is no longer published | The product's publishing window ended without a save; the kept counts follow within 300 seconds. |
+| A count includes a product whose publishing window has ended | The window ended without a save, which moves no number; the kept counts follow within 300 seconds. |
 | The column has no background | No **Background** colour is chosen: as a column the module paints nothing of its own. |
 
 ## Not documented yet
