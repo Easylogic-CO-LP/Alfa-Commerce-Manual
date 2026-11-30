@@ -854,7 +854,10 @@ are the same. A storefront list narrowed to a discount rule reads them: the prod
 rules named, now, for the visitor; not a product the rule reaches by its scope alone, nor one whose own sale replaces
 it. The **Discount** filter under an **Items** menu item's **Preset Filters**, the REST catalogue's `filter[discount]`
 and the filters module's **Discount** section narrow a list this way (see [The filters module](../modules/filters.md)
-and [Catalogue](../api/catalogue.md)).
+and [Catalogue](../api/catalogue.md)). The filters module offers only the rules set to **In the shop's filters**, and
+none while Options > General > Catalog, **Discount filter**, is **Hide**; a menu item's preset and `filter[discount]`
+narrow the list by any rule, and the list's bar then carries a rule it may not show unseen, so a submit of the bar
+keeps the list (see [The discount filter in the shop](./discounts.md#the-discount-filter-in-the-shop)).
 
 The product list reads, by key, the row of `#__alfa_items.price_combination_id`: the combination the product's card
 opens on (`#__alfa_items.opening_combination_id`, the default combination when it can be bought, else the first that

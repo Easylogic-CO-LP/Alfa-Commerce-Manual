@@ -19,8 +19,8 @@ a variant, the **Reach** of a discount, what a save does to the stored prices, a
 
 | Screen | What it holds |
 |---|---|
-| **Discounts** | The discount rules in the order they apply, top to bottom, under a line on how that order decides; a **Period** column and filter, and **Price check** in the toolbar |
-| A discount, tab **Discount** | Its value, its type, when it applies, its behaviour, its period, and **Applies to**: what it reaches, part by part |
+| **Discounts** | The discount rules in the order they apply, top to bottom, under a line on how that order decides; a **Period** column and filter, a **Filters** column, and **Price check** in the toolbar |
+| A discount, tab **Discount** | Its value, its type, when it applies, its behaviour, its period, whether the shop's filters offer it, and **Applies to**: what it reaches, part by part |
 | A discount, tab **Advanced** | Its sale badge: **Catalogue card**, **Item page** and **Appearance** |
 | A saved discount, toolbar **Reach** | The published products the rule reaches, listed live; **Check again** in its menu |
 | **Taxes** | The tax rules in the order they apply, top to bottom, under a line on how that order decides, and **Price check** in the toolbar |
@@ -52,7 +52,9 @@ in UTC: **In its period**, "Expired on" with the date, or "Starts on" with the d
 time zone, which is named beside it. An expired rule is marked amber and one not started yet blue. A rule whose end is
 the very moment is still in its period. The filter **Select period** offers **In its period**, **Expired** and **Not
 started yet**, with the engine's own conditions, so the list and the engine never disagree about a rule
-(`RulePeriod`). A published rule outside its period lowers no price; the price check lists such rules too.
+(`RulePeriod`). A published rule outside its period lowers no price; the price check lists such rules too. **Filters**
+says whether the shop's filters offer the rule, its **In the shop's filters** switch: a check mark, or No (see
+[The discount filter in the shop](#the-discount-filter-in-the-shop)).
 
 ### The Discount tab
 
@@ -66,9 +68,29 @@ the price breakdown. Then:
 | **Apply before tax** | **Before Tax** (the default) or **After Tax**: the stage it is taken in |
 | **Behavior** | **Only this discount** (the default), **Combined** or **One after another**; see [Pricing](./pricing.md#when-several-discounts-or-taxes-apply-the-behaviour) |
 | **Start date**, **End date** | The period. A save refuses a period whose end is not after its start: "The end of the discount's period must be after its start." |
+| **In the shop's filters** | **Yes** (the default) or **No**: whether shoppers see the rule as a choice in the shop's filters (below) |
 
 The dates are Joomla calendars, typed and shown in the operator's time zone and in the date order of their
 administrator language, and stored in UTC.
+
+### The discount filter in the shop
+
+A storefront list can be narrowed to the products whose price comes from chosen discount rules now (see
+[The stored price index](./pricing.md#the-stored-price-index)). Two settings decide where shoppers see such a rule as
+a choice:
+
+- The rule's own **In the shop's filters**. **Yes**: shoppers see the rule as a choice in the shop's filters (the
+  **Discount** section of a filters module) while it gives a price to products of the list. **No**: it is never offered
+  there, and the list's bar does not show it.
+- Options > General > Catalog, **Discount filter**: **Show** (the default) or **Hide**. Hidden, no filter of the shop
+  shows a discount, whatever a filters module or a rule says.
+
+Neither stops a list from being narrowed to a rule: an **Items** menu item's preset still lists the products of its
+rules, and so does the REST catalogue's `filter[discount]`. The list's bar shows the rules that narrow it only when the
+shop shows the discount filter and every one of them is set to **Yes**; otherwise the bar carries the filter unseen, as
+a hidden field, so a submit of the bar keeps the list the menu item made. The filters module's own side is on
+[The filters module](../modules/filters.md); over the REST API the switch is the discount's `filterable` (see
+[Customers and configuration](../api/customers-and-configuration.md)).
 
 ### Applies to
 
