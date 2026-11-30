@@ -1,7 +1,7 @@
 ---
 sidebar_position: 10
 title: Background work
-description: How Alfa Commerce records follow-up work with a save, runs it, tries it again, finishes it and shows its outcome, and what an extension can and cannot do with it.
+description: How Alfa Commerce records follow-up work with a save, runs it, tries it again, finishes it and shows its outcome on the Background screen, how it keeps long work out of the requests people wait for, and what an extension can and cannot do with it.
 ---
 
 # Background work
@@ -9,12 +9,13 @@ description: How Alfa Commerce records follow-up work with a save, runs it, trie
 <AlfaVersion verified="2.3.0" />
 
 **Background work** is work that Alfa Commerce owes after a change was saved, or long work that cannot fit in one
-request. Alfa writes it down in the database first and carries it out afterwards. Staff see it under
-**Tools > Tasks**.
+request. Alfa writes it down in the database first and carries it out afterwards. Staff see it on the
+**Background** screen (System, **Background** in the Alfa Commerce menu).
 
-Alfa has it for one reason: so that nothing is lost and nothing is done twice. An e-mail must not go out for a change
-that was undone. A slow mail server must not hold an order. A closed browser or a server restart must not lose a
-document, an e-mail or a plugin's reaction.
+Alfa has it for two reasons. So that nothing is lost and nothing is done twice: an e-mail must not go out for a change
+that was undone, and a closed browser or a server restart must not lose a document, an e-mail or a plugin's reaction.
+And so that nobody waits for work that is not theirs to wait for: a slow mail server must not hold an order, and a
+change that reaches the whole catalogue must not hold the page that saved it.
 
 ```mermaid
 sequenceDiagram
@@ -59,12 +60,37 @@ There are two shapes of background work.
 | In plain words | One small piece of follow-up work that a saved change owes: "this order changed status, so send this e-mail" | Long work over many records, done a part at a time: "rebuild the search entry of every item" |
 | The technical name | A **single** (the table says `type = single`) | A **job** (`type = job`) |
 | Tied to a save | Yes. It is written in the same save as the change. If the change is undone, the task is gone with it. | Only when it is asked for inside a save: then it is written with that save. Otherwise it stands on its own. |
-| When it first runs | In the same request, right after the save is final | When the engine next runs (see [What makes the engine run](#what-makes-the-engine-run)) |
+| When it first runs | In the same request, right after the save is final. An e-mail of a request somebody waits for is the exception: the engine sends it (see [When it first runs](#when-it-first-runs)). | When the engine next runs (see [What makes the engine run](#what-makes-the-engine-run)) |
 | How it runs | In one go | In parts (**chunks**), each part's progress saved as a whole or not at all |
 | How many at once | Any number | One waiting or running job for each thing it covers. A second request for the same thing joins the first. |
 | If the outcome cannot be known | It is **held** for staff | Cannot happen: an unfinished part is done again from the last saved place |
 
 Both are rows of one table, `#__alfa_tasks`. The [database page](./database-schema.md) describes the tables.
+
+### What a request does, and what it leaves to the background
+
+A request that somebody waits for (a shopper's page, a member of staff's save, an API call) does only work whose cost
+is known before it starts, and leaves the rest to the background:
+
+- **Bounded work in the request.** Work a request may do is weighed first against a bound that the code names. A
+  change of prices works out the price index rows it reaches in its own request only while they fit 2,000 rows
+  (`PriceIndexWorkPolicy::INLINE_ROWS`) and one second (`INLINE_SECONDS`); past that, the products are marked owed and
+  the job "Rebuild catalogue projections" works them (see [Pricing](../services/pricing.md)). The Inventory audit
+  repairs a listed selection of up to 50 products in the request (`StockRepairJob::INLINE_MAX`); more than that, and a
+  whole section, is a job (see [Stock](../services/stock.md#the-stock-audit)).
+- **Everything longer is a job.** A job runs in parts of about 100 milliseconds each, in the turns of the engine,
+  never in the request that asked for it. The request answers at once; where staff asked for the work, the message
+  says that it follows in the background.
+- **No mail server in a request somebody waits for.** The e-mails of an order's placement, of an order created over
+  the REST API and of a payment provider's return or notification are sent by the engine (see
+  [When it first runs](#when-it-first-runs)).
+- **Pages read what was kept.** The Dashboard's figures and tiles, the price check, the Inventory audit, the setup
+  checklist and the orders' reconciliation filters read results their own jobs keep. No page works out a check of the
+  whole shop while it is served: see [Stored results](./stored-results.md).
+- **Every limit has a name and a kind.** A limit is a constant in the code: a work bound of one request (as above), a
+  display limit (a list that shows its first rows says how many more there are), a retention (how long something is
+  kept) or a safety limit (a run stops after so many steps that only failed). The engine's own turns are bounded the
+  same way (see [What makes the engine run](#what-makes-the-engine-run)).
 
 ## When it is used
 
@@ -82,17 +108,44 @@ Alfa creates tasks at these moments:
 | A notification is raised while something is being saved | The notification, written as soon as the save is final |
 | A task or job of a plugin ends, and the plugin has a public `onAlfaWorkSettled` | The task that tells it (`work.settled`), written in the same save that ends the work |
 
-Alfa creates jobs for: preparing the list prices of a pricing context that is new to the shop, or its next generation
-(`price.set.prepare`, one job a context, its scope `price.set.prepare:<context id>`), removing the generations of the
-price index that a newer one replaced and the periods that ended (`price.index.tidy`, once a day and after each
-switch; it also switches live the prepared generations that wait for nothing), rebuilding catalogue entries of items, rebuilding the search index, applying stock movements that are still
-owed, recreating thumbnails, deleting finished tasks, fetching the images a REST API write gave by their address
-(`media.fetch`, one job a write; see [Catalogue](../api/catalogue.md#images-given-by-their-address)), reminding staff
-three days before a card dispute's evidence is due (`order.dispute.remind`, one job a deadline), and telling each
-consumer of the shop's changes what it is owed (`outbound.deliver`, one job a consumer; see
-[Outgoing notifications](../api/notifications.md)). The changes a consumer is owed are written in the save of the
-change itself, as a task is. A plugin of an `alfa` group asks for the tasks and jobs it declares, under its own names
-(see [Background work of a plugin](../plugins/background-work-plugins.md)).
+Alfa creates these jobs. The name in quotes is the one the Background screen shows.
+
+| Job | What it does | When it is asked for |
+|---|---|---|
+| `price.set.prepare`, "Prepare the list prices of a pricing context" | Prepares the list prices of a pricing context that is new to the shop, or its next generation | One job a context, its scope `price.set.prepare:<context id>` |
+| `price.index.tidy`, "Remove the price index's replaced and ended prices" | Removes the generations of the price index that a newer one replaced and the periods that ended. It also switches live the prepared generations that wait for nothing. | Once a day, and after each switch |
+| `catalogue.rebuild`, "Rebuild catalogue projections" | Rebuilds the catalogue entries (prices, item field values, search entries) of the items that are owed | When a change leaves items owed, and from Tools |
+| `search.rebuild`, "Rebuild the search index" | Rebuilds the index of the search engine set in Options | When staff ask for it on Tools, one job an engine |
+| `search.words`, "Build the shop's search index" | Writes the words of every product the shop's own search index owes | Every hour, after a change of the search settings, and from Tools |
+| `stock.effects.drain`, "Apply outstanding stock movements" | Applies the stock movements that are still owed | Whenever a movement is found owed |
+| `stock.repair`, "Repair the stock figures of the products a stock audit section lists" | Repairs the stock figures of the products an Inventory audit section lists, one after the other | Repair all on the Inventory audit page |
+| `media.thumbnails.recreate`, "Recreate thumbnails" | Makes the gallery's thumbnails again, missing ones or all | From Tools |
+| `media.fetch`, "Fetch images given by address" | Fetches the images a REST API write gave by their address (see [Catalogue](../api/catalogue.md#images-given-by-their-address)) | One job a write |
+| `tasks.prune`, "Delete finished tasks" | Deletes the finished tasks and jobs that are old enough | Every hour |
+| `order.dispute.remind`, "Dispute deadline reminder" | Reminds staff three days before a card dispute's evidence is due | One job a deadline |
+| `outbound.deliver`, "Outgoing notifications" | Tells a consumer of the shop's changes what it is owed (see [Outgoing notifications](../api/notifications.md)) | One job a consumer |
+| `discount.reach`, "Check a discount rule's reach" | Counts the products a discount rule reaches | When the Reach card's estimate is more work than the form's request may do |
+| `cart.retention`, "Delete the carts past their retention" | Deletes every cart nobody has touched for longer than its retention: 7 days for an empty cart, 90 days for a cart with items | Once a day, and **Purge expired carts** on the Carts list |
+| `price.audit`, `stock.audit`, `setup.checklist`, `order.reconciliation`, `dashboard.figures` | Work out the price check, the inventory audit, the setup checklist, the orders' reconciliation and the Dashboard's figures, and keep them | By their schedules and after the changes they read: see [Stored results](./stored-results.md) |
+
+The changes a consumer is owed are written in the save of the change itself, as a task is. A plugin of an `alfa`
+group asks for the tasks and jobs it declares, under its own names (see
+[Background work of a plugin](../plugins/background-work-plugins.md)).
+
+**The cart retention.** One run measures every cart's silence from the same moment, read when it begins, and walks
+the expired carts in bites, after the last cart of the bite before. A cart a shopper touches while it runs is left
+alone. Each cart goes, with its lines, its chosen options and its held coupon codes, in a transaction of its own; an
+order is never touched, since a cart that became an order was removed when the order was placed. Its report says how
+many carts it deleted, how many it left in use and how many it examined. **Purge expired carts** asks first, then asks
+for the job at once (or joins the run that waits or runs) and opens its progress on the Background screen.
+
+**The search index rebuild's finish.** When the walk of the catalogue ends, the finish takes three steps: what was
+saved while the walk ran is written again; then the engine is waited for until it has applied what it acknowledged,
+each step waiting at most what its turn of the engine has left, in a window of 20 seconds
+(`SearchRebuildJob::FINISH_TIMEOUT`) counted across the steps from the first; last, the new index is switched in once.
+A window that ends with the engine still unsettled fails the step ("... had not applied the new search index within
+20 seconds; it is waited for again on the next try, and the index in use stays until then."), and its retry waits in
+a window of its own.
 
 The picture of a status change, with each task in its place, is on [Event flows](../events/flows.md).
 
@@ -100,8 +153,8 @@ The picture of a status change, with each task in its place, is on [Event flows]
 
 ### The states
 
-The column `state` holds one of these words. Tools > Tasks shows a failed task as **Failed** and a held one as
-**Outcome unknown**.
+The column `state` holds one of these words. The Background screen shows a failed task as **Failed** and a held one
+as **Outcome unknown**.
 
 | State | What it means |
 |---|---|
@@ -143,7 +196,28 @@ Alfa's own tasks are never cancelled.
 4. A request that is still busy with its own tasks keeps them for itself. If that request dies while it holds a
    task, the hold runs out after 15 minutes (900 seconds).
 
-A task is never scheduled for a later time on purpose. Running later is only the rescue.
+**The one exception: e-mails a request leaves to the background.** Nobody waits for a mail server. In a request that
+somebody waits for, an e-mail task (the order confirmation, a status e-mail, a dispute e-mail) does not run at step 2:
+
+| The request | Who would wait |
+|---|---|
+| An order is placed at the checkout, or from the order builder | The customer, or the member of staff |
+| An order is created with its lines over the REST API | The other system |
+| A customer comes back from a payment provider, and the order's pages ask the provider whether it was paid | The customer |
+| A payment or shipping provider sends its notification to the shop | The provider |
+
+The e-mail task stays `pending`, marked as left to the background (the column `background` of `#__alfa_tasks`), and
+is due for the engine at once: the 120 seconds of step 3 do not apply to it. The next turn of the engine sends it with
+everything a task has (each recipient recorded as it is sent and never sent again, the tries, the hold for staff, the
+entry on the order's History). The page the customer lands on asks for that turn once it has loaded, and so does
+every other trigger of [What makes the engine run](#what-makes-the-engine-run), the turn an API request runs after
+its answer among them. The tasks around it run in the request as before, in their order, and an e-mail that waits for
+the one before it still waits.
+
+A process that sends no mail (Joomla's **Send Mail** set to No) waits for no mail server: there the e-mail tasks run in
+the request as before and record at once that nothing was sent, so that no other process sends them in its place.
+
+A task is never scheduled for a later time on purpose. Running later is only the rescue, and the e-mails above.
 
 ### If it fails: each kind has its own rule
 
@@ -175,12 +249,12 @@ So a task of such a kind is tried at most seven times.
 
 ### The kinds of task and their rules
 
-The name in the first column is what Tools > Tasks shows. The name in code style is what the API shows in the field
-`handler`.
+The name in the first column is what the Background screen shows. The name in code style is what the API shows in the
+field `handler`.
 
 | Kind of task | What it does | Tried again by itself after a failure | If the request stopped in the middle | What staff can do when it is failed or held | Kept when done |
 |---|---|---|---|---|---|
-| Stock movement after a status change (`order.stock`) | Applies the stock movement the status change asks for. What it cannot apply is left to the job "Apply outstanding stock movements". | Yes, with the waits above, and a failure that stays raises a notice in Tools > Tasks and the bell. | Run again | Mark resolved | 7 days |
+| Stock movement after a status change (`order.stock`) | Applies the stock movement the status change asks for. What it cannot apply is left to the job "Apply outstanding stock movements". | Yes, with the waits above, and a failure that stays raises a notice in the bell and stands on the Background screen under Needs attention. | Run again | Mark resolved | 7 days |
 | Stock movement of a document that a stock plugin refused (`order.document_stock`) | Stands for a document whose stock movement a stock plugin refused on purpose. Run again tries the movement once the plugin allows it. | No. Its first run fails with the plugin's words and waits for staff. | Run again | **Run again**, Mark resolved | 30 days |
 | Download access after a status change or a payment (`order.entitlements`) | Gives or takes away the order's download access, by the status the order is in when it runs | Yes | Run again | Mark resolved | 7 days |
 | Documents after a status change or a payment (`order.documents`) | Issues the documents the status issues | Yes, for a failure such as a busy database. A document the shop's data refuses (no series, a missing tax number) raises its own alert and is not tried again. | Run again | Mark resolved | 7 days |
@@ -192,7 +266,7 @@ The name in the first column is what Tools > Tasks shows. The name in code style
 | Order status after a payment (`payment.automation`) | Moves the order to the status the payment's state asks for | Yes | Run again | Mark resolved | 7 days |
 | Order status after a shipment (`shipment.automation`) | Moves the order to the status the shipment's state asks for | Yes | Run again | Mark resolved | 7 days |
 | Payment refunded once its refunds cover it (`payment.refund_flip`) | Marks a payment refunded when its settled refunds cover it | Yes | Run again | Mark resolved | 7 days |
-| Notification after a save (`notice`) | Writes a notification raised during a save | Yes. A failure is only written to the log. | Written later by the engine | Mark resolved. It raises no notice, so only Tools > Tasks shows it. | Deleted as soon as it is written |
+| Notification after a save (`notice`) | Writes a notification raised during a save | Yes. A failure is only written to the log. | Written later by the engine | Mark resolved. It raises no notice, so only the Background screen shows it. | Deleted as soon as it is written |
 | An extension told how its task or job ended (`work.settled`) | Calls the plugin's `onAlfaWorkSettled` with the task or job as it ended | Yes, with the waits above | Run again | **Run again**, Mark resolved | 30 days |
 | A plugin's own task (the name it declares, under its own label) | What the plugin's `onAlfaRunTask` does | When the plugin says so (`WorkFailure::retry()`), and for an unexpected error when it declares the task `repeatable()` | Run again when `repeatable()`, otherwise held | **Run again**, Mark resolved | 30 days |
 
@@ -215,16 +289,17 @@ Three kinds of task have parts, and each part is recorded on its own as soon as 
 
 A part recorded as done is never done again, not by an automatic try and not by Resend or Run again.
 
-### What staff can do in Tools > Tasks
+### What staff can do on the Background screen
 
-A task that is `failed` or `held` raises a standing notification that links to Tools > Tasks. It is a danger notice
-while an e-mail or a plugin reaction is among them, otherwise a warning.
+A task that is `failed` or `held`, and a job that is `failed`, raise a standing notification, "Background work needs
+attention", that links to the Background screen. It is a danger notice while an e-mail or a plugin reaction is among
+them, otherwise a warning. Only staff who may use Tools see it.
 
 | Button | Offered for | What it does |
 |---|---|---|
 | **Resend** | A failed or held e-mail task | Writes a new task that sends only to the recipients not recorded as sent. The old task becomes `resolved`. |
 | **Run again** | A failed or held plugin reaction, a document's refused stock movement, a plugin's own task, or the task that tells a plugin how its work ended | Writes a new task that does only the parts not recorded as done: for a plugin reaction, it calls only the listeners not recorded as done. The old task becomes `resolved`. |
-| **Mark resolved** | Every failed or held task | Closes the task with no action. A reason must be typed. |
+| **Mark resolved** | Every failed or held task | Closes the task with no action. A reason must be typed ("Why nothing more is needed", at most 500 characters). |
 
 A plugin's task or job is listed with its label in the plugin's own words and the plugin's name beneath it, and a
 done job with its result. When the plugin cannot run a job, its row says why: the extension is disabled, or no longer
@@ -237,7 +312,8 @@ these buttons.
 ### How its final state can be understood
 
 **The task's own history.** Every task keeps a list of what happened to it: every try, every part, every button
-staff pressed, with the time, what started it and the user. Tools > Tasks shows it. The entries are:
+staff pressed, with the time, what started it and the user. The Background screen shows it, folded under "History"
+and its number of entries. The entries are:
 
 | Entry | Written when |
 |---|---|
@@ -269,9 +345,11 @@ Mark resolved, with who did it. These entries stay after the task itself is dele
 | `done`, of every other kind (the e-mails, the plugins' reaction, a plugin's own tasks) | 30 days after it finished |
 | `cancelled` | 30 days after it was cancelled |
 
-The deletion is itself a job, "Delete finished tasks", which runs about once an hour. Staff can also start it from
-Tools > Tasks, and a server can run it with the console command `alfa:tasks:prune` (see
-[System, console and task plugins](../plugins/system-console-task-plugins.md)).
+The deletion is itself a job, "Delete finished tasks", which runs about once an hour. Staff can also start it on the
+Background screen (**Clean up completed jobs**, after the divider in the list of **Run pending**, which asks first),
+and a server can run it with the console command `alfa:tasks:prune` (see
+[System, console and task plugins](../plugins/system-console-task-plugins.md)). Staff can also delete the finished
+entries they check on the Background screen, whatever their age.
 
 ### Example: a status change with one listener that fails
 
@@ -283,8 +361,8 @@ Tools > Tasks, and a server can run it with the console command `alfa:tasks:prun
 4. The first listener of `onOrderStatusChange` ends normally. The second throws an error.
 5. The fourth task is `failed`. Its history says: first listener `done`, second listener `failed` with the error.
    The order's History says "Plugin reaction failed". A danger notification appears.
-6. Nothing more happens by itself. Staff open Tools > Tasks and press **Run again**. A new task calls the second
-   listener only. If it ends normally, the new task is `done`.
+6. Nothing more happens by itself. Staff open the Background screen and press **Run again**. A new task calls the
+   second listener only. If it ends normally, the new task is `done`.
 
 ## The life of a job
 
@@ -326,20 +404,22 @@ they finish, so that nothing the second request meant is missed.
 - Then it lets the job do one part (a **chunk**) after the other. The first part of a run has a size fixed for its kind.
   After that the engine measures how long a record takes and aims each part at about 100 milliseconds of work.
 - Each part ends with the place the job has reached (its **checkpoint**) and the count of records done, saved in
-  one transaction. The search index, the deletion of tasks, the dispute reminder and a plugin's job that calls no
-  other system write their part in that same transaction, so a part that fails is undone as a whole. The other kinds
-  write through transactions of their own first (the price lists, the catalogue entries, the stock movements, the
-  thumbnails, the images fetched, the deliveries, the tidy of the price index and a plugin's job declared
-  `callsOtherSystems()`), because their services take locks of their own or call another system. Each of
-  them is made so that doing a part a second time does no harm, and a plugin's own job must be made so too.
+  one transaction. The search engine's index rebuild, the deletion of tasks, the dispute reminder, the stock repair,
+  the cart retention, the inventory audit, the setup checklist, the orders' reconciliation, the Dashboard's figures
+  and a plugin's job that calls no other system write their part in that same transaction, so a part that fails is
+  undone as a whole. The other kinds write through transactions of their own first (the price lists, the catalogue
+  entries, the stock movements, the thumbnails, the images fetched, the deliveries, the tidy of the price index, the
+  price check, a discount rule's reach, the shop's search index and a plugin's job declared `callsOtherSystems()`),
+  because their services take locks of their own or call another system. Each of them is made so that doing a part
+  a second time does no harm, and a plugin's own job must be made so too.
 - Progress is `done_units` out of `total_units`. The percentage shown is done divided by total, 100 when the job is
   done, and 0 when the total is 0.
 - When the time of a run is used up, the job goes back to `pending` and the next run continues from the checkpoint.
 - If the server stops in the middle of a part, the job stays `running` for at most 30 seconds. Then the engine takes
   it again. The lost part's checkpoint was never saved, so it still points at the last saved part, and that part is
   done again.
-- Jobs marked heavy (price lists, catalogue entries, the search index, thumbnails, and a plugin's job declared
-  `heavy()`) run one at a time across the whole shop.
+- Jobs marked heavy (price lists, catalogue entries, the search engine's index, the shop's search index, thumbnails,
+  and a plugin's job declared `heavy()`) run one at a time across the whole shop.
 
 ### If a part fails
 
@@ -356,7 +436,8 @@ they finish, so that nothing the second request meant is missed.
 
 | Button | Offered for | What it does |
 |---|---|---|
-| **Process now** | A waiting job | Opens a progress page that works the job in steps of 2 seconds while the page is open, and shows how far it is |
+| **Process now** | A waiting job | Opens the job's progress card on the Background screen, which works the job in steps of 2 seconds while the page is open, and shows how far it is |
+| **Follow** | A waiting or running job that something already drives (another page, the engine) | Opens the same progress card, to follow it |
 | **Retry** | A failed job | Puts it back in the queue with its failures reset. It continues from where it stopped. Refused when another job for the same thing is already waiting or running. |
 | **Mark resolved** | A failed job | Closes it, with a reason |
 | **Cancel** | A plugin's job that waits or runs | Closes it, with a reason. A waiting job is cancelled at once. A running one finishes no further part: the part in progress keeps nothing, then the job is `cancelled`, or, when it was asked for again meanwhile, starts again from the beginning. |
@@ -365,22 +446,24 @@ Alfa's own jobs cannot be cancelled.
 
 ### How long a finished job is kept
 
-A `done` or `resolved` job is deleted after 30 days. One exception: for each job that covers the whole shop (stock
-movements, catalogue entries, the search index, thumbnails, the deletion of tasks, the tidy of the price index), the
-newest finished run is never deleted, so that Tools > Tasks can always show the last run. A plugin's `done`, `resolved`
-or `cancelled` job is deleted after 30 days. A `failed` job stays until staff act, or until a later job for the same
-thing ends done, which closes it.
+A `done` or `resolved` job is deleted after 30 days. One exception: the newest `done` run of every job that covers
+the whole shop is never deleted by age, so that the Background screen can always show its last run and what it
+reported. Such a job is one whose scope is its own name, Alfa's or an extension's: the stock movements, the catalogue
+entries, the shop's search index, thumbnails, the deletion of tasks, the tidy of the price index, the cart retention,
+the five stored results, and a plugin's job asked for without a scope. The search engine's index rebuild counts too,
+one for each engine. A plugin's other `done`, `resolved` or `cancelled` jobs are deleted after 30 days. A `failed` job
+stays until staff act, or until a later job for the same thing ends done, which closes it.
 
 ### Where a job's state is read
 
-**Tools > Tasks.** The list of jobs shows what each covers, how far it is, when it started and finished, and its
-last error.
+**The Background screen.** Its list shows what each job covers, how far it is, when it started and finished, its
+last error and what it reported (see [The Background screen](#the-background-screen)).
 
 **The REST API.** Three routes, under `/api/index.php/v1/alfa/tasks`:
 
 | Request | Who may call it | Answer |
 |---|---|---|
-| `GET v1/alfa/tasks` | A user with the Tools permission. Anyone else: 403. | The tasks and jobs, newest first, 20 to a page, 100 at most (`page[limit]`, `page[offset]`). Filters: `filter[state]`, `filter[type]` (`single` or `job`), `filter[owner]` (`com_alfa`, or a plugin as `alfa.example`). |
+| `GET v1/alfa/tasks` | A user with the Tools permission. Anyone else: 403. | The tasks and jobs, newest first, 20 to a page, 100 at most (`page[limit]`, `page[offset]`; a `page[limit]` above 100 is answered with 100 and a `page_limit` entry in `meta.warnings`). Filters: `filter[state]`, `filter[type]` (`single` or `job`), `filter[owner]` (`com_alfa`, or a plugin as `alfa.example`). |
 | `GET v1/alfa/tasks/{id}` | The user who created it. For an Alfa task about an order: also anyone who may view orders. For anything else, a plugin's task about an order included: also anyone with the Tools permission. | One task or job. For everyone else, and for a task that no longer exists: 404, so that nobody learns whether a task exists. |
 | `POST v1/alfa/tasks/{id}/process` | A user with the Tools permission who may read it | Works that job for up to 2 seconds. **200** with the job when it is no longer waiting or running. **202** with the headers `Location` (the job's address) and `Retry-After: 5` while it still is. **409** when the id is a task and not a job. **403** without the Tools permission. |
 
@@ -405,14 +488,117 @@ joined. An order's answer lists the order's tasks too, each in the state it is i
 
 ### Example: rebuilding the search index
 
-1. Staff press the search engine's rebuild button under Tools > Database Sync. Alfa writes one job, `search.rebuild`,
-   in state `pending`, and the button's card follows it while the page is open.
+1. Staff press the search engine's rebuild button on the Maintenance tab of Tools. Alfa writes one job,
+   `search.rebuild`, in state `pending`, and the button's card follows it while the page is open.
 2. The page asks for 2 seconds of work at a time. Each call does some parts and reports the new progress.
 3. Staff close the page at 40 percent. The job is `pending` with its checkpoint. Nothing is lost.
 4. The next shop page, staff page, API call or cron run continues it from 40 percent.
 5. The last part says it is finished. The job is `done` and shows 100 percent. `finished_at` holds the time.
 6. Had a part failed eight times in a row, the job would be `failed`, a notification would say so, and staff would
    press Retry after fixing the cause.
+
+## The Background screen
+
+**System, Background** (`index.php?option=com_alfa&view=tasks`) is one list of the shop's background work: every task
+a save left and every job, Alfa's own and its extensions', in every state. It needs the permission to use Tools
+(`alfa.tools`). Without it the menu entry is hidden and the screen answers 403.
+
+### The list
+
+| Column | What it shows |
+|---|---|
+| Work | The kind, as the language files name it ("Status e-mail", "Audit the inventory"), its number, whether it is a "task after a save" or a "background job", and an extension's name for an extension's work. A job of an extension that cannot run says why ("Waits: the extension is disabled. ..."). |
+| About | A job's scope, as its kind words it ("The whole shop", "The search index of ..."); a task's subject, an order as a link to it ("Order #15") |
+| State | **Running now**, **Waiting**, **Failed** or **Outcome unknown**, or how a finished row ended (Done, Resolved, Cancelled). A job's progress, "640 of 1500 (43%)" with a bar; before its total is known, "Waiting; the progress shows once it starts" or "Started; counting how much work it has". After a failure, "Failed 2 time(s). Next try after ...". When it started, and when it finished or stopped. |
+| What happened | The last error, what a job reported (a stored result's job reports its counts in one sentence, or "Nothing found."), the parts done, failed and with an unknown outcome, and the history, folded |
+| Created | When it was written |
+| What to do | The buttons of [What staff can do](#what-staff-can-do-on-the-background-screen) and of a job's [What staff can do](#what-staff-can-do), and for a consumer's delivery job a link to its outgoing notifications |
+
+**The order.** The rows are sorted by their state of work: running now, waiting, needs attention, finished. Each row
+keeps the rank of its state in a column of its own (`rank`, with an index), so the order is read, not worked out.
+Within each state the newest comes first. The sort list also offers newest first, oldest first, and the times of
+creation and of finishing in either direction.
+
+A waiting job counts as running now while something drives it: it has started, it is due, and it moved within the last
+30 seconds (the progress card and the open administrator pages drive a job in steps a few seconds apart).
+
+**A check waiting for its start.** A job asked for a moment ahead of now (a check that gathers a burst of changes
+into one run, see [Stored results](./stored-results.md)) is waiting, never running: its row says "Waiting; starts" and
+the moment, the Dashboard does not count it among the checks that run, and an administrator page open at that moment
+asks for the engine's turn then, so the job starts on time.
+
+**The filters.** A search box takes an id (`#12`), `order:15` for an order's tasks, or a word of the work's name, its
+scope, its owner or its error. **State** chooses Running now, Waiting, Needs attention or Finished, **Work** one kind
+of work, and a date range the time of creation. Each list's first option names it ("- State -", "- Kind of work -").
+
+### The toolbar
+
+| Button | What it does |
+|---|---|
+| **Run pending** | A split button. Its main part runs everything pending (below). Its list offers each kind on its own: **Run pending jobs** (the tasks a save left, and the tries whose wait is over), **Apply pending stock movements**, **Update catalog prices** (the list prices that wait to be prepared), then any other tool registered for this screen, and after a divider **Clean up completed jobs**, which asks first: "Delete the completed jobs that are old enough? Failed and held work stays, and the last run of each shop-wide job is kept." Each shows its progress and its result under the toolbar. |
+| **Delete** | Deletes the finished entries checked. Only a finished row has a box to check; anything running, waiting or needing attention is kept, and the message says how many were kept. |
+| **Outgoing notifications** | Opens the screen of the outgoing notifications (below), with this page as its way back |
+
+While a tool has something waiting for it, a notice above the list says so, in the words of its Tools card: tasks
+after a save that have not run yet, stock movements that were never applied, list prices that wait to be prepared.
+
+### What Run pending runs
+
+Run pending works in steps, each a request of its own, while the page shows its progress. Each step takes the first
+kind that has work, in this order:
+
+1. The tasks a save left, and the tries whose wait is over: one sweep of up to 3 seconds.
+2. The stock movements still owed: a step of 2 seconds of the job "Apply outstanding stock movements".
+3. The list prices that wait to be prepared: a step of 2 seconds of the oldest waiting pricing context's job.
+
+Each kind runs as it does on its own, with its own limits, and work another process already runs is not started
+twice. It processes only what is pending: a stock movement that failed keeps waiting for its own next try. **Apply
+pending stock movements** alone brings every failed movement forward, with a full set of tries again.
+
+The run goes on as long as its steps make progress, however long that is. It stops when no kind can move (what is left
+is held by another process, or waits for its next try), and at a safety limit: after 3 steps in a row that ended in an
+error and did nothing else (`PendingRun::ERROR_STEPS_MAX`). The background work then goes on by itself, with its own
+tries, and the row names the failure. One message says what the run did, in the lines that apply: "The run
+finished." or "The run stopped at a limit: pending records remain.", then "Jobs run:", "Stock movements applied:",
+"Products with updated prices:", "Still pending:" and "Errors:" with their counts. A run that found nothing says
+"Nothing was pending."
+
+### A job's progress card
+
+**Process now**, **Follow**, and the pages that start a job for staff (Repair all on the Inventory audit page, Purge
+expired carts on the Carts list) open the Background screen with the job's progress card above the list
+(`&job=` and its id). The card works the job in 2-second turns while the page is open, and says why it waits when it
+cannot (the job is worked elsewhere, another large job runs, an update has paused the engine, the shop is in
+maintenance, a failed part waits for its retry). Closing the page loses nothing: the job goes on with the engine's next
+turn. When the job ends, the card says how, prints what the job reported, and loads the page again. Its **Back**
+returns to the page that started the job when that page named itself, otherwise to the list.
+
+### The outgoing notifications
+
+**Outgoing notifications** (`index.php?option=com_alfa&view=outbound`) lists every change the shop tells a webhook or
+an extension of: one row a change. It is reached from the Background screen's toolbar, from the row of a consumer's
+delivery job (filtered to that consumer), from the Background tab of Tools and from a webhook's Deliveries tab. It is
+at home with the webhooks: its **Back** returns to the page that opened it when that page named itself, otherwise to
+the Webhooks list, and its **Webhooks** button leads to the Webhooks list. It needs the permission to use Tools.
+
+- **The card of who is told**, above the list: each consumer, what waits for it and what was given up after the last
+  retry. **Retry** puts a consumer's changes given up back in the queue, at most 500 at a time
+  (`OutboundConsumers::RETRY_BATCH`), and says how many it put back, how many it discarded as overtaken (a newer change
+  of the same unit waits, or a later change of the order was delivered), and when more remain ("press Retry again for
+  the next ones"). **Discard** leaves them unsent, **Pause** and **Resume** stop and start telling the consumer
+  anything new.
+- **The list**, in the same states of work as the Background screen and in the same order: running now, waiting,
+  needs attention (given up), finished (Taken, Discarded, or Not taken by the extension), the newest first within
+  each.
+- **The filters**: a search box (`#12`, `product:42`, `order:15`, or a word of the consumer's name, the topic or the
+  error), **State**, **Destination** (Webhook address or Extension), **Told to** (one consumer) and a date range.
+- **Each row** says when the change was taken ("Taken on ..."), when it was last sent and how long that took ("Last
+  sent ..., in 120 ms."), and folds "What was sent", the change as it was told. A change given up, or one that waits
+  out a backoff, offers **Try again now**: a change given up goes back in the queue, a waiting one is due at once.
+- **Delete** removes the finished entries checked.
+
+What a change holds, how a receiver answers and how the retries go are on
+[Outgoing notifications](../api/notifications.md).
 
 ## What makes the engine run
 
@@ -423,7 +609,7 @@ are due. When a job is due, the tasks get at most half of the budget, so that a 
 | What starts a turn | When | Budget |
 |---|---|---|
 | A page of the shop | When work is due, one page in 30 seconds carries a small script that asks for a turn after the page has loaded. The address it calls works at most once in 5 seconds, whoever calls it. | 1 second |
-| A page of the administrator | For a user who may manage Alfa Commerce: after the page has loaded, and again every 3 seconds while work remains and the tab is shown, for at most 30 minutes | 1 second each time |
+| A page of the administrator | For a user who may manage Alfa Commerce: after the page has loaded, and again every 3 seconds while work remains and the tab is shown, for at most 30 minutes. A page loaded while nothing is due, but a job is to start within those 30 minutes (a check that gathers a burst of changes into one run), asks at that job's moment instead. | 1 second each time |
 | The notification bell | On Alfa Commerce's own administrator pages, when work is due. It also works while the plugin "System - Alfa Commerce Sync" is disabled. | 1 second |
 | An API request | After its answer is sent, when work is due, at most once in 5 seconds | 1 second where the server can finish the answer first, a quarter of a second where it cannot |
 | Cron with the console command | `php cli/joomla.php alfa:tasks:run`, for 25 seconds or until nothing is due | 25 seconds |
@@ -444,9 +630,11 @@ The engine has two ways to be started and needs no other: the plugin "System - A
 the administrator's visits, and the console command `alfa:tasks:run` in the server's cron. Where work must run even
 when nobody visits, add the console command to cron; Joomla's Scheduled Tasks are not needed for it.
 
-**The web cron key.** Staff with the Tools permission make it under Tools > Tasks. The full address is shown once.
-Alfa keeps only a fingerprint of the key, never the key. Making a new key stops the old address. The key is part of
-the address, so the web server's access log records it.
+**The web cron key.** Staff with the Tools permission make it on the **Background** tab of Tools, in the card **How the
+background work runs**, with **Generate a new web-cron address**. The full address is shown once. Alfa keeps only a
+fingerprint of the key, never the key. Making a new key stops the old address, and asks first when a key exists. The
+key is part of the address, so the web server's access log records it. The same card shows the engine's last turn and
+the cron command.
 
 **A turn does nothing** in four cases: while a save is open on the same database connection, while one of Alfa's
 locks is held, while the shop is in maintenance (Clear everything), and while an update has paused the engine.
@@ -460,7 +648,8 @@ and puts the real user back afterwards. Background work never runs with the righ
 staff whose request happened to carry it.
 
 **If nothing runs it.** When due work has waited more than 24 hours and no turn has run for 24 hours, a notification
-says so and points to Tools > Tasks, which shows the cron line and the web cron address.
+("Background work is waiting") says so and points to the Background tab of Tools, which shows the cron command and the
+web cron address.
 
 ## What an extension can do
 
@@ -469,7 +658,8 @@ says so and points to Tools > Tasks, which shows the cron line and the web cron 
 | React to an order's status change, reliably, after the save is final | Listen to `onOrderStatusChange`. Alfa records each listener as a part of a task, and staff can run a failed one again. | [Order and cart events](../events/order-and-cart-events.md) |
 | Keep your own data that is derived from the catalogue in step with it | Add a projection through `onCollectCatalogProjections`. Alfa calls it whenever it rebuilds an item's own entries, in a save and in the job "Rebuild catalogue projections". | [Search engine plugins](../plugins/search-plugins.md) |
 | React when stock is set aside, taken, given back, corrected or moved | Listen to the stock events. They are also announced when the job "Apply outstanding stock movements" applies a movement later. | [Stock events](../events/stock-events.md) |
-| Do work of your own in the background (tell another system of a change, work that does not fit in a request) | From a plugin of an `alfa` group: declare a task or a job in `onAlfaDeclareWork`, ask for it with `BackgroundWork::of($this)`, run it in `onAlfaRunTask` or `onAlfaRunJob`. It is listed in Tools > Tasks under the plugin's own label and name. | [Background work of a plugin](../plugins/background-work-plugins.md) |
+| Do work of your own in the background (tell another system of a change, work that does not fit in a request) | From a plugin of an `alfa` group: declare a task or a job in `onAlfaDeclareWork`, ask for it with `BackgroundWork::of($this)`, run it in `onAlfaRunTask` or `onAlfaRunJob`. It is listed on the Background screen under the plugin's own label and name. | [Background work of a plugin](../plugins/background-work-plugins.md) |
+| Keep the result of a check over the whole shop, and show it as a tile on the Dashboard | Extend `StoredResult`, keep the result from your job's last step, and declare a tile in `onAlfaCollectCards` | [Stored results](./stored-results.md#a-stored-result-of-a-plugin), [Notification and setup events](../events/notification-and-setup-events.md#the-attention-strip) |
 | Do work of your own every so often (a sync every six hours, a report once a day) | Declare the job with `every()`: the engine asks for it by itself, once a span. | [Background work of a plugin](../plugins/background-work-plugins.md#a-job-every-so-often) |
 | Do work of your own at a fixed time of day (a report at 03:00) | Joomla's Scheduled Tasks, where the shop runs Joomla's scheduler from cron: a routine of your own `task` plugin whose whole run is one line, `BackgroundWork::of($app->bootPlugin('example', 'alfa'))->job('report.nightly')->enqueue()`. Joomla's scheduler says when; the work runs, is tried again and shows in Alfa's engine. | [System, console and task plugins](../plugins/system-console-task-plugins.md) |
 
@@ -526,6 +716,10 @@ rebuilt is in use at once: the new search index answers searches, the prepared p
 | The console command ends with exit code 1 | The shop is in maintenance or an update has paused the engine |
 | A job is Failed with "Stopped after 3 runs ..." | PHP's memory or time limit ends the process inside a part. Raise the limit, then Retry. |
 | An e-mail or plugin task does not run from a plain PHP script | These kinds need a Joomla application. The Joomla console command provides one; a bare script does not. |
+| An order's confirmation e-mail shows Waiting for a moment after the order was placed | The placement left it to the background. The next turn of the engine sends it, usually the one the page the customer lands on asks for once it has loaded. |
+| Run pending ends with "The run stopped at a limit: pending records remain." | What is left is held by another process, waits for its next try, or failed three steps in a row. The rows on the list say which and why. |
+| The progress card says the job is worked elsewhere, or waits for another large job | Another page, the console command or a visit drives the job, or a heavy job holds the one heavy slot. The card asks again every few seconds. |
+| The Background or Tools entry is missing from the menu | The user lacks the permission to use Tools (`alfa.tools`). |
 
 ## Where it lives in the code
 
@@ -541,6 +735,10 @@ For reading only. These classes are internal; an extension uses `BackgroundWork`
 | The work each owner declares | `administrator/src/Service/Task/WorkDeclarations.php` |
 | How long finished work is kept | `administrator/src/Service/Task/TaskRetention.php` |
 | What staff can do | `administrator/src/Service/Task/TaskStaff.php` |
+| The Background screen and its toolbar | `administrator/src/View/Tasks/HtmlView.php`, `administrator/tmpl/tasks/`, `administrator/src/Controller/TasksController.php` |
+| Run pending | `administrator/src/Service/Tools/CoreToolProvider.php` (`tasks.pending`), `administrator/src/Service/Tools/PendingRun.php` |
+| The outgoing notifications screen | `administrator/src/View/Outbound/HtmlView.php`, `administrator/tmpl/outbound/default.php`, `administrator/src/Controller/OutboundController.php` |
+| The stored results | `administrator/src/Service/Stored/` |
 | The REST routes | `api/src/Controller/TasksController.php` |
 | The console commands | `plugins/console/alfa/src/Console/` |
 
@@ -549,4 +747,5 @@ For reading only. These classes are internal; an extension uses `BackgroundWork`
 - The engine's PHP classes as something to call. They are internal, and this manual does not describe their methods.
 - The data each kind of task carries with it (its payload). It is internal and has no stated contract.
 - The exact JSON envelope of the three REST routes beyond the fields listed above.
-- The order in which jobs of different kinds are taken when several are due, beyond "heavy jobs run one at a time".
+- The order in which jobs of different kinds are taken when several are due, beyond "heavy jobs run one at a time"
+  and Run pending's own order.
