@@ -318,6 +318,23 @@ read first are `media/js/admin/integrity-check.js`, `media/js/admin/action-page.
   the component's version and moves with a release: see
   [Every change: the version and the changelog](#every-change-the-version-and-the-changelog).
 
+#### Stylesheets
+
+- **No prefix on names.** Class names, element ids and data attributes carry no `alfa-` prefix (`slider-arrow`,
+  `data-attention`). What keeps a rule to Alfa's markup is its root.
+- **The root, at no weight.** Every page of the component, storefront and administrator, is drawn inside
+  `<div id="alfa-app" data-view="...">`, and the component's rules are written under `:where(#alfa-app)`. A module's
+  rules are written under `:where(<the module's root class>)`, such as `:where(.mod-alfa-cart)`. The stylesheets that
+  the items, cart and catalogue modules also load for the component markup they draw are written under
+  `:where(#alfa-app, .mod-alfa-items, .mod-alfa-cart, .mod-alfa-catalog)`. `:where()` adds nothing to a selector's
+  weight, so a template's rule of the same weight, loaded after Alfa's, wins.
+- **The administrator.** A rule that must outweigh Atum's own keeps a plain class as its root, as the notification
+  bell's rules do under `.notify`.
+- **Names of things keep `alfa`.** The design tokens (`--alfa-...`), the language keys, the PHP namespaces, the asset
+  names (`com_alfa.*`, `mod_*`, `plg_*`), the table names, the plugin groups, the window events, the element
+  `<alfa-core-loader>` and the modules' root classes (`mod-alfa-cart`, `mod-alfa-filters`) name a thing, not a
+  prefix, and keep it.
+
 ## The steps
 
 <Tabs>
