@@ -33,7 +33,7 @@ Who receives a confirmation or a status e-mail is set on the order status, not i
 
 | Recipient | When it is sent | The address |
 |---|---|---|
-| The customer | When the status has **notify the customer** switched on (`notify_customer`) | A registered customer's present account address while the account exists. Otherwise the address kept on the order. |
+| The customer | When the status has **Notify customer** switched on (`notify_customer`), or when the change or the send asks for the customer's e-mail (the order screen's ticked **Notify the customer by e-mail** box, **Send the status e-mail again**) | A registered customer's present account address while the account exists. Otherwise the address kept on the order. |
 | Staff recipients | When the status lists accounts to tell (**Admin recipients**, on the status's **Emails** tab, **Admin**). Only an account that can log in to the administrator is sent it: a Super User, or an account one of whose groups allows the administrator login while none denies it, as Joomla decides it. Blocked accounts and accounts with no address are left out. | Each listed account's address, once for an address two accounts share |
 
 A status change into a status that tells nobody creates no e-mail task at all; a status whose listed accounts can all no
