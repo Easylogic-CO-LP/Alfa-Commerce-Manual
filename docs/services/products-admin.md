@@ -203,9 +203,17 @@ asks **Items: Edit**, adding one **Items: Create**, publishing or featuring it *
 The form saves the whole product in one transaction: see [Saving a product](./products.md). The storefront shows the
 product as [The product page](./product-page.md) says.
 
-On the storefront every image of a card carries an alt text: the image's own **Description**, else the product's name
-(else its SKU, else "Item" and its number). A manufacturer's logo in the manufacturers module carries the manufacturer's
-name; the category and manufacturer cards of the catalogue module carry the image's description, else the name.
+On the storefront these images say what they show (their alt text):
+
+- a product card's image: its description, else the product's name (else its SKU, else "Item" and its number);
+- the manufacturer page's logo and the logos of the manufacturers list: their description, else the manufacturer's
+  name; a logo in the Alfa Manufacturers module: the manufacturer's name;
+- the category and manufacturer cards of the catalogue module, and the subcategory strip of a listing: their image's
+  description, else the name;
+- an image card of a choice field: the value's name.
+
+Where the name is already the text of the link or the card it sits in (the subcategory strip, a choice field's image
+cards), the image is kept out of the accessibility tree, so a screen reader names it once.
 
 ## What can go wrong
 
