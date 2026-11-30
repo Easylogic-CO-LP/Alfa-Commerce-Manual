@@ -1,7 +1,7 @@
 ---
 sidebar_position: 8
 title: Multilingual and Translations
-description: How Alfa Commerce stores translated content, which language is shown when a translation is missing, how aliases work, and where language files live.
+description: How Alfa Commerce stores translated content, which language is shown when a translation is missing and what the Options change, how aliases work, what keeps the visitor's page when the language is switched, and where language files live.
 ---
 
 # Multilingual and Translations
@@ -36,7 +36,7 @@ The language part is Joomla's language tag in lower case with an underscore: `en
 language table has one key column that holds the id of the base record (`id_item` above) and one column per
 translated field.
 
-Sixteen base tables have language tables.
+Nineteen base tables have language tables.
 
 | Base table | Key column in its language tables |
 |---|---|
@@ -46,6 +46,9 @@ Sixteen base tables have language tables.
 | `#__alfa_item_fields` | `id_item_field` |
 | `#__alfa_item_field_values` | `id_item_field_value` |
 | `#__alfa_item_combinations` | `id_item_combination` |
+| `#__alfa_item_sections` | `id_item_section` |
+| `#__alfa_labels` | `id_label` |
+| `#__alfa_page_sections` | `id_page_section` |
 | `#__alfa_orders_statuses` | `id_orderstatus` |
 | `#__alfa_payments` | `id_payment` |
 | `#__alfa_shipments` | `id_shipment` |
@@ -57,10 +60,11 @@ Sixteen base tables have language tables.
 | `#__alfa_form_fields` | `id_formfield` |
 | `#__alfa_form_field_groups` | `id_form_field_group` |
 
-Fourteen of them are found by reading the component's form files: a form field that carries the attributes
-`multilingual_table` and `multilingual_pk` is a translated field of that table. Two have no form and are declared
-in code: the values of an item field and the variants of an item. A variant keeps a language row only while it
-overrides the item's own text.
+Sixteen of them are found by reading the component's form files: a form field that carries the attributes
+`multilingual_table` and `multilingual_pk` is a translated field of that table. Three have no form of their own and
+are declared in code: the values of an item field, the variants of an item and a product's own sections (the
+**Sections** tab of the product, title and body). A variant keeps a language row only while it overrides the item's
+own text.
 
 ### How a translated field travels
 
@@ -86,9 +90,17 @@ sequenceDiagram
   names.
 - **On save** `MultilingualHelper::saveMultilingualData()` sorts the posted values by language and writes one row
   into each language table.
+- **Only declared fields reach a language table.** A save gives a language table its keys and its columns only from
+  the fields the component's forms translate for that table, and from its alias fields (those of
+  `MultilingualAliasConfig::FIELDS`, and those the caller names in `aliasFields`).
+  `MultilingualHelper::declaredFields($tableName, $aliasFields)` gives that list. Any other posted key of the
+  language shape (`note_en_gb` on a table that translates no `note`) is written nowhere and makes no column. A table
+  the component does not declare, an extension's own, answers `null` there, and its keys are taken as they are
+  posted.
 - **Empty stays empty.** Each language stores only what was entered for it. A field left empty is not filled with
-  another language's text. The reader sees the default language meanwhile, and the edit form keeps showing
-  translators what is still missing.
+  another language's text, and nothing is copied when a record is saved. The reader sees the default language
+  meanwhile (or, for a content text on the storefront, what the shop's Options say: see below), and the edit form
+  keeps showing translators what is still missing.
 - **On delete** `MultilingualHelper::deleteMultilingualData()` removes the record's rows from the language table of
   every published content language.
 
@@ -100,6 +112,36 @@ All of this is in `administrator/src/Helper/MultilingualHelper.php`. It writes i
 A read looks in the reader's language first. Where that language has no text, it shows the text of the **default
 content language**. In a list query this is one expression per field:
 `COALESCE(NULLIF(current, ''), NULLIF(default, ''), '')`. A record without a translation still appears in the list.
+
+**Options**, **General**, **Languages**, **When a translation is missing in a text** decides it for the texts a shop
+writes as content, on the storefront:
+
+| Choice | What the storefront shows where the page's language has no text |
+|---|---|
+| **Show the default language's text** (the default) | The text of the default content language |
+| **Leave it empty** | Nothing, as if the text were empty |
+
+The texts it covers are the descriptions and meta descriptions of products, of their variants (their two
+descriptions), of categories and of manufacturers, the bodies of the page sections on the **Sections** screen and of
+a product's own sections, and the text of a product's own label. Names and titles always show the default
+language's text when they are not translated, as do aliases, stock messages, the shop's labels and the New label: a
+product or a section never goes without its name. The administrator, the REST API (its catalogue endpoints included)
+and the command line show the default language's text wherever a text is missing, whatever the choice; a REST read
+with `include=translations` keeps giving each language's own value. A change of the choice drops the pages Joomla's
+page cache stored for guests, so no stored page keeps the text the shop now leaves out, or the reverse.
+
+For a developer the rule is in `MultilingualHelper`:
+
+| Member | What it is |
+|---|---|
+| `MultilingualHelper::CONTENT_TEXTS` | The content texts, by base table: `#__alfa_items` `short_desc`, `full_desc`, `meta_desc`; `#__alfa_item_combinations` `short_desc`, `full_desc`; `#__alfa_categories` and `#__alfa_manufacturers` `desc`, `meta_desc`; `#__alfa_item_sections` and `#__alfa_page_sections` `body` |
+| `MultilingualHelper::contentTextFallsBack(): bool` | Whether a content text without a translation shows the default language's: on the storefront as the Options say, everywhere else always `true` |
+| `MultilingualHelper::resolveTextMap($map, string $lang = ''): string` | One text of a `{language: text}` map of content (a product's own label) in the language given (`''` is the request's), falling back as `contentTextFallsBack()` says. A plain text that is not a map has no languages and is the text in every language. `resolveLangMap()`, its twin for names, always falls back |
+| `MultilingualHelper::MISSING_TEXT_OPTION` | The Option's name, `missing_text_translation`, with its values `MISSING_TEXT_DEFAULT` (`default`) and `MISSING_TEXT_EMPTY` (`empty`) |
+
+The translated reads `addMultilingualJoinToQuery()`, `getRecordsByIds()` and `getTranslatedValue()` leave the default
+language out of a content text's `COALESCE` when `contentTextFallsBack()` is `false`, so every storefront model and
+module that reads through them follows the Option without a change of its own.
 
 The default content language is decided in one place, `MultilingualHelper::getDefaultLanguageTag()`. The
 rule is:
@@ -160,7 +202,7 @@ It runs:
   `plugins/system/alfasync`, listens for both),
 - after an Alfa Commerce language pack is installed or updated,
 - during Clear everything, when it makes Alfa's tables again,
-- when staff press **Language tables** under Tools > Database Sync.
+- when staff press **Language tables** on the **Maintenance** tab of **Tools**.
 
 A save can also be the first write in a language the routine has not reached. For that case
 `saveMultilingualData()` makes the tables and columns it is about to write, before it opens its transaction.
@@ -170,15 +212,19 @@ when staff run **Language tables** or **Backfill empty translations**, or one ta
 
 ### The two tools
 
-Both are under **Tools > Database Sync** in the back office.
+Both are on the **Maintenance** tab of **Tools** in the back office.
 
 | Tool | What it does |
 |---|---|
 | **Language tables** | Creates any missing language table and column for every translatable table. Safe to run again |
-| **Backfill empty translations** | Fills empty translation fields from a language that already has content. It never overwrites a translation, makes copied aliases unique per language, and works in chunks. It makes missing language tables first |
+| **Backfill empty translations** | Fills empty translation fields. The records of the forms (products, categories, manufacturers and the others) take the first language that has a text, the default language first. A product's own sections, its variants' texts and the values of the item fields take the default language's text alone, and the default language is never filled from another one. It never overwrites a translation, makes copied aliases unique per language (an item field value's within its field), and works through 500 records at a time. It makes missing language tables first |
+
+The backfill copies text only when staff run it: nothing is copied when a record is saved. A variant's language row
+overrides its product's text in that language, which is why those three take the default language's text alone: a
+text written in another language never starts overriding the product's text in a language it was not written for.
 
 When a content language is published after the shop has content, a notification tells staff how many records have
-no text in it yet and links to the backfill tool.
+no text in it yet and links to the backfill tool. It counts the records of the forms' tables.
 
 ## What you must provide
 
@@ -200,8 +246,9 @@ language tables. This is the item's short description, from `administrator/forms
 | You want to | Use |
 |---|---|
 | Fill an edit form with every language's values | `MultilingualHelper::bindMultilingualToItem($item, $currentId, $primaryColumnName, $tableName)` |
-| Add translated columns to a list query, with the fallback to the default language | `MultilingualHelper::addMultilingualJoinToQuery()` |
+| Add translated columns to a list query, with the fallback to the default language (for a content text on the storefront, as the Options say) | `MultilingualHelper::addMultilingualJoinToQuery()` |
 | Read one field of one record in one language | `MultilingualHelper::getTranslatedValue($id, $tableName, $primaryColumnName, $field, $langTag)` |
+| Read one text of a `{language: text}` map: a name, or content the shop writes | `MultilingualHelper::resolveLangMap($map, $lang)` for a name, `MultilingualHelper::resolveTextMap($map, $lang)` for content |
 | Know the reader's content language | `MultilingualHelper::getCurrentLanguageTag()` |
 | Know the default content language | `MultilingualHelper::getDefaultLanguageTag()` |
 
@@ -251,15 +298,51 @@ TransactionState::commitLevel($db);
 `$data` is the form data with its `field_language` keys, `$categoryId` the id of the saved record and `$db` the
 database driver. The transaction rules are explained in [Architecture overview](overview.md).
 
+The label, tax and shipping method models save this way: they extend the language tables first, then write the
+record's row and its names in one transaction, so a save that ends between the two keeps neither, never a label
+without its name. Their delete removes the language rows inside the transaction that removes the record.
+
+### To give a module a title per language
+
+Every module Alfa Commerce ships (cart, catalogue, categories, filters, items, manufacturers, search) opens its
+**Module** tab with **Title per language**: the field `title_i18n`, a `MultilingualText` field without
+`multilingual_table`, which keeps a `{language: text}` map in the module's parameters instead of language tables.
+Its attribute `hint_from="title"` shows the module's own **Title** as every box's placeholder. The module's dispatcher
+puts the page language's title on the module before Joomla draws it; a language left empty keeps the **Title**, which
+stays the module's name in the list of modules. A tab's **Label** in the catalogue and items modules is kept the same
+way, and a label written as one text stands for every language.
+
+```xml
+<field name="title_i18n" type="MultilingualText"
+       addfieldprefix="Alfa\Component\Alfa\Administrator\Field"
+       hint_from="title"
+       label="MOD_ALFA_CATALOG_TITLE_I18N_LBL"
+       description="MOD_ALFA_CATALOG_TITLE_I18N_DESC"/>
+```
+
 ## What happens next
 
 ### Language switching and associations
 
 Joomla's language switcher asks the component for the address of the same page in each language. Alfa answers
 through `AssociationsHelper` (registered in `administrator/services/provider.php`), which hands the question to
-`site/src/Helper/AssociationHelper.php`. Only the detail pages and the category listing take part. When an address
-is built for another language (it carries `lang`), the storefront router reads the alias in that language, so each
-language's link uses its own alias.
+`site/src/Helper/AssociationHelper.php`. A record keeps one id in every language, so the same id is the page in each
+of them, and switching keeps the visitor on the page they are reading:
+
+- a product, a manufacturer's page and the product list (of a category or of the whole catalogue);
+- the pages read under a menu item of each language: the customer's orders (**My orders**) and one order, the
+  account's details (**User Info**), the cart, the registration and the manufacturers list. The page of a completed
+  order, whose address carries the order's key, switches to the cart page of the other language: the key never
+  leaves the customer's own address.
+
+Every other page answers nothing, and Joomla falls back to its menu item associations. On the product list the
+switch keeps how the visitor arranged it: the filters they set (ids and numbers, the same in every language), the
+sort, the page size and the page they were on travel to the other language, the filter keys the listing accepts and
+nothing else. The search words do not: words in one language mean nothing in another, and carried over they would
+run as a new search in it.
+
+When an address is built for another language (it carries `lang`), the storefront router reads the alias in that
+language, so each language's link uses its own alias.
 
 ### The API
 
@@ -315,6 +398,8 @@ that owns it was removed. A plugin builds such a text with `NotificationText`
 | An exception says a language table "is not changed inside an open transaction" | A table or column was missing and a transaction was open. Call `ensureLangSchemaForData()` before you open it |
 | A save is refused with a message about an alias | The typed alias, or the alias the record falls back to, is already another record's address in that language. Type another alias, or clear the field to let Alfa generate one |
 | Text shows in another language than expected | The reader's language has no text for that field, so the default content language is shown. Translate it, or run **Backfill empty translations** |
+| A description or a section's text is missing on the storefront in one language, while the administrator shows it in the default language | **When a translation is missing in a text** is set to **Leave it empty**, and that text has no translation in that language. Translate it, or choose **Show the default language's text** |
+| A key such as `note_en_gb` posted with a save is not stored | The component's forms do not translate that field for that table, so the save writes it nowhere. Declare the field in the form with `multilingual_table` and `multilingual_pk` |
 | Untranslated text shows in an unexpected language and the bell shows a warning | Joomla's site language is not a published content language. Fix it in the Language Manager |
 | The order statuses and system fields have no names in a new language | Its language tables were not made by the language routine, usually because the `alfasync` plugin is disabled. Enable it and run **Language tables** |
 | A query that joins a language table fails with "Illegal mix of collations" | A table of yours has another collation. Every Alfa table, the language tables included, is `utf8mb4_unicode_ci` |
