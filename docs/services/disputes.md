@@ -54,22 +54,25 @@ question to answer when the record waits for staff.
 
 | Action | Offered on | What it does |
 |---|---|---|
-| Record a dispute | A completed or refunded payment row (not one paid from the wallet) | Records an inquiry or a chargeback from the bank's letter or the provider's page: amount (prefilled with the payment's), reason, the provider's words, the provider's reference, answer by, fee, note |
+| Record a dispute | A completed or refunded payment row (not one paid from the wallet) | Records an inquiry or a chargeback from the bank's letter or the provider's page: the **Disputed amount** and its **Currency** (prefilled with the payment's amount in the order's currency), reason, the provider's words, the provider's reference, answer by, fee, note |
 | Mark evidence sent | An inquiry or an open chargeback | Stamps the time; an open chargeback moves to under review |
 | Close with the outcome | An undecided case; won and lost to correct | Won, lost, an inquiry that ended, or recorded in error (a record made by hand). On a record made by hand a loss takes its final amount. |
 | Reopen | A won or lost case | A new round with its deadline; the last decision stands |
-| Change | A record made by hand | Its amount, reason, reference, deadline and fee |
+| Change | A record made by hand | Its amount and currency, reason, reference, deadline and fee. The form opens with the amount and the currency the record states, so a change of the reason or the deadline of a dispute stated in another currency keeps it in that currency. |
 | Same dispute as #7 / A different dispute | A provider's record that waits for that answer | Joins the provider's record to the one made by hand, or books it as a case of its own |
 | Type the amount in the order's currency | A lost case stated in another currency | The figure that left the shop's account; saving it books the loss |
 | Ask the provider again, Accept at the provider | A case with the provider's reference, when the payment's plugin offers them; Accept on an inquiry or an open chargeback, after typing that reference | Asks the provider; the plugin applies its answer |
 
 Each action opens the action page of the disputed payment (right: Orders: Edit). A refused submission comes back with
-what was typed and the reason. An amount is read as every money field is: exactly, in the order's money, a comma taken
-as the decimal point; "5,000" on a two-place order is refused as a thousands separator, never read as 5,00. Every
+what was typed and the reason. **Currency** is the ISO code of the currency the bank or the provider stated the amount
+in (three letters, upper-cased when saved): the order's, unless they stated another; for another currency, the amount
+in the order's currency is typed with **Type the amount in the order's currency** once it is known. An amount is read
+as every money field is: exactly, a comma taken as the decimal point; "5,000" on a two-place order is refused as a
+thousands separator, never read as 5,00. Every
 staff act is in Joomla's User Actions Log; every step, staff's and the provider's, is on the order's History.
 
-The orders list has a **Dispute** filter (undecided, a state, an answer due within seven days) and a **Disputed**
-badge on an order with an undecided case.
+The orders list has a **Dispute** filter (undecided, a state, an answer due within 7 days), shown once the shop has
+recorded a dispute, and a **Disputed** badge on an order with an undecided case.
 
 ## Telling staff
 
@@ -115,6 +118,8 @@ reopen one whose case is still running.
 ## For developers
 
 - A payment plugin tells Alfa a dispute's state with one call: [Card disputes for payment plugins](../plugins/payment-plugin-disputes.md).
-- The REST API: [Orders](../api/orders.md#card-disputes).
+- The REST API: [Orders](../api/orders.md#card-disputes). Its Record and Change carry the currency the amount was
+  stated in, as the order screen's do, and evidence sent on a won or lost dispute opens a new round only when the
+  request asks for it.
 - Other extensions hear `onAlfaDisputeChanged` after every change: [Order and cart events](../events/order-and-cart-events.md#onalfadisputechanged).
 - Integrators take the topic `order.dispute` of outgoing notifications: [Outgoing notifications](../api/notifications.md).
