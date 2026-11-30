@@ -77,19 +77,20 @@ A document type can also move stock when a document of that type is issued. See
 The second and third rows matter for a plugin. When a status change or a document owes a stock movement, Alfa records
 what is owed together with the change, then applies it. If applying it fails, the status or the document stays as
 saved, staff are told in the notification bell, and the background job `stock.effects.drain` tries again later
-(Tools > Database Sync applies it too). So a stock event can reach your plugin in a later request than the one in
+(**Run pending** on the Background screen applies it too). So a stock event can reach your plugin in a later request than the one in
 which staff pressed the button.
 
 A movement that a stock plugin refuses on purpose (see
 [The events that can refuse](#the-events-that-can-refuse)) is not tried again. Any other failure is tried again after
 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, then waits for staff with a notice that says so.
-A new status of the order tries that order's failed movement at once, and "Apply outstanding stock movements" in
-Tools > Database Sync tries every failed movement at once.
+A new status of the order tries that order's failed movement at once, and **Apply pending stock movements** in the
+list of the Background screen's Run pending tries every failed movement at once (the notices call it "Apply
+outstanding stock movements").
 
 ## The events at a glance
 
 All of them are announced to everyone (broadcast). Alfa loads the `alfa` plugin group before it announces the stock
-events, and the group `alfa-inventory` before `onCollectStockAllocationProviders`.
+events, and the group `inventory` before `onCollectStockAllocationProviders`.
 
 | Event | Fires | Can it refuse? | If your listener throws |
 |---|---|---|---|
@@ -103,12 +104,11 @@ events, and the group `alfa-inventory` before `onCollectStockAllocationProviders
 | `onInventoryRestored` | After stock was put back, or taken off again when a credit note is voided, and the save is final | No | Logged, the others still run |
 | `onCollectStockAllocationProviders` | When Alfa needs to know where a reservation's stock comes from | No | Logged, the others still run |
 
-Put a plugin that listens to the first eight in the `alfa` group. The group
-`alfa-inventory` is loaded only when Alfa
+Put a plugin that listens to the first eight in the `alfa` group. The group `inventory` is loaded only when Alfa
 asks for allocation providers, so a plugin of that group is not always loaded when the other stock events are
 announced.
 
-No plugin that handles these events ships with Alfa Commerce, and no plugin of the group `alfa-inventory` ships, so
+No plugin that handles these events ships with Alfa Commerce, and no plugin of the group `inventory` ships, so
 there is no shipped plugin to copy from. The samples on this page follow the event classes and the interface line by
 line.
 
@@ -172,7 +172,7 @@ owed, staff see a notice, and the background job asks your plugin again when it 
 seven tries. A refusal with `InventoryRefusedException` is final for the movement: it is recorded as refused, not
 tried again, and its notice carries your sentence (without markup, on one line, at most 300 characters). For an
 order, staff decide on the order: a new status that changes the order's stock claim tries it again. For a document,
-a task "Stock movement of a document that a stock plugin refused" stands in Tools > Tasks and the bell, and only its
+a task "Stock movement of a document that a stock plugin refused" stands on the Background screen and in the bell, and only its
 Run again tries it, once your plugin allows it.
 
 ## The events that can refuse
@@ -471,14 +471,14 @@ the highest priority first. The first usable answer wins.
 
 **When it fires.** When a "set aside" step first needs to place a quantity.
 
-**Who receives it.** Announced to everyone. Alfa loads the plugin group `alfa-inventory` just before it. Event class
+**Who receives it.** Announced to everyone. Alfa loads the plugin group `inventory` just before it. Event class
 `Alfa\Component\Alfa\Administrator\Event\Inventory\CollectStockAllocationProvidersEvent`.
 
 **What you are given.**
 
 | Method | What it does |
 |---|---|
-| `addProvider(string $contributor, StockAllocationProviderInterface $provider, int $priority = 0): static` | Offers your provider. `$contributor` comes first and is your plugin's name as group.element, for example `alfa-inventory.mainstore`; then the provider. A higher `$priority` is asked earlier. It answers the event, so further providers chain on. |
+| `addProvider(string $contributor, StockAllocationProviderInterface $provider, int $priority = 0): static` | Offers your provider. `$contributor` comes first and is your plugin's name as group.element, for example `inventory.mainstore`; then the provider. A higher `$priority` is asked earlier. It answers the event, so further providers chain on. |
 | `getProviders(): array` | The providers offered so far. Alfa reads it; a plugin has no need to. |
 
 **What you are expected to do.** Call `addProvider()` once for each provider you offer.
@@ -526,12 +526,12 @@ it.
 
 ### A minimal provider
 
-The plugin (group `alfa-inventory`, element `mainstore`). The setting `location_id` is this sample's own:
+The plugin (group `inventory`, element `mainstore`). The setting `location_id` is this sample's own:
 
 ```php
-namespace Acme\Plugin\AlfaInventory\Mainstore\Extension;
+namespace Acme\Plugin\Inventory\Mainstore\Extension;
 
-use Acme\Plugin\AlfaInventory\Mainstore\Allocation\MainStoreAllocation;
+use Acme\Plugin\Inventory\Mainstore\Allocation\MainStoreAllocation;
 use Alfa\Component\Alfa\Administrator\Event\Inventory\CollectStockAllocationProvidersEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
@@ -548,7 +548,7 @@ final class Mainstore extends CMSPlugin implements SubscriberInterface
     public function onCollectStockAllocationProviders(CollectStockAllocationProvidersEvent $event): void
     {
         $event->addProvider(
-            'alfa-inventory.mainstore',
+            'inventory.mainstore',
             new MainStoreAllocation((int) $this->params->get('location_id', 0)),
             100,
         );
@@ -559,7 +559,7 @@ final class Mainstore extends CMSPlugin implements SubscriberInterface
 The provider:
 
 ```php
-namespace Acme\Plugin\AlfaInventory\Mainstore\Allocation;
+namespace Acme\Plugin\Inventory\Mainstore\Allocation;
 
 use Alfa\Component\Alfa\Administrator\Provider\StockAllocationProviderInterface;
 use Alfa\Component\Alfa\Administrator\Service\Inventory\InventoryContext;
