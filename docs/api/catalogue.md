@@ -177,8 +177,8 @@ section the shop does not have or one an earlier row already replaces. Rows not 
 (400). The dates of a price row are UTC.
 
 **Publish dates.** `publish_up` and `publish_down` sent with `Z` or an offset are that moment; sent without one, they
-are read in the API account's time zone. The same holds for a category's, a label's, a section's, a discount's, a
-tax's and a cart rule's. See [Writing](./overview.md#writing).
+are read in the API account's time zone. The same holds for a product's own labels (`own_labels`), and for a
+category's, a label's, a section's, a discount's, a tax's and a cart rule's. See [Writing](./overview.md#writing).
 
 **Prices written by two systems.** One record holds `prices_state`, the state of the item's own price rows (32
 hexadecimal digits). A `PATCH` that sends `prices` may send the `prices_state` it read with them: when the item's
@@ -752,7 +752,4 @@ unpublished one keeps its name.
 ## Not documented yet
 
 - The parts of the `price` object one by one, and the `variant`, `combinations` and `cartState` objects.
-- How a write states an own label's `publish_up` and `publish_down`: an own label's dates pass the Labels tab's own date
-  fields, which read the date in the order of the API's language, not with the Date parsing a product's `publish_up`
-  takes over the API (see [Writing](./overview.md#writing)). Send `null` or read the dates back after a write.
 - A read of a product's own sections: the record does not carry `sections`, which a write takes.

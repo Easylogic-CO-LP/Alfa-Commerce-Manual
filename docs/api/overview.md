@@ -432,8 +432,8 @@ without the name, and a `PATCH` that sends the name empty, are refused:
 `groups`, `allowedUsers` or `allowedUserGroups` and they stay as they were. Send `[]` to empty one. An item field's
 `values` cannot be sent at all; a write that carries them answers 422. See [Item fields](./catalogue.md#item-fields).
 
-**Dates.** A record's publish dates (`publish_up` and `publish_down` of an item, a category, a label, a section, a
-discount, a tax or a cart rule) are read as Joomla reads a date: text with `Z` or an offset is that moment
+**Dates.** A record's publish dates (`publish_up` and `publish_down` of an item and of each of its own labels, a
+category, a label, a section, a discount, a tax or a cart rule) are read as Joomla reads a date: text with `Z` or an offset is that moment
 (`2026-12-01T08:00:00Z`, `2026-12-01T10:00:00+02:00`), and text without one is read in the time zone of the API's
 account (its own Time Zone setting, else the site's) and stored as UTC. Send them with `Z` and the account's zone plays
 no part. The date order of the shop's language, which the edit screens' calendars follow, plays no part over the API.
