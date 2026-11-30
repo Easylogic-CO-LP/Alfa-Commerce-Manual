@@ -122,21 +122,24 @@ for the same thing.
 **Placement.** Where the product page shows an item field, set on the field as **Placement on the product page**:
 under the title, under the price, under the short description, in the description, beside add to cart, in the buy box
 as a specification, in the Specifications section, or not shown automatically, for a template override to print. A
-field the customer chooses stays in the buy form while the shop sells online.
+field the customer chooses stays in the buy form while the shop sells online. See
+[The product page](../services/product-page.md).
 
 **Label.** A badge a product shows on its picture, or at another place of its card and its page. The shop's labels are
 records (**Product data**, **Labels**), each with its look, its place on a card and on the product page, and whether
 the filters offer it; a product ticks the ones it shows on its **Labels** tab, and may have labels of its own. The
 automatic **New** label is set in the Options: a product shows it while it counts as new by the shop's days, always,
-or never.
+or never. See [Labels](../services/labels.md).
 
 **Page section.** A block every product page shows under the gallery and the buy box, after the description and the
 specifications: a text, the payment methods, the shipping methods, or the values of an informational item field. The
 shop's page sections are records (**Product data**, **Sections**), each for every product or for some categories; a
-product replaces one, hides one or adds sections of its own on its **Sections** tab.
+product replaces one, hides one or adds sections of its own on its **Sections** tab. See
+[The product page](../services/product-page.md).
 
 **Featured.** A product, a category or a manufacturer marked by the star of its list. A menu item or a module set to
-featured ones only shows those, and the catalogue can list featured products first.
+featured ones only shows those, and the catalogue can list featured products first. See
+[The product listing](../services/listing.md) and [The catalogue module](../modules/catalog.md).
 
 **Combination.** One sellable choice of an item's field values, for example "Large, Blue".
 
@@ -161,15 +164,17 @@ keeps it current and a background job builds it; it answers every search while n
 See [Search engine plugins](../plugins/search-plugins.md#the-shops-own-search-index).
 
 **Price window.** The window the **Price** column of the Items list opens: a product's prices and its variants', to
-read or change without opening the product.
+read or change without opening the product. See [Products in the administrator](../services/products-admin.md).
 
 **Reach.** The products a discount or a tax rule applies to: those of its categories, manufacturers and products,
 less what a discount leaves out (products, categories, new products). A discount's **Reach** button lists them, and
-its reach check compares the saved rule with the other rules it combines with.
+its reach check compares the saved rule with the other rules it combines with. See
+[Discount rules and taxes](../services/discounts.md).
 
 **Price check.** The shop's check of its own prices, kept as a stored result: products without a price, sales above
 the price they replace or taking a large share of it, discounts and taxes published outside their period, products
-no tax reaches. It opens from the **Price check** button of the Discounts and Taxes lists and from **Tools**.
+no tax reaches. It opens from the **Price check** button of the Discounts and Taxes lists and from **Tools**. See
+[The price check](../services/price-check.md).
 
 **Cart rule.** A promotion applied in the cart, with or without a code the shopper types. Coupons are cart rules
 with a code.
