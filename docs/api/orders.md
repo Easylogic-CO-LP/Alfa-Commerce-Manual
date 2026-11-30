@@ -668,9 +668,11 @@ The order screen's coupons through the API, with its rules, under Orders: Edit; 
 order. A code is asked of the shop's cart rules as the storefront asks a cart's code: the order's customer and customer
 groups, the rule's dates, targeting and usage limits, and its conditions on the order's lines as they stand. Letter case
 does not count. Only the code's own rule is asked: the automatic rules frozen when the order was placed are not asked
-again. The rule's discount is frozen with its share of each line, and the next invoice states it; documents issued
-before keep what they state. A code joins the rules of its class already on the order only when it and every one of
-them combine with that class.
+again. The rule's discount is frozen with its share of each line. An invoice issued after states the shares of the
+goods it invoices; documents issued before keep what they state, and the share of the goods they invoiced is claimed by
+no sales document: the order's invoices then total that much more than the order until a credit note gives it back, and
+from the moment the code is added the order's document screen names that amount under the discount. A code joins the
+rules of its class already on the order only when it and every one of them combine with that class.
 
 **Add.** `{"code": "WELCOME10"}`. With `"replaces": 7` (a coupon's `id` in the order's `coupons`) the code takes that
 coupon's place in one step: when the code is refused, the coupon stays.
