@@ -1,0 +1,215 @@
+---
+sidebar_position: 10
+title: Products in the administrator
+description: The Items list and the product form as staff use them, tab by tab, with the Preview, the guard on unsaved changes, the variants grid and the variant window, related and featured products and the labels.
+---
+
+# Products in the administrator
+
+<AlfaVersion verified="2.3.0" />
+
+Staff keep the products on two screens: the **Items** list and the product's form (**Item**). Both are under
+**Catalogue** in Alfa Commerce's menu, with **Categories** and **Manufacturers**; the **Product data** group beside it
+holds **Labels**, **Sections** and **Fields**. What a save does, and how code saves a product, is on
+[Saving a product](./products.md).
+
+## What it does
+
+### The Items list
+
+| Column | What it shows |
+|---|---|
+| The drag handle | The products' order |
+| **Featured** | A star: a click features the product or takes it off, for a user with **Items: Change State**. For others it is read only. |
+| **Status** | Published, unpublished, archived or trashed |
+| **Name** | The name, changed in place; under it the product's labels (below) |
+| **Categories**, **Manufacturers** | Where the product is filed |
+| **SKU** | Changed in place |
+| **Price** | What a visitor pays, which opens the product's price window: see [Pricing](./pricing.md) |
+| **Stock**, **Available** | The stock, changed in place or in the stock window: see [Stock](./stock.md) |
+| **ID** | |
+
+Under each name the product's labels show as small chips, in each label's own name and colours (a dark chip when the
+label has none): the shop's labels it ticks, in the order of the **Labels** screen, then its own labels. A label the
+storefront does not show now (unpublished, or outside its dates) is faded and says "Not shown now: unpublished, or
+outside its dates". The page's labels are read in one query. The chips are the administrator layout `item.labels`,
+overridden at `html/layouts/com_alfa/item/labels.php` in the administrator template.
+
+The filters: the search box ("Search by name, SKU, GTIN or MPN", see
+[Search engine plugins](../plugins/search-plugins.md)), **Status**, **Featured** (**Featured**, **Not featured**),
+**Stock** (**In stock**, **Running low**, **Out of stock**), **Categories**, **Manufacturers**, **Labels** (the products that tick
+any of the labels chosen), **Reached by discount rule** (see [Pricing](./pricing.md)), **Limited to shipping methods**
+with **Shipping list** (**Limited to the chosen methods alone**, **Limited, with no published method**; see
+[Payment and shipping methods](./payments-and-shipments.md)) and **Item fields**. The list sorts by **Featured** too.
+
+The toolbar: **New**; **Actions** with **Publish**, **Unpublish**, **Feature**, **Unfeature**, **Archive** and
+**Trash** (**Items: Change State**), **Restore to active catalogue** on the archived products (for a user with Joomla's
+`core.admin` on Alfa Commerce), **Batch** and **Check-in** (**Items: Edit**); **Empty trash** on the trashed products
+(**Items: Delete**); **Options**.
+
+**Batch** files the checked products under a category or a manufacturer, sets the users or the user groups they are
+shown to, and gives or takes labels: **Labels to add**, placed with **Their card position**, **Their product page
+position** and **Their image corner**, and **Labels to remove**. See [Labels](./labels.md#a-products-labels).
+
+### The product form
+
+The name and the alias stand above the tabs. The tabs, in this order:
+
+| Tab | What it holds |
+|---|---|
+| **General** | **Identity** (**SKU**, **GTIN**, **MPN**), the **Short Description** and the **Full Description**. On the right: **Default Category**, **Categories**, **Manufacturers**, **Status**, **Featured**. |
+| **Logistics** | **Stock movements** and **Orders** (the product's, in windows), then stock tracking and figures, the dimensions and weight, **Shipping methods** (see [Payment and shipping methods](./payments-and-shipments.md)), the quantity rules, backorders, the low stock value, and the **Low stock message** and **Out of stock message** |
+| **Pricing & Combinations** | **Discount rules** and the price rows (see [Pricing](./pricing.md)), then the variants, options and informational values |
+| **Images** | The product's images. Each has a **Description** of up to 75 characters, the image's alt text. |
+| **Downloads** | The product's files |
+| **Related** | The related products (below) |
+| **Sections** | The product's own page sections: see [The product page](./product-page.md#a-products-own-sections) |
+| **Publishing** | The publishing dates, who sees the product, who made and changed it, its **ID** |
+| **SEO** | The meta texts and the robots |
+| **Labels** | The labels the product shows: see [Labels](./labels.md#a-products-labels) |
+| **Layouts** | This product's layouts, among them **Related Products Shown**; each **Inherit** follows the default category, then the menu item, then the Options |
+
+A plugin that adds a group of fields to the form gets a tab of its own after these (see
+[Item and catalogue events](../events/item-and-catalogue-events.md#onitemprepareform)).
+
+The **ID** field carries Joomla's **ID** label, as the id field of every Alfa Commerce form does.
+
+#### Preview
+
+**Preview** in the toolbar opens the product's storefront page under its default category (its first category when none
+is marked), in the site's default language when the shop is multilingual:
+
+- **In a window**: the shared window over the form, 90 percent of the screen's height, showing the Alfa loader while
+  the page loads and the page as the shopper sees it;
+- **In a new tab**.
+
+The control is disabled until the product is saved and published; the save that publishes it draws the form again with
+the control enabled.
+
+#### The guard on unsaved changes
+
+Some editors of the form save on their own, and the page is drawn again after their save: the variant window, the
+**Generate combinations** window, **Set options** and **Set informational**. While the product has unsaved changes,
+they do not open. A dialog, **Unsaved product changes**, says why ("Save the product first: this editor saves directly
+and the page is drawn again after its save, so the product changes not saved yet would be lost."), lists under
+"Changed and not saved yet:" each changed field by its label, its row, or the grid's tab for a variant row taken out,
+and offers **Save the product now** and **Cancel**. **Save the product now** saves the product and opens the editor
+asked for once the page is back.
+
+A change is what the form would post now against what it held when the page was drawn: a value typed and typed back is
+no change, a form never touched is never changed, and an editor's own rewriting of its text as it starts (a paragraph
+put around a bare line) is no change: an editor's text is taken as it stands once the editor has started, unless it was
+typed into meanwhile. The page asks the editors every quarter of a second whether they have started, at most 60 times.
+
+#### Refusals in a dialog
+
+When **Generate combinations**, **Set options**, **Set informational** or a field's visibility rule is refused, the
+refusal opens in a dialog of the page, **Not done**, in the server's own words. A long refusal scrolls inside the
+dialog (at most 70 percent of the screen's height). **Generate combinations** refused because the product's own stock
+still holds, or because open order lines still need it, links each open order line to its order, opened in a new tab;
+the variant window's save links its order lines the same way in the page's message. **Generate combinations** with
+nothing new to make says so in the same dialog: "No new combinations: every selected combination already exists."
+
+#### The stock messages
+
+Under the product's **Low stock message** and **Out of stock message** the form states the shop's text from the Options:
+"Shop default: ..." (without its markup, cut at 160 characters), or "Shop default: none, the Options leave it empty."
+An empty message of the product shows the shop's. A product's own message shows whatever its **Stock Action**, also
+**From configuration**. The out of stock message shows when the product's salable stock does not cover its smallest
+sale and backorders are not allowed. A variant's empty message is its product's.
+
+#### Featured
+
+A product, a category and a manufacturer can be **featured**: the star in their list, **Feature** and **Unfeature** in
+the list's **Actions**, the **Featured** filter and sort, and a **Featured** switch (**No** by default) under the status
+in the form. Featuring is a change of state: the star, the actions and the switch ask the list's **Change State**
+permission (**Items: Change State**, **Categories: Change State**, **Manufacturers: Change State**). Without it the
+switch is read only and a posted value is dropped. **Feature** and **Unfeature** write only the records whose flag
+changes, in one transaction, and say how many were selected ("3 items featured.").
+
+A featured product is shown where a menu item or a module is set to featured products only, and first where the
+catalogue is sorted **Featured first**; a featured category or manufacturer where a tab of the Alfa Catalog module asks
+for featured ones only, and the manufacturers a **Manufacturers** menu item lists with **Only featured**. See
+[The storefront listing](./listing.md) and [The catalogue module](../modules/catalog.md). The flag is the `featured`
+column of `#__alfa_items`, `#__alfa_categories` and `#__alfa_manufacturers`.
+
+### The variants grid and the variant window
+
+The variants (combinations) of a product are on its **Pricing & Combinations** tab, in a grid saved with the product.
+On a narrow screen only the grid's table scrolls sideways, and the panel's buttons wrap onto further lines.
+
+The grid's **Image** column shows the variant's first image as a 56 pixel thumbnail with the count of its other images
+("+2"); a click opens the variant's window on its **Images** tab. A variant without an image shows a small drop zone
+("Drop or click"): a file dropped there, or chosen, is stored at once as the variant's image, with its thumbnail and its
+row, through the path the **Images** tab stores a file by (see [Media plugins](../plugins/media-plugins.md)). Nothing
+else of the product is saved, and the cell is drawn again. It needs **Items: Edit**.
+
+**Edit** on a row opens the **variant window** (its title **Edit Variant**; the screens' texts call it the Studio), a
+window of 90 percent of the screen's width whose body is 70 percent of its height, so the variant's form is laid out as
+on a full screen. The window saves the variant on its own. Its tabs:
+
+| Tab | What it holds |
+|---|---|
+| **General** | **Identity**: **SKU**, **GTIN** and **MPN**, a third of the width each, one under the other on a phone; the variant's texts |
+| **Logistics** | The variant's stock by location and its stock rules, its **Shipping methods** (**As the product**, **All methods** or **Only these**: see [Payment and shipping methods](./payments-and-shipments.md)), its stock messages |
+| **Pricing** | The variant's **Discount rules** switch (**As the product**, **Apply**, **Excluded from all rules**) above its price rows: see [Pricing](./pricing.md) |
+| **Images** | The variant's own images, as the product's (none: the variant shows the product's gallery), and **Selected image**: the image clicked, large, as stored, with its description |
+| **Downloads** | The files the variant inherits and its own |
+
+The window's header has a previous and a next button and the variant's place ("3 / 12"). They keep the tab and the
+scroll position. A variant with unsaved changes asks first: "This variant has unsaved changes; switching will discard
+them. Continue?". The window's toolbar has **Save**, **Save & Close** and **Close**; after a save, the product's form is
+drawn again once the window closes, never under it.
+
+### Related products
+
+The **Related** tab lists the products the product's page shows after its sections, in order, each as it is, on one
+of its variants, or with values chosen for it. A link goes one way. How they are saved and judged is on
+[Saving a product](./products.md#related-products).
+
+How many show is **Related Products Shown**: **All** (every related product the product has), **None**, or at most a
+number from 1 to 12. The product's **Layouts** tab sets it, else its default category's, else the **Single Item** menu
+item's, else **Options** > **Layouts** (**All** by default). For a number, at most 48 of the product's links are read
+(`RelatedProducts::READ_MAX`): when the first 48 do not stand for the visitor, the page shows fewer. **All** reads every
+link and their products 24 at a time (`RelatedProducts::BATCH`).
+
+### The menu item's category
+
+The **Category** field of an **Items** menu item is the category picker of the product form: the tree, each category
+with its full path ("Parent / Child").
+
+## When it is used
+
+Every day: staff add and change products here. The REST API writes the same products through the same save (see
+[Catalogue](../api/catalogue.md)).
+
+## What you must provide
+
+The product's required fields: its **Name** and its **Default Category**. Changing a product
+asks **Items: Edit**, adding one **Items: Create**, publishing or featuring it **Items: Change State**.
+
+## What happens next
+
+The form saves the whole product in one transaction: see [Saving a product](./products.md). The storefront shows the
+product as [The product page](./product-page.md) says.
+
+On the storefront every image of a card carries an alt text: the image's own **Description**, else the product's name
+(else its SKU, else "Item" and its number). A manufacturer's logo in the manufacturers module carries the manufacturer's
+name; the category and manufacturer cards of the catalogue module carry the image's description, else the name.
+
+## What can go wrong
+
+| What you see | The usual cause |
+|---|---|
+| **Preview** is greyed out | The product is not saved yet, or not published |
+| The variant window, **Generate combinations** or **Set options** does not open, and a dialog lists fields | The product has unsaved changes: save it first, or **Cancel** and undo them |
+| The star does nothing, or the **Featured** switch is read only | The user lacks the list's **Change State** permission |
+| The drop zone of a variant's **Image** cell is missing | The variant has an image already: its thumbnail opens the window's **Images** tab |
+| A dropped image is refused | It is not an image of a type the shop takes, or a media plugin refused it: the refusal says so |
+| The product's own stock message never shows | It shows only while the stock is low or out, as the stock values say |
+
+## Not documented yet
+
+- The **Logistics** tab field by field.
+- The **Generate combinations**, **Set options** and **Set informational** windows.
+- The **Publishing** tab's audience fields.
