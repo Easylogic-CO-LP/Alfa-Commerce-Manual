@@ -13,7 +13,7 @@ Joomla's own Web Services, so the address, the token and the shape of the answer
 
 This page has the rules that hold for every route. The routes themselves are on five pages:
 
-- [Catalogue](./catalogue.md): items, categories, manufacturers, labels, page sections, item fields, and the
+- [Catalogue](./catalogue.md): items, categories, manufacturers, labels, sections, item fields, and the
   storefront's view of an item
 - [Variants and stock](./variants.md): a product's variants, options and specifications, item field values, a product
   written with its whole graph, stock adjustments and the stock records
@@ -103,7 +103,7 @@ product you name, and the value `g-<run>` of the field `erpVariantField` names.
 | Folder | What it holds |
 |---|---|
 | Catalogue (storefront) | The read-only view the shop shows a shopper: published items only, with their computed prices. |
-| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, page sections and item fields, every row visible, the prices and stock of many units, and the light list of stock and prices. |
+| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, and the light list of stock and prices. |
 | Customers | Customer records and the price settings of customer groups. |
 | Commerce configuration | Currencies, taxes, discounts, cart rules, places, and the payment and shipping methods. |
 | Checkout & registration forms | The form fields and their groups. |
@@ -175,7 +175,7 @@ Twenty resources have the five standard routes: list, read one, create, change, 
 | Categories | `categories` | [Catalogue](./catalogue.md) |
 | Manufacturers | `manufacturers` | [Catalogue](./catalogue.md) |
 | Labels | `labels` | [Catalogue](./catalogue.md#labels) |
-| Page sections | `pagesections` | [Catalogue](./catalogue.md#page-sections) |
+| Sections | `pagesections` | [Catalogue](./catalogue.md#sections) |
 | Item fields | `itemfields` | [Catalogue](./catalogue.md) |
 | Customers | `users` | [Customers and configuration](./customers-and-configuration.md) |
 | Customer groups | `usergroups` | [Customers and configuration](./customers-and-configuration.md) |
@@ -518,7 +518,7 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 Two more rules:
 
-- **From the trash only.** An item, a category, a manufacturer, a label, a page section, an item field, a currency,
+- **From the trash only.** An item, a category, a manufacturer, a label, a section, an item field, a currency,
   a tax, a discount, a cart rule, a place, a payment or shipping method, a form field, a form field group, an order
   and an order status are deleted only while they are in the trash (`state` -2), as the administrator deletes them. A record in any
   other state answers 409 and nothing is deleted:

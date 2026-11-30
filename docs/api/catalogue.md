@@ -162,15 +162,15 @@ period ends before it starts is refused, naming it.
 }
 ```
 
-**The product's own page sections.** A write may send `sections`, the rows of the product's **Sections** tab, in the
-order the product's page shows them: each `{"page_section_id": 4, "hidden": 0, "title": {...}, "body": {...}}`, with
-`id` to change a row the product has. `page_section_id` names the page section the row replaces on this product (see
-[Page sections](#page-sections)), or is 0 for a section of its own; `hidden` 1 hides the page section it replaces on
+**The product's own sections.** A write may send `sections`, the rows of the product's **Sections** tab, in the order
+the product's page shows them: each `{"page_section_id": 4, "hidden": 0, "title": {...}, "body": {...}}`, with `id` to
+change a row the product has. `page_section_id` names the shop's section the row replaces on this product (see
+[Sections](#sections)), or is 0 for a section of the product's own; `hidden` 1 hides the shop's section it replaces on
 this product. `title` and `body` are objects of language to text (`{"en_gb": "..."}`); a replacing row whose title or
-body is empty shows the page section's own. A row of its own with no text in any language is left out, one with a body
-and no title in the shop's default language is refused, and so is a row that replaces a page section that does not
-exist or one an earlier row already replaces. Rows not sent are removed; a `PATCH` that leaves `sections` out keeps
-them. The read does not carry them.
+body is empty shows the title or body of the shop's section. A row of the product's own with no text in any language is
+left out, one with a body and no title in the shop's default language is refused, and so is a row that replaces a
+section the shop does not have or one an earlier row already replaces. Rows not sent are removed; a `PATCH` that leaves
+`sections` out keeps them. The read does not carry them.
 
 **Prices.** A price row whose period ends at or before it starts, and one whose sale on the price is above the price
 (`override_value` above `value` when `override_type` is `start`), are refused, naming the row, and nothing is saved
@@ -568,11 +568,12 @@ the start is refused.
 The list takes `filter[state]` and `filter[filterable]`; `filter[search]` finds the labels whose name holds it. A label
 is deleted only from the trash: move it there first (`PATCH` with `state` -2).
 
-## Page sections
+## Sections
 
-`v1/alfa/pagesections`, the five standard routes: the shop's page sections, as the **Page sections** screen keeps them,
-under the permissions Page sections: View, Create, Edit, Change State and Delete. The list's order is the order the
-product page shows them in. A product replaces or hides one on its own Sections tab (see [Items](#items)).
+`v1/alfa/pagesections`, the five standard routes: the shop's sections, as the **Sections** screen (Product data, in the
+menu) keeps them, under that screen's own permissions to view, create, edit, change the state of and delete them (see
+[The product page](../services/product-page.md)). The list's order is the order the product page shows them in. A
+product replaces or hides one on its own **Sections** tab (see [Items](#items)).
 
 ```json
 {
@@ -623,8 +624,8 @@ override prints it). Another value is refused with 400 and nothing is saved; an 
 customer chooses (`informational` 0) has no placement: a write keeps the value on its row, and this resource reads it
 back, but the product page never reads it. Such a field is drawn in the buy form while the shop sells online; while
 the shop shows its catalogue only, its values are listed read only as a row of the Specifications section, and a card
-lists them where its buy form would be. A field shown as a section of its own is a page section of the type `field`
-(see [Page sections](#page-sections)).
+lists them where its buy form would be. A field shown as a section of its own is a section of the type `field` (see
+[Sections](#sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
 the lists, the items module and the related products, unless its display rule depends on a field the card does not draw;
@@ -736,4 +737,4 @@ unpublished one keeps its name.
 - How a write states an own label's `publish_up` and `publish_down`: an own label's dates pass the Labels tab's own date
   fields, which read the date in the order of the API's language, not with the Date parsing a product's `publish_up`
   takes over the API (see [Writing](./overview.md#writing)). Send `null` or read the dates back after a write.
-- A read of a product's own page sections: the record does not carry `sections`, which a write takes.
+- A read of a product's own sections: the record does not carry `sections`, which a write takes.
