@@ -263,7 +263,7 @@ about:
 
 Two lists say more in `meta`: `catalog/items` carries `prices-pending: true` while the caller's own prices are not in
 the price index yet (see [The storefront's view](./catalogue.md#the-storefronts-view)), and `orders` carries
-`reconciliation` under its Reconciliation and Overpaid filters (see [Orders](./orders.md#orders)).
+`reconciliation` under its Reconciliation and Overpaid filters (see [Orders](./orders.md)).
 
 A write of an order that changed what was sent on its own says so in `meta.warnings` too: each entry has a `code`, a
 `detail` in words and a `pointer` into the body you sent. `pointer` is a JSON pointer (RFC 6901): a key that holds `~`
@@ -330,8 +330,8 @@ More filters, list by list. Those their administrator screens apply mean what th
 | `orders` | `filter[dispute]` | The orders with a card dispute: `undecided` (an inquiry, open or under review), one state (`inquiry`, `open`, `under_review`, `won`, `lost`, `closed`), or `due` (an inquiry or open dispute with evidence to send within seven days) |
 | `orders` | `filter[dispute_due_before]` | The orders with an inquiry or open dispute whose evidence is due before a UTC time (`YYYY-MM-DD` or with `HH:MM:SS`), none sent yet |
 | `orders` | `filter[waiting]` | `placed_48`: placed more than 48 hours ago. `untouched_48`: not changed for 48 hours. |
-| `orders` | `filter[reconciliation]`, `filter[overpaid]` | With `1` or `true`: the orders the reconciliation check the shop keeps found needing reconciliation (and the orders that name no currency); the orders that hold more than they ask. The answer's `meta.reconciliation` says when the check ran and where it stands (see [Orders](./orders.md#orders)). With `0`, `false` or an empty value: no filter. |
-| `orders` | `filter[changed_since]` | The orders with an entry in their history at or after that time, read to the second (see [Orders](./orders.md#orders)). A time without a zone is UTC; one with `Z` or an offset is read in its zone. A value that is not a date and time answers 400. |
+| `orders` | `filter[reconciliation]`, `filter[overpaid]` | With `1` or `true`: the orders the reconciliation check the shop keeps found needing reconciliation (and the orders that name no currency); the orders that hold more than they ask. The answer's `meta.reconciliation` says when the check ran and where it stands (see [Orders](./orders.md)). With `0`, `false` or an empty value: no filter. |
+| `orders` | `filter[changed_since]` | The orders with an entry in their history at or after that time, read to the second (see [Orders](./orders.md)). A time without a zone is UTC; one with `Z` or an offset is read in its zone. A value that is not a date and time answers 400. |
 | `orders` | `filter[date_start]`, `filter[date_end]` | The order's date, in UTC. With `filter[payment]` `failed` or `refunded`, the payment's date, in UTC. |
 | `orders` | `filter[item_id]` | The orders with a line of that item |
 | `orders` | `filter[id_user]` | The orders of that Joomla user. `0`: the guests' orders, those placed without an account. |
@@ -444,7 +444,7 @@ following error: ..."), a variant's write and a unit of `PATCH v1/alfa/items/uni
 
 **Featured and state.** `state` and `featured` are written by an account that holds the record's Change State
 permission; for any other account a value sent for them is dropped, and the record keeps its own. An order's `state`
-is its trash flag and asks Change State outright (see [Orders](./orders.md#orders)).
+is its trash flag and asks Change State outright (see [Orders](./orders.md)).
 
 **Pictures and files of a record.** Send a list named `media`:
 

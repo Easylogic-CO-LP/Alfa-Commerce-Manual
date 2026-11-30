@@ -117,7 +117,7 @@ that offers an API of its own can be told by an Alfa Commerce plugin instead: se
   [Reading](./overview.md#reading).
 
 See [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-and-prices),
-[Items](./catalogue.md#items), [Orders](./orders.md#orders) and
+[Items](./catalogue.md#items), [Orders](./orders.md) and
 [The integrator's recipe](./notifications.md#the-integrators-recipe).
 
 ## Writing without stepping on the shop
