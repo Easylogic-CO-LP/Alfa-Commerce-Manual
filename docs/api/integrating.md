@@ -36,7 +36,7 @@ The system calls with an account of its own, which the shop's staff set up once:
 | Writes prices and stock, of one product or of many units | Items: Edit |
 | Places orders | Orders: Create |
 | Reads orders | Orders: View |
-| Changes an order, its lines, payments and parcels | Orders: Edit |
+| Changes an order, its lines, payments, parcels, coupons and card disputes | Orders: Edit |
 | Moves an order to another status | Orders: View and Orders: Change State |
 
 Every other route asks the permission of its record and action; see [Permissions](./overview.md#permissions).
@@ -70,27 +70,36 @@ system takes, and hand the system the webhook's secret, which the shop makes and
 |---|---|
 | `stock` | The quantity for sale of a unit (a product without combinations, or one combination) moves |
 | `price` | A unit's selling price, as a guest sees it, moves |
-| `order.created` | An order is placed |
+| `order.created` | An order is placed; the change names the status it opened in |
 | `order.status` | An order's status changes |
+| `order.dispute` | A card dispute of an order is recorded, moves or changes |
 
 What the address must be and do:
 
-- **Reachable.** https, its host resolving to public addresses only, with a certificate the shop verifies against
-  the host name. A redirect is not followed.
-- **Check the signature.** `X-Alfa-Signature` holds `t` and `v1`: the HMAC-SHA256, keyed with the secret, of `t`, a
-  full stop and the body as received. Refuse a request whose `v1` differs, or whose `t` is more than 300 seconds from
-  your clock. See [Check the signature](./notifications.md#check-the-signature).
-- **Answer in time.** Any 2xx within 15 seconds (5 to connect), once the request is stored. No answer, a redirect,
-  408, 425, 429 or a 5xx: the changes are sent again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24
-  hours, then given up. Any other 4xx gives them up at once. See
-  [Answer the request](./notifications.md#answer-the-request).
+- **Reachable.** https, its host resolving to public addresses only (an IPv6 address that carries an IPv4 address is
+  refused), with a certificate the shop verifies against the host name. The shop connects through no proxy. A redirect
+  is never followed: the webhook is held, its changes waiting, until staff save it with its right address.
+- **Check the signature.** `X-Alfa-Signature` holds `t` and a `v1` for each secret that signs: the HMAC-SHA256, keyed
+  with the secret, of `t`, a full stop and the body as received. One secret signs, except for the 24 hours after staff
+  replace a secret as a planned change, when the header carries two, the new one first. Accept the request when any
+  `v1` matches; refuse it when none does, or when `t` is more than 300 seconds from your clock. See
+  [Check the signature](./notifications.md#check-the-signature).
+- **Answer in time.** Any 2xx within 15 seconds (5 to connect), once the request is stored. No answer, 401, 403, 408,
+  425, 429 or a 5xx: the changes are sent again after about 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24
+  hours (each wait spread by up to a tenth, longer when your `Retry-After` asks it, in seconds or as an HTTP date, up
+  to 24 hours), then given up. 413: the same changes come again at once in requests of half as many. Any other 4xx
+  gives them up at once. See [Answer the request](./notifications.md#answer-the-request).
 - **Take a change twice.** When an answer is lost, the same changes come again with the same `id`. Drop an order
   change whose `id` you have already seen. Apply a stock or price change each time: it is read when it is sent, so it
   carries the newest figure. The changes of one order arrive in the order they happened.
 
-A request holds up to 100 changes. A test from the Webhooks screen holds one change of topic `ping`; answer it as any
-other. Each topic's fields are in [What each change holds](./notifications.md#what-each-change-holds). A system that
-offers an API of its own can be told by an Alfa Commerce plugin instead: see
+The body leads with `"version": 1`, the shop's address and the moment it was sent, then the changes. A request holds at
+most the webhook's **Changes per request** (1 to 100, which staff set on its screen) and stays at or under 262,144
+bytes. A test from the Webhooks screen holds one change of topic `ping`; answer it as any other. Each topic's fields
+are in [What each change holds](./notifications.md#what-each-change-holds), and what a receiver can rely on in
+[What a receiver can count on](./notifications.md#what-a-receiver-can-count-on). Before a receiver goes live, check it
+against [Checking a receiver before it goes live](./notifications.md#checking-a-receiver-before-it-goes-live). A system
+that offers an API of its own can be told by an Alfa Commerce plugin instead: see
 [Telling through a plugin](./notifications.md#telling-through-a-plugin).
 
 ### Reading on a schedule
@@ -100,11 +109,16 @@ offers an API of its own can be told by an Alfa Commerce plugin instead: see
   from 1 to 1,000 (100 when left out), and `page[after]` the key `item_id:combination_id` that the answer's
   `links.next` carries. Follow `links.next` until a page comes without it.
 - `filter[changed_since]`, on `stockprices` and on `v1/alfa/items`, keeps what changed at or after a UTC time: a
-  product's stock, its prices or its own fields. Ask from a little before your last read; a row read twice holds the
-  current values.
+  product's stock, its prices or its own fields. On `v1/alfa/orders` it keeps the orders with an entry in their history
+  at or after that time, read to the second. Note the time just before the first request of a read, and use it, less a
+  minute, as the next read's bound: a row read twice holds the current values, and none is missed.
+- Most other lists page by offset and hold at most 100 records a page: a `page[limit]` above it is served at 100,
+  and the answer's `meta.warnings` says so (`page_limit`). Follow `links.next` to the end. See
+  [Reading](./overview.md#reading).
 
-See [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-and-prices) and
-[Items](./catalogue.md#items).
+See [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-and-prices),
+[Items](./catalogue.md#items), [Orders](./orders.md#orders) and
+[The integrator's recipe](./notifications.md#the-integrators-recipe).
 
 ## Writing without stepping on the shop
 
@@ -131,7 +145,9 @@ See [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-
 ## What the system can count on
 
 - **Times in UTC.** The API writes `Y-m-d H:i:s`, a webhook ISO 8601 with `Z`. A filter's time sent without a zone
-  is UTC. See [Reading](./overview.md#reading).
+  is UTC. A record's publish dates sent with `Z` or an offset are that moment; sent without one they are read in the
+  API account's time zone, so send them with `Z`. A price row's dates are UTC. See [Reading](./overview.md#reading)
+  and [Writing](./overview.md#writing).
 - **Money as exact decimal text.** An amount is `"19.90"`, never a floating-point number; on orders and documents it
   comes with its formatted text and its amount in minor units. Send money as text too.
 - **One shape of refusal.** `{"errors":[{"title":"...","code":409}]}`: `title` says why in words, and the HTTP
@@ -143,7 +159,7 @@ See [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-
 | 401 | Check the token, the account's Web Services Login and the token plugin's groups. |
 | 403 | Grant the account the route's Alfa Commerce permission. |
 | 406 | Send `Accept: application/vnd.api+json`. |
-| 409 | The shop's data refuses the request as it stands: read again, then decide. After a `prices_state` refusal, merge and send again; after a pair another order carries, read that order (`meta.existing_id`). |
+| 409 | The shop's data refuses the request as it stands: read again, then decide. After a `prices_state` refusal, merge and send again; after a pair another order carries, read that order (`meta.existing_id`). A refused coupon or dispute act carries its stable code in `meta.code`: branch on it, never on the sentence. |
 | 503 | The shop is being maintained, or a part the answer needs is missing: send the same request again later. A `Retry-After` header, when there is one, says after how many seconds. |
 
 Every status is on [Status codes](./overview.md#status-codes).

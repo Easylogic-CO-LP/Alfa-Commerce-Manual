@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Outgoing notifications
-description: "How the shop tells another system of its changes: webhooks, the signed request and its body, retries, the changes given up, and the recipe for an integrator that keeps a copy of the catalogue."
+description: "How the shop tells another system of its changes: webhooks, the signed request and its body, what a receiver can count on, retries, the changes given up, and the recipe for an integrator that keeps a copy of the catalogue and the orders."
 ---
 
 # Outgoing notifications
@@ -32,32 +32,88 @@ There are two kinds of receiver, called **consumers**:
 
 ## Set up a webhook
 
-1. In the administrator, open **Alfa Commerce**, **Webhooks** (in the System part of the menu), and press **New**.
-2. Give it a **Name** staff will recognise, the **Address** of the receiving system (https only), and the **Topics**
-   it is told of.
-3. Save. The shop makes the webhook's **secret** and shows it once, in the message above the screen. Copy it and
-   give it to the receiving system at once: it is never shown again, and no screen, list or API route returns it.
-4. Press **Send test** on the webhook's row. The shop posts one change of topic `ping`, signed like every request,
-   and says what the receiving system answered.
+1. In the administrator, open **Alfa Commerce**, **Webhooks** (under System in the menu), and press **New**.
+2. On the **General** tab give it a **Name** staff will recognise, the **Address** of the receiving system (https
+   only), its **Status** (**Enabled** or **Paused**) and its **Changes per request** (below). On the **Topics** tab
+   tick the topics it is told of; each says when it is told.
+3. Save. The shop makes the webhook's **Signing secret** (64 hexadecimal digits) and shows it once, in the message
+   above the screen. Copy it and give it to the receiving system at once: it is never shown again, and no screen, list
+   or API route returns it.
+4. Press **Send test** on the webhook's row in the Webhooks list. The shop posts one change of topic `ping`, signed like
+   every request, and says what the receiving system answered: "The test was taken" with a 2xx, otherwise "The test was
+   not taken" with the status and the start of the answer, or why nothing could be sent. Whatever stops a test is said
+   that way and written to the log `com_alfa.outbound`.
 
-The address must be https and its host must resolve to public addresses only: an address inside the shop's own
-network (loopback, private, link-local, shared or reserved) is refused when it is saved and again before every
-request, and the shop connects to the address it checked and to no other. A redirect is not followed.
+The webhook's screen has four tabs: **General** (the fields above, a note on how changes are sent and retried, and the
+last request with its answer and how many milliseconds it took), **Topics**, **Security** (the secret, below) and, once
+the webhook is saved, **Deliveries**: each change the shop owed this address, newest first, with its status, what the
+address answered, its tries, when it was last sent and how long that took, and, folded, **What was sent**. A change
+given up, or one waiting out its wait, has **Try again now** for staff with the permission **Use Maintenance Tools**.
+The tab's link "Every delivery of this webhook, with the
+actions on what was given up" opens the **Outgoing notifications** screen narrowed to this webhook (see
+[Retries and changes given up](#retries-and-changes-given-up)).
 
-To change the secret, open the webhook, set **Make a new secret** to Yes and save. The new secret is shown once, and
-every request is signed with it from then on.
+**Changes per request** is the most changes one request carries, 1 to 100, and 100 when the webhook is made. A request
+also stays at or under 262,144 bytes (256 KB): the changes past that go in the next request, at once.
+
+The address must be https and its host must resolve to public addresses only: an address inside the shop's own network
+(loopback, private, link-local, unique-local, shared address space or reserved) is refused when it is saved and again
+before every request, and so is an IPv6 address that carries an IPv4 address, whatever it carries (IPv4-mapped,
+IPv4-compatible, IPv4-translated, NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 and Teredo). The shop connects to the
+address it checked and to no other, through no proxy, whatever proxy the server's environment names. A redirect is
+never followed (see [Answer the request](#answer-the-request)).
 
 A webhook is **Enabled** or **Paused**. A paused webhook is told nothing new, and what was waiting for it is kept
-and sent when it is enabled again.
+and sent when it is enabled again. A save that drops a topic discards the changes still waiting for that topic, each
+with the reason "The consumer no longer takes this topic".
 
 Who may do what is set in **Options**, **Permissions**, **Webhooks**: View, Create, Edit (which covers the test and a
 new secret), Change State and Delete. Deleting a webhook deletes every change still waiting for it.
+
+### The secret
+
+Every request is signed with the webhook's secret (see [Check the signature](#check-the-signature)). The shop keeps it
+sealed with the site's own secret (the secret of the Global Configuration, in `configuration.php`) and opens it only to
+sign a request: a copy of the database alone holds no secret a receiver trusts. Sealing needs PHP's sodium extension,
+and a site with a secret of its own; without either, a webhook's save that makes a secret is refused and nothing is
+sent, the reason saying which. Installing the package seals any secret still kept as it was made.
+
+A site whose own secret changes (a copy of the shop moved under another configuration) cannot open the secrets it
+kept: its webhooks send nothing, the reason says so on the Outgoing notifications screen ("press New secret and give
+the new one to the receiving system"), and staff press **New secret** on each webhook and give the new secret to its
+receiver.
+
+### Replacing a secret
+
+On the webhook's **Security** tab, choose under **When the new secret is made** what becomes of the old secret, then
+press **New secret**. The webhook is saved, the new secret is shown once in the message after the save, and that
+message also says what was chosen and until when:
+
+- **Keep the old secret signing for 24 hours (a planned change; the receiver keeps working while it is updated)**, the
+  default. For the next 24 hours every request is signed with both, the new one first. Give the receiving system the
+  new secret within that time: whichever of the two it holds, it takes every request. The Security tab says until when
+  the previous secret signs. Pressing New secret again within the 24 hours keeps the two newest: the secret that was
+  current signs for 24 hours from then, and the older one stops at once. An old secret the site can no longer open is
+  never kept signing.
+- **Stop the old secret now (it may have leaked)**. From the next request only the new secret signs, and so does no
+  secret still signing from an earlier planned change. The receiving system refuses the requests until it has the new
+  secret (with 401 or 403), and they are sent again on their retries: the six retries come over at least 29 hours (the
+  waits add up to 32 hours and 36 minutes, each spread by up to a tenth either way), so none is lost if it gets the new
+  secret within that time.
+
+While an old secret still signs, **Stop the old secret now** under it on the Security tab stops it at once, without
+making another secret: for a planned change that turns out to be a leak.
+
+A secret is made, replaced and stopped on the Webhooks screen only: webhooks have no REST route, and no route makes,
+replaces or returns a webhook's secret.
 
 ## The request
 
 Changes are sent in the background by the shop's task runner (see
 [Background work](../architecture/background-work.md)), never by the save that made the change, so a slow or absent
-receiver never holds that save up. Up to 100 changes go in one request, oldest first.
+receiver never holds that save up. One request carries the oldest changes due, at most the webhook's **Changes per
+request**, and its body stays at or under 262,144 bytes: the change that would take it past that bound waits for the
+next request, which goes at once. A single change is sent whatever its size.
 
 ```http
 POST /their/hook HTTP/1.1
@@ -67,6 +123,7 @@ X-Alfa-Delivery: 8812-8814
 X-Alfa-Signature: t=1795096931,v1=5f2b...e9
 
 {
+  "version": 1,
   "shop": "https://your-shop.example/",
   "sent_at": "2026-11-19T14:02:11Z",
   "changes": [
@@ -82,6 +139,12 @@ X-Alfa-Signature: t=1795096931,v1=5f2b...e9
 }
 ```
 
+`version` is the version of this body. It changes only when a change would make a receiver written for the version
+before read the body wrongly: a field removed, renamed or given another meaning. A field added keeps the version, so a
+receiver ignores the fields it does not know. A receiver that meets a version it was not written for refuses the
+request with a 4xx the shop gives up at once (400 or 422, for example; see
+[Answer the request](#answer-the-request)), and staff see the answer.
+
 `X-Alfa-Delivery` names the first and the last change of the request; a test sent from the Webhooks screen carries
 `test` there, and one change of topic `ping` with the id 0. `X-Alfa-Signature` is described in
 [Check the signature](#check-the-signature).
@@ -89,57 +152,85 @@ X-Alfa-Signature: t=1795096931,v1=5f2b...e9
 ### What each change holds
 
 Every change has `id`, `topic` and `occurred_at` (when the change was made, UTC; for a stock or price change, the
-first of the unit's changes it stands for). `id` is unique, and a change sent twice (the receiver answered, but the
-answer was lost) carries the same id. A receiver drops an order change whose id it has already seen; a stock or price
-change sent again is read again and carries the newest figure, so the receiver applies it each time.
+first of the unit's changes it stands for). `id` is unique to the change.
 
 | Topic | Fields |
 |---|---|
 | `stock` | `item_id`, `combination_id` (0 for a product without combinations), `sku`, `available_quantity`: the quantity for sale, as exact decimal text. `sku` and `available_quantity` are null when the unit no longer exists. |
 | `price` | `item_id`, `combination_id`, `sku`, `price`: `net` (without tax), `gross` (with tax) and `currency` (its ISO code), at the currency's decimal places, or null when no price applies to the unit; and `prices_state`, the state of the unit's own price rows (see [Two systems that both write prices](#two-systems-that-both-write-prices)) |
-| `order.created` | `order_id`, `status_id`: the status the order is in when the change is sent |
+| `order.created` | `order_id`, `status_id`: the status the order opened in, recorded with the change (null when none was recorded with it) |
 | `order.status` | `order_id`, `from_status_id`, `to_status_id` |
 | `order.dispute` | `order_id`, `dispute`: `id`, `state` (the state the change moved it to), and as they stand when the request leaves `outcome` (the bank's last decision: `won`, `lost` or null), `amount` (in the order's currency, decimal text, null while unknown), `currency`, `decided_at`. An ERP learns here that an order is owed again after a loss. |
-
-The values are read **when the request leaves**, not when the change was made. A unit whose stock moves three times
-before the next request is told once, with the quantity it has then: the receiver is always told the newest figure,
-and a busy product is one change, not hundreds. Order changes are never merged: every status move is told, and the
-changes of one order arrive in the order they happened (a later change of an order waits until the earlier one is
-taken or given up).
 
 The price is the one a guest sees: the shop's default currency, no place, the customer groups of a visitor who is not
 logged in, at the quantity the product opens with, as the storefront's catalogue prices it.
 
-A change is written in the same database transaction as the change itself. A change that is undone (an order that
-fails at checkout, a save that is refused) is never told.
+The body carries ids and figures only: a system that needs more of an order (its lines, its parcels with their
+shipping tax per rate, its documents) reads it with `GET v1/alfa/orders/:id` (see [Orders](./orders.md)).
+
+## What a receiver can count on
+
+- **At least once.** A change is sent until the receiver answers 2xx for the request that carries it. When the answer
+  is lost (a timeout after the receiver stored the request, a dropped connection), the change is sent again under the
+  same `id`. The receiver keeps the ids it has stored and drops an order change whose id it has seen.
+- **Apply the value sent.** A stock or price change carries the unit's figure as it stands when the request leaves,
+  not when the change was made: a change sent again carries the newest figure, so the receiver applies it each time it
+  comes, even under an id it has seen.
+- **The order of an order's changes.** The changes of one order arrive in the order they happened: a later change of
+  an order waits until the earlier one is taken or given up. Changes of different orders, and stock and price changes,
+  may arrive in any order between them; a receiver orders by `occurred_at` when it needs to.
+- **Merged units.** One change waits per unit and topic: a unit whose stock or price moves several times before the
+  next request is told once, with the figure it has then. A busy product is one change, not hundreds. Order changes are
+  never merged: every status move is told. A change of a unit made while its waiting change is being sent waits as a
+  change of its own, and is told with the newer figure.
+- **Nothing undone is told.** A change is written in the same database transaction as the change itself. A change that
+  is undone (an order that fails at checkout, a save that is refused) is never told.
+- **Gaps are healed by a read.** A change given up and discarded is not sent again by itself. A receiver that keeps a
+  copy reads what changed since its last sure point (see [The integrator's recipe](#the-integrators-recipe)).
 
 ## Check the signature
 
 Every request is signed with the webhook's secret. `X-Alfa-Signature` holds `t`, the moment the request was signed
-in Unix seconds, and `v1`, the HMAC-SHA256, in hexadecimal, of that moment, a full stop and the body exactly as
-sent, keyed with the secret.
+in Unix seconds, and one `v1` for each secret that signs: the HMAC-SHA256, in hexadecimal, of that moment, a full stop
+and the body exactly as sent, keyed with the secret. One secret signs, so there is one `v1`, except while a secret is
+being replaced: during the 24 hours a replaced secret keeps signing (see [Replacing a secret](#replacing-a-secret)),
+the header carries two, the new one first:
+
+```http
+X-Alfa-Signature: t=1795096931,v1=5f2b...e9,v1=a07c...31
+```
 
 The receiving system:
 
 1. reads the body as received, before any parsing;
-2. computes the same HMAC over `t`, a full stop and that body, with the secret;
-3. compares it with `v1` in constant time;
+2. computes the HMAC over `t`, a full stop and that body, with the secret it holds;
+3. compares it, in constant time, with every `v1` of the header, and accepts the request when any one is equal;
 4. refuses a `t` more than 300 seconds away from its own clock, so a captured request cannot be sent again later.
 
-In PHP:
+In PHP, the check the shop itself holds as the reference (`WebhookSignature::verify()`):
 
 ```php
 function alfaSignatureValid(string $secret, string $header, string $body, int $now): bool
 {
-    if (preg_match('/^t=(\d{1,12}),v1=([0-9a-f]{64})$/D', trim($header), $m) !== 1) {
+    if (preg_match('/^t=(\d{1,12})((?:,v1=[0-9a-f]{64}){1,4})$/D', trim($header), $m) !== 1) {
         return false;
     }
 
-    if (abs($now - (int) $m[1]) > 300) {
+    $timestamp = (int) $m[1];
+
+    if (abs($now - $timestamp) > 300) {
         return false;
     }
 
-    return hash_equals(hash_hmac('sha256', $m[1] . '.' . $body, $secret), $m[2]);
+    $expected = hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+    $valid = false;
+
+    // Every v1 is compared, so the time taken does not say which one matched.
+    foreach (explode(',v1=', substr($m[2], 4)) as $signature) {
+        $valid = hash_equals($expected, $signature) || $valid;
+    }
+
+    return $valid;
 }
 
 $body = file_get_contents('php://input');
@@ -150,41 +241,63 @@ if (!alfaSignatureValid(getenv('ALFA_WEBHOOK_SECRET'), $_SERVER['HTTP_X_ALFA_SIG
 }
 ```
 
+A request answered 401 is sent again later, as the next section says: a receiver whose secret was just replaced takes
+the changes once it holds the secret that signs them.
+
 ## Answer the request
 
 | The receiver answers | The shop |
 |---|---|
 | Any 2xx | Takes every change of the request as told |
-| No answer within 15 seconds (5 to connect), a broken connection, a redirect (3xx), 408, 425, 429 or any 5xx | Sends the changes again later |
-| Any other 4xx | Gives the changes up at once, and keeps the status and the first 255 bytes of the answer for staff |
+| No answer within 15 seconds (5 to connect), a broken connection, 401, 403, 408, 425, 429 or any 5xx | Sends the changes again later. A 401 or 403 is most often a secret being replaced or a passing access problem, which the next try may no longer meet |
+| A redirect (3xx) | Never follows it and does not send the changes again blindly: the address is wrong, and the next try would meet the same answer. The changes stay waiting, with no attempt counted, and the webhook is marked with the status and the `Location` the answer named, which staff see on the webhook's General tab, on the Outgoing notifications screen (with the badge **Address fault**) and in a notice. Nothing more is sent to it until staff save the webhook (with its right address) or a test sent to it is taken; then everything that waited goes |
+| 413 (too large) | Sends the same changes again at once, in requests of half as many, and lowers the webhook's **Changes per request** to that half for good (staff raise it again on its screen). A single change answered 413 is given up |
+| Any other 4xx (404, a wrong address, among them) | Gives the changes up at once, and keeps the status and the first 255 bytes of the answer for staff |
 
-Answer 2xx as soon as the request is stored, and do the work afterwards. A request that is answered 2xx is never
-sent again.
+Answer 2xx as soon as the request is stored, and do the work afterwards. A request answered 2xx is never sent again.
+
+An address the shop refuses when it is about to send (its host resolves, at that moment, to an address that is not
+public), and a secret it cannot open, send nothing: the changes are tried again on the same waits, the reason kept for
+staff.
 
 ## Retries and changes given up
 
-A change that was not taken is sent again after 1 minute, then 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours.
-A `Retry-After` header in seconds that is longer than the next wait is honoured, up to 24 hours. When the sixth retry
-fails too, the change is **given up**: it is not sent again by itself, and staff are told.
+A change that was not taken is sent again after about 1 minute, then 5 minutes, 30 minutes, 2 hours, 6 hours and 24
+hours: each wait is spread by up to a tenth either way, so the receivers a passing fault met together do not all come
+back at the same second. A `Retry-After` header, in seconds or as an HTTP date (the IMF fixed date, the RFC 850 date or
+the asctime date, in GMT), that asks for longer than the next wait is the wait itself, up to 24 hours. When the sixth
+retry fails too, the change is **given up**: it is not sent again by itself, and staff are told by a notice naming the
+consumer and how many changes it was not told.
 
-Staff see each consumer in **Tools**, **Tasks**, on the card **Outgoing notifications**: what waits for it, what was
-given up, and the last delivery with its answer. A notice also says which consumer was not told of how many changes.
-On the card:
+Staff work with the changes on the **Outgoing notifications** screen. It opens from the Webhooks list's toolbar, from
+the Background screen's toolbar and its delivery job's row, from Tools, its Background tab, and from a webhook's
+Deliveries tab, and it needs the Alfa Commerce permission **Use Maintenance Tools**. It shows a card of who is told,
+then the list of every change owed or delivered.
 
-- **Retry** puts the changes given up back in the queue, as new. A stock or price change whose unit has a newer change
-  waiting is covered by that one and is discarded instead.
+On the card, each consumer shows what waits for it, what was given up, its last delivery with its answer and how long
+the last request or test took, and, for a webhook whose address answered a redirect, the badge **Address fault** with
+the status and the `Location`:
+
+- **Retry** puts the consumer's changes given up back in the queue, as new, the oldest first and at most 500 at a time;
+  the message says how many it put back, how many it discarded as overtaken, and whether more remain (press Retry
+  again for the next ones). A stock or price change whose unit has a newer change waiting is covered by that one and is
+  discarded instead, and an order's change is discarded when a later change of the same order was delivered since, so
+  an older state never arrives after a newer one.
 - **Discard** leaves them unsent; they stop being counted.
-- **Pause** and **Resume** stop and restart a consumer, as the webhook's state does.
+- **Pause** and **Resume** stop and restart a consumer, as the webhook's status does.
 
-The changes given up are the queue's own record of what failed, change by change. A failure of the delivery job
-itself is a failed job "Outgoing notifications" in Tools > Tasks; Retry continues it, and Mark resolved on it discards
-no change.
+In the list, each change shows when it was last sent, how long the request took, what the receiver answered and,
+folded, **What was sent**: the change exactly as it was told. **Try again now** on one change puts a change given up
+back in the queue (or discards it as overtaken, by the same rules as Retry), or makes a change that waits out its wait
+due at the next delivery, with the later changes of its order that wait with it.
+
+The changes given up are the queue's own record of what failed, change by change. A failure of the delivery job itself
+is a failed job "Outgoing notifications" on the Background screen; Retry continues it, and Mark resolved on it discards
+no change. See [Background work](../architecture/background-work.md).
 
 A stock or price change that is given up does not block its unit: the unit's next change is told with the newest
 figure. Changes that were taken, or that no consumer took, are kept 7 days, and changes given up or discarded 30 days;
-after that, the next delivery to the same consumer that finds nothing waiting removes them.
-
-The card needs the Alfa Commerce permission **Use Maintenance Tools**.
+after that the runner's retention pass removes them, every consumer's alike, a batch at a time until none is left.
 
 ## The integrator's recipe
 
@@ -196,11 +309,35 @@ A system that keeps its own copy of the shop's catalogue and orders:
    [Orders](./orders.md).
 2. **Then it is told.** A webhook (or the integration's plugin) tells it each change from then on. It drops an order
    change whose `id` it has already seen, and applies a stock or price change each time it comes (see
-   [What each change holds](#what-each-change-holds)).
-3. **One reconciliation read a day**, outside busy hours, through the same reads as the first sync. It heals what a
+   [What a receiver can count on](#what-a-receiver-can-count-on)).
+3. **Catch up from a sure point.** The products and the orders that changed since a time are read with
+   `filter[changed_since]` on `v1/alfa/items` and on `v1/alfa/orders`. Note the time just before the first request of
+   a read, and use it, less a minute for clocks and transactions in flight, as the next read's bound: an item or order
+   may be listed twice, never missed. Page through the list in a fixed order (`list[ordering]=a.id&list[direction]=ASC`)
+   and to its end. On orders, the bound is read to the second, and an order counts as changed when its history has an
+   entry at or after it: its placement, a status change, and a change of its details, lines, payments, parcels,
+   disputes or coupons each write one. Moving an order to the trash and back writes no history entry, and the list
+   leaves trashed orders out: a copy that must know them reads `filter[show_trashed]=1`, which lists only the trashed
+   ones. An order deleted for good is not listed, so a copy that must forget deleted orders compares the ids it holds
+   once in a while.
+4. **One reconciliation read a day**, outside busy hours, through the same reads as the first sync. It heals what a
    change given up and discarded, a change whose notification could not be written (the log `com_alfa.outbound`
-   names it), or a restore of the shop from a backup left behind. It replaces the periodic full read: the system no
-   longer needs to read everything every few minutes.
+   names it), or a restore of the shop from a backup left behind. It replaces the periodic full read: the system does
+   not need to read everything every few minutes.
+
+### Checking a receiver before it goes live
+
+A receiver is ready when it:
+
+- verifies the signature over the body as received, accepts the request when any `v1` matches, and refuses a `t` more
+  than 300 seconds away;
+- answers 2xx once the request is stored, and before it does the work;
+- drops an order change whose `id` it has seen, and applies a stock or price change each time it comes;
+- ignores the fields it does not know;
+- answers 413 rather than cutting a body it cannot take;
+- answers 429 or 503 with a `Retry-After` when it is busy;
+- is reached at the address it gives, without a redirect: one that moves answers at its new address, and staff save
+  the webhook with it.
 
 ### Two systems that both write prices
 
@@ -221,15 +358,15 @@ See [Catalogue](./catalogue.md#items) and [Many units in one request](./catalogu
 ## Telling through a plugin
 
 When the other system offers an API of its own, an Alfa Commerce plugin can tell it instead of a webhook. Core keeps
-the queue, the order, the retries, the card and the notice; the plugin only delivers. A plugin of the `alfa` group
-does two things:
+the queue, the order, the retries, the Outgoing notifications screen and the notice; the plugin only delivers. A plugin
+of the `alfa` group does two things:
 
 - It names the topics it takes, when core asks (`onAlfaOutboundTopics`). Core asks when the plugin is saved or
-  enabled, and keeps the plugin's consumer row with those topics; it pauses the row when the plugin is disabled
-  (nothing new is queued, nothing waiting is lost) and removes it, with what was waiting, when the plugin is
-  uninstalled.
+  enabled, and keeps the plugin's consumer row with those topics; the changes still waiting for a topic the plugin no
+  longer names are discarded, each with the reason. It pauses the row when the plugin is disabled (nothing new is
+  queued, nothing waiting is lost) and removes it, with what was waiting, when the plugin is uninstalled.
 - It delivers a batch when core hands it one (`onAlfaOutboundDeliver`), outside any database transaction, and
-  answers each change.
+  answers each change. A batch holds at most 100 changes.
 
 Both events are addressed to the one plugin, as the other targeted events of Alfa Commerce are: the plugin takes
 part by having a public method named as the event, nothing else is declared (see
@@ -265,11 +402,13 @@ public function onAlfaOutboundDeliver(OutboundDeliverEvent $event): void
 A change the plugin does not answer is sent again later, on the same waits as a webhook's. A handler that throws has
 every change of the batch sent again, and the failure is written to the log `com_alfa.outbound`. The plugin is loaded
 for the delivery whatever its Access, as long as it is installed and enabled, whichever request runs the delivery. A
-plugin that cannot be loaded leaves the batch waiting. A reason must never contain a credential: it is stored with the change in the database, and staff read it on the card.
+plugin that cannot be loaded leaves the batch waiting one wait of the backoff, its attempts unchanged. Each change
+handed over keeps what it was told as, which staff read under What was sent. A reason must never contain a credential:
+it is stored with the change in the database, and staff read it on the Outgoing notifications screen.
 
-A plugin that names topics but has no `onAlfaOutboundDeliver` method takes no change. Its changes are settled as taken
-by **no consumer**: they are not sent again, not given up and not counted, no notice is shown, and the card shows its
-last delivery as taken, the reason naming no consumer. This is not an error: the plugin has nothing to tell.
+A plugin that names topics but has no `onAlfaOutboundDeliver` method takes no change. Its changes are settled as **Not
+taken by the extension**: they are not sent again, not given up and not counted, no notice is shown, and the card shows
+its last delivery as taken, the reason naming no consumer. This is not an error: the plugin has nothing to tell.
 
 A plugin that writes prices on its system's behalf asks first whether a price change of that unit still waits for it:
 `OutboundFeed::waiting($consumerId, 'price', $itemId, $combinationId)`, where `$consumerId` is
