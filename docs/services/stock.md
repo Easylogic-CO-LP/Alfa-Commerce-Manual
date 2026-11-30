@@ -451,7 +451,7 @@ A row is in one of five states:
 | `pending` | Written, not tried yet |
 | `claimed` | One worker is making the movement now. A claim older than 300 seconds counts as abandoned and can be taken again. Such a claim is settled as a failed try ("The process that was applying it stopped before it finished, for example because it ran out of time or memory.") and follows the waits and the limit of `failed`. |
 | `applied` | The movement exists. Final. |
-| `failed` | The try failed. It is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, seven tries in all, then waits for staff with a notice. A new status of the order tries its own movement again at once, and **Apply pending stock movements** on the Background screen tries every failed one, each with a full set of tries again. |
+| `failed` | The try failed. It is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, seven tries in all, then waits for staff with a notice. A new status of the order tries its own movement again at once, and **Apply outstanding stock movements** on the Background screen tries every failed one, each with a full set of tries again. |
 | `refused` | An order line names a unit that no longer exists, so trying again cannot help. The row waits until staff say which unit the line acts on, on the Inventory audit page. Also a movement that a stock plugin refused on purpose (`InventoryRefusedException`); its notice carries the plugin's sentence. See [Stock events](../events/stock-events.md). |
 
 Until its row is applied, an owed movement counts as a claim on the units of its order: such a unit cannot be
@@ -461,8 +461,8 @@ deleted or archived.
 
 The background job `stock.effects.drain` (`StockEffectsDrainJob`, "Apply outstanding stock movements") makes the
 movements that are still owed. It is asked for whenever a movement is found owed. Staff can also apply them on the
-Background screen (System, Background): **Run pending** applies the ones still pending, and **Apply pending stock
-movements** in its list tries the failed ones too (the notices call it "Apply outstanding stock movements"). A failed
+Background screen (System, Background): **Run pending** applies the ones still pending, and **Apply outstanding
+stock movements** in its list, the action the notices name, tries the failed ones too. A failed
 or refused movement raises a notice in the notification bell for the order or the document. A document's movement that
 a stock plugin refused waits as a task on the Background screen, and only its Run again tries it.
 
@@ -514,7 +514,7 @@ step's transaction, so every figure of a batch is read at one moment.
 | Question | Answer |
 |---|---|
 | Who sees it | Staff who hold the administration permission of Alfa Commerce (`core.admin` on `com_alfa`), and only they take the repairs |
-| Where it opens | **Stock Movements** (the menu's Inventory Movements, under Inventory), its toolbar button **Inventory audit**. The page's way back leads there: its toolbar's **Stock Movements**. **Stock Reservations** opens from Stock Movements too, and leads back the same way. |
+| Where it opens | **Stock Movements** (in the menu, under Inventory), its toolbar button **Inventory audit**. The page's way back leads there: its toolbar's **Stock Movements**. **Stock Reservations** opens from Stock Movements too, and leads back the same way. |
 | When it runs | Once a day by itself, when staff press **Check again** on the page or on the Dashboard's Stock tile, and after each repair made on the page. One run at a time: a second ask joins the one that waits or runs. While a run waits for a start ahead (a try after a failed step, for one), the button reads **Check now** and starts it at once. |
 | When it is out of date | As soon as a stock command is journaled after the stock version its run began at (every stock command writes one row of `#__alfa_inventory_operations`). The page then says changes were made after the check. |
 | What it shows | First where the check stands (see [Stored results](../architecture/stored-results.md#where-a-result-stands)), then one folded section for each category of fault, with its count in its title and a page of its rows (as many as Joomla's list limit, 20 unless changed), each row with the repair that applies to it. After them, under "For information: not inconsistencies", the order lines classified there and the stock records whose reservations hold more than they have on hand. |

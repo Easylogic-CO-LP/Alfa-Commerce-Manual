@@ -538,7 +538,7 @@ of work, and a date range the time of creation. Each list's first option names i
 
 | Button | What it does |
 |---|---|
-| **Run pending** | A split button. Its main part runs everything pending (below). Its list offers each kind on its own: **Run pending jobs** (the tasks a save left, and the tries whose wait is over), **Apply pending stock movements**, **Update catalog prices** (the list prices that wait to be prepared), then any other tool registered for this screen, and after a divider **Clean up completed jobs**, which asks first: "Delete the completed jobs that are old enough? Failed and held work stays, and the last run of each shop-wide job is kept." Each shows its progress and its result under the toolbar. |
+| **Run pending** | A split button. Its main part runs everything pending (below). Its list offers each kind on its own: **Run pending jobs** (the tasks a save left, and the tries whose wait is over), **Apply outstanding stock movements**, **Update catalog prices** (the list prices that wait to be prepared), then any other tool registered for this screen, and after a divider **Clean up completed jobs**, which asks first: "Delete the completed jobs that are old enough? Failed and held work stays, and the last run of each shop-wide job is kept." Each shows its progress and its result under the toolbar. |
 | **Delete** | Deletes the finished entries checked. Only a finished row has a box to check; anything running, waiting or needing attention is kept, and the message says how many were kept. |
 | **Outgoing notifications** | Opens the screen of the outgoing notifications (below), with this page as its way back |
 

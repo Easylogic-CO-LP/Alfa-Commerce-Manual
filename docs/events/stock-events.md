@@ -83,9 +83,8 @@ which staff pressed the button.
 A movement that a stock plugin refuses on purpose (see
 [The events that can refuse](#the-events-that-can-refuse)) is not tried again. Any other failure is tried again after
 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, then waits for staff with a notice that says so.
-A new status of the order tries that order's failed movement at once, and **Apply pending stock movements** in the
-list of the Background screen's Run pending tries every failed movement at once (the notices call it "Apply
-outstanding stock movements").
+A new status of the order tries that order's failed movement at once, and **Apply outstanding stock movements** in
+the list of the Background screen's Run pending tries every failed movement at once, the action the notices name.
 
 ## The events at a glance
 

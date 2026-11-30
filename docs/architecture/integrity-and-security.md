@@ -121,7 +121,8 @@ The check never changes, removes or disables a file. It only reports.
 
 **The permission.** Opening Tools and pressing Recheck now need the permission **Use Maintenance Tools**
 (`alfa.tools`) on Alfa Commerce. A user without it does not see the Tools menu item. The Development tab, with the
-package downloads, is shown to Super Users only.
+package downloads, answers to the same permission, as the page and its exports do: Super Users by default, and any
+other group once it is granted **Use Maintenance Tools**.
 
 **As an extension author: nothing, as long as you stay out of Alfa's folders.**
 
@@ -161,7 +162,7 @@ without it the page answers 403 and the Webhooks list has no link to it.
 
 The page lists every Alfa Commerce endpoint of the REST API: the ones of Alfa Commerce and the ones its enabled
 extensions add. Joomla's own REST endpoints (articles, users and the others) are not in it. Its toolbar has **Back to
-Tools** and **Webhooks**.
+Tools**, which opens the Security tab, and **Webhooks**.
 
 A line at the top counts the endpoints, how many of them extensions add, the accounts with an enabled token that hold
 the permission of at least one endpoint, and how many of them are Super Users. Under it, Joomla's search tools filter
@@ -194,13 +195,13 @@ The three tabs of **API internals**:
 - **Signing in with a token.** The user groups whose accounts may sign in with a Joomla API token: the Allowed User
   Groups of the plugin "User - Joomla API Token", Super Users when that plugin is not enabled, every group when it
   names none. An account calls an endpoint with its token when its group has Joomla's **Web Services Login** (Global
-  Configuration, Permissions; the page calls it API Login) and is in the token groups, itself or through a group
-  above it, and the account is not blocked, has no activation pending and no password reset required.
+  Configuration, Permissions) and is in the token groups, itself or through a group above it, and the account is not
+  blocked, has no activation pending and no password reset required.
 - **Who holds each permission.** One row for each permission the shown endpoints ask (or two asked together): how
-  many endpoints ask it, the user groups granted it (a Super Users group holds every one), each marked **API Login
-  allowed** or **API Login not allowed** and **In the token groups** or **Not in the token groups**, and the accounts
-  in those groups that can sign in with an enabled token, a Super User marked. A permission no group holds says so:
-  a Super User grants it in Alfa Commerce, Options, Permissions.
+  many endpoints ask it, the user groups granted it (a Super Users group holds every one), each marked **Web Services
+  Login allowed** or **Web Services Login not allowed** and **In the token groups** or **Not in the token groups**, and
+  the accounts in those groups that can sign in with an enabled token, a Super User marked. A permission no group
+  holds says so: a Super User grants it in Alfa Commerce, Options, Permissions.
 - **Formats and body limits.** Alfa Commerce's own endpoints answer JSON:API (`application/vnd.api+json`) and take
   the body the server allows. Each extension endpoint is listed with the one format it answers and the largest body it
   takes.
@@ -255,7 +256,7 @@ their priority, the highest first. How a plugin adds a tool is on
 | Background | The card **Background**: how much background work there is ("Background work: 0 running now, 2 waiting, 0 need attention, 154 finished."), the outgoing notifications waiting and given up, and the buttons **Open Background** and **Outgoing notifications**. Then the cards plugins add to this tab, then **How the background work runs**: the last turn of the engine, the cron command and the web-cron address. The tools that run background work are on the Background screen: see [Background work](./background-work.md#the-background-screen). | `administrator/tmpl/tools/default.php`, the layout `tasks.runner`; `administrator/src/Service/Task/TaskStaff.php` |
 | Security | The integrity check of this page, and the card of the REST API's endpoints, with its counts and the button **API routes** | `administrator/src/Helper/IntegrityHelper.php`, `administrator/src/View/Tools/_integrity.php`; `administrator/src/Service/Api/ApiAddressListing.php`, `administrator/src/View/Apiroutes/_apiroutes.php` |
 | Extensions | The card **Alfa extensions**, whose **Manage Alfa extensions** lists the separately installed Alfa extensions: **Clear Data** of an extension, remove it, or remove it with its data. A build that needs replacing says which lines of Alfa Commerce it is built for: one line, named once; a first and a last line ("to"); or a first line "and later". An Alfa plugin whose code cannot be loaded shows **Its code could not be loaded** with why ("its code could not be loaded: ... The details are in the maintenance log (com_alfa_maintenance.php)."); one whose loading stopped the request is not loaded again until **Try loading again**. Beside a plugin that has settings of its own (its manifest's `config` declares a field other than a note, a spacer or a hidden value), in a row or inside a package, **Settings** opens the plugin's screen in Joomla's plugin manager, where its settings are; closing that screen leads to Joomla's list of plugins. **Settings** shows only to a user who may access and edit plugins there (`core.manage` and `core.edit` on `com_plugins`), and the page's note then adds: "A plugin keeps its settings on its own screen in Joomla's plugin manager, not in the Options of Alfa Commerce. Settings beside a plugin opens that screen, for example to match the shop's order statuses to those of another system a plugin connects the shop to." | `administrator/src/Controller/ExtensionsController.php`, `administrator/src/Service/ClearData/ClearDataExtensions.php`, `administrator/src/Plugin/PluginSettings.php` |
-| Development | Shown to Super Users only. The card "GitHub - Commit & Pull Request": a guide for contributing (as **GitHub Desktop (easiest)** or **Git commands**), and two downloads, **Download package zip** and **Download changed files only** (the files the integrity check reports as changed). Neither download carries the files of the bundled libraries, so a changed library file is shown on the Security tab only. Then **Export guided tours**, which writes the tours as Joomla holds them back to the component's files. | `ToolsController::exportPackage()` in `administrator/src/Controller/ToolsController.php`, `administrator/src/Helper/PackageHelper.php`; `administrator/src/Service/Tools/CoreToolProvider.php` |
+| Development | Shown to whoever may open Tools. The card "GitHub - Commit & Pull Request": a guide for contributing (as **GitHub Desktop (easiest)** or **Git commands**), and two downloads, **Download package zip** and **Download changed files only** (the files the integrity check reports as changed). Neither download carries the files of the bundled libraries, so a changed library file is shown on the Security tab only. Then **Export guided tours**, which writes the tours as Joomla holds them back to the component's files. | `ToolsController::exportPackage()` in `administrator/src/Controller/ToolsController.php`, `administrator/src/Helper/PackageHelper.php`; `administrator/src/Service/Tools/CoreToolProvider.php` |
 | A tab of a plugin | A plugin whose tool names a place no core tab shows gets a tab of its own, named by the tool's `surface_label`, or by its first tool's label | `ToolRegistry::extraSurfaces()` |
 
 There is no "About" tab on Tools. **About** is a tab of Alfa's Options (`administrator/src/Field/AboutField.php`).
@@ -409,7 +410,6 @@ commit secrets or credentials, and give database operations no more rights than 
 | The red banner stays after you fixed the files | The last answer is kept for 24 hours. Press Recheck now. |
 | A user cannot find Tools | The user lacks the permission Use Maintenance Tools. |
 | The API routes page answers 403 | The same permission is missing. |
-| A user with Tools sees no Development tab | The tab is shown to Super Users only. |
 | A visitor reports a page with a reference | A server error. Search `administrator/logs/com_alfa_errors.php` for the reference: its line says what failed and where. |
 | Your extension's request fails with status 503 | The shop is in maintenance during Clear everything |
 

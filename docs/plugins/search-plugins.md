@@ -590,7 +590,7 @@ The search boxes of the lists that grow with the shop read the database's keys, 
 | **Orders** | The order number (`123` or `#123`), the beginning of the reference, of the customer's e-mail or name on the order, or of a later word of that name, and the orders of the accounts whose name, username or e-mail begins with it. `id:12` finds one order. |
 | **Users** (under **Customers**) | The customers whose account's name, username or e-mail begins with it. `id:12` finds one. |
 | **Sales Documents** | The number as counted (a number typed alone), and the beginning of the printed number, of the buyer's VAT number or of the buyer's name. `id:12` finds one document, `order:12` the documents of an order. |
-| **Inventory Movements** | The movements of the products whose SKU, GTIN or MPN begins with it (the code words of the shop's search index), of the variants whose SKU begins with it, and of a source type that begins with it. `id:12` finds the movements of one product, `op:` followed by an operation's id those of one operation. |
+| **Stock Movements** | The movements of the products whose SKU, GTIN or MPN begins with it (the code words of the shop's search index), of the variants whose SKU begins with it, and of a source type that begins with it. `id:12` finds the movements of one product, `op:` followed by an operation's id those of one operation. |
 
 The fields that pick accounts (a price row's **User**, the users of a scope, an order status's administrator
 recipients) find accounts by the beginning of their name, username or e-mail, each on Joomla's own keys, once 2

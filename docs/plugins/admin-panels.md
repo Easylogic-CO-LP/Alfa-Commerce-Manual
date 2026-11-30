@@ -244,7 +244,7 @@ Alfa's menu has a group at the top with no heading, then its headings in this or
 | Product data | `COM_ALFA_MENU_PRODUCT_DATA` | 60 | Labels (350), Sections (375), Fields (400) |
 | Sales | `COM_ALFA_MENU_SALES` | 100 | Orders (100), Sales Documents (300), Carts (900) |
 | Promotions | `COM_ALFA_MENU_PROMOTIONS` | 200 | Cart Rules (100), Discounts (200) |
-| Inventory | `COM_ALFA_MENU_INVENTORY` | 300 | Stock Locations (100), Inventory Movements (200) |
+| Inventory | `COM_ALFA_MENU_INVENTORY` | 300 | Stock Locations (100), Stock Movements (200) |
 | Customers | `COM_ALFA_MENU_CUSTOMERS` | 350 | Users (100), Usergroups (200) |
 | Market | `COM_ALFA_MENU_MARKET` | 500 | Countries/States (100), Currencies (200), Taxes (300) |
 | Configuration | `COM_ALFA_MENU_CONFIG` | 600 | Payment Methods (100), Shipment Methods (200), Form Fields (300), Order Statuses (400) |
