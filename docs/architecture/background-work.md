@@ -204,6 +204,7 @@ somebody waits for, an e-mail task (the order confirmation, a status e-mail, a d
 | An order is placed at the checkout, or from the order builder | The customer, or the member of staff |
 | An order is created with its lines over the REST API | The other system |
 | A customer comes back from a payment provider, and the order's pages ask the provider whether it was paid | The customer |
+| A customer comes back from a carrier's page to the shipping plugin's return address | The customer |
 | A payment or shipping provider sends its notification to the shop | The provider |
 
 The e-mail task stays `pending`, marked as left to the background (the column `background` of `#__alfa_tasks`), and

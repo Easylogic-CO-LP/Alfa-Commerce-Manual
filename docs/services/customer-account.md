@@ -66,8 +66,8 @@ order's customer when they are logged in.
 
 ### In another language
 
-The links the order e-mails carry, **View your order** and **Pay now**, name the order's language, so they open the
-page under the menu item of the language the order was placed in, whoever sends the e-mail (see
+The links the order e-mails carry, **View your order**, **Pay now** and the download links, name the order's language,
+so they open the page under the menu item of the language the order was placed in, whoever sends the e-mail (see
 [Order e-mails](../architecture/order-emails.md#the-language-of-an-e-mail)). On a multilingual site Joomla's language
 switcher keeps the customer on the page: **My orders** and an order's page open in the other language under that
 language's menu item, as the account's addresses, the cart and the registration do. On the order completed page the

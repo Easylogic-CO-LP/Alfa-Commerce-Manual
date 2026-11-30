@@ -223,8 +223,9 @@ The links an e-mail carries name the order's language too: **View your order** a
 menu item of the order's language, wherever the e-mail is sent from (an administrator's request, the storefront, the
 REST API or the background runner). One class answers an order's language for the e-mails and their links,
 `OrderLanguage` (`administrator/src/Service/Order/OrderLanguage.php`): the language tag of the order's `id_language`,
-else the site's default content language when the order names none or names a language that is gone. A download link
-names no language: it serves its file.
+else the site's default content language when the order names none or names a language that is gone. Each download
+link names the order's language too, so the page it opens, and what that page says, are in the language the order was
+placed in.
 
 ## Layouts, and how a template changes them
 

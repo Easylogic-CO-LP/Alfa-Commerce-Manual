@@ -244,7 +244,7 @@ filled only on the order handed to `onOrderAfterPlace`. An order read anywhere e
 | **Who receives it** | The plugin named in the address. |
 | **What you are given** | `ShipmentResponseEvent`. `getMethod()` is your plugin's element as text. There is no order on the event: Alfa does not know which order the return is about. Read the request yourself. |
 | **What you are expected to do** | Check that the return is genuine, find the order from what the carrier sent, do your work, and call `setRedirectUrl()`. Without a redirect the shopper is sent to the cart with the message that the choice could not be confirmed with the shipping service. Set a redirect all the same: only you know where the shopper belongs. |
-| **What happens next** | Alfa sends the shopper to the address you set. An address inside the shop written as `index.php?option=...` is turned into its friendly form for you. |
+| **What happens next** | Alfa sends the shopper to the address you set. An address inside the shop written as `index.php?option=...` is turned into its friendly form for you. A status e-mail that an order's move made in your handler owes is not sent in the shopper's request: it is left to the background runner, due at once, so the shopper never waits for the mail server. |
 | **If you are missing or you fail** | If the plugin cannot be used, the shopper is sent to the shop's home page with the message that the shipping method of the return could not be identified. If your class has no such method, the shopper is sent to the cart. An error you throw shows Joomla's error page. |
 
 ## onShipmentWebhook
