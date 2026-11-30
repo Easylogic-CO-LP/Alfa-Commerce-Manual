@@ -16,6 +16,10 @@ a counter of the items or the quantity, and the **drawer** it opens: the cart's 
 cart is on [Cart and checkout](../services/cart-and-checkout.md). In a shop that shows its catalogue only, the module
 draws nothing (see [Online sales](../getting-started/store-setup.md#online-sales)).
 
+The module's **Module** tab opens with **Title per language**: one box per language of the site, each holding the
+module's title in that language. A language left empty shows the module's **Title**, which stays the module's name in
+the list of modules.
+
 ## The button and the drawer
 
 - **The button** is a real button: the keyboard reaches it with Tab, and Enter or Space opens the drawer. It is named
@@ -53,6 +57,15 @@ It keeps these too, or a part stops working:
 
 The rest (`aria-controls` naming the drawer's `id`, `aria-haspopup="dialog"`, the button's name) is what the shipped
 layout prints, so assistive technology reads the button as the one that opens the drawer.
+
+A line's quantity control in `default_items.php` is the shop's shared quantity stepper: the classes `stepper` (the
+box), `stepper-btn` (with `decrement` or `increment`) and `stepper-input`, drawn by Alfa Commerce's `stepper.css`,
+which the module loads. The script works through the line's attributes, not these classes: `data-action` with
+`cart-item-decrement`, `cart-item-increment`, `cart-item-quantity` and `cart-item-remove`, inside the line's
+`data-line-id`.
+
+Every rule of the module's stylesheet (`media/mod_alfa_cart/css/cart.css`) sits under `:where(.mod-alfa-cart)`, which
+adds nothing to its weight, so a template's own CSS restyles the button and the drawer without `!important`.
 
 ## Not documented yet
 
