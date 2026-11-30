@@ -27,7 +27,7 @@ installed and updated with it, together with the four libraries it needs, so PDF
 of them is missing or disabled, a PDF is refused with a message and the notification centre says which.
 
 Phone numbers are checked with the libphonenumber library, which ships with Alfa Commerce in the same way. While it
-is missing or disabled, the phone field (Alfa Fields - Phone) and the telephone fields of the back office refuse a
+is missing or disabled, the phone field (the form field plugin Phone) and the telephone fields of the back office refuse a
 typed number with a message that it cannot be checked, and the notification centre says so.
 
 ## Styles and scripts: three forms, served compressed
@@ -133,16 +133,18 @@ state it had (see [Updating](#updating)).
 | Kind | What is installed |
 |---|---|
 | Component | Alfa Commerce (`com_alfa`), with its 33 guided tours |
-| Payment and shipping | `alfa-payments/standard`, `alfa-shipments/standard` |
-| Form fields | `alfa-form-fields`: `text`, `textarea`, `tel`, `choice`, `country` |
-| Item fields | `alfa-item-fields/choice` |
+| Payment and shipping | Standard (`alfa-payments/standard`), Standard (`alfa-shipments/standard`) |
+| Form fields | Text, Textarea, Phone, Choice and Country (`alfa-form-fields`: `text`, `textarea`, `tel`, `choice`, `country`) |
+| Item fields | Choice (`alfa-item-fields/choice`) |
+| Texts | Content - Alfa Commerce Fields (`content/alfafields`), which shows a product's specification values inside a text that runs Joomla's content plugins, written `{alfafield key}`; Button - Alfa Commerce Fields (`editors-xtd/alfafields`), the editor button **Product field**, which puts that token where the cursor is |
 | Platform | `system/alfasync`, `webservices/alfa` (the REST API), `console/alfa` (the console commands) |
-| Modules | `mod_alfa_cart`, `mod_alfa_search`, `mod_alfa_filters`, `mod_alfa_items`, `mod_alfa_manufacturers`, `mod_alfa_categories`, `mod_easy_articles` |
+| Modules | `mod_alfa_cart`, `mod_alfa_search`, `mod_alfa_filters`, `mod_alfa_items`, `mod_alfa_manufacturers`, `mod_alfa_categories`, `mod_alfa_catalog`, `mod_easy_articles` |
 | Libraries | libphonenumber and its locale data; dompdf and the four libraries it needs (php-font-lib, php-svg-lib, masterminds/html5, sabberworm/php-css-parser) |
 
 Alfa Commerce ships in English. Every other language is a separate language pack.
 
-No search engine plugin is included. The catalogue search works without one.
+No search engine plugin is included. The catalogue search reads the shop's own search index, which the installation
+begins and a background job builds: see [The shop's own search index](../plugins/search-plugins.md#the-shops-own-search-index).
 
 ### What the installer refuses
 
@@ -215,23 +217,39 @@ Before updating:
   [The Alfa Commerce lines your extension is built for](../plugins/overview.md#the-alfa-commerce-lines-your-extension-is-built-for).
 
 The same Joomla and PHP checks run on an update as on an installation. An update also cleans the caches of the
-bundled items module (`mod_alfa_items`), and keeps each plugin of the package in the state staff left it.
+bundled items, catalog and search modules (`mod_alfa_items`, `mod_alfa_catalog`, `mod_alfa_search`), takes the cache
+setting off every filters and search module saved with one (what they draw depends on the request, so Joomla never
+caches them), and keeps each plugin of the package in the state staff left it. A plugin of the package that the site
+did not have is installed and enabled, on an update as on an installation.
 
 What else an update does:
 
-- **The database.** When you update Alfa Commerce, the installation drops the columns no code reads, adds the ones it
-  needs, and, when a release changes how prices are worked out, rebuilds the item prices once in the background
-  (**Tools**, **Tasks**). The columns it drops are the orders' coupon id, coupon code, invoice date and invoice
-  number, the invoice id of order lines, parcels and order cart rules, the e-mail subject and body columns of each
-  language's order status table, and the stock movements' `transfer_id`. It also drops the table of stock transfers
-  (`#__alfa_inventory_transfers`), which nothing writes or reads. A report or an extension of your own that reads one
-  of them by name stops working. On MariaDB 10.6 and on MySQL 8.0.29 or later a dropped column changes only the
-  table's definition; an older MySQL 8.0 rebuilds each table, which takes longer on a large shop, so choose a quiet
-  hour.
+- **The database.** When you install or update Alfa Commerce, the installation drops the columns no code reads,
+  creates the tables of the release and adds its columns and keys wherever the site lacks them, and, when a release
+  changes how prices are worked out, rebuilds the item prices once in the background (the **Background** screen). The
+  columns it drops are the orders' coupon id, coupon code, invoice date and invoice number, the invoice id of order
+  lines, parcels and order cart rules, the e-mail subject and body columns of each language's order status table, the
+  stock movements' `transfer_id`, and the discounts' two switches of their sale tag (`tag_list_show`, `tag_item_show`),
+  whose choice is carried into the tag's places first: a tag switched off on the cards or on the product page has no
+  place there. It also drops the table of stock transfers (`#__alfa_inventory_transfers`), which nothing writes or
+  reads. A report or an extension of your own that reads one of them by name stops working. On MariaDB 10.6 and on
+  MySQL 8.0.29 or later a dropped column changes only the table's definition; an older MySQL 8.0 rebuilds each table,
+  which takes longer on a large shop, so choose a quiet hour. A table or a column the installation could not make is
+  named on the installation page and in the maintenance log; install the package again. See
+  [Database Schema](../architecture/database-schema.md#how-the-schema-changes-between-releases).
+- **The search index.** Every installation and update begins the shop's own search index and queues its job
+  ("Build the shop's search index"), which writes the words of every product the index owes, in the background. An
+  update that finds products says on its page how many products it writes. Until the index is complete, a storefront
+  search reads the products not indexed yet directly, up to 500 of them, and says so when more are waiting.
+  **Tools**, **The shop's search index** shows how far it is. See
+  [The shop's own search index](../plugins/search-plugins.md#the-shops-own-search-index).
 - **The prices.** When an update changes the price index's tables, it builds the index again in the background.
   Until it is complete, the product list filters and sorts by the prices the shop had until the update, while the
-  product page and the cart already show the new ones; then it switches by itself. Tools > Database Sync, Rebuild
-  catalogue projections, says since when and how many items are still owed a rebuild. A product whose price cannot be
+  product page and the cart already show the new ones; then it switches by itself. **Tools**, **Rebuild catalogue
+  projections**, says since when and how many items are still owed a rebuild. The price index also records which
+  discount rules gave each price: an index that has rows without that record has every item written again in the
+  background, and the update page says how many; until then, a list narrowed to a discount rule shows the products
+  written so far. A product whose price cannot be
   calculated does not hold the switch: it is listed with no price until it can be priced. An installation that stops
   part way resumes the build when the package is installed again. A discount or a tax scoped to a place reaches the
   places inside it. An update that brings this reach names on its page the published discounts and taxes it widens; a
@@ -255,7 +273,7 @@ What else an update does:
   are not added by the update: in **Countries/States**, select Greece or Spain and press **Add subdivisions** to add
   them, unpublished. The seeded country and region names are in English; rename them in **Countries/States** if the
   shop prefers names in another language.
-- **Notifications.** A notification that Alfa Commerce no longer raises or clears is deleted, read or not.
+- **Notifications.** A notification that no code of Alfa Commerce raises or clears is deleted, read or not.
 - **E-mail layouts.** Alfa Commerce reads e-mail layout overrides from the default administrator template only (see
   [Order e-mails](../architecture/order-emails.md#overriding-from-a-template)). The update names every layout file it
   finds under a site template's `html/layouts/com_alfa/emails` in one warning and in the maintenance log, with the
@@ -280,3 +298,20 @@ To remove the shop's data as well, use **Tools**, **Reset and clear** before uni
 **Tools**, **Security** compares the installed files with the signed list of checksums published for your release
 and says whether the installation is verified, modified, or ahead of the latest release, or why the comparison
 could not be made. Use it to confirm that an installation is as released, or to find files that were changed.
+
+## The installed release and the support report
+
+The **About** tab of Alfa Commerce's **Options** says what is installed and where it runs. Its words are in the
+administrator's language; names, addresses, version numbers and technical terms stay as they are.
+
+| Section | What it shows |
+|---|---|
+| **Release** (open) | The installed version, the version Joomla's extension list holds when the two differ, whether a newer release is recorded (with a link to install it from Extensions: Update, or **Check for updates**), the update server, the licence and the copyright |
+| **Environment** | The Joomla and PHP versions, the database, the web server, PHP's memory limit, upload limits and execution time, the timezone and the site |
+| **PHP requirements** | Each PHP extension Alfa Commerce uses, what it is used for, and whether it is loaded, missing and required, or missing and optional |
+| **Joomla** | Joomla's configuration as it bears on the shop: debug, error reporting, the system cache, search engine friendly URLs and URL rewriting, the site and administrator templates, the languages and whether the site is multilingual, the database prefix |
+| **Installed Alfa extensions** | Each Alfa extension with its type, version and whether it is enabled, and their count |
+
+Every section but **Release** is folded until opened. Below them are links to the product site, this Manual, the
+source code and the page to report an issue, and the **Support report**: the same facts as plain text in English,
+folded, to copy into a request for support.
