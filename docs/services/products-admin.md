@@ -48,8 +48,9 @@ The toolbar: **New**; **Actions** with **Publish**, **Unpublish**, **Feature**, 
 (**Items: Delete**); **Options**.
 
 **Batch** files the checked products under a category or a manufacturer, sets the users or the user groups they are
-shown to, and gives or takes labels: **Labels to add**, placed with **Their card position**, **Their product page
-position** and **Their image corner**, and **Labels to remove**. See [Labels](./labels.md#a-products-labels).
+shown to, and gives or takes labels: **Labels to add**, placed with **Their card position**,
+**Their product page position** and **Their image corner**, and **Labels to remove**. See
+[Labels](./labels.md#a-products-labels).
 
 ### The product form
 

@@ -39,8 +39,8 @@ of its values (see [Where an item field sits](#where-an-item-field-sits)).
 
 The sections stand in this order (`PageSections::collect()`, `site/src/Helper/PageSections.php`):
 
-1. **Description**: the product's description, then what is placed in it (the fields placed **In the description,
-   after its text** and the labels at **Above the full description**).
+1. **Description**: the product's description, then what is placed in it (the fields placed
+   **In the description, after its text** and the labels at **Above the full description**).
 2. **Specifications**: a table with one row for each field placed **In the Specifications section**. It shows only
    while one is.
 3. The shop's page sections that apply to the product, in the order of the **Sections** list.
@@ -95,8 +95,8 @@ The save refuses, and saves nothing:
 
 A section deleted from the trash takes with it its texts, its categories and every product's row that replaces it.
 
-The screen's permissions are its own, under **Options** > **Permissions**: **Page sections: View**, **Page sections:
-Create**, **Page sections: Edit**, **Page sections: Change State** and **Page sections: Delete**
+The screen's permissions are its own, under **Options** > **Permissions**: **Page sections: View**,
+**Page sections: Create**, **Page sections: Edit**, **Page sections: Change State** and **Page sections: Delete**
 (`alfa.pagesections.view`, `.create`, `.edit`, `.edit.state`, `.delete`).
 
 What each type shows on a product's page:
@@ -174,8 +174,9 @@ own content plugins and Alfa Commerce's are taken as tokens: `alfafield`, `loadm
 `loadposition`, `emailcloak`, `field` and `fieldgroup`, alone, with what follows a space or `=`, or in their closing
 form. Any other text in braces, such as "Sizes {S M}", stays.
 
-A product's description and the body of a page section or of a product's own section follow **When a translation is
-missing in a text** (**Options** > **General** > **Languages**): see [Multilingual](../architecture/multilingual.md).
+A product's description and the body of a page section or of a product's own section follow
+**When a translation is missing in a text** (**Options** > **General** > **Languages**): see
+[Multilingual](../architecture/multilingual.md).
 Titles always show the default language's text where they have none. **Backfill empty translations** (Tools) fills a
 page section's empty texts as it fills the other records', and a product's own sections from the default language's
 text only.
@@ -229,11 +230,11 @@ Any other placement is refused for every writer, the REST API included: "The pla
 the product page a field can be shown at. Nothing was saved." An empty one is the default.
 
 When **Options** > **Cart** > **Online sales** goes from **Catalogue only** back to **Sell online**, the save counts the
-published fields the customer chooses whose placement is outside the buy form (any but **In the buy box, as a
-specification** and **Beside add to cart**) and, when there are any, says so: "Online sales are on: ... published
-fields the customer chooses have a place on the product page outside the buy form, which applies in catalogue-only mode
-only. While the shop sells online they are in the buy form.", with a link to the **Fields** list of the fields the
-customer chooses. A change of **Online sales** also drops the guest pages Joomla's page cache stored.
+published fields the customer chooses whose placement is outside the buy form (any but
+**In the buy box, as a specification** and **Beside add to cart**) and, when there are any, says so: "Online sales are
+on: ... published fields the customer chooses have a place on the product page outside the buy form, which applies in
+catalogue-only mode only. While the shop sells online they are in the buy form.", with a link to the **Fields** list of
+the fields the customer chooses. A change of **Online sales** also drops the guest pages Joomla's page cache stored.
 
 ### A field in a template override
 
@@ -290,13 +291,13 @@ one read, never one per token. A text without the word `{alfafield` costs one se
 read, the tokens of the text are removed and the cause is written to the catalogue log
 (`administrator/logs/com_alfa_catalog.php`).
 
-The token is shown by the plugin **Content - Alfa Commerce Fields** (`plg_content_alfafields`). The plugin **Button -
-Alfa Commerce Fields** (`plg_editors-xtd_alfafields`) adds the editor button **Product field**. Both come with Alfa
-Commerce and are enabled when they are first installed. The button is offered in the administrator, in every editor of
-a product, a page section, a category, a manufacturer and a Joomla article, to a user who may enter Alfa Commerce and
-open its **Fields** list (**Item Fields: View**). It opens the shop's informational fields (Name, Key, ID, searchable);
-a click on a name puts `{alfafield key}` where the cursor is. Joomla's article form on the site has no such button; the
-token works there all the same.
+The token is shown by the plugin **Content - Alfa Commerce Fields** (`plg_content_alfafields`). The plugin
+**Button - Alfa Commerce Fields** (`plg_editors-xtd_alfafields`) adds the editor button **Product field**. Both come
+with Alfa Commerce and are enabled when they are first installed. The button is offered in the administrator, in every
+editor of a product, a page section, a category, a manufacturer and a Joomla article, to a user who may enter Alfa
+Commerce and open its **Fields** list (**Item Fields: View**). It opens the shop's informational fields (Name, Key,
+ID, searchable); a click on a name puts `{alfafield key}` where the cursor is. Joomla's article form on the site has
+no such button; the token works there all the same.
 
 ## What happens next
 

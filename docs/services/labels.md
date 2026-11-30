@@ -28,8 +28,8 @@ the cards, one on the product page. Either position can be **Not shown**.
 On a card, a label takes one of these positions: **Not shown**, **Image corner**, **Beside the title**,
 **By the add-to-cart**, **In the specifications**.
 
-On the product page: **Not shown**, **Image corner**, **Beside the title**, **By the add-to-cart**, **Above the short
-description**, **Above the full description**, **Near the add-to-cart**, **In the specifications**.
+On the product page: **Not shown**, **Image corner**, **Beside the title**, **By the add-to-cart**,
+**Above the short description**, **Above the full description**, **Near the add-to-cart**, **In the specifications**.
 
 Every form that places a label offers these lists, from one place in the code (`LabelSlots::of()`,
 `site/src/Service/Catalog/LabelSlots.php`). Each position is a place of the card or of the page
@@ -133,8 +133,8 @@ in it; an unpublished one is, marked **Unpublished**, so products can be ticked 
 whose **Until** is not after its **From** refuses the save: "The product's own label ... ends before it starts. Nothing
 was saved."
 
-The **Items** list's **Batch** gives labels to many products at once: **Labels to add**, placed with **Their card
-position**, **Their product page position** and **Their image corner** (each "As the label" unless chosen), and
+The **Items** list's **Batch** gives labels to many products at once: **Labels to add**, placed with
+**Their card position**, **Their product page position** and **Their image corner** (each "As the label" unless chosen), and
 **Labels to remove**. The positions and the corner chosen also apply to a checked product that already shows one of the
 labels added; "As the label" keeps each product's own choice. The **Items** list shows each product's labels under its
 name.
@@ -142,10 +142,10 @@ name.
 ### A discount's sale tag
 
 A discount's badge is set on its **Advanced** tab: **Card tag position** (**Catalogue card**), **Item page tag position**
-(**Item page**), and under **Appearance** the **Badge background colour**, the **Badge text colour**, the **Extra CSS
-class** and the **Image corner**, offered only while one of the two positions is **Image corner**. Both positions are
-**Not shown** by default, so a discount wears no badge until one is set. The badge shows the discount's **Customer
-label**, else its **Name**, on a product whose price the discount gives. The rules of the discount are on
+(**Item page**), and under **Appearance** the **Badge background colour**, the **Badge text colour**, the
+**Extra CSS class** and the **Image corner**, offered only while one of the two positions is **Image corner**. Both
+positions are **Not shown** by default, so a discount wears no badge until one is set. The badge shows the discount's
+**Customer label**, else its **Name**, on a product whose price the discount gives. The rules of the discount are on
 [Pricing](./pricing.md).
 
 ## When it is used
