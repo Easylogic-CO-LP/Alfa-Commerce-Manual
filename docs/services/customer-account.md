@@ -48,7 +48,9 @@ From top to bottom:
 - **Tracking**: each parcel that has a tracking number and is not cancelled or returned, with its carrier (the
   carrier's name, else the shipping method's);
 - **Documents**: the order's invoices, receipts and credit notes (see [Documents](#documents));
-- the products, the totals and the addresses;
+- the products, the totals and the addresses; when the order's shipping is charged at several tax rates, the totals
+  show under the shipping row the shipping's tax at each rate ("Shipping tax 6% on 0.83" and its tax, see
+  [A parcel's shipping tax](./payments-and-shipments.md#a-parcels-shipping-tax));
 - **Cancel order**, where the shop allows it (see [Cancelling](#cancelling)), **Order again** while the shop sells
   online, **Print** and **My orders**.
 

@@ -334,8 +334,10 @@ also load one with `$this->getOrder($orderId)`.
 | `total()` | `Money` | What the customer pays in total, tax included |
 | `hasComputedTotal()` | `bool` | Whether `total()` is a calculated total and not a bare stored figure. It matters at placement only. |
 | `shipmentTotal()`, `shipmentTotalExcl()` | `Money` | The shipping cost, with and without tax |
-| `shipmentTaxRate()` | `float` | The tax rate of the shipping cost in percent. Stated at placement, for the parcel core records before the shipping plugin's `onOrderAfterPlace`. 0.0 anywhere else. |
-| `shipmentChargeBasis()`, `shipmentTaxChain()` | | How the shipping figures were formed. Stated at placement only, for the parcel row. |
+| `shipmentTaxRate()` | `float` | The tax rate of the shipping cost in percent: the combined rate of its tax chain, or, for a charge split over several rates, the parts' rates weighted by the value of the goods each part was split by, rounded once at the third place (21.000 for goods of 10.00 at 6% and 50.00 at 24%), a figure no amount is worked out from. Stated at placement, for the parcel core records before the shipping plugin's `onOrderAfterPlace`. 0.0 anywhere else. |
+| `shipmentChargeBasis()`, `shipmentTaxChain()` | | How the shipping figures were formed, and the rates its tax was charged with. The chain is empty for an untaxed charge and for a charge split over several rates. Stated at placement only, for the parcel row. |
+| `shipmentTaxMode()` | `?string` | How the shipping's tax was decided, the shipping method's **Shipping tax** at placement: `fixed`, `proportional` or `highest`. Stated at placement only; `null` anywhere else. |
+| `shipmentTaxParts()` | `?array` | For a charge split over several rates, its part at each rate, lowest rate first, as the parcel keeps them: `rate`, `name` (the tax rule of the goods at that rate), `items_net` (the goods' value it was split by), `net` and `tax`, each as exact decimal text. Empty for a charge at one rate. Stated at placement only; `null` anywhere else. |
 | `paymentMethodId()`, `shipmentMethodId()` | `int` | The chosen methods, 0 for none |
 | `paymentMethod()` | `?object` | The record of the chosen payment method |
 | `items()` | `array` | The order's lines |
@@ -352,7 +354,8 @@ The number the customer knows the order by: `EmailService::orderNumber(order: $o
 
 A `Payment` reader has `id()`, `orderId()`, `methodId()`, `methodType()`, `type()`, `status()`, `transactionId()`,
 `amount()` and `pluginData()`. A `Shipment` reader has `id()`, `orderId()`, `methodId()`, `methodType()`,
-`status()`, `trackingNumber()`, `weight()`, `cost()`, `costExcl()`, `taxRate()` and `pluginData()`. Both also have
+`status()`, `trackingNumber()`, `weight()`, `cost()`, `costExcl()`, `taxRate()`, `taxMode()`, `taxParts()` and
+`pluginData()`. Both also have
 `of()`, which makes a reader from a row as `Order::of()` does, and `row()`, the stored row: on a `Shipment`, for a
 carrier that reads a column the reader has no method for.
 
@@ -360,6 +363,15 @@ carrier that reads a column the reader has no method for.
 exact decimal text: `'24.000'` for 24 percent, `'13.000'` for a reduced 13 percent, `'0.000'` untaxed. When several
 taxes applied it is their combined rate. Read it instead of working a rate out from the rounded amounts, which gives
 a wrong rate for a reduced one.
+
+`Shipment::taxMode(): string` says how the parcel's charge was taxed, frozen with it: `'fixed'` (one chain: its
+method's own tax rules, or the rate its carrier stated), `'proportional'` (split by the order's goods at each tax
+rate) or `'highest'` (the highest rate of the goods). `Shipment::taxParts(): array` is the charge at each rate when it
+was split over several, frozen with it: each part as `['rate' => '6', 'name' => 'VAT 6%', 'items_net' => '10.00',
+'net' => '0.83', 'tax' => '0.05']`. The nets add up to `costExcl()` and the taxes to the parcel's tax. It is empty for a
+charge at one rate, and `taxRate()` is then that rate; for a split charge `taxRate()` is the parts' weighted rate, so a
+carrier that reports the tax per rate reads `taxParts()`. It throws `OrderCurrencyException` when the order names no
+currency. How a split is worked out is on [Pricing](./pricing.md#a-shipping-charges-tax-chain).
 
 An `OrderDiscount` (`Alfa\Component\Alfa\Site\Service\Order\OrderDiscount`) is one frozen discount. Its money is the
 rule's own, frozen at placement, never re-derived from the items' rates, in the order's currency:
@@ -392,7 +404,7 @@ foreach ($order->discounts() as $discount) {
 | What you see | The cause |
 |---|---|
 | A property such as `$order->total_shipping` is empty | Read with the methods. The reader has no properties. |
-| `shipmentTaxRate()` is 0.0 in a staff action | The rate is stated only at placement. An order can hold several parcels at different rates. Read the parcel. |
+| `shipmentTaxRate()` is 0.0, and `shipmentTaxMode()` and `shipmentTaxParts()` are `null`, in a staff action | They are stated only at placement. An order can hold several parcels at different rates. Read the parcel: `taxRate()`, `taxMode()` and `taxParts()`. |
 | `getName()` is empty | The order was created without a customer name, for example by an import |
 
 ## The total of an order

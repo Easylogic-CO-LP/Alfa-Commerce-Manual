@@ -50,7 +50,7 @@ carrier's callback, by staff on the order screen.
 | **Money stays inside the order** | A refund cannot exceed what the order can still give back, or what is left on the payment it refunds. A payment cannot take the order past its total, counting what the shop still holds, so money a customer's bank took back, or a part refunded, is owed again and may be paid again. A refusal is told to staff in plain words, never to the shopper. |
 | **Status automation** | When a change gives a payment or a parcel a new status, and the method's settings name an order status for it (`status_on_<status>`), Alfa moves the order. The move is recorded in the same save as the row and carried out after that save is final. A new row never moves the order. |
 | **The refund block** | While a provider's report of a refund that the books do not hold is open on an order, no new refund may start on it. Staff resolve the report first. |
-| **A parcel's charge is consistent** | A taxed shipping charge must name its tax rate. Shipping is charged once per order. A cancelled or returned parcel does not count in the order's total. |
+| **A parcel's charge is consistent** | A taxed shipping charge must name its tax rate. A charge split over several rates keeps its part at each rate, and the parts add up to the charge. Shipping is charged once per order. A cancelled or returned parcel does not count in the order's total. See [A parcel's shipping tax](#a-parcels-shipping-tax). |
 
 How the order moves is described on [Orders](./orders.md#transition).
 
@@ -184,6 +184,51 @@ Where the fee appears:
 An order with nothing to pay before the fee is charged none, so a free order or a request for an offer stays free.
 Orders made without the cart (a renewal, an order created over the REST API in one call) carry no fee: they state
 their amounts themselves.
+
+## A parcel's shipping tax
+
+A shipping method's **Shipping tax** decides how its charge is taxed: **Fixed** (its own **Shipping taxes**),
+**Proportional to the items** (the charge split by the value of the order's goods at each tax rate, each part at its
+rate) or **Highest rate of the items**. The setting and the arithmetic of a split are on
+[Pricing](./pricing.md#a-shipping-charges-tax-chain). Every shipping charge is worked out by that one calculation: the
+cart and the checkout, the order builder, the parcel a placement records, and a charge staff or a REST client enter on
+an order.
+
+A parcel keeps how its charge was taxed, frozen with it (`#__alfa_order_shipments`):
+
+| Column | What it keeps |
+|---|---|
+| `shipping_tax_mode` | `fixed`, `proportional` or `highest`. A carrier's own statement of a charge is `fixed`. |
+| `shipping_tax_parts` | For a charge split over several rates, a JSON list, one entry a rate, lowest rate first: `{"rate":"6","name":"VAT 6%","items_net":"10.00","net":"0.83","tax":"0.05"}`. The nets add up to the parcel's net and the taxes to its tax. `[]` for a charge at one rate or untaxed. |
+| `shipping_tax_chain` | `[]` for a split charge. Under **Highest rate of the items**, or a proportional charge whose goods have one rate, that one rate with the goods' rule name. |
+| `shipping_tax_rate` | For a split charge, the parts' rates weighted by `items_net`, at three places (21.000 for goods of 10.00 at 6% and 50.00 at 24%), for display and reconciliation only: documents, reconciliation and the order's views read the parts. |
+
+A later change of the method's setting changes no parcel: a cart reads the setting each time it is worked out, and a
+placed order never again.
+
+**A charge staff or a REST client enter.** On a method whose shipping tax follows the items (**Proportional to the
+items** or **Highest rate of the items**), enter only the cost the method's prices are entered as (**Cost (Tax
+Excl.)** or **Cost (Tax Incl.)**) and leave the other cost and **Tax rate (%)** empty: they are worked out from the
+order's lines that are shipped, each by its net at its frozen rate. A figure that is stated is checked exactly, and a
+mismatch is refused with the figures and each part, for example "This parcel's shipping tax follows the order's items,
+and its charge is entered with tax excluded: a cost of 5.00 excluding tax carries 1.05 tax (0.83 + 0.05 tax at 6%,
+4.17 + 1.00 tax at 24%) and is 6.05 including tax, not 6.20. Leave the cost including tax empty to take these figures.
+Nothing was saved." A change of a split parcel's charge is split again by the values its parts froze, never by the
+lines as they stand. On a **Fixed** method a charge entered is checked against the method's own rules by the same
+calculation. The REST API's parcel routes take the same (see [Orders](../api/orders.md)).
+
+**Where the parts show.** The order screen's **Shipments** panel shows a split charge part by part under its cost
+("0.83 + 0.05 tax at 6%") with the setting that decided it ("Proportional to the items"). A document invoices it one
+line per rate ([Documents](./documents.md#a-shipping-charge-split-over-several-rates)). The customer's order page and
+the order e-mails show, under the shipping row, the shipping tax at each rate when the order's shipping is charged at
+several rates, by a split or by parcels at different rates ("Shipping tax 6% on 0.83" and its tax),
+with a shipping rule's reduction shared over the rates as the rule reduced the charge and none for free shipping; a
+parcel whose figures cannot be stated per rate leaves those rows out and the log says why, and the page and the
+e-mail are shown all the same. The REST order carries `shipping_tax_mode` and `shipping_tax_parts` on each parcel.
+
+**For a shipping plugin.** A carrier that answers its price with `setShippingCost()` follows the setting. A carrier
+that answers with `setShippingAmounts()` states the tax itself, and its charge is taken as stated at its one rate,
+whatever the setting. See [Shipping plugins](../plugins/shipment-plugins.md#what-save-guarantees-and-what-it-refuses).
 
 ## Shipping restrictions per category
 

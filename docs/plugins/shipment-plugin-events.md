@@ -89,17 +89,21 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 |---|---|
 | `setShippingCost(float $cost)` | The price **as the merchant configured it**. You do not say whether tax is inside it. Alfa reads that from the method (see below) and adds or extracts the method's taxes for the destination. `0.0` means free shipping. |
 | `setUnavailable(string $reasonKey)` | "I cannot carry this cart." Pass a **language key**, never a sentence: one of your own language file, or the key `refusal()` returns after `costFromZones()`, which can be one of core's. The shopper reads the translated reason. A refusal wins over a price you also set. |
-| `setShippingAmounts($taxExcl, $taxAmount, $taxIncl, float $taxRate)` | Only for a carrier whose own service already splits the tax. Alfa takes the three amounts as they are: no price entry mode and no tax rule is applied. The net and the tax must add up to the gross exactly, in the cart's currency, and a charge with tax must name its rate. Otherwise the method comes off the cart. |
+| `setShippingAmounts($taxExcl, $taxAmount, $taxIncl, float $taxRate)` | Only for a carrier whose own service already splits the tax. Alfa takes the three amounts as they are, at the one rate you state: no price entry mode, no Shipping tax and no tax rule is applied, whatever the method's settings say. The net and the tax must add up to the gross exactly, in the cart's currency, and a charge with tax must name its rate. Otherwise the method comes off the cart. |
 
-**How Alfa turns a price into a charge.** Each shipping method owns two settings, on its own form:
+**How Alfa turns a price into a charge.** Each shipping method owns these settings, on its own form:
 
 | Setting of the method | What Alfa does with the price you answered |
 |---|---|
 | Shipping prices entered: **Tax included** | Your price is what the shopper pays. Alfa works out the net and the tax inside it. |
 | Shipping prices entered: **Tax excluded** | Your price is the net. Alfa adds the tax on top. |
-| Shipping taxes | The tax rules the charge is taxed with, filtered by the destination. A method with none charges no shipping tax. |
+| Shipping tax: **Fixed** | The charge is taxed with the method's **Shipping taxes**: the tax rules it names, filtered by the destination. A method with none charges no shipping tax. |
+| Shipping tax: **Proportional to the items** | The charge is split by the value of the cart's goods at each tax rate (each line's net after its own discounts; a product to download takes no part), and each part is taxed at its rate. Goods at one rate tax the whole charge at it; goods at 0% take their part untaxed; untaxed goods alone leave the charge untaxed. |
+| Shipping tax: **Highest rate of the items** | The whole charge is taxed at the highest rate of the cart's goods |
 
-There is no shop setting behind them and nothing is inherited. Two methods of your plugin can differ.
+**Shipping taxes** is read under **Fixed** only. How a charge is split, with a worked example, is on
+[Pricing](../services/pricing.md#a-shipping-charges-tax-chain). There is no shop setting behind these and nothing is
+inherited. Two methods of your plugin can differ.
 
 The quote of the standard plugin, as it ships, with its comments left out:
 
@@ -170,7 +174,7 @@ on nothing.
 |---|---|
 | **When it fires** | Right after the order is saved for good (after the commit), once per order. |
 | **Who receives it** | The plugin of the method the order was placed with. |
-| **What you are given** | `OrderAfterPlaceEvent`. `getOrder()` returns the saved order as an `Order` reader. `getShipmentId()` is the order's parcel: Alfa recorded it just before this event, pending, with the charge the customer accepted (with and without tax, its rate, its tax chain and how its figures were formed) and every item, on your method. |
+| **What you are given** | `OrderAfterPlaceEvent`. `getOrder()` returns the saved order as an `Order` reader. `getShipmentId()` is the order's parcel: Alfa recorded it just before this event, pending, with the charge the customer accepted (with and without tax, its rate, its tax chain, how its figures were formed, how its tax was decided and, for a charge split over several rates, its part at each rate) and every item, on your method. |
 | **What you are expected to do** | Complete that parcel with what is yours, through `$this->shipmentUpdate($event->getShipmentId())`: a tracking number, a carrier name, a locker or pickup point and your other keys in its plugin data. Record no parcel of your own: the order has its parcel. A plugin with nothing to add writes no `onOrderAfterPlace()`. |
 | **What happens next** | The order shows its parcel, with what you added. The order's shipping total is the sum of its parcels' charges. A parcel you add later is charged 0: shipping is charged once per order. |
 | **If you are missing or you fail** | The order stands with its parcel, its charge and its items. A method that throws is written to the log (category `com_alfa.orders`, critical), and the shopper is told that part of the order could not be set up. If Alfa cannot record the parcel at all, it does not call you (there is nothing to complete): the log says so as critical, and staff get a notice naming your method and the charge to record by hand. |
@@ -212,8 +216,25 @@ parcel carries it, and `$this->shipment($order)` copies it, and how the figures 
 
 Each entry is `['rate' => ..., 'name' => ...]`.
 
-`shipmentTaxRate()`, `shipmentTaxChain()` and `shipmentChargeBasis()` are filled only on the order handed to
-`onOrderAfterPlace`. An order read anywhere else answers `0.0`, `null` and `null`.
+**A charge split over several rates.** On a method whose **Shipping tax** is **Proportional to the items**, an order of
+goods at more than one rate has its shipping charge split, one part a rate. Such a charge has no chain:
+
+```php
+$order->shipmentTaxMode();   // 'proportional'; 'fixed' or 'highest' for the others
+$order->shipmentTaxChain();  // []
+$order->shipmentTaxParts();  // [['rate' => '6', 'name' => 'VAT 6%', 'items_net' => '10.00', 'net' => '0.83', 'tax' => '0.05'],
+                             //  ['rate' => '24', 'name' => 'VAT 24%', 'items_net' => '50.00', 'net' => '4.17', 'tax' => '1.00']]
+$order->shipmentTaxRate();   // 21.0: the parts' rates weighted by items_net, for display only
+```
+
+The parcel Alfa recorded keeps the parts, and `$this->shipment($order)` copies them onto a further parcel with the
+mode and the weighted rate, so `cost(0, 0, $order->shipmentTaxRate())` keeps working: it is the same split, at nothing.
+A carrier that reports the tax to its own service rate by rate reads the parts, on the order here or on the parcel
+later (`Shipment::taxParts()`), never the weighted rate.
+
+`shipmentTaxRate()`, `shipmentTaxChain()`, `shipmentChargeBasis()`, `shipmentTaxMode()` and `shipmentTaxParts()` are
+filled only on the order handed to `onOrderAfterPlace`. An order read anywhere else answers `0.0`, `null`, `null`,
+`null` and `null`.
 
 ## onShipmentResponse
 

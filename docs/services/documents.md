@@ -277,6 +277,23 @@ A line's quantity changed on the order screen moves its shares in proportion (th
 line's rate), and a line removed takes its shares. An item or order rule stored as one figure for the whole order,
 without shares of its lines, is shared over the goods by their value instead.
 
+## A shipping charge split over several rates
+
+A parcel whose charge was split over several tax rates (a shipping method whose **Shipping tax** is **Proportional to
+the items**, on an order of goods at more than one rate) keeps its part at each rate
+([A parcel's shipping tax](./payments-and-shipments.md#a-parcels-shipping-tax)). Documents read the parts, never the
+parcel's weighted rate:
+
+| Document | What it states of the parcel's charge |
+|---|---|
+| An invoice | One shipping line for each part, at the part's rate, with what the issued sales documents left of it at that rate, never more than the parcel's own remainder. Each rate's VAT summary therefore carries its part. A charge at one rate is one line, as any parcel's. |
+| A partial invoice | The parcel's remainder at each rate; the next sales document finds none left |
+| A credit note | What it gives back from the invoice's shipping lines, rate by rate: part of the shipping is shared over the rates by what each has left, and the credit of the rest takes each rate's exact remainder |
+| A shipping discount | It follows the rates of the shipping lines it reduces. Free shipping cancels each part, net and tax. |
+
+Each part's line keeps the name of the tax rule of the goods at its rate. The order's reconciliation takes a split
+parcel's line at any of its parts' rates as consistent.
+
 ## Numbering and series
 
 | Rule | Meaning |
@@ -316,7 +333,7 @@ state it; the issuer takes it from where the line's money comes from:
 | The line | Its tax name comes from |
 |---|---|
 | An item line | The order line, as kept when the order was placed |
-| A shipping line | The parcel's own kept taxes |
+| A shipping line | The parcel's own kept taxes; for a charge split over several rates, the part's rule name at that rate |
 | A line of a credit | The document it corrects, and nowhere else |
 | A fee, an adjustment or a free-text line | None |
 

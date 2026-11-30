@@ -125,7 +125,7 @@ The draft's main keys:
 | `language` | The document's language tag |
 | `buyer_name`, `buyer_vat_number`, `buyer_tax_office`, `buyer_activity`, `buyer_country`, `buyer_email`, `buyer_address` | The buyer as printed on the document |
 | `note`, `print_note` | Notes |
-| `lines` | The document's lines, a list of arrays. Each has a `line_type` (`item`, `shipping`, `fee` or `adjustment`), a `name`, a `quantity`, its prices and its tax. |
+| `lines` | The document's lines, a list of arrays. Each has a `line_type` (`item`, `shipping`, `fee` or `adjustment`), a `name`, a `quantity`, its prices and its tax. A parcel whose charge is split over several tax rates gives one `shipping` line for each rate (see [Documents](../services/documents.md#a-shipping-charge-split-over-several-rates)). |
 
 The full list is in the comment above `DocumentIssuer::issue()`
 (`administrator/src/Service/Document/DocumentIssuer.php`).

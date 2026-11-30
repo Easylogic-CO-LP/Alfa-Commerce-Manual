@@ -192,4 +192,5 @@ PLG_ALFA_SHIPMENTS_FLAT_XML_DESCRIPTION="Charges one price for every order."
 ```
 
 After installing: enable the plugin, leave its Access at Public, then create a shipping method, choose "Flat price
-shipping" as its Type, type a price, and choose "Shipping prices entered" and the "Shipping taxes" on the same form.
+shipping" as its Type, type a price, and choose "Shipping prices entered", "Shipping tax" and, for a Fixed method, the
+"Shipping taxes" on the same form. The plugin answers with `setShippingCost()`, so the method's settings tax its price.

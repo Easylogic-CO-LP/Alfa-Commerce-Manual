@@ -163,7 +163,7 @@ gives only the rows the switches show, and none for a subtotal or a total of zer
 |---|---|
 | `linePrice` | Each line's price, discount and total |
 | `subtotal` | The subtotal row and the discount row under it, and a cart rule's amount goal |
-| `shipping` | The shipping row |
+| `shipping` | The shipping row, and the rows of the shipping's tax at each rate under it where a summary has them |
 | `tax` | Each line's tax and the tax row |
 | `total` | The total row, with the fee and cart rule rows |
 | `coupon` | The coupon field; when false, the storefront's `cart.applyCoupon` refuses every code |

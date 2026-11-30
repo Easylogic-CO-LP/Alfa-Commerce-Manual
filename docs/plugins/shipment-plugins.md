@@ -204,7 +204,8 @@ repairs every old order.
 | **A taxed charge names its rate** | If the gross is above the net and the rate is 0, the save is refused. The rate cannot be worked back from rounded amounts. |
 | **The net is never above the gross** | Refused. |
 | **Shipping is charged once per order** | The order's shipping total is the sum of its parcels. When another parcel of the order already carries a charge, the charge of a new parcel is set to 0, with a notice. |
-| **The order's taxes** | A parcel recorded in `onOrderAfterPlace` keeps the taxes the order's carriage was charged with, which `$this->shipment($order)` copies from the order. The rate you pass must be their combined rate, `$order->shipmentTaxRate()`. Another rate is refused, and so is `cost($taxIncl)` alone, or no `cost()` at all, on a taxed carriage: give a further parcel `cost(0, 0, $order->shipmentTaxRate())`. |
+| **The order's taxes** | A parcel recorded in `onOrderAfterPlace` keeps the taxes the order's carriage was charged with, which `$this->shipment($order)` copies from the order: its tax chain, how its tax was decided (`$order->shipmentTaxMode()`) and, for a charge split over several rates, its parts (`$order->shipmentTaxParts()`). The rate you pass must be `$order->shipmentTaxRate()`: the chain's combined rate, or the parts' weighted rate for a split charge. Another rate is refused, and so is `cost($taxIncl)` alone, or no `cost()` at all, on a taxed carriage. On a split charge the parts must add up to the cost you pass, so the parcel carries the order's charge or none. Give a further parcel `cost(0, 0, $order->shipmentTaxRate())`: on a split order it keeps the split, at nothing. |
+| **A charge you change** | A change of a parcel's charge through `shipmentUpdate()` is your own statement, taxed at the one rate you pass: a parcel whose charge was split then keeps no parts and reads `fixed`. A change staff make on the order screen is split again by the parts the parcel froze (see [A parcel's shipping tax](../services/payments-and-shipments.md#a-parcels-shipping-tax)). |
 | **The order's currency** | An amount in another currency is refused. For an order that names no currency, an error is thrown and nothing is written. |
 | **Parcels that do not count** | A cancelled or returned parcel does not count in the order's total. |
 | **The method's categories** | A parcel of a method that does not deliver one of the lines it carries is refused, on a new parcel and on a parcel moved to another method or given other lines: see [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category). |
@@ -366,9 +367,12 @@ The other events are different:
 | `onItemView` | `getMethod()` is the method's record as an object, not a `Method` reader |
 | `onGetActions`, `onExecuteAction` | The shipment row carries the method's record on `->params`. The settings are one level down: `$shipment->params->params['tracking_url_template']` |
 
-**What you do not define.** The price entry mode ("Shipping prices entered") and the taxes ("Shipping taxes") are
-fields of the method's own form, not of your `params.xml`. Your plugin does not read them. Alfa applies
-them to the price you answer.
+**What you do not define.** The price entry mode ("Shipping prices entered"), how the charge is taxed ("Shipping
+tax": Fixed, Proportional to the items or Highest rate of the items) and the tax rules of a Fixed method ("Shipping
+taxes") are fields of the method's own form, not of your `params.xml`. Your plugin does not read them. Alfa applies
+them to the price you answer with `setShippingCost()`; amounts you state with `setShippingAmounts()` are taken as you
+state them, at your one rate, whatever they say (see
+[onCalculateShippingCost](./shipment-plugin-events.md#oncalculateshippingcost)).
 
 Field types for your settings that Alfa provides (each needs
 `addfieldprefix="Alfa\Component\Alfa\Administrator\Field"`): `checkoutfield` lets the merchant pick one of the shop's
@@ -492,7 +496,7 @@ Your plugin owns its texts. Alfa Commerce does not carry them.
 | The shopper pays tax twice, or none | You added or removed tax in your price. Answer the price as configured and let the method's settings do the rest. |
 | The order has no shipping charge and no parcel | Alfa could not record the parcel, and your `onOrderAfterPlace()` was not called. Staff get a notice naming the carrier and the charge to add by hand on the order's page. Look in the log, category `com_alfa.orders`. |
 | Two parcels after placement, the second charged 0 | Your `onOrderAfterPlace()` recorded a parcel of its own with `$this->shipment($order)`. Complete the one you are handed, `$this->shipmentUpdate($event->getShipmentId())`. |
-| `save()` returns `false` on a new parcel | The charge has tax but no rate, the net is above the gross, the order's method is not a method of your plugin, or, in `onOrderAfterPlace`, the rate is not `$order->shipmentTaxRate()` |
+| `save()` returns `false` on a new parcel | The charge has tax but no rate, the net is above the gross, the order's method is not a method of your plugin, or, in `onOrderAfterPlace`, the rate is not `$order->shipmentTaxRate()`, or on an order whose shipping was split over several rates the cost is neither the order's charge nor 0 |
 | `save()` throws a `RuntimeException` on a new parcel | No status was set. Call `pending()` or another status before `save()`. |
 | `save()` returns `false` on a change | The parcel is not recorded as your plugin's. A plugin changes only its own parcels. |
 | A second parcel is saved with a charge of 0 | Shipping is charged once per order. The first parcel carries it. |
