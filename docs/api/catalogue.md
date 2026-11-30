@@ -94,19 +94,91 @@ product that tracks stock reads `stock` and `available_quantity` 0 when it holds
 track stock reads null for both, or the figures its stock records kept when it stopped tracking stock. See
 [Stock](../services/stock.md).
 
-**A list row holds:** `id`, `name`, `alias`, `sku`, `gtin`, `mpn`, `state`, `stock`, `available_quantity`,
-`manage_stock`, `stock_action`, `is_virtual`, `combination_count`, `id_category_default`, `category_ids`,
-`manufacturer_ids`, `publish_up`, `publish_down`, `modified`, `commerce_changed_at`, `ordering`.
+**A list row holds:** `id`, `name`, `alias`, `sku`, `gtin`, `mpn`, `state`, `featured`, `stock`,
+`available_quantity`, `manage_stock`, `stock_action`, `is_virtual`, `discount_rules`, `combination_count`,
+`id_category_default`, `category_ids`, `manufacturer_ids`, `publish_up`, `publish_down`, `modified`,
+`commerce_changed_at`, `ordering`.
 
 **One record holds also:** `short_desc`, `full_desc`, `meta_title`, `meta_desc`, `quantity_min`, `quantity_max`,
 `quantity_step`, `stock_low`, `backorder`, `min_qty`, `width`, `height`, `depth`, `weight`, `meta_data`, `robots`,
-`prices`, `prices_state`, `categories`, `manufacturers`, `medias`, `translations`, `fields`, `options`, `combinations`,
-`informational`, `related`, `created_by`, `modified_by`. It has `categories` and `manufacturers` in place of the list's
-`category_ids` and `manufacturer_ids`, and no `combination_count`. Each combination in `combinations` holds its own
-`prices_state`, the state of its own price rows, for [Many units in one request](#many-units-in-one-request).
+`prices`, `prices_state`, `categories`, `manufacturers`, `labels`, `label_corners`, `label_list_slots`,
+`label_item_slots`, `new_label`, `new_label_corner`, `own_labels`, `shipments`, `medias`, `translations`, `fields`,
+`options`, `combinations`, `informational`, `related`, `created`, `created_by`, `modified_by`. It has `categories` and
+`manufacturers` in place of the list's `category_ids` and `manufacturer_ids`, and no `combination_count`. Each
+combination in `combinations` holds its own `prices_state`, the state of its own price rows, for
+[Many units in one request](#many-units-in-one-request), and its own `shipments` (below). `created` is when the
+product was made, UTC.
 
 **Related lists you can send:** `categories`, `manufacturers`, `allowedUsers`, `allowedUserGroups`, `prices`,
-`robots`, `related`. Left out, each stays as it was.
+`robots`, `related`, `labels`, `sections`. Left out, each stays as it was.
+
+**Featured.** `featured` is 1 for a product the shop features (the star of the Products list) and 0 for the others.
+A create or change writes it as it writes `state`: only for an account with the products' Change State permission, a
+value from any other account being dropped. `false` and `null` write 0, and a `PATCH` that leaves it out keeps it.
+`filter[featured]=1` lists the featured products, `0` the others.
+
+**The discount rules switch.** `discount_rules` is 1 (the product takes the discount rules that reach it, the
+default) or 0 (excluded from every discount rule, whatever the rules say). A variant follows it unless the variant sets
+its own (`overrides.discount_rules` of [Variants](./variants.md#variants)).
+
+**The shipping methods a product ships with.** `shipments` lists the ids of the shipping methods the product ships
+with only, or is `[]` when it ships with every method. Each combination's `shipments` is `null` when it ships as its
+product, `[]` for every method, or the ids it ships with only. They are read only: the item screen and the variant
+window set them, and a write that sends `shipments` or `shipments_scope` answers 422. See
+[Shipping per product](../services/payments-and-shipments.md).
+
+**Labels.** What the product's **Labels** tab keeps, in the shape a write sends back:
+
+| Key | What it is |
+|---|---|
+| `labels` | The ids of the shop's labels the product ticks (see [Labels](#labels)) |
+| `label_corners` | By label id, the corner of the image this product shows that label in: `top-left`, `top-right`, `bottom-left` or `bottom-right`. A label left out takes the label's own. |
+| `label_list_slots` | By label id, the place this product's cards show that label in. A label left out takes the label's own. |
+| `label_item_slots` | By label id, the place this product's page shows that label in. A label left out takes the label's own. |
+| `new_label` | The product's choice for the New label: `null` as the shop (new for the days Options sets), `1` always new, `0` never. The choice counts everywhere the shop asks whether the product is new: the label, the New arrivals filter and the discount rules that leave new products out. |
+| `new_label_corner` | The New label's corner on this product, `null` for the label's own |
+| `own_labels` | The product's own labels, in their order, each with `name` (an object of language to text, keyed as in `translations`), `bg` and `color` (hexadecimal, empty for the template's own), `class`, `list_slot` and `item_slot` (empty: not shown there), `corner`, and `publish_up` and `publish_down` (UTC, `null` for no limit) |
+
+A card's places are `image`, `title`, `buy-form` and `specifications`; a product page's are `image`, `title`,
+`buy-form`, `short-description`, `full-description`, `near-add-to-cart` and `specifications`. A write that sends
+`labels` replaces the ticks with them, each placed as `label_corners`, `label_list_slots` and `label_item_slots` name
+it; those three sent without `labels` answer 422. A write that leaves `labels` out keeps the ticks. `null` for
+`new_label`, `new_label_corner` or `own_labels` sets the New label as the shop, its corner as the label, or no own
+label; a key left out keeps what is stored. An own label without a name in any language is left out, and one whose
+period ends before it starts is refused, naming it.
+
+```json
+{
+  "labels": [3, 7],
+  "label_corners": {"7": "bottom-right"},
+  "label_list_slots": {},
+  "label_item_slots": {"3": "near-add-to-cart"},
+  "new_label": null,
+  "new_label_corner": null,
+  "own_labels": [
+    {"name": {"en_gb": "Last pieces", "el_gr": "Τελευταία κομμάτια"}, "bg": "#333333", "color": "#ffffff", "class": "",
+     "list_slot": "image", "item_slot": "title", "corner": "top-left", "publish_up": null, "publish_down": null}
+  ]
+}
+```
+
+**The product's own page sections.** A write may send `sections`, the rows of the product's **Sections** tab, in the
+order the product's page shows them: each `{"page_section_id": 4, "hidden": 0, "title": {...}, "body": {...}}`, with
+`id` to change a row the product has. `page_section_id` names the page section the row replaces on this product (see
+[Page sections](#page-sections)), or is 0 for a section of its own; `hidden` 1 hides the page section it replaces on
+this product. `title` and `body` are objects of language to text (`{"en_gb": "..."}`); a replacing row whose title or
+body is empty shows the page section's own. A row of its own with no text in any language is left out, one with a body
+and no title in the shop's default language is refused, and so is a row that replaces a page section that does not
+exist or one an earlier row already replaces. Rows not sent are removed; a `PATCH` that leaves `sections` out keeps
+them. The read does not carry them.
+
+**Prices.** A price row whose period ends at or before it starts, and one whose sale on the price is above the price
+(`override_value` above `value` when `override_type` is `start`), are refused, naming the row, and nothing is saved
+(400). The dates of a price row are UTC.
+
+**Publish dates.** `publish_up` and `publish_down` sent with `Z` or an offset are that moment; sent without one, they
+are read in the API account's time zone. The same holds for a category's, a label's, a discount's, a tax's and a cart
+rule's. See [Writing](./overview.md#writing).
 
 **Prices written by two systems.** One record holds `prices_state`, the state of the item's own price rows (32
 hexadecimal digits). A `PATCH` that sends `prices` may send the `prices_state` it read with them: when the item's
@@ -127,12 +199,20 @@ or a lock wait that ran out) keeps nothing of itself and answers 409 with `Retry
 was not saved: another change was writing the same records at that moment, and nothing of it was kept. Save it again
 in a few seconds." Send the same request again.
 
-The list also takes `filter[stock]`, `filter[fields]` and `filter[changed_since]`. See
-[The filters of each list](./overview.md#the-filters-of-each-list).
+The list also takes `filter[featured]`, `filter[stock]`, `filter[fields]` and `filter[changed_since]`, and at most 100
+items a page. See [The filters of each list](./overview.md#the-filters-of-each-list).
+
+**Search.** `filter[search]` reads the shop's search index: each word sent must begin a word of the product's name, its
+alias or a code (the SKU, GTIN or MPN of the product or of one of its variants), in any state; letter case and accents
+do not count. While the index is still being built, a search reads the products not indexed yet directly, at most 500
+of them, and when more wait the answer's `meta.warnings` says so (`search_partial`); a word that begins more than
+20,000 indexed words is read to that bound, and the answer says so too (`search_cut`). See
+[The shape of an answer](./overview.md#the-shape-of-an-answer).
 
 **Find a product by its SKU.** `filter[sku]` finds the product whose own SKU equals the one sent; letter case does
-not count, and a part of a longer SKU finds nothing (`filter[search]` matches parts). A SKU that is empty, longer
-than 255 characters or carries a control character is answered 400.
+not count, and a part of a longer SKU finds nothing (`filter[search]` finds the products a code of which begins with
+the word sent, or a part of a code after a sign). A SKU that is empty, longer than 255 characters or carries a control
+character is answered 400.
 
 ```bash
 curl -H "X-Joomla-Token: $TOKEN" "https://your-shop.example/api/index.php/v1/alfa/items?filter[sku]=SMX-128"
@@ -149,7 +229,8 @@ its `pointer`. A save without such a part carries no `meta.warnings`.
 last changed: a stock move (an order's line, a stock count, a delivery), a price written on the item or on one of its
 combinations, a price period stored ahead of time that has begun (of its own prices, or of a discount or a tax that
 reaches it; recorded when the shop's background work next runs after it begins), a save of the item (its state
-included), its publication, unpublication or trashing from the administrator's list. Archiving it or bringing it back
+included), its publication, unpublication or trashing from the administrator's list, featuring it or taking it off the
+featured ones, and a variant removed or archived. Archiving it or bringing it back
 from the archive outside a save, as a delete that archives it does, leaves it as it was. It is a UTC time to the
 microsecond, `2026-11-20 10:15:02.481920`. A stock move does not change `modified`, so a program that keeps stock and
 prices in step with another system reads the items changed since its last read instead of every item:
@@ -170,7 +251,9 @@ begins later does, as above.
 item in any other state answers 409 and nothing is deleted. An item that was never sold is then removed (204). An
 item that an order holds stays, archived (`state` 2), and the answer is 200 with the item and `meta.note` saying
 that it was archived instead of deleted. An item that still holds stock or reservations is neither removed nor
-archived: the answer is 409 with the reason; bring its stock to zero first.
+archived: the answer is 409 with the reason; bring its stock to zero first. A product that is the last product a
+discount or a tax names (the rule would then reach every product its other parts take in) is refused with 409, naming
+the rules.
 
 ### Related products
 
@@ -252,8 +335,10 @@ shown from its address, never fetched.
 What is fetched, and what is not:
 
 - Only an `http` or `https` address, with no user name or password, whose host resolves only to public addresses; a
-  loopback, private, link-local or reserved address is refused, and so is a redirect to one. At most three redirects
-  are followed, and an answer that is not a success is refused.
+  loopback, private, link-local, unique-local, shared or reserved address is refused, and so is an IPv6 address that
+  carries an IPv4 address, and a redirect to any of them. The shop connects to the address it checked, through no
+  proxy. At most three redirects are followed, each checked as a new address, and an answer that is not a success is
+  refused.
 - The file must arrive within the size and the time Options, Images, Images by URL sets (10 MB and 15 seconds by
   default), and its content, not its name or the type the server states, must be an image of a type the shop takes.
 - An address the record already holds an image from is not fetched again: sending the same list again changes
@@ -392,11 +477,14 @@ GET /api/index.php/v1/alfa/stockprices?filter[changed_since]=2026-11-20T09:55:00
 {"translations": {"en_gb": {"name": "Tools"}}, "parent_id": 0, "state": 1}
 ```
 
-**A list row holds:** `id`, `name`, `alias`, `parent_id`, `state`, `item_count`, `item_count_descendants`,
-`ancestors`, `level`, `publish_up`, `publish_down`, `modified`, `ordering`.
+**A list row holds:** `id`, `name`, `alias`, `parent_id`, `state`, `featured`, `item_count`,
+`item_count_descendants`, `ancestors`, `level`, `publish_up`, `publish_down`, `modified`, `ordering`.
 
 **One record holds also:** `desc`, `meta_title`, `meta_desc`, `meta_data`, `robots`, `list_options`, `medias`,
 `translations`. It has no `modified`.
+
+`featured` is 1 for a category the shop features and 0 for the others, written as `state` is (only by an account with
+the categories' Change State permission); `filter[featured]` lists the featured ones (1) or the others (0).
 
 **The products of a category.** `item_count` counts the items assigned to the category itself.
 `item_count_descendants` counts the items assigned to it or to any category below it, at any depth, each item once
@@ -420,8 +508,9 @@ sub-categories reads `item_count` 0 and `item_count_descendants` the number of t
 
 **Delete.** Only a category in the trash is deleted; any other answers 409. Move it to the trash first (`PATCH`
 with `state` -2). A category that has sub-categories, that is the default category of an item, that is the last
-category a discount or a tax names (the rule would then apply to every category), or that a cart rule excludes, is
-refused with 409 and the reason.
+category a discount, a tax, a payment method or a shipping method names (the rule would then apply to every category,
+and the method would serve every category once it is saved again), that a discount or a shipping method excludes, or
+that a cart rule excludes, is refused with 409 and the reason, naming the rules and methods.
 
 ## Manufacturers
 
@@ -431,14 +520,85 @@ refused with 409 and the reason.
 {"translations": {"en_gb": {"name": "Acme Tools"}}, "website": "https://example.com", "state": 1}
 ```
 
-**A list row holds:** `id`, `name`, `alias`, `website`, `state`, `item_count`, `modified`, `ordering`.
+**A list row holds:** `id`, `name`, `alias`, `website`, `state`, `featured`, `item_count`, `modified`, `ordering`.
 
 **One record holds also:** `desc`, `meta_title`, `meta_desc`, `meta_data`, `robots`, `medias`, `translations`. It has
 no `item_count` and no `modified`.
 
+`featured` is 1 for a manufacturer the shop features and 0 for the others, written as `state` is (only by an account
+with the manufacturers' Change State permission); `filter[featured]` lists the featured ones (1) or the others (0).
+
 **Delete.** Only a manufacturer in the trash is deleted; any other answers 409. Move it to the trash first (`PATCH`
-with `state` -2). A manufacturer that is the last one a discount or a tax names (the rule would then apply to every
-manufacturer), or that a cart rule excludes, is refused with 409 and the reason.
+with `state` -2). A manufacturer that is the last one a discount, a tax, a payment method or a shipping method names
+(the rule would then apply to every manufacturer, and the method would serve every manufacturer once it is saved
+again), or that a cart rule excludes, is refused with 409 and the reason.
+
+## Labels
+
+`v1/alfa/labels`, the five standard routes: the shop's labels, as the **Labels** screen keeps them, under the
+permissions Labels: View, Create, Edit, Change State and Delete. A product ticks a label on its Labels tab (see
+[Items](#items)); the storefront shows it on the product's cards and page.
+
+```json
+{
+  "translations": {"en_gb": {"name": "Bestseller"}, "el_gr": {"name": "Δημοφιλές"}},
+  "bg": "#c0392b",
+  "color": "#ffffff",
+  "list_slot": "image",
+  "item_slot": "title",
+  "corner": "top-right",
+  "filterable": 1,
+  "state": 1
+}
+```
+
+**A list row holds:** `id`, `name`, `bg`, `color`, `corner`, `filterable`, `state`, `publish_up`, `publish_down`,
+`item_count` (the products, published and unpublished, that tick it), `ordering`, `modified`.
+
+**One record holds also:** `class`, `list_slot`, `item_slot`, and with `include=translations` its `translations`.
+
+The name is needed in the shop's default content language, at most 100 characters. `bg` and `color` are hexadecimal,
+empty for the template's own colours, and `class` adds classes of the shop's own. `list_slot` is the place a card shows
+the label in and `item_slot` the place a product page shows it in (the places are listed under [Items](#items)); an
+empty one is **Not shown** there, and both are `image` when left out on a create. `corner` (`top-left`, the default,
+`top-right`, `bottom-left` or `bottom-right`) counts where the label sits in the image. `filterable` 1 (the default) lets
+the storefront filters offer the label. `publish_up` and `publish_down` bound when it shows; an end at or before the
+start is refused.
+
+The list takes `filter[state]` and `filter[filterable]`; `filter[search]` finds the labels whose name holds it. A label
+is deleted only from the trash: move it there first (`PATCH` with `state` -2).
+
+## Page sections
+
+`v1/alfa/pagesections`, the five standard routes: the shop's page sections, as the **Page sections** screen keeps them,
+under the permissions Page sections: View, Create, Edit, Change State and Delete. The list's order is the order the
+product page shows them in. A product replaces or hides one on its own Sections tab (see [Items](#items)).
+
+```json
+{
+  "translations": {"en_gb": {"title": "Delivery", "body": "<p>Delivered in two working days.</p>"}},
+  "type": "text",
+  "categories": [3, 8],
+  "state": 1
+}
+```
+
+**A list row holds:** `id`, `section_key`, `type`, `field_id`, `title`, `categories`, `state`, `ordering`,
+`modified`.
+
+**One record holds also:** `body`, and with `include=translations` its `translations` (`title` and `body` by
+language).
+
+`type` is `text` (the default: the section shows its title and body), `payment-methods` or `shipment-methods` (the
+product page's payment or shipping block moves into the section, under the block's own heading when the title is
+empty), or `field` (the values of the informational item field `field_id` names, under the field's name when the title
+is empty). A text section needs a title in the shop's default content language; a write that leaves the title out
+keeps the stored one. `section_key` is the section's key, unique in the shop: made from the title in the shop's default
+language when none is sent, and given `-2`, `-3` and so on when another section holds it. `categories` are the ids of
+the categories whose products show it, none for every product; a `PATCH` that leaves them out keeps them.
+
+The list takes `filter[state]` and `filter[type]`; `filter[search]` finds the sections whose title or key holds it. A
+section is deleted only from the trash; the products' own sections that replace it go with it.
 
 ## Item fields
 
@@ -451,9 +611,18 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 ```
 
 **A list row holds:** `id`, `field_name`, `name`, `type`, `informational`, `required`, `filterable`,
-`searchable`, `show_on_listing`, `state`, `ordering`.
+`searchable`, `show_on_listing`, `placement`, `state`, `ordering`.
 
 **One record holds also:** `description`, `categories`, `translations`.
+
+**Placement** (`placement`) is where the product page shows the field: `title` (under the title), `price` (under the
+price), `short-description` (under the short description), `full-description` (in the description, after its text),
+`near-add-to-cart` (beside add to cart), `specifications` (in the buy box, as a specification: the default),
+`specifications-section` (in the Specifications section) or `manual` (not shown automatically: a template override
+prints it). An informational field is drawn there; a field the customer chooses is drawn in the buy form while the
+shop sells online, and at its placement while the shop shows its catalogue only. Another value is refused with 400 and
+nothing is saved; an empty one is the default. A field shown as a section of its own is a page section of the type
+`field` (see [Page sections](#page-sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
 the lists, the items module and the related products, unless its display rule depends on a field the card does not draw;
@@ -517,12 +686,32 @@ One item, shortened:
 ```
 
 **A list row holds:** `id`, `name`, `alias`, `sku`, `stock`, `available_quantity`, `stockStatus`, `is_virtual`,
-`price`, `medias`, `variant`, `cartState`.
+`price`, `featured`, `medias`, `labels`, `variant`, `cartState`.
 
 **One record holds also:** `short_desc`, `full_desc`, `meta_title`, `meta_desc`, `gtin`, `mpn`, `manage_stock`,
 `stock_action`, `stock_low_message`, `stock_zero_message`, `width`, `height`, `depth`, `weight`, `quantity_min`,
-`quantity_max`, `quantity_step`, `categories`, `manufacturers`, `fields`, `options`, `combinations`,
-`informational`, `payment_methods`, `shipment_methods`, `publish_up`, `publish_down`.
+`quantity_max`, `quantity_step`, `discount_rules`, `categories`, `manufacturers`, `fields`, `options`, `combinations`,
+`informational`, `payment_methods`, `shipment_methods`, `publish_up`, `publish_down`. Each of its `fields` carries its
+`placement` (see [Item fields](#item-fields)).
+
+`labels` lists the labels the storefront shows on the product, the card's on a list row and the product page's on the
+record, each `{"key": "7", "name": "Bestseller", "corner": "top-right"}`: the New label (key `new`), the shop's labels
+the product ticks (key: the label's id) and its own labels (keys `custom-1`, `custom-2` and so on, in the product's
+order). A discount's sale tag is stated in the price's breakdown, not here.
+
+**The list's filters** are `filter[category]`, `filter[manufacturer]`, `filter[featured]` (1 only), `filter[new]`,
+`filter[label]` and `filter[discount]` (see [The filters of each list](./overview.md#the-filters-of-each-list)), and a
+page holds at most 100 products, each priced. `filter[search]` is a listing's search, as the storefront's listing runs
+it: the first page is the search as sent and the next pages, asked with `page[offset]`, continue it. One search reads
+at most 1,000 matches; when more products match, the list is made from the first 1,000 and `meta.warnings` says so
+(`search_limit`). While the shop's search index is being built and more products wait for it than one search reads
+directly (500), `meta.warnings` says that matching products may be missing (`search_partial`).
+
+**Prices being prepared.** While the caller's own prices are not in the price index yet (a customer group new to
+pricing, for example), the list is neither filtered nor sorted by a price or a discount rule: `filter[discount]` lists
+nothing, a sort by price or by saving falls back to the list's default order (the newest first when that default is a
+sort by price too), and the answer carries
+`meta.prices-pending: true`. The prices the list carries are the caller's own throughout.
 
 The price here is worked out when you ask, by the same pricing code as the item page. See
 [Pricing](../services/pricing.md).
@@ -540,3 +729,7 @@ unpublished one keeps its name.
 ## Not documented yet
 
 - The parts of the `price` object one by one, and the `variant`, `combinations` and `cartState` objects.
+- How a write states an own label's `publish_up` and `publish_down`: an own label's dates pass the Labels tab's own date
+  fields, which read the date in the order of the API's language, not with the Date parsing a product's `publish_up`
+  takes over the API (see [Writing](./overview.md#writing)). Send `null` or read the dates back after a write.
+- A read of a product's own page sections: the record does not carry `sections`, which a write takes.
