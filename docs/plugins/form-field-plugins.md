@@ -43,15 +43,15 @@ sequenceDiagram
 ```
 
 The plugin group is `alfa-form-fields`. There is one plugin per type, and the plugin's element is the type's name.
-Alfa Commerce ships five:
+Alfa Commerce ships five, each named by its type alone in **Extensions: Plugins**:
 
-| Type (element) | What it draws |
-|---|---|
-| `text` | A one line input. Its Validation setting can turn it into an e-mail or a web address input. |
-| `textarea` | A multi line input |
-| `tel` | A telephone input with a country selector (Alfa Fields - Phone). The number is stored in one international shape. It is checked with libphonenumber, which ships with Alfa Commerce: while that library is missing or disabled, a typed number is refused with a message that it cannot be checked. |
-| `choice` | A list, radio buttons, checkboxes or buttons to pick from |
-| `country` | A list of places, whose value is the id of a place |
+| Type (element) | Its name | What it draws |
+|---|---|---|
+| `text` | Text | A one line input. Its Validation setting can turn it into an e-mail or a web address input. |
+| `textarea` | Textarea | A multi line input |
+| `tel` | Phone | A telephone input with a country selector. The number is stored in one international shape. It is checked with libphonenumber, which ships with Alfa Commerce: while that library is missing or disabled, a typed number is refused with a message that it cannot be checked. |
+| `choice` | Choice | A list, radio buttons, checkboxes or buttons to pick from |
+| `country` | Country | A list of places, whose value is the id of a place |
 
 The types staff can pick from are the enabled plugins of the group. There is no event for this: Alfa reads Joomla's
 list of enabled plugins, and the Type list of the field's edit screen shows each plugin's element.
@@ -411,8 +411,8 @@ In both cases `parent::prepareDom()` returns `null`. This is why your override m
 
 ## A complete minimal plugin
 
-This plugin adds a type named `reference`: a one line text input. It is modelled on the shipped `text` plugin.
-Every file is printed in full.
+This plugin adds a type named `reference`: a one line text input. It is modelled on the shipped `text` plugin, and
+named by its type as the shipped plugins are. Every file is printed in full.
 
 `plugins/alfa-form-fields/reference/reference.xml`
 
@@ -569,7 +569,7 @@ echo htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 `plugins/alfa-form-fields/reference/language/en-GB/plg_alfa-form-fields_reference.ini`
 
 ```ini
-PLG_ALFA_FORM_FIELDS_REFERENCE="Alfa Fields - Reference"
+PLG_ALFA_FORM_FIELDS_REFERENCE="Reference"
 PLG_ALFA_FORM_FIELDS_REFERENCE_XML_DESCRIPTION="Adds the field type 'reference' to the form fields of Alfa Commerce."
 PLG_ALFA_FORM_FIELDS_REFERENCE_PARAMS_TAB="Field settings"
 PLG_ALFA_FORM_FIELDS_REFERENCE_PARAMS_FILTER_LABEL="Filter"
@@ -580,7 +580,7 @@ PLG_ALFA_FORM_FIELDS_REFERENCE_PARAMS_MAXLENGTH_LABEL="Maximum length (character
 `plugins/alfa-form-fields/reference/language/en-GB/plg_alfa-form-fields_reference.sys.ini`
 
 ```ini
-PLG_ALFA_FORM_FIELDS_REFERENCE="Alfa Fields - Reference"
+PLG_ALFA_FORM_FIELDS_REFERENCE="Reference"
 PLG_ALFA_FORM_FIELDS_REFERENCE_XML_DESCRIPTION="Adds the field type 'reference' to the form fields of Alfa Commerce."
 ```
 
