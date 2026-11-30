@@ -182,8 +182,9 @@ curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json"
 ```
 
 An option reads `id` (`42-71`), `item_id`, `value_id`, `field_id`, `field_name`, `code`, `name` (the value's),
-`operation` (`+`, `-`, `%`, `-%`, or null for an option that changes no price), `amount`, `apply_on` (`start` or
-`final` for a fixed amount, or null to follow the shop's setting) and `ordering`; with `include=translations` the
+`operation` (`+`, `-`, `%`, `-%`, or null for an option that changes no price), `amount`, `apply_on` (`start`, the
+net price, or `final`, the price with tax, for a fixed amount; or null to follow the shop's **Price adjustments apply
+to** at the moment it is priced, see [Pricing](../services/pricing.md#the-price-rows-of-a-product)) and `ordering`; with `include=translations` the
 value's texts in every language. A value is offered as an option when its field is published, not informational,
 available in the product's categories and not one of the product's variant fields, and the value is published: any
 other answers 422 at `/value_id`; a value that is already an option answers 409. An amount finer or larger than an

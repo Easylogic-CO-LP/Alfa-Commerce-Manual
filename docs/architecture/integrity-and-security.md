@@ -264,8 +264,10 @@ It shows who made Alfa Commerce, which release is installed, what it runs on and
 
 **Reset to default** gives Alfa's Options back the values an installation writes, rebuilds the price display of every
 customer group from them, and keeps the shop's own choices: the download store's place, the delivery destination's
-mapping, the default currency, and which menu items the setup created. **Clear everything** removes the shop's data
-and makes a fresh installation. Each opens its own page that lists what would change before anything changes.
+mapping, the default currency, and which menu items the setup created. It leaves nothing to run by hand: a reset of
+what makes a product new is followed as an Options save is (see [Pricing](../services/pricing.md#when-it-is-rebuilt)),
+and no stored price follows **Price adjustments apply to**. **Clear everything** removes the shop's data and makes a
+fresh installation. Each opens its own page that lists what would change before anything changes.
 
 Two of these need more than the Tools permission:
 

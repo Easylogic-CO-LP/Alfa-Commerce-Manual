@@ -260,6 +260,14 @@ category first: its price with tax depends on the taxes of its categories and ma
 without tax." A variant's rows also choose **Set**, a price of the variant's own, or **Adjust**, a change of the
 product's price (see [Not documented yet](#not-documented-yet)).
 
+**Options** > **General** > **Pricing** > **Price adjustments apply to** chooses the base of a fixed-amount price
+change: **Final (gross) price** (the default) or **Net (pre-tax) price**. With a 24% tax, +5 on the net price adds 6.20
+to what the customer pays, and +5 on the final price adds 5. A new variant adjustment or product option starts with
+this base in the product's editor and keeps the base it is saved with, so a change of the setting changes no saved
+price and no stored price: its save rewrites nothing, and **Reset to default** asks for no rebuild. A price change with
+no base of its own follows the setting at once, priced when it is asked: an option written through the REST API
+without `apply_on`, or an extension's price change that names none.
+
 ### The period
 
 **Active from** and **Active until** are Joomla calendars. A date is typed and shown in the signed-in operator's time
