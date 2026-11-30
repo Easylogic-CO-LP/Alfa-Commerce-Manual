@@ -46,6 +46,12 @@ plugin that owns the panel, through six events:
 Two more events make the panel reachable: `onAlfaBuildMenu` (its menu entry) and `onAlfaGetAccessActions` (its
 permission).
 
+The page is drawn as every Alfa Commerce screen is, inside `<div id="alfa-app" data-view="panel">`, the element Alfa's
+administrator styles are scoped to, so your list and form look like Alfa's own. Inside it, the panel's body is
+`<div class="panel panel--<your screen>">`, and the form of Alfa's own edit page carries the class `panel-form`, so
+your stylesheet can reach one panel alone. A panel's edit page takes no return address: Save and Close and Cancel go
+back to the panel's list, or wherever your handler sends them.
+
 ## When it is used
 
 Use a panel when your feature needs a screen of its own, with its own table. A panel can be owned only by a plugin of
@@ -230,13 +236,26 @@ could not be completed, even when your code did its work.
 - **If you are missing or you fail.** There is no entry, and the panel answers "not authorised". An error in your
   handler is written to the log (category `com_alfa.plugins`) and the rest of the menu is drawn.
 
-To put your entry under one of Alfa's headings, pass that heading's key: `COM_ALFA_MENU_SALES` (ordering 100),
-`COM_ALFA_MENU_PROMOTIONS` (200), `COM_ALFA_MENU_INVENTORY` (300), `COM_ALFA_MENU_MARKET` (500),
-`COM_ALFA_MENU_CONFIG` (600) or `COM_ALFA_MENU_SYSTEM` (900). To have a heading of your own, name it on your entries
-and place it among the others:
+Alfa's menu has a group at the top with no heading, then its headings in this order:
+
+| Heading | Its key | Its place | Alfa's entries under it, with their places |
+|---|---|---|---|
+| (none) | | first | Dashboard (50), Items (100), Categories (200), Manufacturers (300) |
+| Product data | `COM_ALFA_MENU_PRODUCT_DATA` | 60 | Labels (350), Sections (375), Fields (400) |
+| Sales | `COM_ALFA_MENU_SALES` | 100 | Orders (100), Sales Documents (300), Carts (900) |
+| Promotions | `COM_ALFA_MENU_PROMOTIONS` | 200 | Cart Rules (100), Discounts (200) |
+| Inventory | `COM_ALFA_MENU_INVENTORY` | 300 | Stock Locations (100), Inventory Movements (200) |
+| Customers | `COM_ALFA_MENU_CUSTOMERS` | 350 | Users (100), Usergroups (200) |
+| Market | `COM_ALFA_MENU_MARKET` | 500 | Countries/States (100), Currencies (200), Taxes (300) |
+| Configuration | `COM_ALFA_MENU_CONFIG` | 600 | Payment Methods (100), Shipment Methods (200), Form Fields (300), Order Statuses (400) |
+| System | `COM_ALFA_MENU_SYSTEM` | 900 | Notifications (300), Webhooks (350), Background (375), Tools (400) |
+
+To put your entry under one of Alfa's headings, pass that heading's key; leave the heading out to join the group at
+the top. The entry's ordering places it among the entries already there. To have a heading of your own, name it on
+your entries and place it among the others:
 
 ```php
-$event->section('alfa.storenotes', 'PLG_ALFA_STORENOTES_HEADING', 450);   // between Inventory and Market
+$event->section('alfa.storenotes', 'PLG_ALFA_STORENOTES_HEADING', 450);   // between Customers and Market
 ```
 
 A heading that nobody places is drawn after all the placed ones. A plugin cannot move one of Alfa's headings.
