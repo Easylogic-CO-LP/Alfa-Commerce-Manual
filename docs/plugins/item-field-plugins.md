@@ -41,8 +41,9 @@ sequenceDiagram
 ```
 
 The plugin group is `alfa-item-fields`. There is one plugin per type, and the plugin's element is the type's
-name. Alfa Commerce ships one: `choice`, which draws a field's values as a list, radio buttons, buttons, swatches
-or cards. One type can serve many fields: "Size" and "Colour" are both fields of the type `choice`.
+name. Alfa Commerce ships one: `choice` (**Choice** in Joomla's plugin list), which draws a field's values as a list,
+radio buttons, buttons, swatches or cards. One type can serve many fields: "Size" and "Colour" are both fields of the
+type `choice`.
 
 Every field has a pool of **values** ("S", "M", "L"). Alfa Commerce owns the fields, the values and how an item
 uses them. An item can use a field's values in three ways:
@@ -64,7 +65,7 @@ uploaded files, instead of one value of the pool. The code calls it the **payloa
 
 | Where | What your plugin does there | The event |
 |---|---|---|
-| The item page | Draws the field | `onItemView` |
+| The item page | Draws the field: a control the shopper answers in the buy form, an informational field at the place the shop chose for it | `onItemView` |
 | A card of an item list, for fields with "Show on listings" | Draws the field on the card | `onItemListPrepare` |
 | The whole item list, once | Anything across the cards | `onItemsListPrepare` |
 | The filters of an item list | Says how the field's values group together | `onItemFieldValueFacetGroups` |
@@ -142,7 +143,7 @@ plugins/alfa-item-fields/choice/
     src/Extension/Choice.php      the plugin class
     tmpl/                         the layouts the class names: item-select.php, item-radio.php,
                                   item-buttons.php, item-swatches.php, item-cards.php, item-text.php,
-                                  spec-default.php, facet-chip.php, default.php
+                                  spec-default.php, spec-row.php, facet-chip.php, default.php
     params/params.xml             settings of a field of this type
     params/value.xml              settings of one value of such a field
     src/Color/ChoiceColors.php    a helper class of this plugin
@@ -189,6 +190,12 @@ renders the file in the right place of the page. A template can override a layou
 name in `templates/<template>/html/plg_alfa-item-fields_<element>/`.
 
 The layout receives what you passed, as `$displayData`. If you pass no data, it receives the item.
+
+On the item page and the cards, a template can also take a field over without touching your layout: an override of
+the layout `item.field` for one field, `html/layouts/com_alfa/item/field/<field name>.php`, or for every field of a
+type, `html/layouts/com_alfa/item/field/<type>.php`, draws the field in place of your layout, with your data. A
+template override of the item page reads each field in `$this->item->fields`, by its machine name, with its `label`,
+`value`, `placement` and `render()`: see [The product page](../services/product-page.md#a-field-in-a-template-override).
 
 ### Settings
 
@@ -282,7 +289,9 @@ Rules every item field plugin follows:
 
 ## Not documented yet
 
-- The screens where staff define fields and values and build an item's combinations and options.
+- The screens where staff define fields and values (**Fields**), and the windows that build an item's combinations and
+  options. The variants grid and the variant window are on
+  [Products in the administrator](../services/products-admin.md).
 - How Alfa finds the combination for a set of picks, and how stock and price follow it.
 - Field conditions (ShowOn) on item fields, and how a plugin publishes its own state for them.
 - The full list of properties of the item, the field and the cart line that the events carry.
