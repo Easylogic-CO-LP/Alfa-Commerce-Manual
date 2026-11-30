@@ -8,10 +8,10 @@ description: The Items list and the product form as staff use them, tab by tab, 
 
 <AlfaVersion verified="2.3.0" />
 
-Staff keep the products on two screens: the **Items** list and the product's form (**Item**). Both are under
-**Catalogue** in Alfa Commerce's menu, with **Categories** and **Manufacturers**; the **Product data** group beside it
-holds **Labels**, **Sections** and **Fields**. What a save does, and how code saves a product, is on
-[Saving a product](./products.md).
+Staff keep the products on two screens: the **Items** list and the product's form (**Item**). In Alfa Commerce's
+menu, **Items**, **Categories** and **Manufacturers** stand right under the **Dashboard**, with no heading; the
+**Product data** group below them holds **Labels**, **Sections** and **Fields**. What a save does, and how code saves a
+product, is on [Saving a product](./products.md).
 
 ## What it does
 
