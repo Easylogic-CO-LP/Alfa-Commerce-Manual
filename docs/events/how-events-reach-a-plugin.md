@@ -68,7 +68,7 @@ its plugin group.
 |---|---|
 | `alfa` (feature plugins) | By Alfa Commerce, every time the component starts: on the storefront, in the administrator, in the REST API and on the command line. Not while Clear everything holds the shop in maintenance. |
 | `system` | By Joomla, on every request |
-| The Alfa families (`alfa-payments`, `alfa-shipments`, `alfa-item-fields`, `alfa-form-fields`, `alfa-search`, `alfa-media`, `alfa-inventory`) | By Alfa Commerce, when the work at hand needs that family: the whole group, or the one plugin of it that the work names |
+| The Alfa families (`alfa-payments`, `alfa-shipments`, `alfa-item-fields`, `alfa-form-fields`, `alfa-search`, `alfa-media`), and `inventory`, the group of the stock allocation providers | By Alfa Commerce, when the work at hand needs that family: the whole group, or the one plugin of it that the work names |
 | Other Joomla groups (`content`, `user`, `task` and the others) | By Joomla, when Joomla itself needs them |
 
 If your plugin exists to react to shop events, put it in the `alfa` group: it is loaded whenever the shop runs and
@@ -116,7 +116,7 @@ It depends on what the event is for.
 | The event | If your listener throws an error |
 |---|---|
 | **Asks whether something may happen** (a "before" event) | The operation stops and the error reaches the person. This is how a plugin refuses something. |
-| **Reports what already happened, or collects what a page shows** (an "after" or display event) | The error is written to Joomla's log with the event and your listener's name, in the category `com_alfa.plugins`. For `onOrderStatusChange` it is written in `com_alfa.orders`, and the background work that announced it stands failed in Tools > Tasks, where Run again calls the listeners that failed. The next listener still runs, and the page is still shown. |
+| **Reports what already happened, or collects what a page shows** (an "after" or display event) | The error is written to Joomla's log with the event and your listener's name, in the category `com_alfa.plugins`. For `onOrderStatusChange` it is written in `com_alfa.orders`, and the background work that announced it stands failed on the **Background** screen, where **Run again** calls the listeners that failed. The next listener still runs, and the page is still shown. |
 
 So a broken plugin cannot blank a screen or silence the plugins after it. It also means that an error in an "after"
 listener is easy to miss: look in the log.
@@ -305,10 +305,11 @@ sequenceDiagram
 These events are announced only after the save is final: `onAlfaAdminAfterSave`, `onAlfaAdminAfterDelete`,
 `onOrderStatusChange`, `onAlfaNotificationPushed` and `onAlfaPricesChanged`.
 
-:::note What "saved" covers for an item, a discount and a tax
-`onAlfaAdminAfterSave` is announced once the whole save is final. For an item, a discount and a tax that save holds
-the rest of the record too (an item's prices, images and categories, the scope of a discount or a tax). The stored
-prices are worked out afterwards. For an item, a listener that needs those uses `onItemAfterSave`. A discount and a
+:::note What "saved" covers for an item, a discount, a tax, a label and a page section
+`onAlfaAdminAfterSave` is announced once the whole save is final. For an item, a discount, a tax, a label and a page
+section that save holds the rest of the record too (an item's prices, images and categories, the scope of a discount
+or a tax, a label's name in each language, a page section's title and body in each language and its categories). The
+stored prices are worked out afterwards. For an item, a listener that needs those uses `onItemAfterSave`. A discount and a
 tax have no later event of their own: `onAlfaPricesChanged` follows only when a stored price changed. See
 [Item and catalogue events](./item-and-catalogue-events.md).
 :::
