@@ -27,7 +27,9 @@ shop itself, for example when an order reaches a status that issues one. See
 
 Filters of the list: `filter[search]`, `filter[doc_type]`, `filter[status]`, `filter[id_order]`, and
 `filter[date_start]` and `filter[date_end]`, the document's issue time (UTC), both bounds included (see
-[Reading](./overview.md#reading)).
+[Reading](./overview.md#reading)). `filter[search]` finds the document with that number as counted (a number alone)
+and the documents whose printed number, buyer's VAT number or buyer's name begins with it; `order:123` finds the
+documents of order 123. A page holds at most 100 documents.
 
 **A list row holds:** `id`, `doc_type`, `status`, `number`, `number_formatted`, `issue_date_local`, `id_order`,
 `id_shipment`, `id_corrects`, `buyer_name`, `buyer_vat_number`, `currency_code`, `total_tax_excl`, `total_tax`,
@@ -126,9 +128,9 @@ records.
 
 | Method and address | What it does | Who may |
 |---|---|---|
-| `GET v1/alfa/tasks` | Lists tasks. Filters: `filter[state]`, `filter[type]`, `filter[owner]` (`com_alfa`, or a plugin as `alfa.example`). `page[limit]` is 100 at most. | Users with the Tools permission |
-| `GET v1/alfa/tasks/:id` | Reads one task | The user who caused it; for a single of an order that is Alfa's own, a user with Orders: View; for any other task, a plugin's task about an order included, a user with the Tools permission |
-| `POST v1/alfa/tasks/:id/process` | Works on a job for up to 2 seconds | Users with the Tools permission |
+| `GET v1/alfa/tasks` | Lists tasks, the newest first. Filters: `filter[state]`, `filter[type]` (`single` or `job`), `filter[owner]` (`com_alfa`, or a plugin as `alfa.example`); a state or a type no task can have lists none. `page[limit]` is 20 when left out and 100 at most, with the `page_limit` warning above it. | Users with the permission Use Maintenance Tools |
+| `GET v1/alfa/tasks/:id` | Reads one task | The user who caused it; for a single of an order that is Alfa's own, a user with Orders: View; for any other task, a plugin's task about an order included, a user with Use Maintenance Tools |
+| `POST v1/alfa/tasks/:id/process` | Works on a job for up to 2 seconds | Users with Use Maintenance Tools |
 
 A task you may not read answers 404, the same as a task that does not exist, so the API never reveals that a
 task is there.
@@ -138,7 +140,11 @@ task is there.
 
 `owner` is `com_alfa` for the shop's own work, or the plugin that declared the work, as `group.element`
 (`alfa.example`); `handler` is then the name the plugin declares. `result` is what a plugin's done task or job
-reported (and, for a `media.fetch` job, what became of each image); `null` otherwise.
+reported; for a `media.fetch` job, what became of each image so far; for a `stock.repair` job (a section's repair of
+every product it lists, on the **Inventory audit** screen), its counts so far: `total`, `checked`, `repaired`,
+`corrected` (the figures corrected), `released` (the units offered for sale again), and `refused`, the product it
+stopped at with why (`item`, `gone`, `reason`), or null. It is `null` for the shop's other work. `last_error` is null
+for a reader without Use Maintenance Tools.
 
 **Waiting for a job.** Call `process` until the job no longer waits:
 
