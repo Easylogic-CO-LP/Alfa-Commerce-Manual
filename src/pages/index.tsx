@@ -125,9 +125,9 @@ const FeatureList: FeatureItem[] = [
   },
   {
     title: 'Architecture',
-    description: 'The database, background work, order e-mails, languages, caches, integrity and security.',
+    description: 'The database, background work and stored results, order e-mails, languages, caches, integrity and security.',
     link: '/docs/architecture/overview',
-    pages: [['Database schema', '/docs/architecture/database-schema'], ['Background work', '/docs/architecture/background-work'], ['Caches', '/docs/architecture/caches']],
+    pages: [['Database schema', '/docs/architecture/database-schema'], ['Background work', '/docs/architecture/background-work'], ['Stored results', '/docs/architecture/stored-results'], ['Caches', '/docs/architecture/caches']],
     icon: (
       <svg {...svg}>
         <rect x="16" y="16" width="6" height="6" rx="1" />
