@@ -14,7 +14,7 @@ shown to another.
 
 This page covers two different things:
 
-- **Alfa Commerce's own caches.** Small stored answers, such as the dashboard's cards.
+- **Alfa Commerce's own caches.** Small stored answers, such as the Dashboard's cards.
 - **Joomla's page cache.** The plugin "System - Page Cache" stores whole pages for visitors who are not logged in.
   Alfa does not own it, but it tells it which pages must never be stored.
 
@@ -28,45 +28,47 @@ by one under Joomla's System > Clear Cache.
 
 | Group | What is kept | For how long | What clears it before that |
 |---|---|---|---|
-| `com_alfa.cards` | The dashboard's cards, worked out. One copy for each viewer, administrator language, period and set of permissions, so that one person's figures are never shown to another. | 5 minutes | A save, delete, publish or unpublish, made in the administrator or through the REST API, of an order, an item, a payment method or an order status. Installing, updating, uninstalling, enabling or disabling an Alfa extension (in the Plugins list, in Extensions: Manage, or saved in its own form). |
-| `com_alfa.setup` | The verdict of the setup checklist | 6 hours | A save, delete, publish or unpublish of a payment method, shipping method, tax, category, item, form field, form field group, document series or currency. Saving Alfa's Options. Saving a payment or shipping plugin. Saving or deleting a site menu item. The Tools action that runs the checklist again, and the checklist card's own refresh, its set-up actions and its Ignore and Show again. A payment or shipping plugin enabled or disabled from the Plugins list. The state of an Alfa Commerce guided tour saved. A run of Clear everything. Installing, updating, uninstalling, enabling or disabling an Alfa extension, "System - Alfa Commerce Sync" among them (in the Plugins list, in Extensions: Manage, or saved in its own form). |
-| `com_alfa.categories` | The storefront's category data: each category, its path and the category tree. One copy for each language and for each kind of visitor (who may see what, and how the shop treats items that are out of stock). | 1 year | A save, delete, publish, unpublish, move or reorder of a category. A save, delete, publish, unpublish, archive or restore of an item, and a batch move of items to another category. The Tools action that fills empty translations of categories. |
+| `com_alfa.cards` | The Dashboard's cards, worked out. One copy for each viewer, administrator language, address of the site, set of permissions, reporting period and run of the Dashboard's kept figures, so that one person's figures are never shown to another, and figures worked out again are never served from cards drawn over the ones before. The live cards (the attention strip and the background-work card) are never kept. | 5 minutes | A save, delete, publish or unpublish, made in the administrator or through the REST API, of an order, an item or its variants, a payment method, an order status, a discount or a tax. Installing, updating, uninstalling, enabling or disabling an Alfa extension (in the Plugins list, in Extensions: Manage, or saved in its own form). Each of these also marks the Dashboard's figures out of date. |
+| `com_alfa.categories` | The storefront's category data: each category, its path and the category tree. One copy for each language and for each kind of visitor (who may see what, and how the shop treats items that are out of stock). A tree with the number of products in each category is served only while the stock has not changed since it was built, and for at most 300 seconds. | 1 year | A save, delete, publish, unpublish, move or reorder of a category. A save, delete, publish, unpublish, archive or restore of an item, and a batch move of items to another category. The Tools action that fills empty translations of categories. |
 | `com_alfa.integrity` | The last answer of the file check under Tools > Security | 24 hours | The button "Recheck now". An update of Alfa Commerce. |
 | `com_alfa.tasks` | No data. Three marks that stop a check from running too often: the notice about failed tasks (2 minutes), the notice that background work is not running (10 minutes), the fallback deletion of finished tasks (1 hour). | As stated | Nothing. They run out. |
 | `com_alfa.notifications` | No data. The mark that limits the deletion of expired notifications to once an hour. | 1 hour | Nothing |
 | `com_alfa.stockeffects` | No data. The mark that limits the check for stock movements still owed to once in 10 minutes. | 10 minutes | Nothing |
 | `com_alfa.notices` | No data. Two marks that stop a look of the notification bell's refresh from running too often: at the products that sell from a quantity no price covers (10 minutes), and at the Alfa extensions not built for this version (1 hour). | As stated | Nothing |
 
-The category cache is the only one with a switch. Alfa's Options have a tab **Cache Settings** with "Enable Cache"
-and "Cache Categories". Both are on after an installation. With either off, categories are read from the database on
-every request.
+Alfa's Options have a tab **Cache Settings** with **Enable Cache** and **Cache Categories**. Both are on after an
+installation. With either off, categories are read from the database on every request. With **Enable Cache** off, the
+filters module's counts are not kept either (below).
 
-More caches belong to the modules the package ships, not to the component. The items module keeps two in its group
-`mod_alfa_items`, the easy articles module one in `mod_easy_articles`, and Joomla itself keeps the whole output of the
-search module in `mod_alfa_search`. The filters module is never cached: what it draws depends on the page it is on.
+The Dashboard's figures and the setup checklist are not caches: they are results that their own background jobs keep,
+and nothing clears them. See [Stored results](./stored-results.md).
 
-| What is kept | For how long | Notes |
-|---|---|---|
-| The items module's list of items | The module's own cache time, when the module's caching and Joomla's caching are on, for a visitor who is not logged in | One copy for each module, source, ordering, page, price setting of the visitor, stock setting and online selling setting, and new copies after each change of stock. A "recently viewed" or random list is never cached. A page that shows a visitor's own, non-empty "recently viewed" list is also kept out of Joomla's page cache. |
-| The items module's ranking of best sellers | Set by the module's field "Refresh the best-sellers ranking every (minutes)", 60 unless changed. 0 switches it off. The ranking is kept for the minutes the field says. | The ranking is the same for every visitor. What a visitor may see is applied when the list is read. |
-| The easy articles module's list of articles | The module's own cache time, 900 seconds unless changed, when the module's caching and Joomla's caching are on, for a visitor who is not logged in | One copy for each module and query. A "recently read" or random list is never cached. A page that shows a visitor's own, non-empty "recently read" list is also kept out of Joomla's page cache. |
-| The whole output of the search module | The module's Cache Time, 900 seconds unless changed, when Joomla's caching is on and the module's Caching is left at Use Global, for a visitor who is not logged in | Joomla's own module cache, in its static mode: one copy for each module and language, served on every page. |
+More caches belong to the modules the package ships, not to the component:
+
+| What is kept | Group | For how long | Notes |
+|---|---|---|---|
+| The items module's list of items | `mod_alfa_items` | The module's own cache time, when the module's caching and Joomla's caching are on, for a visitor who is not logged in | One copy for each module, source, ordering, page, price setting of the visitor, stock setting and online selling setting, and new copies after each change of stock. A "recently viewed" or random list is never cached. A page that shows a visitor's own, non-empty "recently viewed" list is also kept out of Joomla's page cache. |
+| The items module's ranking of best sellers | `mod_alfa_items` | Set by the module's field "Refresh the best-sellers ranking every (minutes)", 60 unless changed. 0 switches it off. The ranking is kept for the minutes the field says. | The ranking is the same for every visitor. What a visitor may see is applied when the list is read. |
+| The catalogue module's ranking of best sellers | `mod_alfa_catalog` | Set by the module's field "Refresh the best-sellers ranking every (minutes)", 60 unless changed. 0 works it out on every page. | One copy for each period, number of products, filters of the tab, what the visitor may see and how the shop shows stock. The products themselves are always read live, with their prices and stock. See [The catalogue module](../modules/catalog.md). |
+| The filters module's counts | `mod_alfa_filters` | 300 seconds at most, and only while the catalogue and the stock have not changed since they were counted | Every figure the filter panel counts (the manufacturers, labels and discount rules it reaches, the values of the item fields, availability, the price range, the number of products), one entry for each state of the filters and each context that changes them (the language, what the visitor may see, the prices the visitor reads, the stock settings, whether the shop sells online, the shop's Options), shared by every filters module with the same answers. At most 256 entries: a state that lands on the place of another is counted again on its next page. Kept only while **Enable Cache** is on in Alfa's Options, whatever Joomla's own caching. See [The filters module](../modules/filters.md). |
+| The easy articles module's list of articles | `mod_easy_articles` | The module's own cache time, 900 seconds unless changed, when the module's caching and Joomla's caching are on, for a visitor who is not logged in | One copy for each module and query. A "recently read" or random list is never cached. A page that shows a visitor's own, non-empty "recently read" list is also kept out of Joomla's page cache. |
+
+The output of the filters module and of the search module is never cached: what the first draws depends on the page
+it is on, and the second shows the visitor's own search term in its box.
 
 ### What an update cleans
 
-An update of Alfa Commerce cleans, once and by itself:
-
-- Joomla's page cache (the group `page`);
-- the eight `com_alfa.` groups of the table above;
-- the items module's group `mod_alfa_items` (its best sellers ranking and its lists).
+An update of Alfa Commerce cleans, once and by itself, these groups: `page` (Joomla's page cache), `com_alfa.cards`,
+`com_alfa.setup`, `com_alfa.categories`, `com_alfa.integrity`, `com_alfa.notices`, `com_alfa.notifications`,
+`com_alfa.stockeffects`, `com_alfa.tasks`, `mod_alfa_items`, `mod_alfa_catalog` and `mod_alfa_search`.
 
 So no page or card stored before the update is served after it. Nothing has to be cleared by hand. If a
-group cannot be cleaned, that is written to the maintenance log and the update goes on; the group's entries then run
-out by themselves.
+group cannot be cleaned, that is written to the maintenance log (`administrator/logs/com_alfa_maintenance.php`) and
+the update goes on; the group's entries then run out by themselves.
 
-The update also cleans both caches of the items module. It does not clean the caches of the easy articles and search
-modules, or other extensions' caches. It takes a cache setting off every filters module, so that module is never
-cached.
+The update does not clean the caches of the easy articles module or other extensions' caches. The filters module's
+counts are checked against the catalogue and the stock each time they are read. The update takes a cache setting off
+every filters module and every search module, so Joomla never caches their output.
 
 ### The page cache rule
 
@@ -159,7 +161,8 @@ The warning that Alfa shows on its administrator pages while the plugin is disab
 plugin enabled with an Access that visitors who are not logged in do not hold, say first what still keeps itself
 out of the page cache and what is lost. The warning for a plugin that is disabled or not installed then says that
 the storefront and the administrator pages outside Alfa Commerce no longer start the background work, which then
-runs only from Alfa Commerce's own administrator pages, Tools > Tasks, the cron command and the web-cron address.
+runs only from Alfa Commerce's own administrator pages, the Background screen, the cron command and the web-cron
+address.
 The notification centre has the notice "Joomla page cache" while "System - Page Cache" is on: a note while
 "System - Alfa Commerce Sync" runs for visitors who are not logged in, a warning while it is disabled, missing or set
 to an Access they do not hold, saying what Alfa keeps out and what the page cache can still store or serve.
@@ -168,7 +171,7 @@ to an Access they do not hold, saying what Alfa keeps out and what the page cach
 ## When it is used
 
 - You write a module, a template override or a plugin whose output differs from one visitor to the next.
-- A figure on the dashboard, or a category in the menu, does not change right after you changed your data.
+- A figure on the Dashboard, or a category in the menu, does not change right after you changed your data.
 - You are asked why a shopper saw somebody else's cart. Alfa's own pages and modules never show one visitor's cart
   to another, whatever the state of "System - Alfa Commerce Sync"; see "What can go wrong" below.
 
@@ -258,9 +261,10 @@ No event lets a plugin tell Alfa "clear your cache". What exists:
 
 | Cached view | What a plugin can do |
 |---|---|
-| A dashboard card of your own | Mark it `live()` when it must be current on every request. A live card is worked out every time and never read from the 5 minute copy. Use it only where needed: its work is then done on every request of the dashboard. See [Notification and setup events](../events/notification-and-setup-events.md). |
-| A dashboard card that may be up to 5 minutes old | Nothing. It refreshes by itself. |
-| A setup check of your own | Nothing to call. The verdict is worked out again when Alfa's Options are saved, when a payment or shipping plugin is saved, when the records listed in the table above are saved, when staff run the checklist again from Tools, on the plugin changes listed for `com_alfa.setup` above, when an Alfa extension is installed, updated, uninstalled, enabled or disabled, and after 6 hours. |
+| A Dashboard card of your own | Mark it `live()` when it must be current on every request. A live card is worked out every time and never read from the 5 minute copy. Use it only where needed: its work is then done on every request of the Dashboard. See [Notification and setup events](../events/notification-and-setup-events.md). |
+| A Dashboard card that may be up to 5 minutes old | Nothing. It refreshes by itself. |
+| A tile of your own on the Dashboard's attention strip | Nothing: a tile is never kept. It reads the stored result your job keeps, and that result is out of date when you mark it (`markStale()`), worked out again by your job. See [Stored results](./stored-results.md#a-stored-result-of-a-plugin). |
+| A setup check of your own | Nothing to call. The checklist is a stored result, not a cache: its job runs your check every 6 hours, after the changes listed on [Stored results](./stored-results.md#when-it-is-used), and when staff press **Check again** on the card. |
 | The storefront's category tree | Nothing to call. Change categories and items through Alfa's own administrator screens, which clear it. A plugin that writes to Alfa's category tables directly leaves a stale tree for up to a year. |
 | A whole page in Joomla's page cache | That is Joomla's cache. Alfa does not clear it when a record is saved. It drops every stored page when Online sales is switched in Alfa's Options. |
 
@@ -279,8 +283,8 @@ No event lets a plugin tell Alfa "clear your cache". What exists:
 | A shopper with items in the cart is shown a page whose cart module is empty | "System - Alfa Commerce Sync" is disabled, not installed, or not run for visitors who are not logged in, so the page cache gave that shopper a page stored for another visitor. Enable it with its Access set to Public, or switch "System - Page Cache" off. |
 | Your module shows the same personal content to everybody | Joomla's page cache or the module's own cache stored it. Answer the two events, and do not cache personal output in the module. |
 | A new category does not appear in the storefront's menu | It was written to the database directly, past Alfa's own save. Clear the group `com_alfa.categories` under System > Clear Cache. |
-| A figure on the dashboard is a few minutes old | The cards are kept for 5 minutes. Use `live()` only if that is not acceptable. |
-| The setup checklist still shows a step as open | Its verdict is kept for up to 6 hours when nothing it watches was saved. Run the checklist again from Tools. |
+| A figure on the Dashboard is a few minutes old | The cards are kept for 5 minutes, and the figures they read are worked out by their job every hour and when the Dashboard is opened on figures out of date for more than 5 minutes. The line under the Dashboard's title says how old they are; **Update all** works them out at once. |
+| The setup checklist still shows a step as open | Its job checks it every 6 hours when nothing it watches was saved, and the card says when it was checked. Press **Check again** on the card. |
 | The cart page is slow under load | It is never served from the page cache. That is on purpose. |
 | After an update the log has "the cache group ... could not be cleaned" | The cache storage refused. The entries run out by themselves, or clear them under System > Clear Cache. |
 
