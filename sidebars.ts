@@ -36,6 +36,7 @@ const sidebars: SidebarsConfig = {
         'architecture/overview',
         'architecture/database-schema',
         'architecture/background-work',
+        'architecture/stored-results',
         'architecture/order-emails',
         'architecture/multilingual',
         'architecture/caches',
