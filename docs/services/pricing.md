@@ -32,6 +32,7 @@ Not every class in the folder is meant to be called. This table says which is wh
 | `PriceSettings`, `PriceSettingsBuilder` (`site/src/Helper`) | Which figures a price block shows | Templates and extensions |
 | `PriceUnits` (`site/src/Helper`) | The per unit figures of a result, as text | Templates |
 | `PriceIndexSyncService` (`administrator/src/Service`) | Writes the stored price index | Core's own writer. See [The stored price index](#the-stored-price-index). |
+| `ItemListPrices`, `ItemPriceFigure`, `PriceWindow` (`administrator/src/Service/Catalog`) | The products list's Price column and its price window | Core's own; `ItemListPrices::plan()` is marked read only. See [The products list's Price column](#the-products-lists-price-column). |
 | `PriceComputationEngine`, `PriceDataLoader`, `TaxChain`, `ExactAmount`, `ExactMoney`, `StoredDecimal`, `PublishedDecimal`, `PriceBreakdown`, `PriceReference`, `ChargeableQuantity` and the other classes of the folder | The inside of the engine | Core's own. They are described here only so that you understand the result. Do not call them. |
 | `ExplicitPriceInstruction`, `CustomPriceCommand` | A price that staff agreed for one line of a customer's cart | Core's own. Do not build one. |
 
@@ -44,6 +45,7 @@ All the classes of the engine live in the namespace `Alfa\Component\Alfa\Site\Se
 | An item page, a cart line, the checkout | The price is worked out live by `PriceCalculator`, for the visitor and the quantity at hand |
 | A list of items | The prices shown on the cards are worked out live too, for all the items of the page in one pass |
 | A price filter, an "on sale" or discount filter, a sort by price or by discount | They read the stored price index, which was worked out in advance by the same engine |
+| The administrator's products list (**Items**), its **Price** column | Worked out live from the price rows for the page's products, never read from the index. See [The products list's Price column](#the-products-lists-price-column). |
 | The REST API's catalogue | It publishes the result's data, as `PriceResult::toArray()` gives it, with the unit figures stated exactly (see [The price data](#the-price-data-toarray)) |
 | An item field plugin | It adds its own lines to the price of a configured item. See [How an item field changes a price](#how-an-item-field-changes-a-price). |
 
@@ -703,6 +705,103 @@ echo $line->format(false);           // without it
 | `formatUnit(float\|int\|string $unit, float\|int\|string $lineTotal, float\|int\|string $quantity, float\|int\|string\|null $rate = null, bool $includeSymbol = true, ?bool $auto = null, bool $stated = false): string` | A unit price as the currency writes it beside its quantity and its line's total, with the decimals the shop's unit display precision gives (see [In a template](#in-a-template)). `$rate` is the line's agreed rate, beside a price with tax only; `$auto` true writes the Auto form whatever the setting. `stated: true` for a unit that is a stored price (a price row's own value, a sale's own price) |
 | `formatLineUnit(float\|int\|string $unit, float\|int\|string\|null $stored, float\|int\|string $lineTotal, float\|int\|string $quantity, float\|int\|string\|null $rate = null, bool $includeSymbol = true, ?bool $auto = null): string` | An order line's or a document line's unit: the stored price the line carries (`$stored`, its `stated_unit_tax_*` column) by the stored-price rule, else the unit by the line rule from its total and quantity |
 
+## The products list's Price column
+
+The administrator's products list (**Items**) has a **Price** column between **SKU** and **Stock**. Its heading's tip
+says what the figure is: "The final price with tax a visitor who is not signed in pays, as the product's card in the
+shop shows it: a piece, at the product's minimum quantity, in the shop's default currency (EUR). With variants priced
+differently, the lowest to the highest. Click a price to change it." The visitor has no place (`AlfapricesField::anyContext()`,
+the context the product's price card shows its figures for), and the quantity is the one the product opens with, its
+minimum, by the rule the shop's cards and the price index use (`PricingIntent::catalog()`).
+
+| The cell shows | When |
+|---|---|
+| `39,00` | One price |
+| `50,00` struck through, then `39,00` | A sale or a running discount took something off: the price before it, with tax, then the price paid. A screen reader reads "39,00 (sale, from 50,00)". |
+| `12,40 to 28,00` | The variants a visitor can buy cost different amounts: the lowest to the highest. A small `%` mark follows when some of them are on sale, read as "(some variants on sale)". |
+| `no price` | No price applies |
+| `34 different prices` | The published variants have more than 20 different prices (`ItemListPrices::VARIANT_PRICES`): no figure and no partial range; the price window lists them |
+| `a piece, buying at least 6` | Under the figure, for a product whose minimum is above one |
+| `2 variants have no price` | Under the figure, in orange, when some published variants cannot be priced; the figure leaves them out |
+| `Price` | A product past the page's first 100 (below) |
+
+The units counted are the ones the shop sells: the product itself, when it has no published variant or has a published
+variant priced as the product; and each published variant priced apart from its product (with price rows of its own,
+its own **Discount rules** switch set, or named by a discount rule). An unpublished variant does not count. Two variants
+whose own price rows, switch and naming rules are the same cost the same everywhere, so the engine prices one of them
+for all: it runs once for each different price, not once for each variant.
+
+The figures are worked out live by the shop's engine (`PriceCalculator::calculateUnits()`) from the price rows, never
+read from the price index, so a save shows at once. A page's products are priced in one batch. The column is not a sort,
+since it is worked out after the page's query. Two bounds are named in the code:
+
+- a product's figure comes from at most 20 different variant prices (`ItemListPrices::VARIANT_PRICES`), so the engine
+  runs at most 21 times for one product, whatever its number of variants;
+- a page prices its first 100 products (`ItemListPrices::PAGE_PRODUCTS`), whatever its list limit (All, 200, 500). A
+  page that holds more says so once, above the list: "This page shows 250 products. Their prices are worked out for the
+  first 100, so the page stays quick; for the others, Price opens the product's prices. A page of fewer products shows
+  every price." Each product past the first 100 shows a plain **Price** link into its price window, which prices it
+  there.
+
+So one page runs the engine at most 21 times for each of 100 products. If the pricing fails (its data, its engine), the
+column stays empty, the page says "The prices of this page could not be worked out; the log says why." and the reason
+goes to the log (category `com_alfa.prices`); the list itself works. A user who may not edit products sees the figure
+as plain text, and "not shown on this page" past the first 100.
+
+### The price window
+
+A click on a figure opens the product's price window in the shared modal, `index.php?option=com_alfa&view=item&layout=prices&id=`
+followed by the product's id, for a user who may edit products. Its title is "Prices: " and the product's name, and
+its toolbar has **Save**, **Open in the product** (the product form, with the products list as its way back) and
+**Close**.
+
+- **Prices**: the product's own price rows, in the product form's own editor, with its previews and checks (see
+  [The price rows of a product](#the-price-rows-of-a-product)).
+- **Variants**, for a product with up to 20 variants (`PriceWindow::GRID_VARIANTS`): a table of **Variant**, **SKU**,
+  **Stock** and **Price**, whose price cells are the product's variants grid's own, with their live **Final price** and
+  **After discounts** figures, each following its variant's own **Discount rules** switch. Their hint: "A variant's
+  price here applies to every currency, country, user group and user, at any quantity and at any time. A price for only
+  one of them is set in the product, with the variant's Edit button." A cell the product form locks (two or more price
+  rows, or one for a currency, a country, a user group, a user, a quantity or a period) is locked here too and says
+  **In the product**.
+- For a product with more than 20 variants: "This product has 300 variants, more than the 20 this window changes. Their
+  prices are listed here; change them in the product.", the link **Open in the product**, and the first 100 variants
+  (`PriceWindow::LISTED_VARIANTS`) in the grid's order, read only, each with the price a visitor pays, then "200 more
+  variants are in the product."
+
+**Save** writes through the product's save (`ItemWriteService`), in one transaction, with the product form's checks for
+the rows and the variants grid's for the cells. It writes the variants' price cells alone, never a variant's SKU, name,
+stock, state, order or default, and a cell posted exactly as drawn writes nothing. The window stays open with "Prices
+saved." and the list behind it shows the product's new figure. A refused save shows why and keeps the rows as they were
+typed, for this product only.
+
+The window takes no check-out of its own, like the list's other quick edits. A product another user has open opens
+read only, every control disabled and without **Save**, under "This record is checked out by another user.", the name
+of that user and since when, and "Its prices are shown here and cannot be saved until it is closed." A save while the
+other user holds it is refused. The window reads the state of the product's own price rows when it opens
+(`PricesState`) and sends it with the save. When those rows were changed
+elsewhere since, nothing is saved: "Nothing was saved: this product's prices were changed elsewhere after this window
+opened. The window shows them as they are now; make your change again."
+
+### For a developer
+
+- The variants grid's price cell is the layout `combinations/quickprice`, drawn by the product form's grid and by the
+  price window, and a product's figure is the layout `prices/figure`, both in `administrator/components/com_alfa/layouts`.
+  The code renders them with that folder as the layout's base path, which Joomla reads before an administrator
+  template's `html/layouts/com_alfa`, so a template override of either is not used. After a save the window sends the
+  figure's markup to the list, which puts it in place of the cell.
+- `ItemListPrices::forItems(array $itemIds): array` answers each product's figure by product id, an `ItemPriceFigure`:
+  its `kind` (`price`, `range`, `none`, `beyond` or `deferred`), `low`, `high`, `from` (the price before a sale),
+  `unpriced`, `prices`, `quantity` and `sale`. `ItemListPrices::plan(array $itemIds): array`, marked read only, answers
+  the work behind them before anything is priced: `products`, `units` (the variants the engine prices, 0 for the product
+  itself), `weights` (how many variants each unit stands for), `beyond` (the products past the display bound, with
+  their number of different prices) and `quantities` (each product's opening quantity). `forPage()` applies the page's
+  bound, and `forVariants()` prices some variants of one product.
+- `ItemWriteService::expectPricesState(string $state)` has a write refused whole, with `PricesStateChanged`, when the
+  product's own price rows no longer have the state read (`PricesState::ofItems()`, 32 lowercase hexadecimal digits),
+  so a write made on prices someone else changed meanwhile never overwrites that change unseen. A write sent without a
+  state is written as sent. See [Saving a product](./products.md).
+
 ## The stored price index
 
 ### What it does
@@ -931,7 +1030,9 @@ The shipping taxes follow the same order as the goods' taxes (see
 | `Non-static method ... cannot be called statically` on the index service | Its sync methods are instance methods. The service is core's own, see [PriceIndexSyncService](#priceindexsyncservice). |
 | The price filter or the sort by price uses an old price after price data was written without Alfa's models | The index was not rebuilt for those items. Staff rebuild it with Tools > Database Sync, "Rebuild catalogue projections". |
 | For a while some customers are filtered and sorted by another group's prices | Their pricing context is still being prepared by the `price.set.prepare` job; until then they read the nearest prepared group's prices |
+| The **Price** column shows **Price** instead of a figure | The page holds more than 100 products: the first 100 are priced. Choose a smaller list limit, or open the price window. |
 | A price row's **User** finds nobody | Fewer than 2 letters were typed, or the letters are not the beginning of the name, the username or the e-mail |
+| The price window refuses to save | Another user has the product open, or the product's own price rows changed since the window opened: it says which |
 | `add()` or `subtract()` throws | The two `Money` objects are in different currencies |
 
 ## Not documented yet
