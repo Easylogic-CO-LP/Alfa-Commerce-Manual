@@ -135,7 +135,7 @@ whose page did not ask for a turn waits for the next one.
 | The placement of an order, at the checkout or from the order builder | The customer, or the member of staff | The confirmation e-mail, and the status e-mail of a payment completed during the placement |
 | An order created with its lines through the REST API | The other system | The confirmation e-mail. An API request takes a runner's turn after its answer, unless another one took it within the last 5 seconds (`Runner::ENDPOINT_GAP_SECONDS`), so the e-mail usually goes from the same process right after the answer. |
 | A customer's return from a payment provider (`onPaymentResponse`) | The customer | The status e-mail of the move the recorded payment owes |
-| A payment provider's or a carrier's call to its webhook address (`onPaymentWebhook`, `onShipmentWebhook`) | The provider or the carrier | The status e-mail of the move the recorded payment or parcel owes |
+| A payment provider's or a carrier's call to its webhook address (`onPaymentWebhook`, `onShipmentWebhook`) | The provider or the carrier | The status e-mail of the move the recorded payment or parcel owes, and the dispute e-mail of a card dispute the provider's word records |
 | The order process page and the order completed page, while they ask the payment plugin (`onOrderProcessView`, `onOrderCompleteView`) | The customer | The same, when the plugin records a payment there |
 
 Nothing else of the e-mail changes: its recipients are recorded as they are sent and never sent twice, it is tried
