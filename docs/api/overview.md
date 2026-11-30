@@ -560,10 +560,6 @@ What Alfa Commerce does today that a program or a shop must allow for.
 
 **On the storefront**
 
-- On the second and later pages of a listing whose search engine
-  [tells which results a shopper saw](../plugins/search-plugins.md#telling-which-results-a-shopper-saw), on a page
-  without the filters module, the search engine is asked twice for the same result. The output is correct; the
-  second request is a cost only.
 - The filters module's form does not carry the listing's keyword: applying a filter on a search result drops the
   search word.
 - While a shopper's own prices are being prepared in the price index (a customer group new to pricing, for example),
