@@ -712,7 +712,7 @@ it, and the rule's usage no longer counts it.
 
 A 200 means the status changed, and that everything the change owes was recorded with it: the stock step, the
 e-mails, the documents, the plugins' reactions. That follow-up work is listed in the answer's `meta.tasks`, each
-entry with the state it ended in. Work that failed waits for staff under **Tools**, **Tasks**. See
+entry with the state it ended in. Work that failed waits for staff on the **Background** screen. See
 [Background work](../architecture/background-work.md).
 
 A cancelled order is not brought back by accident:
