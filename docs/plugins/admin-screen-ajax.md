@@ -157,8 +157,8 @@ Three things to know about errors:
 - **A request nobody answered looks like a success.** If the event is not in `getSubscribedEvents()`, the plugin is
   disabled, or the `plugin` value is misspelled, the answer is `{"success":true,"message":null,"messages":null,"data":[]}`.
   An empty `data` list means your handler did not run.
-- **While the shop is in maintenance, Alfa Commerce answers for you.** From the start of **Tools**, **Reset and
-  clear**, "Clear everything" until it has finished, also while it is paused or after it failed, a `com_ajax` request
+- **While the shop is in maintenance, Alfa Commerce answers for you.** From the start of **Clear everything** (on the
+  Maintenance tab of Tools) until it has finished, also while it is paused or after it failed, a `com_ajax` request
   whose `group` starts with `alfa` is refused with status 503 before it reaches any plugin. The body is then Joomla's
   error object, not the envelope:
   `{"error":true,"code":503,"message":"The shop is being maintained. Please try again in a few minutes."}`.
