@@ -143,6 +143,9 @@ Two site modules come with the package, for a sidebar or any template position (
 | Alfa Manufacturers (`mod_alfa_manufacturers`) | The shop's manufacturers as a grid of links, as many columns as the width holds (two on a phone) | Manufacturers (empty: every one the shop shows), Show (logo and name, logo, name; a manufacturer without a logo shows its name), Link to (its products, its page), Ordering (name, the Manufacturers list's order), How many (0: all) |
 | Alfa Categories (`mod_alfa_categories`) | The shop's categories as a nested list of links | Start from (top level or a category), Levels (1 to 10), Open (only the branch of the visitor's category, or all), Number of products |
 
+The catalogue module (`mod_alfa_catalog`) shows products, categories or manufacturers in tabs, as a grid, a slider or
+a list, and can take the place of these two and of the items module: see [The catalogue module](../modules/catalog.md).
+
 Both show what the shop's own pages show: published manufacturers and categories, the categories a visitor may see,
 names in the page's language. The categories module marks the visitor's category (`aria-current="page"`) on a
 product list or a product page reached through one. A module with nothing to show draws nothing.
