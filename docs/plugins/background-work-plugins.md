@@ -10,8 +10,8 @@ description: How a plugin of the alfa group declares tasks and jobs of its own, 
 A plugin of the **`alfa`** group can do work of its own in the background: tell another system of a change, check
 something a few minutes after it moved, walk a long list a part at a time, or do it every few hours. It declares that
 work, asks for it with one sentence, and runs it in public methods named as the events. Alfa Commerce's engine runs it
-as it runs its own work: it writes it down first, runs it, tries it again, shows it in **Tools > Tasks** and keeps it
-until staff act on what failed. How the engine itself works (the states, the turns, the waits) is on
+as it runs its own work: it writes it down first, runs it, tries it again, shows it on the **Background** screen
+(System, Background) and keeps it until staff act on what failed. How the engine itself works (the states, the turns, the waits) is on
 [Background work](../architecture/background-work.md).
 
 ## Everything you write
@@ -71,7 +71,7 @@ the requests, the declarations, `Enqueued`, `WorkStatus`, `WorkState`, `TaskPart
 ## Declaring the work
 
 Alfa Commerce reads `onAlfaDeclareWork` when the plugin is installed, updated, saved or enabled, and keeps a copy, so
-that the engine, Tools > Tasks and the retention never start the plugin to know its work. A name is lower-case words of
+that the engine, the Background screen and the retention never start the plugin to know its work. A name is lower-case words of
 letters, digits and `_` joined by dots, at most 64 characters, one kind a name.
 
 ```php
@@ -91,14 +91,14 @@ public function onAlfaDeclareWork(DeclareWorkEvent $work): void
 
 | On a task | Meaning | Without it |
 |---|---|---|
-| `label(string $key)` | Its name in Tools > Tasks, a key of the plugin's own language file. Required. | The declaration is left out |
+| `label(string $key)` | Its name on the Background screen, a key of the plugin's own language file. Required. | The declaration is left out |
 | `repeatable()` | Running it twice duplicates nothing: an interrupted run is run again, an unexpected error is tried again | An interrupted run or an unexpected error is held for staff |
 | `urgent()` | A failure shows in the attention notice as danger | A warning |
 
 | On a job | Meaning | Without it |
 |---|---|---|
 | `label(string $key)` | As for a task. Required. | The declaration is left out |
-| `covers(string $key)` | The "Covers" text in Tools > Tasks, a key whose `%s` is the job's scope | The scope as given, or "The whole shop" for a job with no scope |
+| `covers(string $key)` | What the job covers, in the **About** column of the Background screen, a key whose `%s` is the job's scope | The scope as given, or "The whole shop" for a job with no scope |
 | `heavy()` | Shares the one heavy slot: no other heavy job, Alfa's or another plugin's, runs at the same time | Light |
 | `callsOtherSystems()` | Its steps call another system (HTTP, mail): they run outside the engine's transaction and wait longer between tries | Its steps run inside the engine's transaction, their database writes kept with the bookmark |
 | `every(minutes:, hours:, days:)` | The engine asks for the job by itself, once a span (see [A job every so often](#a-job-every-so-often)) | Asked for only by your code |
@@ -133,7 +133,7 @@ $asked = BackgroundWork::of($this)
 
 | On a task request | Meaning |
 |---|---|
-| `about(string $type, int $id)` | What the task concerns, shown in Tools > Tasks ("Order #15"): a lower-case word of at most 32 characters and an id above zero |
+| `about(string $type, int $id)` | What the task concerns, shown in the **About** column of the Background screen ("Order #15"): a lower-case word of at most 32 characters and an id above zero |
 | `with(array $data)` | What the task needs: JSON-safe, at most 16 KiB encoded. Read current values when it runs, never what they were when it was asked. |
 | `once(string $key)` | At most one waiting or running task of this name and key. A second request with the same data joins it; one with other data writes nothing and is answered refused. |
 
@@ -216,7 +216,7 @@ private function submitInvoice(RunTaskEvent $task): void
   `failed($why)` or `unknown($why)` as soon as the outcome is known. A part done is never done again: a retry and
   staff's Run again skip it. `unknown()` holds the task for staff at once.
 - `result([...])` is what the finished task reports: JSON-safe, at most 16 KiB, kept with its row and read with
-  `find()` and over the REST API. Tools > Tasks lists a task only while it is failed or held.
+  `find()` and over the REST API. The Background screen lists every task, in the state it is in.
 - Returning ends the task done.
 
 ## Running a job
@@ -236,10 +236,10 @@ $job->walked(\count($rows))->finished(['done' => $count]);
 | `getCheckpoint()` | The bookmark the last step gave to `next()`; `[]` on the first step and when the job runs again from the start |
 | `getUnits()` | Walk at most this many units now: the engine sizes the steps from the time they take, aiming at about 100 milliseconds |
 | `getDeadline()` | Finish the step before this moment, a wait for a lock included |
-| `total(int $units)` | The units in all, for the progress bar, on any step and as often as it changes. Until then Tools > Tasks says "Not counted yet". |
+| `total(int $units)` | The units in all, for the progress bar, on any step and as often as it changes. Until then the Background screen says "Started; counting how much work it has" ("Waiting; the progress shows once it starts" before its first step). |
 | `walked(int $units)` | The units this step walked |
 | `next(array $checkpoint)` | More to do: the next step continues from this bookmark (JSON-safe, at most 4 KiB) |
-| `finished(array $result = [])` | Done, with what it reports (JSON-safe, at most 16 KiB), kept with its row and shown in Tools > Tasks |
+| `finished(array $result = [])` | Done, with what it reports (JSON-safe, at most 16 KiB), kept with its row and shown on the Background screen |
 
 A step that ends with neither `next()` nor `finished()`, or with both, fails. A bookmark or result that is too large
 fails the job: its code is wrong.
@@ -270,14 +270,14 @@ Throw a `WorkFailure` to say how a run failed:
 | Any, with `WorkFailure::retry(after: N)` | the ladder's wait, or N seconds when longer (a receiver's Retry-After) | as above |
 
 A step that succeeds sets a job's count of failures back to zero. The message of a failure is read by staff: put no
-password, host or database text in it. A failed or held row stays, never deleted by age, until staff act on it in
-Tools > Tasks; a failed job is also closed, resolved, when a later job of its name and scope ends done.
+password, host or database text in it. A failed or held row stays, never deleted by age, until staff act on it on
+the Background screen; a failed job is also closed, resolved, when a later job of its name and scope ends done.
 
 ## Reading and cancelling
 
 `BackgroundWork::of($this)->find($id)` answers one of the plugin's tasks or jobs as it stands, a `WorkStatus`, or
 `null` when it is another owner's, never existed, or was deleted (a done, resolved or cancelled row goes 30 days after
-it ends).
+it ends; the newest done run of a job asked for with no scope is kept however old, for its last run).
 
 | `WorkStatus` | Meaning |
 |---|---|
@@ -298,7 +298,7 @@ it ends).
 - a running task is refused (`false`): a task is one go, and stopping it half way would leave its effect unknown;
 - a finished row, or another owner's, is refused (`false`).
 
-Staff cancel a plugin's waiting or running job from Tools > Tasks, with a reason.
+Staff cancel a plugin's waiting or running job from the Background screen, with a reason.
 
 ## Told when it ends
 
@@ -333,20 +333,20 @@ none.
 
 | The plugin is | Its declarations | Its tasks and jobs |
 |---|---|---|
-| installed, updated, saved or enabled | read again; names no longer declared deleted | a waiting row of a name no longer declared stays, and Tools > Tasks says on such a job that it waits because the extension no longer declares this work; staff cancel a job, the plugin cancels a task |
-| disabled | kept, marked disabled | they wait, with no try counted, and run once it is enabled; Tools > Tasks says on a job that it waits because the extension is disabled |
+| installed, updated, saved or enabled | read again; names no longer declared deleted | a waiting row of a name no longer declared stays, and the Background screen says on such a job that it waits because the extension no longer declares this work; staff cancel a job, the plugin cancels a task |
+| disabled | kept, marked disabled | they wait, with no try counted, and run once it is enabled; the Background screen says on a job that it waits because the extension is disabled, and promises no start time for it |
 | uninstalled | deleted | waiting rows and running jobs cancelled, with the reason that the extension was uninstalled; failed and held rows kept for staff |
-| removed with Tools > Extensions, "Remove extension and its data" | deleted | every row of the plugin deleted, after its own Clear Data |
+| removed on the Extensions tab of Tools, "Remove extension and its data" | deleted | every row of the plugin deleted, after its own Clear Data |
 
 A plugin switched on or off without Joomla's extension events (a change in the database, a restored backup) is
 followed within the hour. **Clear everything** lists, on its confirmation page, each plugin's tasks and jobs that wait,
 failed or are held, keeps those counts in its record, removes them with the shop's data, and reads the enabled plugins'
 declarations again, so their schedules resume.
 
-## In Tools > Tasks
+## On the Background screen
 
-A plugin's rows are in the same lists as Alfa's, with the same buttons. Each shows its label in the plugin's own words
-with the plugin's name beneath it (its name as Extensions: Plugins lists it), Covers (the `covers()` text with the
+A plugin's rows are in the same list as Alfa's, with the same buttons. Each shows its label in the plugin's own words
+with the plugin's name beneath it (its name as Extensions: Plugins lists it), About (the `covers()` text with the
 scope, or a task's subject), progress, times, the last error and the next try. A done job shows its result as
 `key: value` lines. A job that cannot run says why: the extension is disabled, or no longer declares this work.
 
@@ -371,7 +371,8 @@ are low. The whole plugin is printed on
 
 ```php
         // The product's stock moved: check it in 15 minutes. Every change of the same product in those minutes joins
-        // this one waiting job, so a busy product is checked once, and no running check is restarted.
+        // this one waiting job, so a busy product is checked once. A change that comes once the check has started
+        // makes it run once more from the start when it finishes, so the check always ends having seen the last one.
         $itemId = (int) $event->argument('itemId');
 
         BackgroundWork::of($this)
@@ -383,10 +384,13 @@ are low. The whole plugin is printed on
 ```
 
 One job a product (`scope`), 15 minutes ahead (`notBefore`): every adjustment of the product in those minutes joins the
-waiting job.
+waiting job. An adjustment once the check has started marks it to run once more from the start when it finishes, as
+every job a plugin declares does.
 
-**It declares** the job with its label and its Covers text, two keys of its own language file
-(`PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK="Example: low stock check"`, `PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK_COVERS="Product %s"`):
+**It declares** its two jobs: the stock check with its label and its covers text, two keys of its own language file
+(`PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK="Example: low stock check"`, `PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK_COVERS="Product %s"`),
+and the daily count its Dashboard tile reads (`PLG_ALFA_EXAMPLE_JOB_LOW_COUNT="Example: count the units low on
+stock"`):
 
 ```php
     public function onAlfaDeclareWork(DeclareWorkEvent $work): void
@@ -394,16 +398,22 @@ waiting job.
         $work->job('stock.check')
             ->label('PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK')
             ->covers('PLG_ALFA_EXAMPLE_JOB_STOCK_CHECK_COVERS');
+
+        // The count the Dashboard tile reads, once a day, and whenever Check again or Update all asks for it.
+        $work->job('lowstock.count')
+            ->label('PLG_ALFA_EXAMPLE_JOB_LOW_COUNT')
+            ->every(days: 1);
     }
 ```
 
-**It runs** each step by name. A second job is one more line in the `match`:
+**It runs** each step by name, one line in the `match` for each job:
 
 ```php
     public function onAlfaRunJob(RunJobEvent $job): void
     {
         match ($job->getWorkName()) {
             'stock.check' => $this->checkStock($job),
+            'lowstock.count' => $this->countLow($job),
         };
     }
 ```
@@ -426,8 +436,15 @@ A step reads current stock and keeps its count in the bookmark, so walking a ste
 managed, the threshold (the variant's own level, else the product's, else the shop's) is above zero, and the salable
 quantity is above zero and at or below it.
 
-In Tools > Tasks the job reads "Example: low stock check" with "Alfa - Example" beneath it, Covers "Product 42", and,
-when done, `low: 3`.
+On the Background screen the job reads "Example: low stock check" with "Alfa - Example" beneath it, About "Product 42",
+and, when done, `low: 3`.
+
+**The second job**, `lowstock.count`, runs by itself once a day (`every(days: 1)`), with no scope. Its steps count the
+shop's units low on stock by the same rule, a page of rows at a time, and its last step keeps the count as a stored
+result (`LowStockResult`), which the plugin's tile on the Dashboard reads at place 950, between core's Out of stock and
+Prices. The tile's Check again and the Dashboard's Update all ask for the job at once. See
+[Stored results](../architecture/stored-results.md#a-stored-result-of-a-plugin) and
+[A tile of your own](../events/notification-and-setup-events.md#a-tile-of-your-own).
 
 ## The rules
 
