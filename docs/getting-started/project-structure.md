@@ -87,7 +87,7 @@ Alfa-Commerce/
 │
 ├── build/media-min/            # build.php makes each style's and script's .min and .min.gz; media-min.lock.json
 ├── scripts/                    # Tools for the automated checks
-├── tests/                      # Suites by area (background, cart, catalog, checkout, content, dashboard, disputes,
+├── tests/                      # Suites by area (api, background, cart, catalog, checkout, content, dashboard, disputes,
 │                               # documents, forms, inventory, item, listing, modules, orders, outbound, pricing,
 │                               # search, setup), run with PHP on a site; ci/ tests two GitHub workflows
 ├── alfa.xml                    # The component's manifest
