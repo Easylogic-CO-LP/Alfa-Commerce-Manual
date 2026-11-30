@@ -20,8 +20,10 @@ description: "The list, edit, save and delete events a feature plugin hears on A
 
 All eight events below are announced to everyone. Each card says "you" for your handler.
 
-The events fire on all 26 list screens, but two lists draw less of what you add. The carts list draws no bulk action
-and has no `before-grid` slot. The webhooks list draws no contributed column, no row or bulk action and no slot.
+The events fire on all 31 list screens, but five draw less of what you add. The carts list draws no bulk action and
+has no `before-grid` slot. The lists of webhooks (`webhook`), of a webhook's deliveries (`webhookdelivery`), of the
+Background screen (`task`) and of the outgoing notifications (`delivery`) draw no contributed column, no row or bulk
+action and no slot.
 
 ### onAlfaAdminListQuery
 
@@ -43,6 +45,9 @@ and has no `before-grid` slot. The webhooks list draws no contributed column, no
   `$context->form->load('<form><fields name="filter"><field name="risk" type="list" label="...">...</field></fields></form>')`.
 - **What happens next.** The field appears under Filter Options. What staff choose arrives in the state as
   `filter.risk`, where your `onAlfaAdminListQuery` reads it. You need no other code to carry the value.
+- **Its first option.** Give a list field a first option with an empty value whose text names the filter, as every
+  filter of Alfa's lists does ("- Select Status -", "- State -", "- Kind of work -"): the field shows it while nothing
+  is chosen, and choosing it again clears the filter.
 - **If you are missing or you fail.** The field is not shown. Your error is logged.
 
 ### onAlfaAdminListRowData
@@ -66,8 +71,8 @@ and has no `before-grid` slot. The webhooks list draws no contributed column, no
 - **What you are expected to do.** Declare your column (see "Declaring a column" below). Do not run a query for each
   row. Read what `onAlfaAdminListRowData` stored.
 - **What happens next.** The list gets one more header cell and one more cell on every row. Each of your cells
-  carries your column's title as `data-alfa-label`. The orders list folds its rows on a phone, and there your value
-  is shown under that name.
+  carries your column's title as `data-cell-label`. The orders list folds its rows on a phone (below 480 pixels
+  wide), and there your value is shown under that name.
 - **If you are missing or you fail.** The column is not shown. Your error is logged.
 
 ### onAlfaAdminListRowActions
@@ -132,7 +137,7 @@ These slots exist:
 
 | Slot | Where | Guard |
 |---|---|---|
-| `before-grid` | Above the table, on 24 of the 26 list screens. The carts and webhooks lists have none. | `$event->isListScreen() && $event->at('before-grid')` |
+| `before-grid` | Above the table, on 26 of the 31 list screens. The lists of carts, webhooks, a webhook's deliveries, the Background screen and the outgoing notifications have none. | `$event->isListScreen() && $event->at('before-grid')` |
 | `order-details` | Order edit screen, right column, under Order Details | `$event->targets('order') && $event->at('order-details')` |
 | `order-main` | Order edit screen of a saved order, full width, at the end of the Order tab | `$event->targets('order') && $event->at('order-main')` |
 | `cartrule-sidebar` | Cart rule edit screen, in the side column | `$event->targets('cartrule') && $event->at('cartrule-sidebar')` |
@@ -157,7 +162,7 @@ can replace your layout with its own file in `html/plg_<group>_<element>/<name>.
 
 :::note Where `after()` works
 A screen honours `after()` only for the column keys its template declares. Everywhere else, and for a key the screen
-does not know, your column is placed after the last column. Five lists declare keys:
+does not know, your column is placed after the last column. Seven lists declare keys:
 
 | List | Keys you may pass to `after()` |
 |---|---|
@@ -165,7 +170,9 @@ does not know, your column is placed after the last column. Five lists declare k
 | Currencies | `state`, `name`, `code`, `id` |
 | Cart rules | `priority` |
 | Manufacturers | `item_count` |
+| Labels | `item_count` |
 | Items | `available` |
+| Sections | `categories` |
 :::
 
 ### Declaring a row or bulk action
@@ -249,10 +256,10 @@ Three things to know:
   record is written, without a message. Store it yourself: read it from `$context->data` in `onAlfaAdminAfterSave`
   and write it to your own table, then put it back in `onAlfaAdminPrepareData` when the form opens.
 - **A name that is taken.** A fieldset that uses a name the screen already uses is not drawn as a tab. On the item
-  screen those names are `general`, `identity`, `inventory`, `prices`, `Images`, `publish` and `meta`. On the order
-  screen they are `user_details` and `order_details`; on the screen of one cart, `builder`. Give your fieldset a name
-  that is clearly yours.
-- **Three screens show no extra tabs.** Contributed tabs are drawn on 18 edit screens, and contributed sections on the
+  screen those names are `general`, `identity`, `inventory`, `prices`, `Images`, `publish`, `meta`, `related` and
+  `sections`. On the order screen they are `user_details` and `order_details`; on the screen of one cart, `builder`.
+  Give your fieldset a name that is clearly yours.
+- **Three screens show no extra tabs.** Contributed tabs are drawn on 20 edit screens, and contributed sections on the
   screen of one cart. The edit screens of **Document Types**, **Stock Locations** and **Webhooks** do not draw them.
   There your fields are still part of the form, but staff cannot see them and nothing posts a value for them.
 
