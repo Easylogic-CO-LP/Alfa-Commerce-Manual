@@ -119,10 +119,12 @@ A check judges by the options as they were when its run began.
 ## How it is computed
 
 One background job, `price.audit`, computes the whole check and keeps it (`PriceAuditJob`). It is light, it reads and
-prices and writes only its result, and there is one check at a time: a second ask joins the one waiting or running. The
-runner owes it once a day (every 1,440 minutes); **Check again** on the page queues it due now and comes back to the
-page, which follows it ("The price check is queued; this page follows it.", or "A price check is already waiting or
-running; this page follows it."). It also runs from the Background screen. Its steps, from a checkpoint:
+prices and writes only its result, and there is one check at a time: a second ask joins the one waiting, and one made
+once a check has started has it check once more from the start when it ends. The runner owes it once a day (every
+1,440 minutes); **Check again** on the page queues it due now and comes back to the page, which follows it ("The price
+check is queued; this page follows it.", or "A price check is already waiting or running; a run already under way
+checks once more from the start when it ends, so it covers what changed meanwhile. This page follows it."). It also
+runs from the Background screen. Its steps, from a checkpoint:
 
 1. each section read as a set: its count in one statement, then its rows a page at a time in a fixed order, each page
    after the last row of the page before, so no page reads the rows before it;

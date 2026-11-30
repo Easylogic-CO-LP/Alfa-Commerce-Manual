@@ -397,9 +397,9 @@ stateDiagram-v2
 Each job covers one thing (its **scope**): "the search index", or "the list prices of this combination of customer
 groups". Only one job for a scope can be waiting or running. A second request for the same scope does not make a
 second job. It joins the first. If the first has already started, most kinds then run once more from the start when
-they finish, so that nothing the second request meant is missed; every job a plugin declares does. The jobs of the
-stored results do not: a change made while one runs joins it and leaves its result out of date, and the next run
-comes with its schedule, a later change or Check again (see [Stored results](./stored-results.md)).
+they finish, so that nothing the second request meant is missed; every job a plugin declares does, and so do the jobs
+of the stored results: a change made while one runs has it check once more from the start when it ends (see
+[Stored results](./stored-results.md)).
 
 ### Parts, progress and continuing
 

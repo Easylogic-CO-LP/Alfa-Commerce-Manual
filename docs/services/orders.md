@@ -642,7 +642,8 @@ ago (30/11, 14:05)"), that it is running or waits to start, that the result may 
 or order lines changed 2 minutes ago (30/11, 14:08), after the check: the result may be out of date."), or that it
 failed, with the next scheduled check and **Check again**. A change to an order's payments, documents or lines marks
 the result out of date and owes a run 10 minutes later (`ReconciliationStore::CHANGE_MINUTES`); the changes made
-before it starts join it, so that a burst of changes is judged once. While that run waits, the note says when it
+before it starts join it, so that a burst of changes is judged once, and a change made while it runs has it check once
+more from the start when it ends. While that run waits, the note says when it
 starts ("A check starts at 30/11, 14:18; the last complete result is shown below until it ends.") and the button reads
 **Check now**: it makes the waiting run due at once, with no second run. An administrator page left open asks for the
 run at its start, so it starts on time with no cron. The Dashboard's **Reconciliation** tile and the notification bell

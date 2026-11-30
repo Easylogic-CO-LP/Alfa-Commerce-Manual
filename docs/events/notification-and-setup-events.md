@@ -286,7 +286,8 @@ or "Waiting; starts shortly" while its job waits, "A check is running, 40% done.
 reason, or "Not checked yet.".
 
 **Check again.** It runs the job of that tile's result alone, due at once, as the result's owner (a plugin's job as the
-plugin), or joins the run that already waits or runs, and comes back to the Dashboard. The tile then shows its check
+plugin), or joins the run that already waits (a run already under way checks once more from the start when it ends),
+and comes back to the Dashboard. The tile then shows its check
 running, and its new result once it ends. While its check waits for a start ahead, the button reads **Check now** and
 starts that run at once. While its check runs, or is due and waits to be picked up, the tile offers no button.
 

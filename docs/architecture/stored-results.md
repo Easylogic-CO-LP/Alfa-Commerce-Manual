@@ -72,9 +72,9 @@ reader's time zone and the short date format of the language (`COM_ALFA_STORED_D
 
 **A result rests on the data as of its run's start.** Each step judges the data as it is when the step runs, and a
 change made while the run is on is not in what it kept. So a change marked at or after the moment the run began leaves
-the result out of date, from that change on. The run it asks for joins the run under way and does not start it again,
-so the result stays out of date until the next run, which its schedule, a later change or Check again asks for (and,
-for the Dashboard's figures, the Dashboard opened on figures out of date for more than 5 minutes).
+the result out of date, from that change on. The run it asks for is not a second run: the run under way checks once
+more from the start when it ends, so the result kept last has the change in it. For example, a payment recorded
+while the reconciliation runs is in the result the list shows once that second pass ends.
 
 ### Check again
 
@@ -88,8 +88,8 @@ Each page and each tile that shows a result offers **Check again**. It is a form
 | A tile of the Dashboard | `dashboard.recheck`, naming the tile | Whoever sees the tile |
 | The Dashboard's setup card | `setup.card`, which also draws the card again | Whoever sees the Dashboard |
 
-It queues the result's job, due at once, or joins the run that already waits or runs: there is one run of a result at
-a time. A run that waits for a start ahead is so started at once: on a page and on a tile the button then reads
+It queues the result's job, due at once, or joins the run that already waits; a run already under way checks once more
+from the start when it ends, so it covers what changed meanwhile. There is one run of a result at a time. A run that waits for a start ahead is so started at once: on a page and on a tile the button then reads
 **Check now**. While a run is on, or due and waiting to be picked up, a tile offers no button. Then it comes back to
 the page it was pressed on (the form carries that page as `return`); the setup card is drawn again in place.
 
@@ -211,7 +211,7 @@ What the rest of Alfa Commerce gives your result:
 | `rows($section, $offset, $limit)` | One page of a section's rows and the section's total, read from the pieces the page covers |
 | `markStale()` | What the result reads changed: it is out of date from now. One write. |
 | `markStaleAfterCommit()` | The same, written once the transaction the change is written in has committed |
-| `owe($minutes = 0)` | Asks for a run of the job, or joins the one that waits or runs; with minutes, not before then, so a burst of changes is gathered into one run. Your plugin must be installed and enabled. |
+| `owe($minutes = 0)` | Asks for a run of the job, or joins the one that waits; asked once a run has started, it has that run check once more from the start when it ends. With minutes, not before then, so a burst of changes is gathered into one run. Your plugin must be installed and enabled. |
 | `attention($status)` | What there is to act on, judged from a status alone: the counts of the kept summary, and the failure of the last run in short. The rule a tile and a notice follow. |
 
 A result never worked out has no summary; its tile and its notice stay off.
