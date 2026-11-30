@@ -213,7 +213,7 @@ Before updating:
 - Read the release's notes in the changelog. Some updates rebuild large tables and are best done at a quiet hour.
 - Update every Alfa Commerce extension you have installed to the same release together with core. After the
   update, Alfa Commerce names the installed Alfa extensions that are not known to work with it in a notification,
-  which opens **Tools**, **Extensions**, and in the maintenance log. See
+  which opens the **Alfa extensions** page (the **Extensions** tab of **Tools**), and in the maintenance log. See
   [The Alfa Commerce lines your extension is built for](../plugins/overview.md#the-alfa-commerce-lines-your-extension-is-built-for).
 
 The same Joomla and PHP checks run on an update as on an installation. An update also cleans the caches of the
@@ -241,12 +241,13 @@ What else an update does:
   ("Build the shop's search index"), which writes the words of every product the index owes, in the background. An
   update that finds products says on its page how many products it writes. Until the index is complete, a storefront
   search reads the products not indexed yet directly, up to 500 of them, and says so when more are waiting.
-  **Tools**, **The shop's search index** shows how far it is. See
+  The card **The shop's search index**, on the **Maintenance** tab of **Tools**, shows how far it is. See
   [The shop's own search index](../plugins/search-plugins.md#the-shops-own-search-index).
 - **The prices.** When an update changes the price index's tables, it builds the index again in the background.
   Until it is complete, the product list filters and sorts by the prices the shop had until the update, while the
-  product page and the cart already show the new ones; then it switches by itself. **Tools**, **Rebuild catalogue
-  projections**, says since when and how many items are still owed a rebuild. The price index also records which
+  product page and the cart already show the new ones; then it switches by itself. The card **Rebuild catalogue
+  projections**, on the **Maintenance** tab of **Tools**, says since when and how many items are still owed a
+  rebuild. The price index also records which
   discount rules gave each price: an index that has rows without that record has every item written again in the
   background, and the update page says how many; until then, a list narrowed to a discount rule shows the products
   written so far. A product whose price cannot be
@@ -262,8 +263,9 @@ What else an update does:
   not yours to publish, and choose a new thumbnail for the records named.
 - **The thumbnail size.** Thumbnail Max. Width and Thumbnail Max. Height (**Options**, **Images**) take whole pixels
   from 100 to 5000. A thumbnail size stored below 500 pixels a side is raised to 500, and the update page says so: new
-  images get thumbnails of the new size, and **Tools**, **Media**, **Create missing thumbnails** makes the smaller
-  thumbnails already made again at it. Until that job runs, the thumbnails already made stay as they are.
+  images get thumbnails of the new size, and **Create missing thumbnails**, on the **Maintenance** tab of **Tools**,
+  makes the smaller thumbnails already made again at it. Until that job runs, the thumbnails already made stay as
+  they are.
 - **Plugins.** Each plugin of the package that staff disabled (for example Web Services - Alfa Commerce) stays
   disabled and is named on the update page and in the maintenance log.
 - **Countries.** On a shop whose countries do not yet follow ISO 3166-1, the update brings them to it. The countries
@@ -291,7 +293,10 @@ manifest either. The uninstall page says that a language pack has no package man
 Two things stay: plugins of other authors that were written for Alfa Commerce, and the storefront menu items.
 Remove them yourself if you do not install again.
 
-To remove the shop's data as well, use **Tools**, **Reset and clear** before uninstalling.
+To remove the shop's data as well, run **Clear everything**, on the **Maintenance** tab of **Tools**, before
+uninstalling. It removes Alfa Commerce's tables and the purchased files, runs the Clear Data of every installed Alfa
+plugin that supports it, and installs Alfa Commerce afresh: the tables the uninstall then keeps hold no data of the
+shop.
 
 ## Verifying the installed files
 
