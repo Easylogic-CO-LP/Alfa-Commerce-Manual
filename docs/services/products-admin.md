@@ -130,10 +130,11 @@ switch is read only and a posted value is dropped. **Feature** and **Unfeature**
 changes, in one transaction, and say how many were selected ("3 items featured.").
 
 A featured product is shown where a menu item or a module is set to featured products only, and first where the
-catalogue is sorted **Featured first**; a featured category or manufacturer where a tab of the Alfa Catalog module asks
-for featured ones only, and the manufacturers a **Manufacturers** menu item lists with **Only featured**. See
-[The storefront listing](./listing.md) and [The catalogue module](../modules/catalog.md). The flag is the `featured`
-column of `#__alfa_items`, `#__alfa_categories` and `#__alfa_manufacturers`.
+catalogue is sorted **Featured first**. A featured category is shown where a tab of the Alfa Catalog module, or the
+Alfa Categories module, is set to **Only featured**; a featured manufacturer where a tab of the Alfa Catalog module, the
+Alfa Manufacturers module or a **Manufacturers** menu item is. See [The storefront listing](./listing.md) and
+[The catalogue module](../modules/catalog.md). The flag is the `featured` column of `#__alfa_items`,
+`#__alfa_categories` and `#__alfa_manufacturers`.
 
 ### The variants grid and the variant window
 
