@@ -364,9 +364,9 @@ The token is shown by the plugin **Content - Alfa Commerce Fields** (`plg_conten
 with Alfa Commerce and are enabled when they are first installed. The button is offered in the administrator, in every
 editor of a product, a section, a category, a manufacturer and a Joomla article, to a user who may enter Alfa
 Commerce and open its **Fields** list (**Item Fields: View**); in a text of no product (below), the user must also be
-able to open the products (**Items: View**). It opens the shop's informational fields in a window (Name, Key, ID,
-searched, sorted and in pages); a click on a name puts the token where the cursor is. What the token names follows the
-text the editor writes:
+able to open the products (**Items: View**). It opens the shop's informational fields in a window (**Name**,
+**Machine Key** and the ID, with a search, a sort and pages); a click on a name puts the token where the cursor is.
+What the token names follows the text the editor writes:
 
 | The text | The token | What the window shows |
 |---|---|---|
