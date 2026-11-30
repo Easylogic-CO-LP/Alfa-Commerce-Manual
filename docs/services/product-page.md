@@ -20,8 +20,8 @@ The page is two columns, then the sections under them, then the related products
 2. **The product's name**, then in order: the Title place, the short description, the ShortDescription place, the
    price, the Price place and the stock line.
 3. **The buy form**: the field selectors (the BuyForm place), the **Specifications** list (the Specifications place),
-   the payment methods block, the shipping methods block, the quantity and the add to cart button, the NearAddToCart
-   place. Then the product's manufacturers and categories.
+   the payment methods block and the shipping methods block (unless the page is set not to show them), the quantity and
+   the add to cart button, the NearAddToCart place. Then the product's manufacturers and categories.
 4. **The sections**, under the two columns: the description, the specifications table, the shop's page sections, the
    product's own sections and the sections plugins add.
 5. **The related products**, as many as **Related Products Shown** says (see
@@ -187,9 +187,13 @@ The buy form draws two framed blocks, **Payment Methods** then **Shipment Method
 method per row: the part the method's plugin draws for the block, else core's drawing of the method (its image when
 the shop set one, its title, its description). A method shows while its **Show on item page** switch is on, as it is
 by default; a block with no method showing is not drawn. The frame is the layout `item.methods`, overridden at
-`html/layouts/com_alfa/item/methods.php`. A **Payment methods** or **Shipment methods** page section draws the block in
-its place instead. Which methods a product ships with is on
-[Payment and shipping methods](./payments-and-shipments.md).
+`html/layouts/com_alfa/item/methods.php`.
+
+**Options** > **Layouts** > **Item** > **Payment and Shipping Methods** chooses how the buy box shows them:
+**In a frame** (the default), or **Not shown**, and a **Single Item** menu item can set its own. The buy form's reload
+draws the buy box with the same choice. A **Payment methods** or **Shipment methods** page section that applies to the
+product draws its block in its place either way, and the buy form then draws no block of that kind. Which methods a
+product ships with is on [Payment and shipping methods](./payments-and-shipments.md).
 
 ## When it is used
 
@@ -308,6 +312,7 @@ no such button; the token works there all the same.
 | A product's own sections | `#__alfa_item_sections` and `#__alfa_item_sections_<language>` |
 | A field's placement | `#__alfa_item_fields.placement` |
 | How sections are shown | The Options' and the menu item's `item_sections` |
+| How the buy box shows the methods | The Options' and the menu item's `item_methods`: `frame` or `none` |
 
 The storefront reads the published page sections once per request and language, and picks those the product's
 categories admit; the product's own rows are read by its id. The REST API has the page sections as a resource
@@ -319,7 +324,7 @@ categories admit; the product's own rows are read by its id. The REST API has th
 |---|---|
 | A page section does not show on a product | It is unpublished, it names categories the product is not in, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
 | A **Field** section does not show | The product carries no value of the field, or the field is not informational |
-| The payment or shipping block is missing from the buy form | A page section of that type applies to the product and draws it in its place, or no method of that kind has **Show on item page** on |
+| The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a page section of that type applies to the product and draws it in its place, or no method of that kind has **Show on item page** on |
 | A field the customer chooses is not where its placement says | The shop sells online: such a field is in the buy form; its placement applies in catalogue-only mode |
 | A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a **Field** section |
 | `{alfafield colour}` prints nothing in an article | A token outside a product's page needs `item=` |
