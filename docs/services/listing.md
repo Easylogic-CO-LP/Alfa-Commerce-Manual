@@ -199,6 +199,12 @@ count (see [The filters module](../modules/filters.md)).
 - **Images**: every card image is named for image search and for a browser that cannot draw it: its own description,
   else the product's name (else its SKU, else "Item" and its id). The first four cards' images of a page load at once,
   the first before every other image of the page, and the others lazily.
+- **The other images of the storefront** are named the same way, by the image's own description, else the record's
+  name: the category images of the subcategory strip, the logos of the manufacturers list and a manufacturer page's
+  logo. A choice field's image cards are named by the value's name. Where that name is already the text of the link
+  or the choice (a category in the strip, a choice card), the image stays out of the accessibility tree
+  (`aria-hidden="true"`), so a screen reader says the name once. A logo of the manufacturers list is its link's only
+  content, so its name is the link's name.
 - **Labels** stand on the cards where each label's card position says (see [Labels](labels.md)).
 - **A card's image slider** (**Items List Item Images** set to its slider sub-template, showing as many images as
   **Images in the Card Slider** of the product, its category, the menu item or the Options says): a sideways scrolling
