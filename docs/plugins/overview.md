@@ -43,13 +43,14 @@ is the class a plugin of that group extends; the base classes are in `administra
 |---|---|---|---|---|
 | Payment | `alfa-payments` | `PaymentsPlugin` | `standard` | [Payment plugins](./payment-plugins.md) |
 | Shipping | `alfa-shipments` | `ShipmentsPlugin` | `standard` | [Shipping plugins](./shipment-plugins.md) |
-| Form fields | `alfa-form-fields` | `FormFieldsPlugin` | `tel`, `text`, `textarea`, `choice`, `country` | [Form field plugins](./form-field-plugins.md) |
-| Item fields | `alfa-item-fields` | `ItemFieldsPlugin` | `choice` | [Item field plugins](./item-field-plugins.md) |
+| Form fields | `alfa-form-fields` | `FormFieldsPlugin` | Text, Textarea, Phone, Choice and Country (`text`, `textarea`, `tel`, `choice`, `country`) | [Form field plugins](./form-field-plugins.md) |
+| Item fields | `alfa-item-fields` | `ItemFieldsPlugin` | Choice (`choice`) | [Item field plugins](./item-field-plugins.md) |
 | Media | `alfa-media` | None. Joomla's `CMSPlugin`. | Nothing | [Media plugins](./media-plugins.md) |
 | Search engines | `alfa-search` | `SearchEnginePlugin` | Nothing, on purpose | [Search engine plugins](./search-plugins.md) |
 | Feature plugins | `alfa` | None. Joomla's `CMSPlugin`. | Nothing | [Admin screens](./admin-screen-plugins.md) and [Admin panels](./admin-panels.md) |
-| Stock allocation | `alfa-inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
+| Stock allocation | `inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
 | System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`. `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
+| Content and editor buttons (Joomla's own plugin types) | `content`, `editors-xtd` | None. Joomla's `CMSPlugin`. | `content`: `alfafields` (Content - Alfa Commerce Fields, which shows a product's specification values inside a text, `{alfafield key}`). `editors-xtd`: `alfafields` (Button - Alfa Commerce Fields, the editor button **Product field**). | [Installation](../getting-started/installation.md#what-the-installer-does) |
 
 For the five groups with a base class, Alfa checks that the plugin really extends it. A plugin in `alfa-payments`
 that does not extend `PaymentsPlugin` is refused.
@@ -205,7 +206,7 @@ Every shipped plugin has a manifest of the same shape. This is the Standard paym
 | Line | The convention |
 |---|---|
 | `extension` | `type="plugin"`, the `group`, and `method="upgrade"` so that installing a newer package updates the plugin. |
-| `name` | A language key built from the group and the element: `PLG_ALFA_PAYMENTS_STANDARD`. The key is in both language files, so Joomla shows the plugin's real name. The shipped `system`, `console` and `webservices` plugins write it in lower case (`plg_system_alfasync`). |
+| `name` | A language key built from the group and the element: `PLG_ALFA_PAYMENTS_STANDARD`. The key is in both language files, so Joomla shows the plugin's real name. The shipped `system`, `console`, `webservices`, `content` and `editors-xtd` plugins write it in lower case (`plg_system_alfasync`). |
 | `version` | The shipped plugins carry Alfa Commerce's own version. Your plugin carries its own. |
 | `alfacore` | The lines of Alfa Commerce the plugin is built for. See [The Alfa Commerce lines your extension is built for](#the-alfa-commerce-lines-your-extension-is-built-for). |
 | `namespace` | `path="src"`, then your vendor name, `Plugin`, the group in capitals without the hyphen, and the element: `Alfa\Plugin\AlfaPayments\Standard`. Use your own vendor name in place of `Alfa`. |
