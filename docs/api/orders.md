@@ -682,7 +682,7 @@ it, and the rule's usage no longer counts it.
 |---|---|
 | 200 | Added, put in place or removed |
 | 404 | The order does not exist, or the coupon removed is not on it (removed already, or never there) |
-| 409 | The order does not take the code: `errors[0].title` says why in the order screen's words and `meta.code` is the stable code: `not_found`, `unpublished`, `not_yet_active`, `expired`, `usage_limit_reached`, `customer_limit_reached`, `requires_login`, `not_eligible`, `conditions_not_met`, `on_order` (the code is on the order already), `not_combinable`, `nothing_off` (the rule takes nothing off this order), `gone` (`replaces` names no coupon of the order), `shares_not_kept` (the order holds a discount frozen without its share of each line: its coupons stay as they are). Branch on the code, never on the sentence. |
+| 409 | The order does not take the code: `errors[0].title` says why in the order screen's words and `meta.code` is the stable code: `not_found`, `unpublished`, `not_yet_active`, `expired`, `usage_limit_reached`, `customer_limit_reached`, `requires_login`, `not_eligible`, `conditions_not_met`, `on_order` (the code is on the order already), `not_combinable`, `nothing_off` (the rule takes nothing off this order), `gone` (`replaces` names no coupon of the order), `shares_not_kept` (the order holds a discount frozen without its share of each line: its coupons stay as they are, so a Remove answers it too). Branch on the code, never on the sentence. |
 | 422 | A field: no `code`, a `code` that is not text, a `replaces` that is not a positive whole number sent as a JSON number, a key the route does not take; `errors[0].source.pointer` points at it |
 
 ```json
