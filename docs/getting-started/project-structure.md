@@ -22,11 +22,13 @@ Alfa-Commerce/
 │   │   ├── View/               # Administrator views
 │   │   ├── Table/              # Database table classes
 │   │   ├── Field/  Rule/  Filter/   # Form field types, validation rules, input filters
-│   │   ├── Service/            # The shop's services (orders, documents, stock, tasks, ...)
+│   │   ├── Button/             # The featured star of the Items, Categories and Manufacturers lists
+│   │   ├── Service/            # The shop's services (orders, documents, stock, prices, search, tasks, stored results, ...)
 │   │   ├── Helper/             # Smaller shared helpers
 │   │   ├── Event/              # Event classes, in one folder per area
 │   │   ├── Plugin/             # Base classes for plugins, and AlfaPluginHelper
-│   │   ├── Panel/  Card/  Setup/  Toolbar/  Menu/   # What plugins add to: panels, cards, setup checks, toolbar, menu
+│   │   ├── Background/         # BackgroundWork: how a plugin declares and asks for background work of its own
+│   │   ├── Panel/  Card/  Setup/  Toolbar/  Menu/   # What plugins add to: panels, Dashboard cards and tiles, setup checks, toolbar, menu
 │   │   ├── Dispatcher/         # Request dispatcher
 │   │   └── Provider/           # Interfaces a plugin implements to provide document types or stock rules
 │   ├── forms/                  # XML form definitions
@@ -56,8 +58,10 @@ Alfa-Commerce/
 ├── plugins/                    # Only what ships with core
 │   ├── alfa-payments/standard/      # The reference payment plugin
 │   ├── alfa-shipments/standard/     # The reference shipping plugin
-│   ├── alfa-form-fields/            # text, textarea, tel, choice, country
-│   ├── alfa-item-fields/choice/     # The reference item field
+│   ├── alfa-form-fields/            # text, textarea, tel, choice, country (Text, Textarea, Phone, Choice, Country)
+│   ├── alfa-item-fields/choice/     # The reference item field (Choice)
+│   ├── content/alfafields/          # {alfafield key}: a product's specification values inside a text
+│   ├── editors-xtd/alfafields/      # The editor button Product field, which writes that token
 │   ├── webservices/alfa/            # Registers the REST API's routes
 │   ├── console/alfa/                # Console commands (alfa:tasks:run, alfa:tasks:prune, alfa:inventory:audit)
 │   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts)
@@ -69,6 +73,7 @@ Alfa-Commerce/
 │   ├── mod_alfa_items/         # Items
 │   ├── mod_alfa_manufacturers/ # Manufacturers
 │   ├── mod_alfa_categories/    # Categories
+│   ├── mod_alfa_catalog/       # Catalog
 │   └── mod_easy_articles/      # Joomla articles
 │
 ├── libraries/                  # Seven libraries: libphonenumber and giggsey/locale (phone numbers); dompdf and the
@@ -82,7 +87,9 @@ Alfa-Commerce/
 │
 ├── build/media-min/            # build.php makes each style's and script's .min and .min.gz; media-min.lock.json
 ├── scripts/                    # Tools for the automated checks
-├── tests/ci/                   # Tests of two GitHub workflows (security-scan.yml, claude-pr-review.yml)
+├── tests/                      # Suites by area (background, cart, catalog, checkout, content, dashboard, disputes,
+│                               # documents, forms, inventory, item, listing, modules, orders, outbound, pricing,
+│                               # search, setup), run with PHP on a site; ci/ tests two GitHub workflows
 ├── alfa.xml                    # The component's manifest
 ├── script.php                  # Install, update and uninstall script
 ├── changelog.xml               # The public changelog
@@ -118,10 +125,12 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | Shipping plugins | `Alfa\Plugin\AlfaShipments\{PluginName}\Extension` |
 | Form field plugins | `Alfa\Plugin\AlfaFormFields\{PluginName}\Extension` |
 | Item field plugins | `Alfa\Plugin\AlfaItemFields\{PluginName}\Extension` |
+| Content plugin | `Alfa\Plugin\Content\Alfafields` |
+| Editor button plugin | `Alfa\Plugin\EditorsXtd\Alfafields` |
 | System plugin | `Alfa\Plugin\System\Alfasync` |
 | Web services plugin | `Alfa\Plugin\WebServices\Alfa` |
 | Console plugin | `Alfa\Plugin\Console\Alfa` |
-| Modules | `Alfa\Module\AlfaCart`, `Alfa\Module\AlfaSearch`, `Alfa\Module\AlfaFilters`, `Alfa\Module\AlfaItems`, `Easy\Module\EasyArticles` |
+| Modules | `Alfa\Module\AlfaCart`, `Alfa\Module\AlfaSearch`, `Alfa\Module\AlfaFilters`, `Alfa\Module\AlfaItems`, `Alfa\Module\AlfaManufacturers`, `Alfa\Module\AlfaCategories`, `Alfa\Module\AlfaCatalog`, `Easy\Module\EasyArticles` |
 
 ## Naming conventions
 
@@ -143,9 +152,15 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | `administrator/services/provider.php` | Registers the component with Joomla |
 | `administrator/src/Plugin/` | The plugin base classes (`PaymentsPlugin`, `ShipmentsPlugin`, `FormFieldsPlugin`, `ItemFieldsPlugin`, `SearchEnginePlugin`, `Plugin`) and `AlfaPluginHelper` |
 | `administrator/src/Event/` | Every event class, in 25 folders by area |
+| `administrator/src/View/` | One folder per administrator screen: a list and its record, such as `Labels` and `Label` or `Pagesections` and `Pagesection`, and the screens of their own, such as `Priceaudit` (the price check), `Inventoryaudit` (the inventory audit), `Tasks` (the **Background** screen), `Outbound` (the outgoing notifications), `Webhookdeliveries` (a webhook's deliveries) and `Apiroutes` (the API routes) |
 | `administrator/src/Service/Order/` | Orders: `OrderCreator`, `Transition`, `PaymentLedger`, `ShipmentLedger` |
+| `administrator/src/Service/Catalog/` | The catalogue: who may see what, saving a product (`ItemWriteService`), its labels, page sections and shipping methods, and the figures of the Items list's Price column (`ItemListPrices`) |
+| `administrator/src/Service/Pricing/` | A discount's reach and its products and exclusions (`DiscountReach`, `DiscountUnits`, `DiscountExclusions`), and the price check (`PriceAudit`) |
+| `administrator/src/Service/Search/` | Search and its engines, and the shop's own search index (`WordIndex`, `WordMatcher`, `WordIndexProvider`, `WordIndexProjection`) |
+| `administrator/src/Service/Stored/` | Stored results: what a shop-wide check last found, kept by its background job (`StoredResult`, `StoredResultJob`) |
 | `site/src/Service/Cart/` | The cart (`CartService`) |
 | `site/src/Service/Checkout/OrderPlacement.php` | Placing an order |
 | `site/src/Service/Pricing/` | The pricing engine |
+| `site/src/Service/Catalog/` | The storefront's related products, labels (`Labels`) and a field's values inside a text (`SpecificationValues`) |
 | `administrator/sql/install.mysql.utf8.sql` | The complete database schema |
 | `plugins/webservices/alfa/src/Extension/Alfa.php` | The REST API's routes |
