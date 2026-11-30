@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Orders
-description: The services that write an order, change its status and read it, with what each guarantees, what it refuses and which of them an extension may call.
+description: The services that write an order, change its status and read it, with what each guarantees, what it refuses and which of them an extension may call, and an order's notes, its History and what the orders list and the order screen show.
 ---
 
 # Orders

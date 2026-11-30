@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Payments and shipments
-description: The two ledgers that write an order's payments and parcels, what they guarantee, and which base class method a plugin uses for each task.
+description: The two ledgers that write an order's payments and parcels, what they guarantee, which base class method a plugin uses for each task, and the rules of payment and shipping methods, from a parcel's shipping tax to the methods a product ships with.
 ---
 
 # Payments and shipments
@@ -13,6 +13,9 @@ ledger. It calls methods of the base class it extends, and the base class calls 
 
 This page says what the ledgers guarantee and points to the method for each task. The methods themselves are
 documented on [Payment plugins](../plugins/payment-plugins.md) and [Shipping plugins](../plugins/shipment-plugins.md).
+The page then follows the rules of the methods themselves: paying an order again, a payment method's fee, a parcel's
+shipping tax, the categories and the products a shipping method serves, deleting or unpublishing a shipping method,
+and what a method's scope keeps.
 
 ## What it does
 
