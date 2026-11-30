@@ -118,6 +118,14 @@ own.
 Within one request Alfa remembers the answer to a query and does not ask the reader twice for the same one: the same
 words, language, limit, visitor and groups, entity, intent and `context`.
 
+A read of the same search without a `context`, after the listing has read it with one in the same request, is served
+the listing's answer: its ids, `limitApplied` and `partial`, without its `eventId`, and your reader is not asked again.
+Such reads are the filters' counts and the other re-reads of the search (a filters module's panel, a manufacturer
+list); an expressed search and its continuation on a later page count as the same search here. A re-read that comes
+before the listing's own read asks your reader itself, with no `context`. So a page of the results asks your reader
+once while no field value is selected in the filters. With one selected, the filters are read first, to apply their
+show rules, and your reader is asked a second time, without a `context`.
+
 ### The writer (`SearchIndexerInterface`)
 
 A **generation** is one complete copy of the index. A rebuild fills a new generation while the old one keeps
