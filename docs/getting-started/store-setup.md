@@ -13,27 +13,59 @@ screens, so this page only says where to start.
 
 ## Follow the setup checklist
 
-Open **Components**, **Alfa Commerce**. The Dashboard shows a **setup checklist**. Each row is one thing a shop
-needs, checked against the shop as it is now, and each row opens the screen where it is done or starts a guided tour
-of it.
+Open **Components**, **Alfa Commerce**. The Dashboard shows the setup checklist, **Finish setting up**. Each row is
+one thing a shop needs, checked against the shop as it is, and each row opens the screen where it is done, or starts a
+guided tour of it.
 
-The checklist has 20 rows in three groups, and says how many are done:
+The checklist has 22 rows in three groups, and says how many are done ("15 of 22 steps completed."):
 
-| Group | Rows |
+| Group | Rows, as the checklist names them |
 |---|---|
-| **Required** | Store name and contact e-mail, default currency, at least one active tax, storefront menu items, at least one published category, at least one published item |
-| **Recommended** | Checkout form fields, required form fields can be filled in, an active payment method, an active shipping method, customer pages, storefront pages linked across languages, document numbering series, each SKU names one product or variant, Joomla mail configured, media folder writable |
-| **Optional** | Customer cancel, item fields, search-engine-friendly addresses, HTTPS |
+| **Required** | Store name and contact email; Default currency; At least one active tax; Storefront menu items; At least one published category; At least one published item |
+| **Recommended** | Checkout form fields; Required form fields can be filled in; An active payment method; An active shipping method; Customer pages; Storefront pages linked across languages; Document numbering series; Each SKU names one product or variant; The shop's search index is built; Joomla mail configured; Media folder writable |
+| **Optional** | Customer cancel: the statuses that allow it; Customer cancel: the status a cancelled order moves to; Item fields defined; Search-engine-friendly URLs; HTTPS enforced |
 
-Item fields moves to the required rows while the shop has item fields and none of them is published.
+**Item fields defined** moves to the required rows while the shop has item fields and none of them is published.
 
 The default currency is one of the published currencies: **Options**, **Currency**, **Default Currency** lists only
 those.
 
-One of the recommended rows, in more detail:
+Some rows in more detail:
 
 - **Required form fields can be filled in.** It fails while a form field that is required in a form is served by
   no enabled plugin of Public access, and names each such field.
+- **Each SKU names one product or variant.** It counts, in one reading, the SKUs that more than one product or
+  variant holds, and names the first 20 of them with the products and variants that hold each, then how many more
+  there are. Until each has its own SKU, the REST API cannot find them by SKU.
+- **The shop's search index is built.** It is done once the index's first build has ended for the search settings in
+  use. Until then it says how many products have their search words, and that a storefront search reads the others
+  directly, up to 500 of them, and tells shoppers when more are waiting. The index builds in the background; **The
+  shop's search index** on the Maintenance tab of Tools works it at once.
+- **HTTPS enforced.** It is done when Joomla's **Force HTTPS** (Global Configuration, Server) is set to **Entire
+  Site**, or when the site address in Joomla's configuration (`live_site`) begins with `https://`. A site that is
+  served over https by its web server alone, with Force HTTPS off, shows this row as not done.
+- **Customer cancel**, two rows. Customers cancel their own orders only once both are set: the first is done when
+  a published status has its **Customers may cancel** switch on, the statuses in which they may cancel; the second
+  when a published cancellation status has the **Customer cancel status** role (on its Roles tab), the status a
+  cancelled order moves to. Each row opens the order statuses. A new installation has both: Pending allows the
+  cancel, and Cancelled has the role. Nothing is ever set by guessing from a status's name. Leave both off if you
+  cancel orders yourself. See [The customer's account](../services/customer-account.md#cancelling).
+
+### When the checklist is checked
+
+The checklist is worked out by a background job, "Check the store setup", and kept; the card, the tick beside the
+Dashboard's title and the notification read what it kept (see
+[Stored results](../architecture/stored-results.md)). So:
+
+- The card says when it was checked: "Checked 9 minutes ago (30/11, 12:30)", "Checking the steps now." while its job
+  runs, or that changes were made after the check.
+- **Check again** asks for a check due at once, which the open Dashboard's own turns of the background work run, and
+  the card updates itself: while the check runs, the card asks for itself again every 2.5 seconds.
+- A save that can change a row asks for a check at once; a product's save asks for one 5 minutes later, so that a
+  burst of saves is checked once. The checklist is also checked every 6 hours by itself.
+- **Ignore** and **Show again** act at once: they change nothing that is kept.
+- A row that could not be checked says so, with why ("This step could not be checked: ... The next check of the setup
+  tries it again."). It counts as not done, and the next check tries it again.
 
 The checklist lists only steps you complete. What is only to be known appears in the notification centre (the bell
 at the top of Alfa Commerce's administrator screens) instead: Joomla's page cache is on, a library a feature needs is
@@ -41,21 +73,20 @@ missing or disabled, an Alfa extension is not built for this version, the shop s
 sell from a quantity no price covers. See [Notifications](../services/notifications.md#what-alfa-commerce-tells-you).
 
 While a required row is not done, the notification centre keeps a notice, which cannot be dismissed, of how many
-required steps remain.
+required steps remain ("Store setup incomplete: 2 required step(s) remaining").
+
+A row's link opens its screen in a window over the Dashboard. When the form in the window finishes (**Save & Close**,
+**Close**, the Options going back to the Dashboard), the window closes and the checklist is read again.
 
 Three rows have a **Create for me** button. On "Storefront menu items" it creates the Shop and Cart pages. On
-"Customer pages" it creates the account page, My orders and the sign-up page. In both you choose the menu they go in: a new
-menu named Alfa Commerce, made for you, or an existing one. On "Storefront pages linked across languages", a row of a
-site in several languages, it links each storefront page's copies in the different languages to one another.
+"Customer pages" it creates the account page, My orders and the sign-up page. In both you choose the menu they go in:
+**Alfa Commerce (a new menu, made for you)**, or an existing one. On "Storefront pages linked across languages", a row
+of a site in several languages, it links each storefront page's copies in the different languages to one another.
+Each Create for me checks the checklist again at once.
 
 Each page is titled in its own language; on a site in one language, in the site's default language. The sign-up page
 is made only while Users: Options allows sign-ups (Allow User Registration, which Joomla sets to No when it is
 installed). While it does not, the Customer pages row says so, and once sign-ups are on, it offers to make the page.
-
-The optional row **Customer cancel** is done once customers may cancel their own orders: Options, Cart, Customer
-account, Customer cancel status names the status a cancelled order moves to, and at least one published status has
-Customers may cancel. A new installation has both (Pending, into Cancelled); a shop that was updated has neither until it
-sets them. See [The customer's account](../services/customer-account.md#cancelling).
 
 A recommended or optional step you do not need can be ignored, such as Item fields on a shop whose products have no
 options, or Joomla mail on a test copy that must not send e-mail. **Ignore** on its row moves it under **Ignored**, at
