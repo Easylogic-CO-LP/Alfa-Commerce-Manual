@@ -615,14 +615,16 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 
 **One record holds also:** `description`, `categories`, `translations`.
 
-**Placement** (`placement`) is where the product page shows the field: `title` (under the title), `price` (under the
-price), `short-description` (under the short description), `full-description` (in the description, after its text),
-`near-add-to-cart` (beside add to cart), `specifications` (in the buy box, as a specification: the default),
-`specifications-section` (in the Specifications section) or `manual` (not shown automatically: a template override
-prints it). An informational field is drawn there; a field the customer chooses is drawn in the buy form while the
-shop sells online, and at its placement while the shop shows its catalogue only. Another value is refused with 400 and
-nothing is saved; an empty one is the default. A field shown as a section of its own is a page section of the type
-`field` (see [Page sections](#page-sections)).
+**Placement** (`placement`) is where the product page shows an informational field: `title` (under the title),
+`price` (under the price), `short-description` (under the short description), `full-description` (in the description,
+after its text), `near-add-to-cart` (beside add to cart), `specifications` (in the buy box, as a specification: the
+default), `specifications-section` (in the Specifications section) or `manual` (not shown automatically: a template
+override prints it). Another value is refused with 400 and nothing is saved; an empty one is the default. A field the
+customer chooses (`informational` 0) has no placement: a write keeps the value on its row, and this resource reads it
+back, but the product page never reads it. Such a field is drawn in the buy form while the shop sells online; while
+the shop shows its catalogue only, its values are listed read only as a row of the Specifications section, and a card
+lists them where its buy form would be. A field shown as a section of its own is a page section of the type `field`
+(see [Page sections](#page-sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
 the lists, the items module and the related products, unless its display rule depends on a field the card does not draw;
@@ -692,7 +694,8 @@ One item, shortened:
 `stock_action`, `stock_low_message`, `stock_zero_message`, `width`, `height`, `depth`, `weight`, `quantity_min`,
 `quantity_max`, `quantity_step`, `discount_rules`, `categories`, `manufacturers`, `fields`, `options`, `combinations`,
 `informational`, `payment_methods`, `shipment_methods`, `publish_up`, `publish_down`. Each of its `fields` carries its
-`placement` (see [Item fields](#item-fields)).
+`placement` (see [Item fields](#item-fields)): an informational field's, `specifications` when its row holds none, and
+`null` for a field the customer chooses, whatever its row holds.
 
 `labels` lists the labels the storefront shows on the product, the card's on a list row and the product page's on the
 record, each `{"key": "7", "name": "Bestseller", "corner": "top-right"}`: the New label (key `new`), the shop's labels
