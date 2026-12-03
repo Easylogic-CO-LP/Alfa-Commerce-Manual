@@ -724,8 +724,8 @@ curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json"
 
 The answer is 201 with the file and its address in `Location` (`.../v1/alfa/items/42/downloads/7`). A file holds
 `id`, `item_id`, `combination_id`, `title`, `filename`, `mime_type`, `file_size`, `sha256`, `max_downloads`,
-`days_valid`, `state`, `ordering`, `created`, `created_by`, `modified` and `modified_by`; never where the store keeps
-it. A `PATCH` changes only what it sends; a Replace takes `file` alone and answers 200 with the file, its new name and
+`days_valid`, `state`, `ordering`, `created_by` and `modified_by`; never where the store keeps it, and no date, as the
+shop keeps none for a file. A `PATCH` changes only what it sends; a Replace takes `file` alone and answers 200 with the file, its new name and
 hash.
 
 | Field | Type | What it is |
@@ -742,7 +742,6 @@ hash.
 | `days_valid` | integer | How many days a buyer's download stays valid; 0 for no limit |
 | `state` | integer | 1 published, 0 unpublished |
 | `ordering` | integer | Its place in the tab's list |
-| `created`, `modified` | null | Always null: the shop keeps no date for a file |
 | `created_by`, `modified_by` | integer | The ids of the users who uploaded it and who last changed it |
 
 Refused with 422 at its pointer, nothing written: an upload or a Replace without a file, or with bytes that are not

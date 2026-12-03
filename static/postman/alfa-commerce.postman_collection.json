@@ -2207,7 +2207,7 @@
 										}
 									]
 								},
-								"description": "**Returns:** id, item_id, combination_id, title, filename, mime_type, file_size, sha256, max_downloads, days_valid, state, ordering, created, created_by, modified, modified_by"
+								"description": "**Returns:** id, item_id, combination_id, title, filename, mime_type, file_size, sha256, max_downloads, days_valid, state, ordering, created_by, modified_by"
 							}
 						},
 						{

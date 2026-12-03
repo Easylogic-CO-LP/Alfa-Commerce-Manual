@@ -256,14 +256,12 @@ keep on the order screen: one order's read returns it, and a create or a `PATCH`
 | `name` | string | The product's name as the line froze it when it was sold, in the request's language where the line holds it |
 | `sku` | string | The SKU as the line froze it |
 | `quantity` | number | The units sold, a whole number |
-| `quantity_removed` | null | Always null: a line keeps no such figure |
 | `unit_price_tax_incl`, `unit_price_tax_excl` | money | One unit's price, with and without tax |
 | `total_price_tax_incl`, `total_price_tax_excl` | money | The line's total, with and without tax |
 | `custom_unit_price_tax_incl` | money or null | Your own unit price with tax, null for none (see [Lines](#lines)). Its `amount` keeps its own decimals, and `minor_units` is null when it is finer than the currency's smallest unit. |
 | `manual_discount_percent` | decimal text | The line's manual discount in percent, 0 to 100, `"10"`; `"0"` for none |
 | `manual_discount_scope` | string | `exclude_custom_price` (the manual discount does not reduce your own price) or `apply_to_custom_price` (it does) |
 | `tax_rate` | decimal text | The tax rate the line froze, in percent, `"24"` |
-| `id_document` | null | Always null: a line carries no document's id |
 
 **Each of `payments`:**
 
