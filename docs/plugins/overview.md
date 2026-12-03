@@ -266,6 +266,7 @@ namespace starts with `Alfa\`, a module whose name starts with `mod_alfa`, and a
 | What you see | The cause |
 |---|---|
 | The plugin installs on a site with an Alfa Commerce of another line, then fails | The installer script has no `preflight()` that asks the gate's `rangeRefusal()`. |
+| The plugin installs on a site with an Alfa Commerce of another line, though its script has a `preflight()` that asks the gate | The script returns an object that does not implement `InstallerScriptInterface` (`return new class () { ... }`), or the manifest has no `<scriptfile>` line. Joomla 6 never runs such a script, so its `preflight()` never runs. Return `new class () implements InstallerScriptInterface`, as in [What you must provide](#what-you-must-provide-1). |
 | The installation stops with "requires Alfa Commerce" | The site has no Alfa Commerce. Install Alfa Commerce first. |
 | The uninstall warning is not shown when the extension is uninstalled through Joomla | The System - Alfa Commerce Sync plugin is disabled. It is the one that says it. |
 
@@ -301,41 +302,93 @@ update of Alfa Commerce, which reads the manifest file of each installed Alfa pl
 1. The element in the manifest of every plugin and every module your extension installs. Alfa Commerce's check after
    its own update reads those manifests; a package's own manifest is not read there. A package carries the same
    element in its own manifest too, because the gate reads the manifest its installer is given.
-2. A `preflight()` that asks the gate's `rangeRefusal()` with the manifest its installer is given. Replace
-   `Example plugin` with your extension's name.
+2. An installer script, `script.php` beside the manifest, which the manifest names:
+
+   ```xml
+   <scriptfile>script.php</scriptfile>
+   ```
+
+   The file returns an object that implements Joomla's `InstallerScriptInterface`, with its five methods `install()`,
+   `update()`, `uninstall()`, `preflight()` and `postflight()`. Its `preflight(string $type, InstallerAdapter $adapter)`
+   asks the gate's `rangeRefusal()` with the manifest its installer is given, `$adapter->getManifest()`. Joomla 6 runs
+   the returned object only when it implements the interface: an object without it, or a file with no `<scriptfile>`
+   line, is never run, and nothing checks the range. The whole file, as the example plugin `plg_alfa_example` has it;
+   replace `Alfa - Example` with your extension's name:
 
 ```php
-public function preflight($type, $parent): bool
-{
-    $gate = \Alfa\Component\Alfa\Administrator\Service\Setup\AlfaInstallerGate::class;
-    $file = JPATH_ROOT . '/administrator/components/com_alfa/src/Service/Setup/AlfaInstallerGate.php';
+<?php
 
-    if (!class_exists($gate) && is_file($file)) {
-        require_once $file;
-    }
+/**
+ * The plugin's install script. Joomla runs it because the manifest names it (<scriptfile>script.php</scriptfile>) and
+ * because the object it returns implements Joomla's InstallerScriptInterface. Joomla 6 ignores a returned object
+ * without that interface, so its preflight() would never run.
+ *
+ * preflight() runs before Joomla copies any file. On an install, an update or a discover install it asks Alfa
+ * Commerce's installer gate whether this site's Alfa Commerce is of a line the manifest's <alfacore min max> names, and
+ * stops the installation with the gate's sentence when it is not. On a site without Alfa Commerce it stops with its own
+ * sentence. An uninstall is never refused. The sentences are plain English: no language file of the plugin is loaded
+ * yet at that moment.
+ */
 
-    if ($type === 'uninstall') {
+\defined('_JEXEC') or die;
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\Installer\InstallerAdapter;
+use Joomla\CMS\Installer\InstallerScriptInterface;
+
+return new class () implements InstallerScriptInterface {
+    public function install(InstallerAdapter $adapter): bool
+    {
         return true;
     }
 
-    if (!class_exists($gate)) {
-        // No Alfa Commerce installed.
-        \Joomla\CMS\Factory::getApplication()->enqueueMessage('Example plugin requires Alfa Commerce. Install Alfa Commerce'
-            . ' first, then install Example plugin again. Nothing was changed.', 'error');
-
-        return false;
+    public function update(InstallerAdapter $adapter): bool
+    {
+        return true;
     }
 
-    $refusal = $gate::rangeRefusal(name: 'Example plugin', route: (string) $type, manifest: $parent->getManifest());
-
-    if ($refusal !== null) {
-        \Joomla\CMS\Factory::getApplication()->enqueueMessage($refusal, 'error');
-
-        return false;
+    public function uninstall(InstallerAdapter $adapter): bool
+    {
+        return true;
     }
 
-    return true;
-}
+    public function preflight(string $type, InstallerAdapter $adapter): bool
+    {
+        $gate = \Alfa\Component\Alfa\Administrator\Service\Setup\AlfaInstallerGate::class;
+        $file = JPATH_ROOT . '/administrator/components/com_alfa/src/Service/Setup/AlfaInstallerGate.php';
+
+        if (!class_exists($gate) && is_file($file)) {
+            require_once $file;
+        }
+
+        if ($type === 'uninstall') {
+            return true;
+        }
+
+        if (!class_exists($gate)) {
+            // No Alfa Commerce installed.
+            Factory::getApplication()->enqueueMessage('Alfa - Example requires Alfa Commerce. Install Alfa Commerce'
+                . ' first, then install Alfa - Example again. Nothing was changed.', 'error');
+
+            return false;
+        }
+
+        $refusal = $gate::rangeRefusal(name: 'Alfa - Example', route: (string) $type, manifest: $adapter->getManifest());
+
+        if ($refusal !== null) {
+            Factory::getApplication()->enqueueMessage($refusal, 'error');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function postflight(string $type, InstallerAdapter $adapter): bool
+    {
+        return true;
+    }
+};
 ```
 
 ### What happens next
