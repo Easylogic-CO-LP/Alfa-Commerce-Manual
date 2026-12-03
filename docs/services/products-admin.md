@@ -100,8 +100,9 @@ is marked), in the site's default language when the shop is multilingual:
 - **In a new tab**.
 
 The control is disabled until the product is saved and published; the save that publishes it draws the form again with
-the control enabled. An unpublished product, within its publishing dates, renders at its storefront address for a user
-who may edit products (**Items: Edit**); the listings and the search show published products only.
+the control enabled. An unpublished product, within its publishing dates, or one whose categories are all unpublished,
+renders at its storefront address for a user who may edit products (**Items: Edit**); the listings and the search show
+what a visitor sees.
 
 #### The guard on unsaved changes
 

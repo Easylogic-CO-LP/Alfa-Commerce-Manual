@@ -14,7 +14,8 @@ The product listing is the storefront's list of products (the site view `items`)
 the whole catalogue or of a search, narrowed by filters, in pages of cards. Its model, the site
 `Alfa\Component\Alfa\Site\Model\ItemsModel`, is the one reader of the catalogue's lists: the filters module, the
 catalogue and items modules, the search module and the REST API's catalogue read their products through it, with the
-same visibility (published, within the publish window, the visitor's access, the stock rule) and the same filters.
+same visibility (published, within the publish window, the visitor's access, the stock rule, the categories as
+[Products of an unpublished category](#products-of-an-unpublished-category) says) and the same filters.
 
 ## When it is used
 
@@ -28,7 +29,9 @@ the visitor's access levels, the rule its cards in a text follow (`CategoryAnces
 one that is not published, one under a parent that is not, one restricted to other access levels, and one that does
 not exist, answers 404 with Joomla's "Category not found", as Joomla's own category page does. Whoever may edit
 categories also opens a category that is unpublished or under an unpublished one, as with unpublished products and
-manufacturers; an archived or trashed category opens to nobody, and the visitor's access still decides.
+manufacturers; an archived or trashed category opens to nobody, and the visitor's access still decides. Whether the
+products of such a category still show elsewhere is the setting below,
+[Products of an unpublished category](#products-of-an-unpublished-category).
 
 ## What you must provide
 
@@ -94,6 +97,55 @@ first)**, **Stock (high first)**, **Price (low to high)**, **Price (high to low)
 sort the shopper could pick. **Featured first** lists the featured products, then the others, each the newest first.
 In a shop that shows its catalogue only, the sorts by price and by saving are not offered, and one asked for falls
 back to the default order.
+
+### Products of an unpublished category
+
+**Options** > **General** > **Catalog** > **Products of an unpublished category** says whether a product shows when
+its categories are not shown:
+
+| Choice | What a visitor sees |
+|---|---|
+| **Hidden** (the default) | A product shows only when at least one of its categories is shown to the visitor: published, inside published categories, and not kept for other customers or user groups. A product in no category shows as before. |
+| **Shown** | An unpublished category is left out of its own page, the menus and the breadcrumb only. Its products show by their own state. |
+
+**Hidden** is the default for a new shop and for a shop updated from 2.2 alike: no installation and no update writes
+the setting, and a shop whose Options do not hold it is **Hidden** (`CatalogAccessPolicy::categoriesHideProducts()`).
+
+For example, the category Christmas 2025 is unpublished and a mug is only in it. With **Hidden**, the mug is hidden
+everywhere: its own page, the products lists, the search and the modules, and a mug already in a cart shows there as
+no longer available. With **Shown**, the mug still has its own page and still shows in the search and in the lists. A
+mug that is also in the published category Mugs shows either way, and its link and breadcrumb go through Mugs.
+
+With **Hidden**:
+
+- Every reader of the catalogue follows it, since it is part of `CatalogAccessPolicy::applyToItems()`: this listing,
+  the search, the modules, the products a text names (`{aitem 12}`, `{acategory 31 show=products}`), the REST API's
+  catalogue reads (`v1/alfa/catalog/items`) and the product page.
+- The product's page answers 404 to visitors. Whoever may edit products (**Items: Edit**) still opens it, as he opens a
+  product that is not published: the categories' states are not asked for him, his access to them still is.
+- A cart already holding the product keeps its line, unavailable, with the sentence of an unpublished product's line:
+  the shopper can remove it, and the checkout refuses it by name.
+- **Try on a product**, on a section of the shop, says the visitor cannot open the product's page: "None of the
+  product's categories is shown to this visitor: each is unpublished, inside an unpublished category, or only for
+  other customers or user groups, and Options > General > Catalog > Products of an unpublished category is Hidden."
+
+With either choice:
+
+- A product's link and its page's breadcrumb go through a category the visitor is shown, never through an unpublished
+  one (`CategoryAncestry::linkCategory()`): the category of the list it is drawn in, or of the address its page was
+  opened at, when that one is shown; else its main category when that one is shown; else the first of its categories
+  that is, by their numbers; else none, and the link names no category. The product page's canonical address takes its
+  main category when it is shown, else the first that is.
+- Publishing, unpublishing or moving a category announces `onCatalogVisibilityChanged`, whose affected items are every
+  product filed under it or under a category below it, so an engine that keeps a copy of the catalogue refreshes them
+  (see [Search engine plugins](../plugins/search-plugins.md#oncatalogvisibilitychanged)).
+- The choice is part of the key of the catalogue's stored pages: changing it in the Options drops the pages stored for
+  guests and tells those engines that every category changed.
+
+The update to 2.3.0 says once how many products are now hidden, for example "Alfa Commerce 2.3.0: 3 products are now
+hidden because all their categories are unpublished, or inside an unpublished category. To show them, Options >
+General > Catalog > Products of an unpublished category > Shown.", and nothing when there are none (see
+[Installation](../getting-started/installation.md)).
 
 ## What happens next
 
@@ -245,6 +297,7 @@ than its text the text ends with an ellipsis. Its form sends the search to the s
 | What you see | Why |
 |---|---|
 | A category's page answers 404 | The category, or one above it, is not published, or is for other access levels. Staff who may edit categories still open an unpublished one. |
+| A published product is missing from the lists and its page answers 404 | Each of its categories is unpublished, inside an unpublished category, or for other customers or user groups, and **Products of an unpublished category** is **Hidden**. Publish one of them, add the product to a category that is shown, or choose **Shown**. Staff who may edit products still open its page. |
 | A page size asked in the address is ignored | It is not among the **Page Sizes** the page offers. |
 | A list narrowed by a discount rule is empty | The rule prices no product for this visitor now (it ended, or every product it reaches has a sale of its own), or the visitor's own prices are being prepared, or the shop shows its catalogue only. |
 | A list sorted by price is not in price order, with a note above it | The visitor's own prices are being prepared. |

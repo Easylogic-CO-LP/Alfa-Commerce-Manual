@@ -218,8 +218,11 @@ The answer shows, in order:
    visitor cannot open the product's page.", and under it the product and the visitor ("Wool jumper, opened by:
    Wholesale.").
 2. Every reason, each a sentence of its own. First the product, and when the visitor cannot open it nothing else is
-   judged: it does not exist, it is not published, its publishing has not started or has finished, or "The product is
-   only for some customers or user groups (its own, or its main category's), and this visitor is not one of them."
+   judged: it does not exist, it is not published, its publishing has not started or has finished, "The product is
+   only for some customers or user groups (its own, or its main category's), and this visitor is not one of them.", or
+   "None of the product's categories is shown to this visitor: each is unpublished, inside an unpublished category, or
+   only for other customers or user groups, and Options > General > Catalog > Products of an unpublished category is
+   Hidden."
    Then the section: not published; shown from a date on, or finished on a date; "Its access level, Registered, does
    not include this visitor."; the product in one of its **Except in** categories ("The product is in Gift cards, where
    the section is not shown (Except in)."); the product in none of its categories ("The product is in none of the
@@ -421,8 +424,12 @@ a product ships with is on [Payment and shipping methods](./payments-and-shipmen
 ## When it is used
 
 Each time a visitor opens a product: the product must be published and within its publishing dates, and the visitor
-must be one it is shown to. A product that is not published, within its dates, also renders by its address for a user
-who may edit products (**Items: Edit**); the listings and the search show published products only.
+must be one it is shown to. While **Options** > **General** > **Catalog** > **Products of an unpublished category** is
+**Hidden**, the default, at least one of its categories must be shown to the visitor too, or it must be in none;
+otherwise its page answers 404 (see
+[Products of an unpublished category](./listing.md#products-of-an-unpublished-category)). A product that is not
+published, within its dates, or whose categories are all unpublished, also renders by its address for a user who may
+edit products (**Items: Edit**); the listings and the search show what a visitor sees.
 
 The buy form's reload (a change of variant or of an option) draws the product's container again and nothing after it.
 
@@ -531,6 +538,7 @@ its end, or misses one after its start.
 | One of the shop's sections does not show on a product | It is unpublished, it names categories the product is not in (or only parents of them, with **And their subcategories** on **No**), the product is in one of its **Except in** categories or below one, it is outside its publishing dates, its **Access** is a level the visitor does not hold, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
 | A section placed elsewhere on the page shows nowhere | A template override of `item/default.php` leaves out the place it is placed at: the section's **Checks** and the notice name the page and the place (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)) |
 | You cannot tell why a section does not show on one product | Open the section and use **Try on a product** with that product and visitor: it names every reason |
+| A published product's page answers 404 to visitors | Each of its categories is unpublished, inside an unpublished category, or for other customers or user groups, while **Products of an unpublished category** is **Hidden** (see [The product listing](./listing.md#products-of-an-unpublished-category)). You still open it while you may edit products. |
 | A section of `{afield 3}` alone does not show | The product carries no value of field 3, or 3 is not the field's number (the **Fields** list shows the ID) |
 | A section shows its variable as typed | It is not one of the shop's variables (`{afeild 3}`, an old `{alfafield colour}`): the save named it in a warning. See [Variables in texts](./text-variables.md) |
 | The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section whose text holds `{apayment}` or `{ashipping}` is shown on the product's page and draws it in its place, or no method of that kind has **Show on item page** on |

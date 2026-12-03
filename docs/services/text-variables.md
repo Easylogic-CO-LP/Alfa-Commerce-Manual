@@ -127,7 +127,9 @@ out, so a text lists only what the product has. For example, a section whose two
 
 - the product has no value of the field, or not the detail;
 - no method applies, or the method named does not;
-- the visitor may not open the product (not published, outside its publishing dates, restricted to other customers),
+- the visitor may not open the product (not published, outside its publishing dates, restricted to other customers,
+  or none of its categories shown to the visitor while
+  [Products of an unpublished category](./listing.md#products-of-an-unpublished-category) is **Hidden**),
   or, for a card or parts, the shop's lists would not list it to the visitor (out of stock while the shop hides such
   products);
 - the category is not one whose page would open to the visitor, or a grid finds no product for them;

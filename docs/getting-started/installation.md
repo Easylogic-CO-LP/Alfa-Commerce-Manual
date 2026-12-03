@@ -299,6 +299,14 @@ What else an update does:
   update page says how many it filled, for example "Alfa Commerce 2.3.0: 12 products and 3 categories had no web
   address; each now has one made from its name.", and nothing when there were none. A failure is a warning, never a
   failed update: saving such a record with its name then gives it its address.
+- **Products of an unpublished category.** The new setting **Options** > **General** > **Catalog** > **Products of
+  an unpublished category** is **Hidden** for a shop updated from 2.2, as for a new one: a product whose categories
+  are all unpublished, or inside an unpublished category, is hidden from visitors from now on (see
+  [The product listing](../services/listing.md#products-of-an-unpublished-category)). The update writes nothing, and
+  says once how many products this hides, for example "Alfa Commerce 2.3.0: 3 products are now hidden because all
+  their categories are unpublished, or inside an unpublished category. To show them, Options > General > Catalog >
+  Products of an unpublished category > Shown.", or "1 product is now hidden ..." for one, and nothing when there are
+  none. When the count fails, a warning says so and the update goes on.
 - **Notifications.** A notification that no code of Alfa Commerce raises or clears is deleted, read or not.
 - **E-mail layouts.** Alfa Commerce reads e-mail layout overrides from the default administrator template only (see
   [Order e-mails](../architecture/order-emails.md#overriding-from-a-template)). The update names every layout file it

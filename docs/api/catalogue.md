@@ -16,8 +16,9 @@ The catalogue can be read in two ways, and the same item id answers differently 
 | | The back office routes | The storefront's view |
 |---|---|---|
 | Address | `v1/alfa/items` | `v1/alfa/catalog/items` |
-| What you see | The list: published and unpublished items (`filter[state]` for the others); one item by its id, whatever its state | Only items a shopper could see: published, inside their publication dates, allowed for the token's user; the list also leaves out an item hidden while it is out of stock |
+| What you see | The list: published and unpublished items (`filter[state]` for the others); one item by its id, whatever its state | Only items a shopper could see: published, inside their publication dates, allowed for the token's user, with a category shown to that user (or none) while **Products of an unpublished category** is **Hidden**; the list also leaves out an item hidden while it is out of stock |
 | An unpublished item | 200 | 404 |
+| An item whose categories are all unpublished | 200 | 404 with **Hidden**, the default; 200 with **Shown** (see [Products of an unpublished category](../services/listing.md#products-of-an-unpublished-category)) |
 | What a record holds | The stored record, as the edit form has it | The item as the shop shows it: texts in one language, the calculated price, the fields and combinations, the pictures |
 | Writing | Create, change, delete | Read only |
 

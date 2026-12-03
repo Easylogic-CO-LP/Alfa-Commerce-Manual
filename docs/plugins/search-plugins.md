@@ -368,9 +368,10 @@ not listen.
 ### onCatalogVisibilityChanged
 
 **When it fires.** After anything that may change who can see an item: every save of an item or a category, whether
-or not its list of allowed users and user groups changed, a batch that sets those lists or the items' categories, and
-categories moved under another parent. For an item's or a category's save, after the save is final (for a category,
-after its items were rebuilt).
+or not its list of allowed users and user groups changed, a batch that sets those lists or the items' categories,
+categories moved under another parent, categories published or unpublished, and a save of the Options that changes
+**Products of an unpublished category**, which names every category. For an item's or a category's save, after the
+save is final (for a category, after its items were rebuilt).
 
 **Who receives it.** Announced to everyone (broadcast), after the plugins of `alfa-search` and `alfa` are loaded.
 
@@ -381,7 +382,7 @@ after its items were rebuilt).
 | `changeType()` | The kind of change. Always `VisibilityChangedEvent::AUDIENCE_CHANGED`. |
 | `itemIds()` | The items the change names: the item saved, or the items of the batch. |
 | `categoryIds()` | The categories the change names: the category saved, or the categories moved. |
-| `affectedItemIds()` | Every item whose visibility the change can touch, worked out by Alfa: the items named, and the items whose default category is named and that take their users or their user groups from it. |
+| `affectedItemIds()` | Every item whose visibility the change can touch, worked out by Alfa: the items named, the items whose default category is named and that take their users or their user groups from it, and every item filed under a category named or under a category below it, since that category decides whether it shows at all ([Products of an unpublished category](../services/listing.md#products-of-an-unpublished-category)), whatever the Options say now. |
 
 **What you are expected to do.** Only an engine that stores who may see each item needs this: update the stored
 copy for `affectedItemIds()`. An engine that returns ids and lets Alfa filter them does not listen.
