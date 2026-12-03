@@ -634,7 +634,7 @@ by the field's id:
 
 A field's id is a whole number above 0, and in `selection` and `options` a value's id is a whole number above 0 sent
 as a JSON number; anything else is refused with 422 at its pointer (`/options/15`: "a value's id, a whole number above
-0"). A part that is not an object is refused with 422 ("an object by field id, {"12": 34}"). A variant is sent either as
+0"). A part that is not an object is refused with 422 ("an object by field id, `{"12": 34}`"). A variant is sent either as
 `id_combination` or by its values in `selection`: both at once is refused with 422 at `/id_combination`. A line
 missing a required option is refused with 409, as adding it to a cart is. A field that takes a file is not chosen
 through the API.
@@ -1121,7 +1121,7 @@ The e-mail is sent by a task of the shop's background work, as a status change's
 
 An order without a customer e-mail address is still sent to the staff the status tells, and `meta.warnings` carries
 `no_address` ("The order has no customer e-mail address, so its status e-mail cannot be sent."). A body that is not a
-JSON object is refused with 422 ("Send a JSON object, {"note": "Your parcel leaves today."}. Nothing was saved."), a
+JSON object is refused with 422 ("Send a JSON object, `{"note": "Your parcel leaves today."}`. Nothing was saved."), a
 `note` that is not text or null with 422 at `/note`; another key is left out and named in `meta.warnings`
 (`not_a_field`). An order that does not exist, or has no status, answers 404. Any other failure answers 500, "The
 status e-mail was not sent:" and the reason.
