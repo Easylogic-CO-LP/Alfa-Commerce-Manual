@@ -55,8 +55,8 @@ those first). The token's user needs the documents' Change State permission.
 {"reason": "Issued to the wrong customer"}
 ```
 
-A shop needs a document series before any document can be issued. A fresh installation has none, so the list is
-empty there:
+A shop needs a document series before any document can be issued (see [Document series](#document-series)). A fresh
+installation has none, so the list is empty there:
 
 ```json
 {"links": {"self": ".../v1/alfa/documents?filter[id_order]=1"}, "data": [], "meta": {"total-pages": 0}}
@@ -88,9 +88,22 @@ After a void, `status` is 2 and `voided_at`, `voided_by` and `void_reason` are f
 
 ## Document types
 
-Read only: `GET v1/alfa/documenttypes` and `GET v1/alfa/documenttypes/:id`. A document type says what kind of
-paper a document is. Plugins can add types (see [Document events](../events/document-events.md)); the API only
-reads them.
+A document type says what kind of paper a document is. Plugins add types (see
+[Document events](../events/document-events.md)); nobody makes one by hand, over the API or on the screen. The API
+reads them, and runs what the **Document types** screen runs on them, through its model and with the documents'
+permissions:
+
+| Method and address | What it does |
+|---|---|
+| `GET v1/alfa/documenttypes`, `GET v1/alfa/documenttypes/:id` | Lists the types, or reads one |
+| `PATCH v1/alfa/documenttypes/:id` | Changes what the type's form changes: its names per language (`translations`), `color`, `icon`, `ordering` and `state` (published or not). What the body leaves out stays. What the provider declares (`alias`, `family`, `quantity_pool`, `shows_prices`, `movement_mode`, `requires_original`, `requires_buyer_tax_id`, `stock_effect`, `default_layout`, `is_core`, `params`) is not written, nor which sales types a credit type corrects. Edit permission. |
+| `DELETE v1/alfa/documenttypes/:id` | Deletes the type with its names in every language, in one transaction, in one call (types have no trash): 204. Delete permission. |
+| `POST v1/alfa/documenttypes/sync` | The list's **Sync providers**, no body: the types every installed provider declares are registered, or brought to the provider's version. 200 with `meta.sync`: `registered` (the providers registered), `errors` (by provider, each that could not be read, with why) and `title`, the screen's sentence. Edit permission. |
+
+A delete is refused, 409 with the screen's sentence and nothing deleted, for a core type ("Core document types cannot
+be deleted."), a type documents or series name ("This type is referenced by documents or series and cannot be
+deleted; disable it instead."), and a type a credit type is set to correct ("This type cannot be deleted while a
+credit document type is set to correct it: ... Delete that credit type first, or change what it corrects.").
 
 **A list row holds:** `id`, `alias`, `name`, `family`, `quantity_pool`, `shows_prices`, `movement_mode`,
 `requires_original`, `requires_buyer_tax_id`, `stock_effect`, `icon`, `color`, `ordering`, `state`, `is_core`.
@@ -99,6 +112,42 @@ reads them.
 `include=translations` its `translations`.
 
 The invoice of a fresh installation has the alias `core.invoice`.
+
+## Document series
+
+A series numbers the documents of one type: its code, its next number and how it is padded, whether it starts again
+each year, and the issuer its documents print. `v1/alfa/documentseries` has the five standard routes, through the
+**Document series** screen's list and the series form's model, under the documents' permissions.
+
+A new series needs `doc_type` (a type's alias), `code` (printed on its documents, at most 20 characters) and
+`seller_name` (the issuer its documents print), as the form requires; one without them is refused with 400. The rest
+take the form's defaults: `padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A retail receipt
+series, unpublished:
+
+```json
+{"doc_type": "core.retail_receipt", "code": "R", "seller_name": "Example Ltd", "state": 0}
+```
+
+The answer is 201 with the series and its address in `Location`.
+
+- **The list** takes `filter[search]` (the code, title or prefix; `id:12` for one), `filter[state]` (1 or 0, both
+  when left out) and `filter[doc_type]`; `list[ordering]` is one of `id`, `doc_type` (when left out), `code`, `title`,
+  `next_number`, `is_default` and `state`, another answers 400. Each row carries `documents_count`, the documents it
+  numbered, and `references_count`, every document that names it, drafts among them.
+- **A list row holds:** `id`, `doc_type`, `code`, `title`, `prefix`, `padding`, `next_number`, `year_scoped`,
+  `branch_code`, `is_default`, `layout`, `state`, `documents_count`, `references_count`, `last_issued_at`.
+- **One record holds also:** `current_year`, `positions`, `seller_name`, `seller_vat_number`, `seller_tax_office`,
+  `seller_activity`, `seller_address`, `seller_extra`, `created`, `modified`; not `documents_count` and
+  `references_count`.
+- **A change** is the form's save: what the body leaves out stays. A series a document names keeps its counter and its
+  type as stored. A series made the default of its type (`is_default` 1) takes that place from the type's other
+  default.
+- **`positions`** are the texts the document's layout prints in its places, by language:
+  `{"<language>": {"<place>": "text"}}`. A PATCH sends them the same way, and a language or a place it leaves out
+  keeps its text. Another shape answers 422.
+- **A delete** is in one call (series have no trash): 204. A series a document names, a draft among them, is never
+  deleted: 409 with the screen's sentence ("A series with issued documents cannot be deleted; unpublish it to retire
+  it.").
 
 ## Tasks
 
@@ -131,9 +180,22 @@ records.
 | `GET v1/alfa/tasks` | Lists tasks, the newest first. Filters: `filter[state]`, `filter[type]` (`single` or `job`), `filter[owner]` (`com_alfa`, or a plugin as `alfa.example`); a state or a type no task can have lists none. `page[limit]` is 20 when left out and 100 at most, with the `page_limit` warning above it. | Users with the permission Use Maintenance Tools |
 | `GET v1/alfa/tasks/:id` | Reads one task | The user who caused it; for a single of an order that is Alfa's own, a user with Orders: View; for any other task, a plugin's task about an order included, a user with Use Maintenance Tools |
 | `POST v1/alfa/tasks/:id/process` | Works on a job for up to 2 seconds | Users with Use Maintenance Tools |
+| `POST v1/alfa/tasks/:id/resend` | The Background screen's **Resend**: a failed or held e-mail sent again, by a new task, to the recipients not recorded as sent; the old task becomes resolved. No body. 201 with the new task, `Location` naming it. | Those who may read the task, with Use Maintenance Tools |
+| `POST v1/alfa/tasks/:id/run-again` | **Run again**: a failed or held single run again, by a new task, for the parts not recorded as done; the old task becomes resolved. No body. 201 with the new task, `Location` naming it. | The same |
+| `POST v1/alfa/tasks/:id/retry` | **Retry**: a failed job back in the queue, its failures reset; it continues from where it stopped. No body. 200 with the job. | The same |
+| `POST v1/alfa/tasks/:id/resolve` | **Mark resolved**: a failed or held single, or a failed job, closed with no action, `{"reason": "Sent by hand"}`. 200 with the task. | The same |
+| `POST v1/alfa/tasks/:id/cancel` | **Cancel**: work that has not finished stopped, `{"reason": "Started by mistake"}`: a waiting task or job at once, a running job once its step has ended (a running single is refused). An extension's work, and the shop's own only where its kind of work allows it, never the shop's correctness work. 200 with the task. | The same |
+| `DELETE v1/alfa/tasks/:id` | The Background list's **Delete**: a finished entry (done, resolved or cancelled). 204. | The same |
 
 A task you may not read answers 404, the same as a task that does not exist, so the API never reveals that a
 task is there.
+
+The actions run the code of the screen's buttons (`TaskStaff::act()`), and the answer's `meta.message` is what the
+screen says. A key the body of Mark resolved or Cancel does not take is left out, with a `not_a_field` warning in
+`meta.warnings`. A refusal is the screen's sentence: 422 at `/reason` when a reason is needed and missing, 409 when
+the task is no longer in a state the action takes, when its work does not offer the action (an e-mail offers
+**Resend**, other work **Run again**), when another job of the same work already waits or runs (**Retry**), and for a
+Delete of an entry that is not finished.
 
 **A task holds:** `id`, `type`, `handler`, `owner`, `scope`, `state`, `done_units`, `total_units`, `percent`,
 `run_after`, `created_at`, `started_at`, `finished_at`, `updated_at`, `origin`, `last_error`, `result`.

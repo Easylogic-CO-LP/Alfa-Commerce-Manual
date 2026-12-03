@@ -99,9 +99,8 @@ rules keep stays on record after a run: that order, cancelled, with its voided i
 on its payment (won), its item, archived, and, in the trash, the category and the payment and shipping methods the
 order used. The two folders of an ERP's writes leave their products too, each with the stock it was given (a product
 holding stock is not deleted), the variant made on the product you name, and the value `g-<run>` of the field
-`erpVariantFieldId` names. The Customers folder leaves the credit account of its customer, with the entry it added
-and the one that took it back. The Webhooks folder sends its paused webhook one test, at an address on example.com,
-and deletes it.
+`erpVariantFieldId` names. The Webhooks folder sends its paused webhook one test, at an address on example.com, and
+deletes it.
 
 ### How the folders are organised
 
@@ -116,8 +115,8 @@ and deletes it.
 | Inventory | Stock locations and stock movements. |
 | Variants and stock | A product that tracks stock, stock adjustments by SKU and by id applied once under an `Idempotency-Key`, the stock records and the movements of an operation, and a variant made, read, changed and removed on the product `erpVariantItemId` names. |
 | Options, values and a product with its graph | A value of the field `erpFieldId` names made, read, renamed and removed, a product's options and specifications, a product written with its whole graph, and on that product the variants grid's Generate, a field's visibility rule and its actions. |
-| Documents | Invoices, credit notes and delivery notes, the document types, Issue Document, Void & Replace and the correction. |
-| Tasks | The background work a save leaves. |
+| Documents | Invoices, credit notes and delivery notes, Issue Document, Void & Replace and the correction, the document types (edited, deleted, synced) and a numbering series made, changed and deleted. |
+| Tasks | The background work a save leaves, and the Background screen's actions on a task. |
 | Webhooks | A webhook made, read, changed, given a new secret, tested and deleted, and its deliveries read and acted on. |
 
 Each of these folders and each request has a description in Postman that says what it does and what it expects.
@@ -178,7 +177,9 @@ generating its variants, its downloadable files, a field's visibility on it and 
 and a preview of its prices. For a discount: the products it reaches, and its reach checked. For an order: its lines, payments, refunds, parcels, coupons, status,
 a payment from the customer's credit, its sales documents and their correction, and the actions a payment's or a
 parcel's plugin offers. For a customer: the credit and the addresses. For a sales document: void and replace. For
-the outgoing notifications: the webhooks, their secret, a test and their deliveries.
+the documents' settings: the document types edited, deleted and synced from their providers, and the numbering
+series. For the background work: the Background screen's Resend, Run again, Retry, Mark resolved and Cancel, and the
+list's Delete. For the outgoing notifications: the webhooks, their secret, a test and their deliveries.
 
 **Batch.** A list that has a **Batch** button on its screen (products, categories, checkout fields) runs it over the
 API too, as one request: `POST v1/alfa/<resource>/batch` with the dialog's post as JSON,
@@ -221,6 +222,7 @@ Each resource below has the five standard routes: list, read one, create, change
 | Orders | `orders` | [Orders](./orders.md) |
 | Order statuses | `orderstatuses` | [Orders](./orders.md) |
 | Webhooks | `webhooks` | [Outgoing notifications](./notifications.md) |
+| Document series | `documentseries` | [Documents and tasks](./documents-and-tasks.md#document-series) |
 
 The five standard routes of a resource, with `items` as the example:
 
@@ -248,7 +250,7 @@ The other routes are single purpose:
 | Stock records (read only) | [Variants and stock](./variants.md#stock-records) |
 | Stock movements (read only) | [Customers and configuration](./customers-and-configuration.md#stock-movements) |
 | Sales documents | [Documents and tasks](./documents-and-tasks.md) |
-| Document types (read only) | [Documents and tasks](./documents-and-tasks.md#document-types) |
+| Document types (read, edited, deleted, synced; never made) | [Documents and tasks](./documents-and-tasks.md#document-types) |
 | Tasks | [Documents and tasks](./documents-and-tasks.md#tasks) |
 | A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md) |
 | The buttons of the screens and a list's batch | [What the API can do](#what-the-api-can-do) |
@@ -348,6 +350,7 @@ a list, and `filter[fields]` of `items` takes a map (below).
 | `users`, `usergroups` | None |
 | `orders` | `filter[id_order_status]`, `filter[id_payment_method]`, `filter[id_shipment_method]`, `filter[show_trashed]`, `filter[dispute]`, `filter[dispute_due_before]`, `filter[changed_since]` |
 | `documents` | `filter[doc_type]`, `filter[status]`, `filter[id_order]` |
+| `documentseries` | `filter[state]`, `filter[doc_type]` |
 | `inventorymovements` | `filter[movement_type]`, `filter[location_id]`, `filter[combination_id]`, `filter[operation_id]`, `filter[source_type]` |
 | `tasks` | `filter[state]`, `filter[type]`, `filter[owner]`, each left out when it is not one value, and no `filter[search]` |
 | `stockprices` | `filter[changed_since]`, and no `filter[search]` |
