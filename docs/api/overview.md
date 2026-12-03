@@ -616,7 +616,7 @@ For plugin authors, see also the cart area in
 - Joomla's own routes: those the collection uses for setup (`v1/users`, `v1/users/groups`) and those these pages
   name (`v1/media/files`, `v1/config/com_alfa`). See Joomla's documentation.
 - Rate limits.
-- The routes 2.3.0 adds for the buttons of the screens, field by field: a product's copy, generated variants,
-  downloads, field visibility and actions, price preview, a discount's reach, an order's credit payment, documents,
-  correction and plugin actions, a customer's credit and addresses, a document's replacement, and the webhooks. Until
-  their pages are written, the docblocks of their controllers in `api/src/Controller/` describe each.
+- The routes 2.3.0 adds for the buttons of the screens, field by field: a discount's reach, an order's credit
+  payment, documents, correction and plugin actions, a customer's credit and addresses, a document's replacement, the
+  webhooks, and a list's Batch. Until their pages are written, the docblocks of their controllers in
+  `api/src/Controller/` describe each.

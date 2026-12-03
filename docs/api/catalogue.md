@@ -191,8 +191,23 @@ prices are written as sent. `prices_state` sent on a create, without `prices`, o
 `combinations` (each variant with its `stock`), written with the product in one transaction, in a fixed order: see
 [A product with its graph](./variants.md#a-product-with-its-graph). The read's `fields` and the item form's own lists
 (`combinations_default`, `deleted_combination_ids`, `deleted_option_value_ids`, `deleted_info_value_ids`,
-`info_values`, `field_order`, `field_required`, `item_downloads`) are not keys of the API: a create or change that
-carries one answers 422 naming it, and nothing is saved; the item is not checked out.
+`info_values`, `item_downloads`) are not keys of the API: a create or change that carries one answers 422 naming it,
+and nothing is saved; the item is not checked out. The downloads have routes of their own ([Downloads](#downloads)).
+
+**The field order and Required.** A change also takes the product's field order and its **Required** choices, as its
+Variants tab posts them with the product's save:
+
+```json
+{"field_order": [6, 5, 9], "field_required": {"5": true, "9": null}}
+```
+
+`field_order` is the ids of every field of the product, each once, in the order wanted. `field_required` is an object of
+field id to `true` (required on this product), `false` (not required on this product) or `null` (as the field's own
+setting). A read returns both. A product not saved yet has no fields, so a create that sends either is refused with
+422 at its pointer ("a product not saved yet has no fields; send it with a PATCH once the product is saved."). Refused
+with 422 at its pointer, nothing saved: an order that is not every field of the product once (`/field_order`, the
+sentence naming the product's fields), a field that is not the product's (`/field_required/9`), and a choice other
+than the three (`/field_required/5`).
 
 **Two writes at once.** A create or change that meets another write of the same records at that moment (a deadlock,
 or a lock wait that ran out) keeps nothing of itself and answers 409 with `Retry-After: 2` and the sentence "The item
@@ -372,6 +387,145 @@ record's id, so a create that answers 422 still names the record it made:
 
 An image fetched with the request that a media plugin turns down, or that the shop fails to store, is left out of the
 record without an error. Each image the shop fetched carries `source_url`, the address it came from, in `medias`.
+
+### Save as Copy
+
+`POST v1/alfa/items/:id/copy`, with no body: the product form's **Save as Copy**. It asks **Items: Create**, as the
+button does.
+
+The product as stored is saved as a new product by the item model's save, told which product it copies
+(`ItemModel::expectCopyOf()`, `ItemWriteService::asCopyOf()`), the save the form's button runs. The copy takes:
+
+- the product's fields, its texts in every language, its categories, manufacturers, prices, labels, related products,
+  sections, shipping list, who may see and buy it, and its layouts;
+- its images, as rows of its own of the same files, in their order with their alt texts. The original's rows are not
+  touched;
+- addresses (aliases) of its own, made from the original's.
+
+A SKU names one product, so a SKU the original holds is left empty on the copy and `meta.warnings` says so. The
+variants, the options, the specifications, the downloads and the stock are not copied. Change the copy with a `PATCH`
+afterwards.
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" "https://your-shop.example/api/index.php/v1/alfa/items/42/copy"
+```
+
+The answer is 201 with the copy as a read gives it, and its address in `Location` (`.../v1/alfa/items/57`):
+
+```json
+{"data": {"type": "items", "id": "57", "attributes": {"id": 57, "sku": ""}},
+ "meta": {"warnings": [{"code": "not_applied", "title": "The copy was saved without a SKU: SMX-128 is the SKU of Smartphone X, and a SKU names one product or variant."}]}}
+```
+
+(shortened). A body is refused with 422 ("A copy takes no body: it copies the product as stored; change the copy with a
+PATCH. Nothing was saved."). A product that does not exist answers 404. A copy the item form does not validate answers
+422 with the form's sentences, and one the save refuses answers 409 with its sentence; nothing is saved either way.
+
+### The price preview
+
+The prices editor shows, as you type, what a price row becomes with the taxes and the discount rules that apply. The
+API asks the same code (`PricePreview::answer()`), and nothing is written:
+
+| Route | For | Permission |
+|---|---|---|
+| `POST v1/alfa/items/:id/prices/preview` | A row of a saved product | Items: Edit |
+| `POST v1/alfa/items/prices/preview` | A row of a product not saved yet, as its form holds it | Items: Create |
+
+The body names the row and, where it matters, the product as its form holds it:
+
+| Key | What it is |
+|---|---|
+| `currency_id`, `country_id`, `usergroup_id`, `user_id` | The row's dimensions, each an id, 0 for any. The currency 0 is the shop's default. |
+| `quantity_start`, `quantity_end` | The row's quantity tier, a whole number or `null` |
+| `combination_id` | A variant's own row (its Studio); left out for the product's own |
+| `variant_rules` | The variant's discount rules switch as its Studio holds it now: `""` (as the product), `1` (the rules apply) or `0` (left out of every rule); left out for the one it stores |
+| `id_category_default`, `categories`, `manufacturers` | The product's default category, categories and manufacturers, as ids |
+| `discount_rules` | `1` (the rules apply) or `0` (the product is left out of every rule) |
+
+The last two rows are always needed for a product not saved yet, since its price with tax depends on the taxes of its
+categories. For a saved product they are sent only when the form holds other values than the product stores; the rest of
+the product is then read as stored.
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/items/42/prices/preview" \
+  -d '{"currency_id": 47, "country_id": 0, "usergroup_id": 0, "user_id": 0, "quantity_start": 1}'
+```
+
+For a product in a category taxed at 24% and no discount rule, the answer (shortened) is:
+
+```json
+{"data": {"type": "pricepreviews", "id": "42", "attributes": {
+  "id": 42, "a": 1.24, "b": 0.0, "taxFactor": 1.24, "decimals": 2,
+  "taxes": [{"name": "VAT 24%", "rate": 24.0}], "discounts": [], "excluded": false,
+  "baseNet": 0.0, "baseSale": false}}}
+```
+
+| Key | What it is |
+|---|---|
+| `a`, `b` | The row's price as the shop sells it is `a` times the price without tax, plus `b`. The editor shows the final price with them, and works the price without tax back from a final price you type. |
+| `taxFactor` | What the taxes multiply a price by (1.24 for 24%) |
+| `decimals` | The decimals of the row's currency |
+| `taxes` | The taxes applied, each with `name` and `rate` (in percent) |
+| `discounts` | The discount rules applied, each with `id`, `name`, `percent`, `type` and `timing` |
+| `excluded` | Whether the product, or the variant, is left out of every discount rule |
+| `baseNet`, `baseSale` | The price an adjusting row of a variant adds to or takes from, and whether that price is a sale |
+
+Refused with 422 at its pointer: an id that is not a whole number of 0 or more (`/currency_id`: "send an id, 0 for
+none."), a quantity that is not whole (`/quantity_start`), `categories` or `manufacturers` that are not a list of ids,
+and a `variant_rules` or `discount_rules` other than the values above. A product not saved yet without a default
+category answers 422 with the editor's sentence, "Choose the item's default category first: its price with tax
+depends on the taxes of its categories and manufacturer. Until then, enter the price without tax.". A variant that is
+not the product's answers 422. A saved product whose preview cannot be worked out answers 409 with the reason; a product
+not saved yet, 422 with "The price with tax could not be worked out; the details are in the prices log
+(com_alfa_prices.php). Until then, enter the price without tax.". A saved product that does not exist answers 404.
+
+### Downloads
+
+A product's downloadable files, as its **Downloads** tab keeps them. Upload, Replace and Delete go through the tab's own
+code (`ItemDownloadFiles`); a file's title, variant, limits and state through the item save's own writer
+(`Entitlements::saveItemDownloadsMeta()`).
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/items/:id/downloads` | The product's files, in the tab's order | Items: View |
+| `GET v1/alfa/items/:id/downloads/:downloadId` | One file | Items: View |
+| `POST v1/alfa/items/:id/downloads` | **Upload**: a new file | Items: Edit |
+| `PATCH v1/alfa/items/:id/downloads/:downloadId` | A change of its title, variant, limits or state | Items: Edit |
+| `POST v1/alfa/items/:id/downloads/:downloadId/file` | **Replace**: new bytes for the file. The downloads already sold then serve the new file. | Items: Edit |
+| `DELETE v1/alfa/items/:id/downloads/:downloadId` | **Delete**: 204. The downloads already sold keep the file they hold. | Items: Edit |
+
+The file goes in the JSON body as `{"file": {"name": "manual.pdf", "content": "<the bytes in base64>"}}`, or as the
+part named `file` of a multipart form, the other keys then form fields. The other keys:
+
+| Key | What it is |
+|---|---|
+| `title` | 1 to 255 characters. An upload without one takes the file's name. |
+| `combination_id` | The variant the file belongs to, a current variant of the product; `null` for every variant |
+| `max_downloads` | How many downloads a buyer has, a whole number; 0 for no limit |
+| `days_valid` | How many days a buyer's download stays valid; 0 for no limit |
+| `state` | 1 (published) or 0 (unpublished) |
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/items/42/downloads" \
+  -d '{"title": "User manual", "max_downloads": 3, "days_valid": 30,
+       "file": {"name": "manual.pdf", "content": "JVBERi0xLjQK..."}}'
+```
+
+The answer is 201 with the file and its address in `Location` (`.../v1/alfa/items/42/downloads/7`). A file holds
+`id`, `item_id`, `combination_id`, `title`, `filename`, `mime_type`, `file_size`, `sha256`, `max_downloads`,
+`days_valid`, `state`, `ordering`, `created`, `created_by`, `modified` and `modified_by`; never where the store keeps
+it. A `PATCH` changes only what it sends; a Replace takes `file` alone and answers 200 with the file, its new name and
+hash.
+
+Refused with 422 at its pointer, nothing written: an upload or a Replace without a file, or with bytes that are not
+base64 or are empty (`/file`); a title of no or too many characters (`/title`); a limit that is not a whole number
+(`/max_downloads`, `/days_valid`: "send a whole number, 0 for no limit."); a state other than 1 or 0 (`/state`); a
+variant that is not a current variant of the product (`/combination_id`: "send a current variant of this product, or
+null for every variant."); a `file` in a `PATCH` (`/file`, naming the Replace route). A file that is not the
+product's answers 404 ("Download file not found."), and so does a product that does not exist. A file the store
+cannot take answers 500 with "The upload failed: no file received or the item id is missing.".
 
 ## Many units in one request
 

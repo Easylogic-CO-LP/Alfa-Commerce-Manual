@@ -138,6 +138,30 @@ archived variant moves its product's `commerce_changed_at`.
 100 by default) with `page[after]`, the last id of the page before; `links.next` carries it. A filter or a page key
 that cannot be read answers 400.
 
+**Generate.** `POST v1/alfa/items/:id/combinations/generate` is the variants grid's **Generate**, through the code the
+grid calls (`ItemFieldsAdminHelper::generateFromPanel()`), and asks **Items: Edit**. The body names the values picked of
+each variant field, by the field's id:
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/items/42/combinations/generate" \
+  -d '{"values": {"5": [12, 13], "6": [21, 22]}}'
+```
+
+Every combination of these values that the product does not have yet is made, here four; an archived variant with the
+same values comes back. No variant is removed or changed. While the product has no variant yet, its variant columns
+take the fields in the order the body gives them, as the Generate panel keeps the order its fields are dragged in. The
+answer is 200 with the product's variants, as `GET .../combinations` lists them, and `meta.generated`:
+`created`, the variants made (4 here), and
+`reordered`, whether the variant columns took a new order.
+
+Refused with 422 at its pointer, nothing written: no `values`, or `values` that is not an object (`/values`); a field
+the Generate panel does not offer for the product, which is a published field of its categories that is not
+informational (`/values/7`); a field without a list of one value or more (`/values/5`); a value that is not a published
+value of its field (`/values/5/1`: "not a published value of this field."). The generator's own refusals answer 409
+with its sentence: an archived product, a field that is one of the product's options, another set of fields than its
+variants already have, and stock the product still holds.
+
 ## Item field values
 
 | Route | What it does | Permission |
@@ -198,6 +222,55 @@ of the product's cart lines that chose the option (the lines stay).
 `PUT v1/alfa/items/:id/informational` takes `{"value_ids": [80, 81]}`, the values the product shows as its
 specifications, in that order; `[]` for none. A value the product does not show yet that is not a published value of
 a published informational field answers 422 at its place (`/value_ids/1`); one it already shows is kept.
+
+## A field's visibility and actions on a product
+
+Two buttons of a product's item fields, on the product screen:
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/items/:id/fields/:fieldId/visibility` | The field's **Visibility** on this product, as its popup shows it | Items: View |
+| `PUT v1/alfa/items/:id/fields/:fieldId/visibility` | The popup's save: this product's rule for the field, or none | Items: Edit |
+| `GET v1/alfa/items/:id/fields/:fieldId/actions` | The action buttons the field's plugin offers on a row of the product | Items: View |
+| `POST v1/alfa/items/:id/fields/:fieldId/actions/:actionId` | One of them, run through the field's plugin | Items: Edit, and Orders: Edit for an action on an order's line |
+
+A field is named by its id. A product that does not exist answers 404, and so does a field the product's fields popup
+does not list ("The product has no item field 9.").
+
+**Visibility.** A field may carry a rule of its own (an item field's `showon`, see [Item fields](./catalogue.md#item-fields)), and a
+product may set its own rule for the field, which then applies on that product in place of the field's. The read:
+
+```json
+{"data": {"type": "productfields", "id": "6", "attributes": {
+  "id": 6, "item_id": 42,
+  "rule": {"action": "show", "match": "all", "rules": [{"operand": "5.value", "operator": "=", "value": [12]}]},
+  "state": "set", "summary": "..."}}}
+```
+
+`rule` is the product's own rule, in the shape of a field condition (see
+[Field conditions](../plugins/form-field-plugins.md#field-conditions-showon)), each operand another item field's
+number and `value`; `null` when the product sets none. `state` is what the product's field shows: `set` (the product's
+own rule), `inherited` (the field's rule applies), `none` or `invalid`; `summary` is the rule in words.
+
+The `PUT` takes `{"rule": {...}}`, the rule as an object or its JSON text, or `{"rule": null}` to remove the product's
+rule, so that the field's own applies again (`ItemFieldsAdminHelper::saveVisibility()`). It answers 200 with the
+visibility as it now stands. A body without `rule`, or a rule that is not JSON (an object), is refused with 422 at
+`/rule`, and so is a rule the save refuses, with its sentence. A product or a field that is not saved answers 409
+("The rule was not saved: the product and the field must both be saved ones.").
+
+**Actions.** A field's plugin may offer buttons on the product's rows (its
+[onGetFieldActions](../plugins/item-field-plugin-events.md#ongetfieldactions), run by its
+[onExecuteFieldAction](../plugins/item-field-plugin-events.md#onexecutefieldaction)). `GET .../actions` lists those it offers now on one row:
+`filter[scope]` is `item` (the product, the default), `combination`, `option` or `order` (an order's line), and
+`filter[scope_id]` the row's id (the product's for `item`). Another scope answers 400. Each action has `id`, `label`,
+`mutates` (whether it changes something), `enabled`, `requires_confirmation`, `confirmation_message` and `data`.
+
+`POST .../actions/:actionId` runs one through the field's plugin (`ItemFieldActions::run()`, the code of the screen's
+action buttons). The body is the action's data, `{"scope": "item", "scope_id": 42}` with the plugin's own keys; the
+product is the route's. The answer is 200 with `meta.action`, the plugin's answer: `success`, and as the plugin gives
+them `message`, `refresh`, `html`, `redirect` and `payload`. The plugin's refusal answers 422 with its sentence, and an
+action that cannot be run (no such action, a field whose plugin takes none) 409 or the status the plugin gives. A
+caller without Orders: Edit asking an action on an order's line is refused with 403.
 
 ## A product with its graph
 
