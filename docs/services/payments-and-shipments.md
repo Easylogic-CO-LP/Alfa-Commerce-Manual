@@ -321,10 +321,10 @@ no list has no restriction and is none of them. The first filter lists every met
 
 Deleting or unpublishing a shipping method never turns a restricted product into an unrestricted one.
 
-**Delete.** A method that an order or a parcel names is never deleted ("Shipment method #7 is used by 12 order(s) and
+**Delete.** A method that an order or a parcel names is never deleted ("Shipping method #7 is used by 12 order(s) and
 12 shipment record(s); deleting it would leave them unable to track or fulfil. Unpublish it instead to hide it from
 checkout."), so placed orders keep the method they were shipped with, and so is a method that a payment method is
-offered with ("Shipment method #7 is one of the shipping methods the payment method(s) Bank transfer are offered with;
+offered with ("Shipping method #7 is one of the shipping methods the payment method(s) Bank transfer are offered with;
 remove it from their shipping methods first, or unpublish it instead."). Otherwise the products' lists decide, judged
 on the whole selection at once:
 
