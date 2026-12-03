@@ -314,11 +314,17 @@ still name it; they keep naming it, so they reach nobody rather than everyone.
 | `code` | string | The three-letter code, unique in the shop |
 | `number` | integer | **Global Currency Number**, the currency's number; needed |
 | `symbol` | string | The symbol |
-| `decimal_place` | integer | **Monetary Decimal Places**, 0 to 8: the decimals of its amounts; 2 when a create leaves it out |
-| `decimal_separator`, `thousand_separator` | string | The characters a price is written with between the whole part and the decimals, and between thousands |
-| `format_pattern` | string | How a price is written: `{number}` is the figure, `{symbol}` the symbol, and the pattern must hold `{number}`. One pattern serves positive and negative figures. `{number}{symbol}` when a create leaves it out |
+| `decimal_place` | integer | **Monetary Decimal Places**, 0 to 8: the decimals of its amounts; needed on a create |
+| `decimal_separator`, `thousand_separator` | string | The characters a price is written with between the whole part and the decimals, and between thousands; needed on a create |
+| `format_pattern` | string | How a price is written: `{number}` is the figure, `{symbol}` the symbol, and the pattern must hold `{number}`. One pattern serves positive and negative figures. Needed on a create |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
 | `ordering` | integer | The currency's ordering number |
+
+A create sends `decimal_place`, `decimal_separator`, `thousand_separator` and `format_pattern`. One that leaves out
+`decimal_place` or `format_pattern`, or sends a `decimal_place` outside 0 to 8 or a pattern without `{number}`, is
+refused with 400, and the answer does not say why. One that leaves out a separator is refused with 400, the database's
+message naming the column, as the column has no value of its own. A `PATCH` that leaves any of them out keeps the
+currency's own.
 
 A fresh installation comes with a list of currencies. In it the euro has the id 47.
 
@@ -349,8 +355,8 @@ See [Status codes](./overview.md#status-codes).
 |---|---|---|
 | `id` | integer | The tax's id |
 | `name` | string | The tax's name, in the request's language |
-| `value` | decimal text | The rate in percent, exact, `"24"` |
-| `behavior` | integer | **Behavior**: 0 **Only this tax**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)) |
+| `value` | decimal text | The rate in percent, exact, `"24"`; needed on a create |
+| `behavior` | integer | **Behavior**: 0 **Only this tax**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
 | `ordering` | integer | The tax's place in the **Taxes** list, the order the taxes are read in |
 | `publish_up`, `publish_down` | date text or null | The tax's period, UTC, `Y-m-d H:i:s`; null for no start, or no end |
@@ -396,10 +402,10 @@ Reading a tax that does not exist answers 404.
 |---|---|---|
 | `id` | integer | The rule's id |
 | `name` | string | The rule's name, in the request's language |
-| `value` | decimal text | With `is_amount` 0 the percentage, exact (`"10"`); with 1 the amount taken off each unit, in the shop's default currency at its decimals (`"5.00"`) |
+| `value` | decimal text | With `is_amount` 0 the percentage, exact (`"10"`); with 1 the amount taken off each unit, in the shop's default currency at its decimals (`"5.00"`); needed on a create |
 | `is_amount` | integer | **Type**: 0 **Percentage**, what a create that leaves it out stores; 1 **Amount** |
-| `behavior` | integer | **Behavior**: 0 **Only this discount**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)) |
-| `apply_before_tax` | integer | **Apply before tax**, the stage the rule is taken in: 1 **Before Tax**, 0 **After Tax** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)) |
+| `behavior` | integer | **Behavior**: 0 **Only this discount**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
+| `apply_before_tax` | integer | **Apply before tax**, the stage the rule is taken in: 1 **Before Tax**, 0 **After Tax** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
 | `new_products`, `new_days` | integer | See **New products** below |
 | `filterable` | integer | See **In the shop's filters** below |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
@@ -707,9 +713,9 @@ A create without `color` and `bg_color` takes the colours the method's edit form
 |---|---|---|
 | `id` | integer | The method's id |
 | `name` | string | The method's name, in the request's language |
-| `type` | string | **Type**: the element of the payment plugin that does the work; `standard` when a create leaves it out |
+| `type` | string | **Type**: the element of the payment plugin that does the work; needed on a create, which is refused with 400 as a required field without it |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the method's badge on the **Orders** list, CSS colours |
-| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, 0 it does not |
+| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, 0 it does not; a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
 | `fee_amount` | decimal text | The fee's fixed amount as stored, with eight decimals (`"2.00000000"`); see **The method's fee** below |
 | `fee_percent` | decimal text | The fee's percentage as stored, with four decimals (`"0.0000"`) |
 | `ordering` | integer | The method's ordering number |
@@ -855,10 +861,10 @@ priced; a placed order and its parcels keep the shipping tax they were placed wi
 |---|---|---|
 | `id` | integer | The method's id |
 | `name` | string | The method's name, in the request's language |
-| `type` | string | **Type**: the element of the shipping plugin that does the work |
+| `type` | string | **Type**: the element of the shipping plugin that does the work; needed on a create, which is refused with 400 as a required field without it |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the method, CSS colours |
-| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, 0 it does not |
-| `price_entry_mode` | string | `tax_included` or `tax_excluded`, see above; `tax_included` when a create leaves it out |
+| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, 0 it does not; a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
+| `price_entry_mode` | string | `tax_included` or `tax_excluded`, see above; needed on a create, which is refused with 400 as a required field without it |
 | `shipping_tax_mode` | string | **Shipping tax**: `fixed`, `proportional` or `highest`, see above |
 | `ordering` | integer | The method's ordering number |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |

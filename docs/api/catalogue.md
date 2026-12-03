@@ -202,7 +202,7 @@ product was made, UTC.
 | `id` | integer | The entry's id |
 | `item_id` | integer | The record it belongs to |
 | `origin` | string | What the record is: `item`, `combination`, `category` or `manufacturer` |
-| `type` | string | `image`, a file the shop keeps, or `url`, an outside link shown from its address (see [Images given by their address](#images-given-by-their-address)) |
+| `type` | string | `image`, a file the shop keeps, or `url`, an outside link shown from its address (see [Images given by their address](#images-given-by-their-address)). A write that leaves it out writes `image`. Any other word is not refused: an entry given by its `path` is stored with that word, and handled as a file, as `image` is |
 | `path` | string | The image's file from the site's root (`images/...`), or for `url` the address whole |
 | `thumbnail` | string | The thumbnail's file; for an image without one of its own, the image's file; for a `url` without one of its own, the thumbnail the Options set for links |
 | `url` | string | The address the file is shown from; for `url` the address as stored |

@@ -267,7 +267,7 @@ language:
 |---|---|
 | `PlaceTree::name(int $placeId): ?string` | A place's name; `null` for 0 or an unknown id |
 | `PlaceTree::names(array $placeIds): array` | The names of several places, read together: id to name, for the ids that exist |
-| `PlaceTree::label(int $placeId): string` | A place's name followed by the names of the places above it, up to five, joined by a comma; `''` for a place that does not exist. A place of any state is labelled. |
+| `PlaceTree::label(int $placeId): string` | A place's name followed by the names of the places above it, five names at most with its own, joined by a comma; `''` for a place that does not exist. A place of any state is labelled. |
 | `PlaceTree::countryOf(int $placeId): ?array` | The country of a place, with its ISO 3166-1 codes: see [Calling core](../plugins/calling-core.md#the-shops-data) |
 
 The names are kept in `#__alfa_places_<language>` (`id_place`, `name`) for a reader of the database. A form of your

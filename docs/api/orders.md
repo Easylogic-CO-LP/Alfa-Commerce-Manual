@@ -672,7 +672,8 @@ The answer is 200, shortened:
 ```json
 {"data": {"type": "orders", "id": "1234", "attributes": {
   "id": 1234, "line_id": 1,
-  "columns": {"quantity": 3, "tax_rate": "24", "...": "..."},
+  "columns": {"quantity": 3, "manual_discount_percent": 10, "manual_discount_scope": "exclude_custom_price",
+              "total_price_tax_incl": "53.73000000", "...": "..."},
   "display": {"changed": true, "command": "leave", "quantity": "3", "unit_price_tax_incl": "19,90 €",
               "total_price_tax_incl": "53,73 €", "discount_percent": "10%", "tax_rate": "24%", "...": "..."}}}}
 ```
@@ -681,8 +682,21 @@ The answer is 200, shortened:
 |---|---|---|
 | `id` | integer | The order |
 | `line_id` | integer or null | The line changed; null for a new line |
-| `columns` | object | The columns the save would write on the line: money and units as exact decimal texts, a rate or a percentage as decimal text, `quantity` an integer. A new line's also carry `id_item` and `id_order`. |
+| `columns` | object | The columns the save would write on the line, by their names, below; `[]` when the save changes nothing (`display.changed` false) |
 | `display` | object | The figures the popup shows, formatted in the order's currency, below |
+
+| Key of `columns` | Type | When it is there |
+|---|---|---|
+| `quantity` | integer | Whenever something changes |
+| `manual_discount_percent` | integer or decimal text | Whenever something changes. The manual discount in percent: an integer when it is whole (`10`), else decimal text (`"12.5"`) |
+| `manual_discount_scope` | string | Whenever something changes: `exclude_custom_price`, or `apply_to_custom_price` when the manual discount also reduces your own price |
+| `total_price_tax_excl`, `total_price_tax_incl`, `custom_total_tax_excl`, `custom_total_tax_incl`, `payable_unit`, `stated_unit_tax_excl`, `stated_unit_tax_incl`, `unit_price_tax_excl`, `unit_price_tax_incl` | decimal text or null | Whenever something changes. Money and units at eight places (`"19.90000000"`); null where the line has no such figure |
+| `custom_unit_price_tax_incl` | decimal text or null | When the body sends `custom_unit_price_tax_incl`, and on a new line: your own unit price, null for none |
+| `base_total_tax_excl`, `base_total_tax_incl`, `reference_total_tax_excl`, `reference_total_tax_incl`, `discount_amount_tax_excl`, `discount_amount_tax_incl`, `original_product_price` | decimal text or null | Whenever something changes, at eight places, except one case: your own price set on a line whose product can no longer be priced as it was sold, when the line's stored `base_total_tax_excl` is null |
+| `discount_percent` | decimal text | As the columns above. The discount in percent, with no padding zero (`"10"`) |
+| `tax_rate`, `tax_name` | decimal text, string | When the line is priced again: a new line, or `custom_unit_price_tax_incl` sent on a line whose product can still be priced as it was sold. The rate with no padding zero (`"24"`) and the applied tax's name, `""` for none |
+| `id_combination`, `name`, `sku`, `gtin`, `mpn`, `weight` | integer or null, string, string, string, string, decimal text | When the line is priced again and its combination changes, and on every new line: the combination (null for a product with none), the name in every language as JSON text, the codes (`""` for none) and the weight in kilos with no padding zero |
+| `id_item`, `id_order` | integer | On a new line only: the product and the order |
 
 | Key of `display` | Type | What it is |
 |---|---|---|
