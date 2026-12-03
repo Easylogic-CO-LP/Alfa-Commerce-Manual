@@ -166,6 +166,25 @@ sets `protected $autoloadLanguage = true;` itself.
 
 Alfa Commerce ships in English only. Other languages are separate language packs.
 
+### The shop's looks: the class alfa-app
+
+Alfa Commerce's shared styles reach one class, `alfa-app`: the component's stylesheets, storefront and
+administrator, are written under `:where(.alfa-app)` and name no module or plugin. The component's page carries
+it on its wrapper (`<div id="alfa-app" class="alfa-app" data-view="...">`), and so does the outer element of every
+shipped module that draws the shop's parts: the cart, catalogue, filters and search modules. A module or a plugin of
+yours that draws Alfa Commerce's shared layouts (a card, a price, a button, a quantity stepper) puts the class on its
+own outer element, beside its own class, and gets the shop's looks there; one without it gets none of them. What is
+yours alone you style yourself, under your own class:
+
+```html
+<div class="alfa-app acme-gift-box">...</div>
+<style>:where(.acme-gift-box) .note { border-radius: var(--alfa-radius); }</style>
+```
+
+`:where()` adds nothing to a rule's weight, so a template's rule of the same weight, loaded after Alfa's, still wins.
+The id `alfa-app` names the component's page, once a page: never print it, and never style by it. Your script
+starts from your own outer element.
+
 ## The manifest
 
 Every shipped plugin has a manifest of the same shape. This is the Standard payment plugin's

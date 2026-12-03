@@ -322,12 +322,19 @@ read first are `media/js/admin/integrity-check.js`, `media/js/admin/action-page.
 
 - **No prefix on names.** Class names, element ids and data attributes carry no `alfa-` prefix (`slider-arrow`,
   `data-attention`). What keeps a rule to Alfa's markup is its root.
-- **The root, at no weight.** Every page of the component, storefront and administrator, is drawn inside
-  `<div id="alfa-app" data-view="...">`, and the component's rules are written under `:where(#alfa-app)`. A module's
-  rules are written under `:where(<the module's root class>)`, such as `:where(.mod-alfa-cart)`. The stylesheets that
-  the items, cart and catalogue modules also load for the component markup they draw are written under
-  `:where(#alfa-app, .mod-alfa-items, .mod-alfa-cart, .mod-alfa-catalog)`. `:where()` adds nothing to a selector's
-  weight, so a template's rule of the same weight, loaded after Alfa's, wins.
+- **One shared class, at no weight.** Every page of the component, storefront and administrator, is drawn inside
+  `<div id="alfa-app" class="alfa-app" data-view="...">`, and the component's rules are written under
+  `:where(.alfa-app)`. Three storefront roots stand outside the class, each named: the design tokens (`:root`), the
+  lightbox's skin (`.glightbox-storefront`) and Joomla's breadcrumb (`.mod-breadcrumbs__item`); the administrator's
+  are below. The component's
+  stylesheets name no module and no plugin. A module or plugin that draws the shop's shared layouts puts `alfa-app`
+  on its own outer element, beside its own class (`alfa-app mod-alfa-cart`), and the component's rules reach it
+  there; so do the two roots a script appends outside the wrapper (`alfa-app cart-added`, `alfa-app search-enhance`).
+  Each extension styles its own particulars under `:where(<its root class>)`, such as `:where(.mod-alfa-cart)`.
+  `:where()` adds nothing to a selector's weight, so a template's rule of the same weight, loaded after Alfa's, wins.
+- **The id is the page's.** `id="alfa-app"` is printed once, by the component's wrapper, and no rule names it. A
+  script reads it only where it means the component's page; any other script starts from its own root, and a module
+  builds each id it prints from its module id, so two of its modules on a page repeat none.
 - **The administrator.** A rule that must outweigh Atum's own keeps a plain class as its root, as the notification
   bell's rules do under `.notify`.
 - **Names of things keep `alfa`.** The design tokens (`--alfa-...`), the language keys, the PHP namespaces, the asset

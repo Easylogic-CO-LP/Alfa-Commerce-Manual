@@ -53,7 +53,9 @@ It keeps these too, or a part stops working:
   or `quantity`);
 - `data-on-add` on the outer element: the setting **When an item is added**;
 - the classes `mod-alfa-cart` and the animation's (`zoomIn`, `fromTop`, `fromLeft` or `fromRight`) on the outer
-  element, and `mod-alfa-cart-data` on the dialog: the stylesheet draws the drawer and its movement on them.
+  element, and `mod-alfa-cart-data` on the dialog: the stylesheet draws the drawer and its movement on them;
+- the class `alfa-app` on the outer element, first in the shipped layout (`alfa-app mod-alfa-cart`): the shop's shared
+  styles, the lines' prices and quantity stepper among them, reach the module through it.
 
 The rest (`aria-controls` naming the drawer's `id`, `aria-haspopup="dialog"`, the button's name) is what the shipped
 layout prints, so assistive technology reads the button as the one that opens the drawer.

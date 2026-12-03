@@ -280,7 +280,7 @@ rest). The script builds no markup: it reads data attributes and changes their s
 
 | Element | Class and attributes |
 |---|---|
-| The root | `mod-alfa-catalog mod-alfa-catalog-<module id>`, `data-mod-alfa-catalog`, `data-module-id`, `data-arrangement` (`tabs` or `single`) |
+| The root | `alfa-app mod-alfa-catalog mod-alfa-catalog-<module id>`, `data-mod-alfa-catalog`, `data-module-id`, `data-arrangement` (`tabs` or `single`). Keep `alfa-app`: the shop's shared styles reach the cards through it |
 | The tab strip | `.tabs` (`role="tablist"`), each tab `.tab` with `data-tab` and `data-state="active"` on the open one |
 | A panel | `.panel` with `data-panel`, `data-kind` and, in a tab strip, `data-state` (`idle`, `loading`, `loaded`, `error`) |
 | A grid, a slider | `.grid`; `.slider` with `data-slider`, the track `.track.keen-slider`, each `.slide`, the arrows `.arrow.arrow-prev` and `.arrow.arrow-next`, the dots `.dots` and `.dot` |
@@ -291,7 +291,8 @@ rest). The script builds no markup: it reads data attributes and changes their s
 Every rule of `media/mod_alfa_catalog/css/catalog.css` sits under `:where(.mod-alfa-catalog)`, which adds nothing to
 its weight, so a template's CSS, or **Custom CSS** starting with `.mod-alfa-catalog-<module id>`, wins without
 `!important`. When a tab shows products, Alfa Commerce's shared storefront styles (the price, the stock line, the buy
-form and its quantity stepper) apply inside the module as they do on the shop's pages. The stylesheet reads these
+form and its quantity stepper) apply inside the module as they do on the shop's pages, through the class `alfa-app`
+on the root. The stylesheet reads these
 custom properties, which a template can set:
 
 | Custom property | Its value until set |

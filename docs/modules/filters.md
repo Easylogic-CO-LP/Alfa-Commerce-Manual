@@ -234,7 +234,8 @@ redraws the form with the override's `default_form_content.php`, `default_filter
 
 The script and the stylesheet work through the module's class names and these attributes; an override that keeps them
 keeps the behaviour. The script finds each module by its outer element, `.mod-alfa-filters-wrapper` with
-`data-module-id` (the element also carries the instance class `mod-alfa-filters-<module id>`), and inside it the
+`data-module-id` (the element also carries the instance class `mod-alfa-filters-<module id>`, and `alfa-app`, the class
+the shop's shared styles reach, which an override keeps on it), and inside it the
 button `.filters-offcanvas-toggler` (`id="filters-toggler-<module id>"`), the panel `.filters-offcanvas`, the close
 button `.filters-close-btn`, the loading image `.filters-loading-overlay` and the form named `alfaFilterForm`
 (`id="filters-form-<module id>"`, class `mod-alfa-filters`). An override of `default.php` prints the panel as a

@@ -46,8 +46,9 @@ plugin that owns the panel, through six events:
 Two more events make the panel reachable: `onAlfaBuildMenu` (its menu entry) and `onAlfaGetAccessActions` (its
 permission).
 
-The page is drawn as every Alfa Commerce screen is, inside `<div id="alfa-app" data-view="panel">`, the element Alfa's
-administrator styles are scoped to, so your list and form look like Alfa's own. Inside it, the panel's body is
+The page is drawn as every Alfa Commerce screen is, inside `<div id="alfa-app" class="alfa-app" data-view="panel">`.
+Alfa's administrator styles are scoped to the class `alfa-app`, so your list and form look like Alfa's own (see
+[The shop's looks](./overview.md#the-shops-looks-the-class-alfa-app)). Inside it, the panel's body is
 `<div class="panel panel--<your screen>">`, and the form of Alfa's own edit page carries the class `panel-form`, so
 your stylesheet can reach one panel alone. A panel's edit page takes no return address: Save and Close and Cancel go
 back to the panel's list, or wherever your handler sends them.
