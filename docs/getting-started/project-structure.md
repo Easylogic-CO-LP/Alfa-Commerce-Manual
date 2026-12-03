@@ -69,9 +69,6 @@ Alfa-Commerce/
 │   ├── mod_alfa_cart/          # Cart
 │   ├── mod_alfa_search/        # Search
 │   ├── mod_alfa_filters/       # Filters
-│   ├── mod_alfa_items/         # Items
-│   ├── mod_alfa_manufacturers/ # Manufacturers
-│   ├── mod_alfa_categories/    # Categories
 │   ├── mod_alfa_catalog/       # Catalog
 │   └── mod_easy_articles/      # Joomla articles
 │

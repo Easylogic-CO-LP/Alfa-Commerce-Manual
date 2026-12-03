@@ -1162,7 +1162,7 @@ lists them where its buy form would be. To show a field's values in a section of
 the shortcode `{afield 3}` (see [Sections](#sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
-the lists, the items module and the related products, unless its display rule depends on a field the card does not draw;
+the lists, the catalogue module and the related products, unless its display rule depends on a field the card does not draw;
 a field with it off is drawn on the product page only. For a field that is a variant dimension of a product, it decides
 whether that product's variants appear on its card: on, the card draws the field's selector and a shopper picks the
 variant there (a field its plugin draws on the card as text only counts as off); off, the card shows the combination it

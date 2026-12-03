@@ -146,9 +146,8 @@ switch is read only and a posted value is dropped. **Feature** and **Unfeature**
 changes, in one transaction, and say how many were selected ("3 items featured.").
 
 A featured product is shown where a menu item or a module is set to featured products only, and first where the
-catalogue is sorted **Featured first**. A featured category is shown where a tab of the Alfa Catalog module, or the
-Alfa Categories module, is set to **Only featured**; a featured manufacturer where a tab of the Alfa Catalog module, the
-Alfa Manufacturers module or a **Manufacturers** menu item is. See [The storefront listing](./listing.md) and
+catalogue is sorted **Featured first**. A featured category is shown where a tab of the Alfa Catalog module is set to
+**Only featured**; a featured manufacturer where a tab of the Alfa Catalog module or a **Manufacturers** menu item is. See [The storefront listing](./listing.md) and
 [The catalogue module](../modules/catalog.md). The flag is the `featured` column of `#__alfa_items`,
 `#__alfa_categories` and `#__alfa_manufacturers`.
 
@@ -224,7 +223,7 @@ On the storefront these images say what they show (their alt text):
 
 - a product card's image: its description, else the product's name (else its SKU, else "Item" and its number);
 - the manufacturer page's logo and the logos of the manufacturers list: their description, else the manufacturer's
-  name; a logo in the Alfa Manufacturers module: the manufacturer's name;
+  name;
 - the category and manufacturer cards of the catalogue module, and the subcategory strip of a listing: their image's
   description, else the name;
 - an image card of a choice field: the value's name.

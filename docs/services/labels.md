@@ -151,7 +151,7 @@ positions are **Not shown** by default, so a discount wears no badge until one i
 ## When it is used
 
 Each time the storefront draws a product: its page, the cards of a listing, the cards and list rows of the catalogue
-and items modules.
+module.
 
 In one position the labels stand in this order: the sale tags of the discounts the price applied, the New label, the
 shop's labels in the order of the Labels screen, then the product's own in the order of its rows. In the image, each
@@ -190,7 +190,6 @@ The places are drawn by the templates, so an override that keeps their `Surface:
 | `site/tmpl/items/default_card_images.php`, `default_card_images-slider.php` (a listing card) | Image (only while the card has an image) |
 | `site/tmpl/items/default_item.php` (a listing card) | Title, BuyForm, Specifications |
 | `modules/mod_alfa_catalog/tmpl/default_card_product.php`, `default_list_product.php` | Image and Title; a list row Title |
-| `modules/mod_alfa_items/tmpl/default_card.php` | Image and Title |
 
 An override that draws the badges its own way reads `$item->labels` (on the product page `$this->item->labels`): the
 labels the product shows in that context, in order, each a `Label` (`key`, `kind`, `name`, `bg`, `color`, `class`,
@@ -229,4 +228,4 @@ language. The name of a product's own label follows **When a translation is miss
 ## Not documented yet
 
 - The REST API's shapes for the labels resource and for a product's labels: they are on the REST pages.
-- How the catalogue and items modules choose labels for a tab, beyond naming them.
+- How the catalogue module chooses labels for a tab, beyond naming them.

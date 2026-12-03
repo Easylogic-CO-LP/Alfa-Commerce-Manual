@@ -29,10 +29,7 @@ labels the product shows on the shop's cards (see [Labels](../services/labels.md
 
 Place it in any template position, on any page (Content, Site Modules, New, **Alfa Catalog**): a showcase of new
 arrivals on the home page, the best sellers of a category beside its listing, a slider of brands, a category tree in
-a sidebar. The items (`mod_alfa_items`), categories (`mod_alfa_categories`) and manufacturers
-(`mod_alfa_manufacturers`) modules ship beside it, and each of them shows what one kind of this module shows, its
-**Only featured** included; see
-[Using it in place of the other three modules](#using-it-in-place-of-the-other-three-modules).
+a sidebar.
 
 ## What you must provide
 
@@ -40,18 +37,19 @@ a sidebar. The items (`mod_alfa_items`), categories (`mod_alfa_categories`) and 
 
 - **Title per language**: one box per language of the site, each holding the module's title in that language. A
   language left empty shows the module's **Title**, which stays the module's name in the list of modules. Every Alfa
-  module has this field: cart, catalogue, categories, filters, items, manufacturers and search.
+  module has this field: cart, catalogue, filters and search.
 - **Tabs**: one row per tab, from 1 to 12 rows, in display order. A row is set as below.
 
 ### A tab
 
 Every tab has:
 
-- **Label**: the tab's title in each language. A language left empty names the tab after what it shows: its
-  categories' names, the parent category of a categories tab, else the name of its source (**Items**, **On sale**,
-  **New arrivals**, **Best sellers**, **Recently viewed**) or of its kind; a products tab of the whole catalogue with
-  **Only featured** on is named **Featured**. A language key is translated, and a label kept as one text stands for
-  every language.
+- **Label**: the tab's title in each language. A language left empty shows the title of the default language, else
+  of another language that has one: a tab titled Offers in English alone shows Offers in every language. With no title
+  in any language, the tab is named after what it shows: its categories' names, the parent category of a categories
+  tab, else the name of its source (**Items**, **On sale**, **New arrivals**, **Best sellers**, **Recently viewed**) or
+  of its kind; a products tab of the whole catalogue with **Only featured** on is named **Featured**. A language key
+  is translated, and a label kept as one text stands for every language.
 - **Show**: **Products**, **Categories** or **Manufacturers**. The settings below it change with the choice.
 - **View all link**: a link under the tab (see [The View all link](#the-view-all-link)).
 - **Card settings**: what the tab sets for itself of the module's **Style** tab, on every screen and again for
@@ -128,8 +126,35 @@ The grid and the slider take these numbers, on every screen and per screen:
 | **Autoplay (seconds)** | A slider | 0 to 60 | 0 (off) |
 | **Loop**, **Arrows**, **Dots** | A slider | On or off | Loop off, arrows on, dots off |
 
-The cards' own look (Card style, image position and fit, padding, name lines, weight and size, border, corners and
-shadows) is set in the same editor.
+The cards' own look is set in the same editor, on every screen and per screen, and has an effect on a grid and a
+slider only (a list is plain rows). The editor shows a setting only where it has an effect:
+
+| Setting | What it does | Until set |
+|---|---|---|
+| **Card style** | **Standard**: the image, then the name and the buy form. **Overlay**: the image fills the card, and the name and the buy form sit over it on a dark gradient | Standard |
+| **Text position** | Overlay: where the name and the buy form sit, **Bottom**, **Middle** or **Top** | Bottom |
+| **Overlay background** | Overlay: what the name and the buy form sit on, any CSS background (`#000000cc`, a gradient), 300 characters at most | The module's gradient, running up from the bottom, down from the top, a plain band in the middle |
+| **Image position** | Standard: the image **Top**, **Left**, **Right** or **Bottom** of the name and the buy form | Top |
+| **Image width (%)** | Standard, image on the left or the right: its share of the card's width, 10 to 90 | 40 |
+| **Card padding (px)** | The space inside the card, per side (top, right, bottom, left), 0 to 200; the lock sets all four. On an overlay, the space around the name and the buy form | 10 px; on an overlay 3 rem where the gradient fades into the image |
+| **Max image height (px)** | Standard: the tallest an image may be, 0 to 2000; 0 for no limit | No limit |
+| **Image fit** | Standard: **Cover** (the image fills its frame, its edges trimmed), **Contain** (the whole image inside the frame) or **Original shape** (no frame, each image its own shape, so cards in a row can differ in height) | Original shape |
+| **Image frame** | With Cover or Contain, and on an overlay: the frame's shape, **16:9 (wide)**, **16:10**, **4:3**, **1:1 (square)** or **3:4 (portrait)**. On an overlay it is the card's smallest height: a longer name and buy form make it taller | 1:1 |
+| **Crop focus** | With Cover, and on an overlay: the part of a trimmed image that stays in view, **Centre**, **Top**, **Bottom**, **Left** or **Right** | Centre |
+| **Image corners (px)** | Standard: the image's corners, each on its own (top left, top right, bottom right, bottom left), 0 to 999; the lock sets all four. An overlay's image is rounded by **Card corners** | Square |
+| **Name lines** | The lines a name shows before it ends with an ellipsis, 0 to 20; 0 for no limit. The whole name stays in the page for search engines and screen readers | No limit |
+| **Name weight** | **Light (300)** to **Extra-bold (800)** | The site's stylesheet's |
+| **Name size** | A number and its unit, `px`, `em`, `rem` or `%` | The site's stylesheet's |
+| **Card border (px)** | The border's width per side, 0 to 20; 0 takes it off that side, so one side alone makes a separator. The lock sets all four | The module's 1 px line |
+| **Card corners (px)** | The card's corners, each on its own, 0 to 999; the lock sets all four | Square |
+| **Shadow** | Any CSS box shadow, `0 4px 12px rgb(0 0 0 / 0.15)`, 200 characters at most | None |
+| **Shadow on hover** | The shadow while the pointer is over the card or it holds the keyboard focus, eased in, 200 characters at most | No change |
+
+A tab's own value wins over the module's, and a value set for **Tablet** or **Mobile** wins over the one for every
+screen on that screen. **Show as** is the same on every screen, since the page is built with it. **Columns** and
+**Cards per view** do not pass from a wider screen to a narrower one: until set there, a tablet shows 2 and a
+phone 1. The look is written once in the page as rules for each tab (`data-look="<module>-<tab>"` on its cards), so a
+tab read later and a card drawn again for a variant find their rules waiting.
 
 ## What happens next
 
@@ -286,67 +311,6 @@ custom properties, which a template can set:
 The module runs no content plugin on what it shows. A category card's description is plain text with the plugin
 tokens taken out, so a `{loadmodule}` written in a description never shows as typed.
 
-## Using it in place of the other three modules
-
-The module's folder in the source repository holds `MIGRATION-NOTES.md`, the map of every setting of the items,
-categories and manufacturers modules to this module's. No tool converts a module: a catalogue module is set up by hand
-as below, and placed, assigned to menu items and given its access and language as any module.
-
-**In place of an items module**, make one products tab for each of its tabs, with the same values: its Label, Show
-(here **Which products**), Only featured, Categories, Labels, Order, Number of items (here **Number of products**),
-View all link and Card settings are stored under the same names and take the same choices, and so do the module's
-Style tab, its best sellers period and refresh, Custom CSS, Custom JavaScript, Caching and Cache Time. An items tab
-with **Only featured** keeps to the featured products as a products tab does here: whatever its source, its best
-sellers ranked among the featured products and kept apart, its View all link carrying `filter[featured]=1`, and a
-tab of the whole catalogue named **Featured**. Then:
-
-- an override `html/mod_alfa_items/default_card.php` becomes `html/mod_alfa_catalog/default_card_product.php`;
-  overrides of `default.php`, `default_group.php` and `default_slider.php` are written again against this module's
-  files (the group layout receives `$records` and draws a card with
-  `AlfaCatalogHelper::renderCard(group, record, params, place, moduleId)`);
-- in Custom CSS and the site's stylesheet, `.mod-alfa-items` becomes `.mod-alfa-catalog`, `.mod-alfa-items-<id>`
-  becomes `.mod-alfa-catalog-<id>`, and the custom properties `--alfa-items-*` and `--mod-alfa-items-*` become
-  `--mod-alfa-catalog-*`;
-- in Custom JavaScript, the root attribute `data-mod-alfa-items` becomes `data-mod-alfa-catalog`, and a slider's
-  instance on its element is `catalogSlider`.
-
-**In place of a categories module**, make one categories tab: Which categories **Inside a category**, **Start from**,
-**Only featured**, **Levels (list)**, **Open (list)** and **Number of products** as the categories module's Start
-from, Only featured, Levels, Open and Number of products, Order **As in the Categories list**, How many 0, and Show
-as **List**. Both keep, with Only featured, the featured categories at the tree's first level, each with all the
-categories inside it. Then:
-
-- an override `html/mod_alfa_categories/default.php` becomes `default_list_category.php`, and `default_level.php`
-  becomes `default_list_category_level.php`; a node keeps `id`, `name`, `link`, `count`, `current`, `open` and
-  `children`;
-- in the site's CSS the root is `.mod-alfa-catalog` (a `div`, the `nav` inside it `.tree-nav`); `.tree` and `.node`
-  keep their names; `.link`, `.name` and `.count` become `.entry-link`, `.entry-name` and `.entry-count`;
-- the custom properties `--mod-alfa-categories-indent`, `-padding`, `-color`, `-current`, `-muted` and `-hairline`
-  become `--mod-alfa-catalog-indent`, `-list-padding`, `-surface-color`, `-accent`, `-muted` and `-hairline`.
-
-This module reads the tree a level at a time, and keeps the records in the module cache, one entry per visitor's
-category, which the Advanced tab's Caching switches off.
-
-**In place of a manufacturers module**, make one manufacturers tab: **Manufacturers**, **Only featured**, **Each
-shows**, **Link to**, **Order** and **How many** as the manufacturers module's Manufacturers, Only featured, Show,
-Link to, Ordering and How many, and Show as **Grid** (or **List** for a sidebar: name, small logo, count). Then:
-
-- an override `html/mod_alfa_manufacturers/default.php` becomes `default_card_manufacturer.php` (one card) or
-  `default_list_manufacturer.php` (the list); an entry keeps `id`, `name` and `link`, and its logo is `image`, with
-  `alt` and `count` beside it;
-- in the site's CSS an entry is `.item-card` with `.item-card-image` and `.item-card-title` (grid, slider) or
-  `.entry` with `.entry-link`, `.entry-image` and `.entry-name` (list);
-- `--mod-alfa-manufacturers-logo-height` becomes `--mod-alfa-catalog-logo-height`, `-hairline` becomes
-  `--mod-alfa-catalog-card-border-color`, `-accent` becomes `--mod-alfa-catalog-accent`, and `-gap`, `-padding` and
-  `-radius` become the Gap, Card padding and Card corners settings.
-
-The manufacturers module's grid holds as many columns as fit, 7rem each; this module's grid has a set number of
-columns per screen. Set Columns per screen, or keep columns that fit with one rule in Custom CSS:
-`.mod-alfa-catalog-<id> .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr)); }`. A card has
-no ground and no border colour on hover (its hover effect is **Shadow on hover**), and its border is black, 1px and
-square until set: set **Card corners** to 4 and `--mod-alfa-catalog-card-border-color` in Custom CSS for the
-manufacturers module's look.
-
 ## What can go wrong
 
 | What you see | Why |
@@ -358,11 +322,3 @@ manufacturers module's look.
 | The best sellers lag behind the sales | The ranking is kept for **Refresh the best-sellers ranking every** minutes |
 | A product's change shows later in the module than on the shop's pages | The module cache keeps the tab's records for its **Cache Time**; a stock movement is read at once, other changes when the time is over. Set **Caching** to **No caching** to read on every page |
 | A slider shows no arrows or dots | Every card fits on that screen, or the tab switched them off there |
-
-## Not documented yet
-
-- The card settings one by one: Card style, Text position, Overlay background, Image position, Image width (%), Card
-  padding (px), Max image height (px), Image fit, Image frame, Crop focus, Image corners (px), Name lines, Name
-  weight, Name size, Card border (px), Card corners (px), Shadow and Shadow on hover.
-- The items, categories and manufacturers modules on their own.
-- The Pro edition, which is sold separately.

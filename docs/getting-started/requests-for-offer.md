@@ -38,7 +38,7 @@ All of them are in **Options**, **Cart**.
 ### Zero price display
 
 How a price of zero reads for the customer, wherever a price is printed: on a product's page and its catalogue cards
-(the items module and the related products included), a line's price and total in the cart, the cart module and the
+(the catalogue module and the related products included), a line's price and total in the cart, the cart module and the
 added-to-cart card, the subtotal and the total, the order's page after the checkout and in the customer's account, the
 order e-mails (the lines, the total and the `{order_total}` tag) and the printed documents (the lines and the totals).
 

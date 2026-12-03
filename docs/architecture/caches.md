@@ -47,9 +47,8 @@ More caches belong to the modules the package ships, not to the component:
 
 | What is kept | Group | For how long | Notes |
 |---|---|---|---|
-| The items module's list of items | `mod_alfa_items` | The module's own cache time, when the module's caching and Joomla's caching are on, for a visitor who is not logged in | One copy for each module, source, ordering, page, price setting of the visitor, stock setting and online selling setting, and new copies after each change of stock. A "recently viewed" or random list is never cached. A page that shows a visitor's own, non-empty "recently viewed" list is also kept out of Joomla's page cache. |
-| The items module's ranking of best sellers | `mod_alfa_items` | Set by the module's field "Refresh the best-sellers ranking every (minutes)", 60 unless changed. 0 switches it off. The ranking is kept for the minutes the field says. | The ranking is the same for every visitor. What a visitor may see is applied when the list is read. |
-| The catalogue module's ranking of best sellers | `mod_alfa_catalog` | Set by the module's field "Refresh the best-sellers ranking every (minutes)", 60 unless changed. 0 works it out on every page. | One copy for each period, number of products, filters of the tab, what the visitor may see and how the shop shows stock. The products themselves are always read live, with their prices and stock. See [The catalogue module](../modules/catalog.md). |
+| The catalogue module's records of a tab | `mod_alfa_catalog` | The module's **Cache Time**, 900 seconds unless changed, when the module's **Caching** and Joomla's caching are on, for a visitor who is not logged in | The records only, never the markup. A products tab is kept per selling mode, best sellers period, pricing context of the visitor, menu item of the page, stock settings and inventory version, so a stock movement makes the next page read afresh; a categories or manufacturers tab per menu item, and a list of categories per visitor's category. A visitor's recently viewed products are never kept, and a page that shows them is kept out of Joomla's page cache. See [The catalogue module](../modules/catalog.md#the-cache). |
+| The catalogue module's ranking of best sellers | `mod_alfa_catalog` | Set by the module's field "Refresh the best-sellers ranking every (minutes)", 60 unless changed. 0 works it out on every page. | One copy for each period, number of products, filters of the tab, what the visitor may see and how the shop shows stock. The ranked products are then read as the tab's other products are (the row above). See [The catalogue module](../modules/catalog.md). |
 | The filters module's counts | `mod_alfa_filters` | 300 seconds at most, and only while the catalogue and the stock have not changed since they were counted | Every figure the filter panel counts (the manufacturers, labels and discount rules it reaches, the values of the item fields, availability, the price range, the number of products), one entry for each state of the filters and each context that changes them (the language, what the visitor may see, the prices the visitor reads, the stock settings, whether the shop sells online, the shop's Options), shared by every filters module with the same answers. At most 256 entries: a state that lands on the place of another is counted again on its next page. Kept only while **Enable Cache** is on in Alfa's Options, whatever Joomla's own caching. See [The filters module](../modules/filters.md). |
 | The easy articles module's list of articles | `mod_easy_articles` | The module's own cache time, 900 seconds unless changed, when the module's caching and Joomla's caching are on, for a visitor who is not logged in | One copy for each module and query. A "recently read" or random list is never cached. A page that shows a visitor's own, non-empty "recently read" list is also kept out of Joomla's page cache. |
 
@@ -60,7 +59,7 @@ it is on, and the second shows the visitor's own search term in its box.
 
 An update of Alfa Commerce cleans, once and by itself, these groups: `page` (Joomla's page cache), `com_alfa.cards`,
 `com_alfa.setup`, `com_alfa.categories`, `com_alfa.integrity`, `com_alfa.notices`, `com_alfa.notifications`,
-`com_alfa.stockeffects`, `com_alfa.tasks`, `mod_alfa_items`, `mod_alfa_catalog` and `mod_alfa_search`.
+`com_alfa.stockeffects`, `com_alfa.tasks`, `mod_alfa_catalog` and `mod_alfa_search`.
 
 So no page or card stored before the update is served after it. Nothing has to be cleared by hand. If a
 group cannot be cleaned, that is written to the maintenance log (`administrator/logs/com_alfa_maintenance.php`) and
@@ -138,7 +137,7 @@ These keep themselves out too, whatever the state of "System - Alfa Commerce Syn
 - **Any page while the cart module on it shows items.** A page whose cart module is empty can still be stored.
 - **Alfa's registration page while it shows a refusal**, for example two passwords that differ. The typed passwords
   are not kept at all. The other typed fields re-fill that one page and are then cleared.
-- **A page on which the items module shows a visitor's own "recently viewed" list, or the easy articles module a
+- **A page on which the catalogue module shows a visitor's own "recently viewed" list, or the easy articles module a
   visitor's own "recently read" list.** With an empty list the page can still be stored.
 - **Any page priced in a currency or a place of the visitor's own** (the session keys `alfa.currency_id` and
   `alfa.location_id`).

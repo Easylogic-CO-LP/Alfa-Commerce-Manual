@@ -28,7 +28,7 @@ Not every class in the folder is meant to be called. This table says which is wh
 | Class | What it is | Who it is for |
 |---|---|---|
 | `PriceCalculator` | The one entry that works out a price | Core calls it. The code does not say whether an extension may. See [Asking for a price](#asking-for-a-price-pricecalculator). |
-| `PriceContext` | Who the price is for: currency, customer, customer groups, place | Extensions may build one. A shipped module does (`mod_alfa_items`). |
+| `PriceContext` | Who the price is for: currency, customer, customer groups, place | Extensions may build one. A shipped module does (`mod_alfa_catalog`). |
 | `PricingIntent` | Which quantities a list of items is priced at | Core's cart passes one to the site items model. The code does not say whether an extension may. |
 | `PriceResult` | The answer: every figure of one line | Extensions and templates read it. Never build one. |
 | `Money`, `Currency` | An amount in a currency, and the currency | Extensions and templates use them freely. The shipped payment plugin does. |
@@ -906,8 +906,8 @@ page says so above the results: "Your prices are being prepared for this list. U
 by price, and a filter by price or by discount shows no products. The prices on the products are already yours." A
 list with no such filter or sort shows no notice, and the cards, the product page and the cart are priced live with the
 visitor's own prices throughout. The REST catalogue says the same with `meta.prices-pending` (see
-[Catalogue](../api/catalogue.md)); the items module and the catalogue module, which read the same list model, follow the
-same rule and show no notice of their own. While the index is built after an update, every visitor reads the previous
+[Catalogue](../api/catalogue.md)); the catalogue module, which reads the same list model, follows the
+same rule and shows no notice of its own. While the index is built after an update, every visitor reads the previous
 index instead, as below.
 
 ### When it is rebuilt

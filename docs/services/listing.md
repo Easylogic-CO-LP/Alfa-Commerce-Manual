@@ -13,7 +13,7 @@ description: What the storefront's product list shows and how it is set, from th
 The product listing is the storefront's list of products (the site view `items`): the products of one category, of
 the whole catalogue or of a search, narrowed by filters, in pages of cards. Its model, the site
 `Alfa\Component\Alfa\Site\Model\ItemsModel`, is the one reader of the catalogue's lists: the filters module, the
-catalogue and items modules, the search module and the REST API's catalogue read their products through it, with the
+catalogue module, the search module and the REST API's catalogue read their products through it, with the
 same visibility (published, within the publish window, the visitor's access, the stock rule, the categories as
 [Products of an unpublished category](#products-of-an-unpublished-category) says) and the same filters.
 
@@ -69,7 +69,7 @@ own; a request with filters is the whole state.
 - **Featured items**, **Featured only**, keeps the featured products (the star of the Items list).
 
 A link can say the same: `index.php?option=com_alfa&view=items&filter[discount][]=14`, `filter[label][]=3`,
-`filter[new]=1`, `filter[featured]=1`. The View all link of a tab of the catalogue or the items module carries the
+`filter[new]=1`, `filter[featured]=1`. The View all link of a tab of the catalogue module carries the
 filters of its tab this way, `filter[featured]=1` for a tab set to **Only featured** (see
 [The catalogue module](../modules/catalog.md)).
 

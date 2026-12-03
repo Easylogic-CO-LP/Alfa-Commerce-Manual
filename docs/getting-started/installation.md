@@ -137,7 +137,7 @@ state it had (see [Updating](#updating)).
 | Form fields | Text, Textarea, Phone, Choice and Country (`alfa-form-fields`: `text`, `textarea`, `tel`, `choice`, `country`) |
 | Item fields | Choice (`alfa-item-fields/choice`) |
 | Platform | `system/alfasync`, which also draws the shortcodes of a text (`{afield 3}` and the others, see [Shortcodes in texts](../services/shortcodes.md)); `webservices/alfa` (the REST API); `console/alfa` (the console commands) |
-| Modules | `mod_alfa_cart`, `mod_alfa_search`, `mod_alfa_filters`, `mod_alfa_items`, `mod_alfa_manufacturers`, `mod_alfa_categories`, `mod_alfa_catalog` (see [The catalogue module](../modules/catalog.md)), `mod_easy_articles` |
+| Modules | `mod_alfa_cart`, `mod_alfa_search`, `mod_alfa_filters`, `mod_alfa_catalog` (see [The catalogue module](../modules/catalog.md)), `mod_easy_articles` |
 | Libraries | libphonenumber and its locale data; dompdf and the four libraries it needs (php-font-lib, php-svg-lib, masterminds/html5, sabberworm/php-css-parser) |
 
 Alfa Commerce ships in English. Every other language is a separate language pack.
@@ -221,7 +221,7 @@ Before updating:
   [The Alfa Commerce lines your extension is built for](../plugins/overview.md#the-alfa-commerce-lines-your-extension-is-built-for).
 
 The same Joomla and PHP checks run on an update as on an installation. An update also cleans the caches of the
-bundled items, catalog and search modules (`mod_alfa_items`, `mod_alfa_catalog`, `mod_alfa_search`), takes the cache
+bundled catalog and search modules (`mod_alfa_catalog`, `mod_alfa_search`), takes the cache
 setting off every filters and search module saved with one (what they draw depends on the request, so Joomla never
 caches them), and keeps each plugin of the package in the state staff left it. A plugin of the package that the site
 did not have is installed and enabled, on an update as on an installation.

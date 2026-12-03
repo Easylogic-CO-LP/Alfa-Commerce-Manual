@@ -339,8 +339,9 @@ Every Alfa module (cart, catalogue, categories, filters, items, manufacturers, s
 `multilingual_table`, which keeps a `{language: text}` map in the module's parameters instead of language tables.
 Its attribute `hint_from="title"` shows the module's own **Title** as every box's placeholder. The module's dispatcher
 puts the page language's title on the module before Joomla draws it; a language left empty keeps the **Title**, which
-stays the module's name in the list of modules. A tab's **Label** in the catalogue and items modules is kept the same
-way, and a label written as one text stands for every language.
+stays the module's name in the list of modules. A tab's **Label** in the catalogue module is kept the same way,
+except that a language left empty shows the label of the default language, else of another language that has one; a
+label written as one text stands for every language.
 
 ```xml
 <field name="title_i18n" type="MultilingualText"
