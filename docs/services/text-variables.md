@@ -155,6 +155,53 @@ attribute in its form XML, `hide="alfafield,alfaitem"`) shows neither. Joomla's 
 button; the variables work there all the same. A section of the shop also has the **Variables** panel beside its editor (see
 [The product page](./product-page.md#the-sections-screen)).
 
+### The windows of the buttons
+
+Each window is a list of the administrator, in a modal, with the list's search, filters, ordering and pages, kept apart
+from the list's own screen. A window opens only for a user who may open its list, the same answer the screen gives
+(`AlfaHelper::mayOpenScreen()`), and its links to the other windows show only to a user who may open them. A row's name
+puts its variable where the cursor is, through Joomla's `modal-content-select` script, as Joomla's own buttons do.
+
+**Alfa product** opens the products (`tmpl/items/modal.php`), published and unpublished; the archived and the trashed
+ones through the status filter. The search finds a product by its name or its SKU.
+
+| Column | What it shows |
+|---|---|
+| **Status** | Published, unpublished, archived or trashed, as an icon. Sorts the list. |
+| **Name** | The product's name in the staff member's language, else its number (`#12`). A click puts `{aitem 12}`. Under it, the product's published variants, each by its values' names and its SKU ("Grey, M (TS-GRY-M)"), which put `{aitem 12 variant=17}`; under them, **Categories:** and the product's categories. Sorts the list. |
+| **SKU** | The product's SKU. Sorts the list. Hidden on a narrow screen. |
+| **ID** | The product's number. Sorts the list. Hidden on a narrow screen. |
+
+Above the list, **Choose a category instead**, to a user who may open the categories (**Categories: View**), opens the
+categories (`tmpl/categories/modal.php`), published and unpublished, each with its parents' names under it. Above them,
+**What the category shows** sets the options the name writes into `{acategory 5}`:
+
+| Choice | Written as | Left as it is |
+|---|---|---|
+| **Products** | `count=4`, 1 to 24 | 8 products |
+| **Order** | `order=` and the word of one of the shop's sorts, named as the shop's lists name them | **As the category's page lists them** |
+| **Featured products only** | `featured=1` | Every product |
+| **Link to the category** | `link=0` when unticked | Ticked: the link after the cards |
+
+Its columns are **Status**, **Name** (a click puts the variable, the choices in it) and **ID**. **Choose a product
+instead**, to a user who may open the products, goes back to the products.
+
+**Product field** opens the item fields (`tmpl/itemfields/modal.php`), every field, a specification's and one the
+customer chooses alike, published and unpublished.
+
+| Column | What it shows |
+|---|---|
+| **Status** | The field's state, as an icon. Sorts the list. |
+| **Name** | The field's name in the staff member's language, else its number, as a button that puts `{afield 3}` (or `{afield 3 item=12}` for a product chosen). Under it **Value** puts the variable with `show=value`, and **Name** with `show=label`. Sorts the list. |
+| **This product's values** | Shown when the window knows the product: the product's own texts, or a product chosen. For a specification's field the values the product carries; for a field the customer chooses the values it offers (its published variants', then its options'), each once, in its language or the shop's default; **No value** when it has none. Saved values only: a value added on the product's form and not saved yet is not there. |
+| **ID** | The field's number, the `3` of `{afield 3}`. Sorts the list. Hidden on a narrow screen. |
+
+A text of no product (a category's or a manufacturer's description, an article) opens on the products first, to a user
+who may open them: the same columns as the **Alfa product** window, without the variants, and a product's name opens
+its fields. A user without **Items: View** has no **Product field** button there. In a section of the shop the window
+opens on the fields at once, and **Choose a product** goes to the products; in a window for a chosen product,
+**Choose another product** goes back to them.
+
 ### A variable's look in a template
 
 Every variable is drawn by its layout of the component, which a site template overrides at
@@ -208,7 +255,3 @@ variables as written, in the language tables of its record.
 | A card is missing | The visitor cannot see the product, the text names more than 24 cards, or the page is not a page of the site (a feed, the search index) |
 | The payment block is not in the buy box | A section of the shop shown on the product holds `{apayment}` with no method's number and no `show=`: the block moves there. `{apayment show=label}` and `{apayment 2}` leave it in the buy box |
 | The editor has no **Product field** button | The editor is not one of a product, a section, a category, a manufacturer or an article, the user may not open the **Fields** list, or the editor's field leaves the button out |
-
-## Not documented yet
-
-- The windows of the two buttons, column by column.
