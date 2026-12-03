@@ -200,8 +200,9 @@ customer's own data and keeps what the shop's books need, in one transaction.
   It takes no new entry: the ledger refuses every entry on it, whatever asks for it. Its customer row is gone, and
   with it the Credit tab with **Add credit** and **Deduct credit**. **Pay from credit** on one of its orders says "the
   order's customer account was deleted; its credit account is kept for the books and takes no new entries.", and a
-  credit note on one of its orders cannot be paid into the customer's credit: the order names no account any more,
-  and the issue refuses it as it does for a guest's order. On the order screen, the credit movements of such an account read "Credit account of Maria Papadopoulou
+  credit note on one of its orders cannot be paid into the customer's credit: the issue refuses it with the same
+  reason, "Customer credit cannot receive this note: the order's customer account was deleted; its credit account is
+  kept for the books and takes no new entries." On the order screen, the credit movements of such an account read "Credit account of Maria Papadopoulou
   (maria@example.com), whose account was deleted: it is kept for the books with a balance of 25,00 € and takes no new
   entries.", marked **Account deleted**. Over the REST API it reads at `GET v1/alfa/credit-accounts/:id`, `:id` being
   the deleted user's id (see [A customer's credit](../api/customers-and-configuration.md#a-customers-credit)). A

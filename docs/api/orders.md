@@ -1202,9 +1202,10 @@ A credit with `"credit_destination": "credit_account"` is then paid into the cus
 `already_paid_in`, `waits` (the note's row in the Documents panel offers the pay-in again, see
 [Pay in a credit note](#pay-in-a-credit-note)) or `refused`, with `reason`. The credit note is issued whichever it is.
 
-A credit sent to the customer's credit account on an order without an account, a guest's or one whose customer's
-account was deleted, is refused before it is numbered, with 409: "Customer credit cannot receive this note: a guest
-order has no credit account."
+A credit sent to the customer's credit account on an order without an account is refused before it is numbered, with
+409: on a guest's order "Customer credit cannot receive this note: a guest order has no credit account.", on an order
+whose customer's account was deleted "Customer credit cannot receive this note: the order's customer account was
+deleted; its credit account is kept for the books and takes no new entries."
 
 Refused with 422 at its pointer, nothing issued:
 
