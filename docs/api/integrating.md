@@ -9,9 +9,9 @@ description: "What the shop needs from another system that connects to it and wh
 
 This page is for the developers of a system that works with an Alfa Commerce shop: an ERP, a marketplace, a
 warehouse, a connector. It says what the shop needs from that system and what the shop gives it, and points to the
-pages that hold the detail. The routes of the records, the orders, the stock and the documents are in the Postman
-collection, ready to run; what 2.3.0 adds for the screens' buttons, the webhooks and a card dispute is not in it yet:
-see [The Postman collection](./overview.md#the-postman-collection).
+pages that hold the detail. The routes of the records, the orders, the stock, the documents, the screens' buttons,
+the webhooks and a card dispute are in the Postman collection, ready to run: see
+[The Postman collection](./overview.md#the-postman-collection).
 
 ## Calling the shop
 

@@ -29,10 +29,9 @@ The shop can also tell another system of its changes as they happen, without bei
 ## The Postman collection
 
 The routes of the shop's records, of an order's lines, payments, refunds, coupons, parcels and status, of the
-variants, options and stock, and of the documents and the background work are in a Postman collection, with a test on
-each request. Use it to try the API by hand, or to check a shop's API route by route. What 2.3.0 adds for the buttons
-of the administrator screens (see [What the API can do](#what-the-api-can-do)), the webhooks, and the routes of a card
-dispute are not in it yet.
+variants, options and stock, of the documents and the background work, of the buttons of the administrator screens
+(see [What the API can do](#what-the-api-can-do)), of the webhooks and of a card dispute are in a Postman collection,
+with a test on each request. Use it to try the API by hand, or to check a shop's API route by route.
 
 ### Two ways to get it
 
@@ -96,26 +95,30 @@ sends the token itself, as the header `X-Joomla-Token`, on every request.
 
 Run the collection against a test or demo shop only, never a live one. It creates records and removes them, places
 an order, issues its invoice on the shop's default invoice series (the shop needs one) and voids it. What the shop's
-rules keep stays on record after a run: that order, cancelled, with its voided invoice, its item, archived, and, in the
-trash, the category and the payment and shipping methods the order used. The two folders of an ERP's writes leave their
-products too, each with the stock it was given (a product holding stock is not deleted), the variant made on the
-product you name, and the value `g-<run>` of the field `erpVariantField` names.
+rules keep stays on record after a run: that order, cancelled, with its voided invoices and the card dispute recorded
+on its payment (won), its item, archived, and, in the trash, the category and the payment and shipping methods the
+order used. The two folders of an ERP's writes leave their products too, each with the stock it was given (a product
+holding stock is not deleted), the variant made on the product you name, and the value `g-<run>` of the field
+`erpVariantFieldId` names. The Customers folder leaves the credit account of its customer, with the entry it added
+and the one that took it back. The Webhooks folder sends its paused webhook one test, at an address on example.com,
+and deletes it.
 
 ### How the folders are organised
 
 | Folder | What it holds |
 |---|---|
 | Catalogue (storefront) | The read-only view the shop shows a shopper: published items only, with their computed prices. |
-| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, and the light list of stock and prices. |
-| Customers | Customer records and the price settings of customer groups. |
-| Commerce configuration | Currencies, taxes, discounts, cart rules, places, and the payment and shipping methods. |
+| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, the light list of stock and prices, and a product's copy, price preview, Batch and downloadable files. |
+| Customers | Customer records, a customer's credit account and saved addresses, and the price settings of customer groups. |
+| Commerce configuration | Currencies, taxes, discounts with their reach, cart rules, places, and the payment and shipping methods. |
 | Checkout & registration forms | The form fields and their groups. |
-| Orders | Orders, order statuses, and the operations on an order, the coupon routes among them. |
+| Orders | Orders, order statuses, and the operations on an order: the coupon routes, a card dispute, Pay from credit and the plugins' actions among them. |
 | Inventory | Stock locations and stock movements. |
 | Variants and stock | A product that tracks stock, stock adjustments by SKU and by id applied once under an `Idempotency-Key`, the stock records and the movements of an operation, and a variant made, read, changed and removed on the product `erpVariantItemId` names. |
-| Options, values and a product with its graph | A value of the field `erpFieldId` names made, read, renamed and removed, a product's options and specifications, and a product written with its whole graph. |
-| Documents | Invoices, credit notes and delivery notes, and the document types. |
+| Options, values and a product with its graph | A value of the field `erpFieldId` names made, read, renamed and removed, a product's options and specifications, a product written with its whole graph, and on that product the variants grid's Generate, a field's visibility rule and its actions. |
+| Documents | Invoices, credit notes and delivery notes, the document types, Issue Document, Void & Replace and the correction. |
 | Tasks | The background work a save leaves. |
+| Webhooks | A webhook made, read, changed, given a new secret, tested and deleted, and its deliveries read and acted on. |
 
 Each of these folders and each request has a description in Postman that says what it does and what it expects.
 
