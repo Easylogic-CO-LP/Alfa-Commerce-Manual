@@ -23,6 +23,13 @@ same visibility (published, within the publish window, the visitor's access, the
 - A category's address, a module's View all link, the filters module's results button, and the search field of the
   listing or of the search module open it.
 
+A category's page opens to a visitor only when the category and every category above it are published and allowed to
+the visitor's access levels, the rule its cards in a text follow (`CategoryAncestry::pageOpens()`). Any other category,
+one that is not published, one under a parent that is not, one restricted to other access levels, and one that does
+not exist, answers 404 with Joomla's "Category not found", as Joomla's own category page does. Whoever may edit
+categories also opens a category that is unpublished or under an unpublished one, as with unpublished products and
+manufacturers; an archived or trashed category opens to nobody, and the visitor's access still decides.
+
 ## What you must provide
 
 ### The Items menu item
@@ -237,6 +244,7 @@ than its text the text ends with an ellipsis. Its form sends the search to the s
 
 | What you see | Why |
 |---|---|
+| A category's page answers 404 | The category, or one above it, is not published, or is for other access levels. Staff who may edit categories still open an unpublished one. |
 | A page size asked in the address is ignored | It is not among the **Page Sizes** the page offers. |
 | A list narrowed by a discount rule is empty | The rule prices no product for this visitor now (it ended, or every product it reaches has a sale of its own), or the visitor's own prices are being prepared, or the shop shows its catalogue only. |
 | A list sorted by price is not in price order, with a note above it | The visitor's own prices are being prepared. |
