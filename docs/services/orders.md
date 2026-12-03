@@ -102,15 +102,29 @@ Each line:
 |---|---|---|
 | `id_item` | **Required.** The item | |
 | `quantity` | **Required**, above 0 | |
-| `unit_price_tax_excl`, `unit_price_tax_incl` | **Required.** The unit price without and with tax | |
+| `total_price_tax_excl`, `total_price_tax_incl` | **Required.** The line's whole amounts as charged. A line is never priced as its unit times its quantity. | |
+| `base_total_tax_excl`, `base_total_tax_incl` | The line before any discount. Or, in their place, `discount_amount_tax_excl` and `discount_amount_tax_incl`, the saving. | The totals as charged, plus the saving when one is given |
+| `reference_total_tax_excl`, `reference_total_tax_incl` | What the ordinary pricing charged | The totals as charged |
+| `custom_unit_price_tax_incl` | Your own unit price with tax | none |
+| `payable_unit` | What a piece is paid before any discount | The custom unit price, else the line before discounts over the quantity, at eight places |
+| `money` | In place of every money key above: the line's `OrderLineMoney`, as the checkout makes it from the engine's `PriceResult`. Every money column is written from it alone. | |
 | `id_combination` | The combination | none |
 | `name` | The name kept on the line | Taken from the catalogue |
 | `sku`, `gtin`, `mpn`, `weight` | | empty, 0 |
-| `total_price_tax_excl`, `total_price_tax_incl` | **Required.** The line totals as charged. | |
-| `original_product_price` | The price before discounts | `unit_price_tax_excl` |
-| `tax_rate`, `tax_name` | The line's tax | 0, empty |
-| `discount_percent`, `discount_amount_tax_excl`, `discount_amount_tax_incl` | The line's discount | 0 |
+| `tax_rate`, `tax_name` | The line's tax. A gross is split at the rate. | 0, empty |
 | `id_shipment_method` | A method for this line | The order's |
+
+Each pair is given whole or not at all; half a pair is refused. The units (`unit_price_tax_excl`,
+`unit_price_tax_incl`), the price before discounts (`original_product_price`) and the discount in percent
+(`discount_percent`) are worked out from the whole line, and a value sent for one of them is not read. The line also
+keeps the exact figures of one piece with tax, at eight places: `exact_base_unit_tax_incl` (before any discount),
+`exact_reference_unit_tax_incl` (what the ordinary pricing charges) and `exact_final_unit_tax_incl` (after every
+discount). The percent is measured on them, what a piece's final takes off its base, of the base, never below 0
+(`OrderLineMoney::statedRate()`). Every write and every edit of a line, from the checkout, the order screen, the REST
+API or this call, measures it that way, so a line reads the rate a freshly priced line reads: a 10 percent rule on
+25.338 with 24 percent tax reads 10, where its money rounded to cents (28.28 of 31.42) would read 9.99. A line without
+whole-line money (an empty `base_total_tax_excl`, `base_total_tax_incl` or `reference_total_tax_incl`) holds no exact
+figures, and keeps the percent stored on it.
 
 A minimal call:
 
@@ -123,10 +137,8 @@ $created = OrderCreator::create(draft: [
     'id_address_delivery' => $addressId,      // an existing #__alfa_user_info row
     'lines'               => [
         [
-            'id_item'             => $itemId,
-            'quantity'            => 2,
-            'unit_price_tax_excl' => 10.00,
-            'unit_price_tax_incl'  => 12.40,
+            'id_item'              => $itemId,
+            'quantity'             => 2,
             'total_price_tax_excl' => 20.00,
             'total_price_tax_incl' => 24.80,
             'tax_rate'             => 24.0,

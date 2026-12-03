@@ -241,7 +241,10 @@ What else an update does:
   rules and the item fields', a product's and a variant's own rules among them. A table whose rules cannot be rewritten
   is named in a warning and in the maintenance log and keeps its rules until the next installation carries them; while
   an item field's rule still names a key, `field_name` is not dropped. A
-  rule that names a field deleted since stays as it was. It also drops the table of stock transfers
+  rule that names a field deleted since stays as it was. It fills the three exact figures of a piece
+  (`exact_base_unit_tax_incl`, `exact_reference_unit_tax_incl`, `exact_final_unit_tax_incl`) of every order line that
+  has whole-line money and lacks them, from its money over its quantity, rounded once at the eighth place (0.38 over 3 pieces is 0.12666667); a value a
+  line holds is never changed, and a line without whole-line money is left without them. It also drops the table of stock transfers
   (`#__alfa_inventory_transfers`), which nothing writes or reads. A report or an extension of your own that reads one of them by name stops working. On MariaDB 10.6 and on
   MySQL 8.0.29 or later a dropped column changes only the table's definition; an older MySQL 8.0 rebuilds each table,
   which takes longer on a large shop, so choose a quiet hour. A table or a column the installation could not make is

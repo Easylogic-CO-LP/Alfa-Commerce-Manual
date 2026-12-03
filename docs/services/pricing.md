@@ -194,10 +194,12 @@ Two 10 percent discounts on 100.00 show the difference. Combined, they are one 2
 another, the first takes 10.00 and the second takes 10 percent of 90.00, and 81.00 is left.
 
 The percent shown beside a saving (on a card, the product page, the cart, the cart module, the catalogue module and an
-order line placed from the cart) is the rate the discounts took, measured on the exact price with tax before any
+order line) is the rate the discounts took, measured on the exact price with tax before any
 discount and after every discount, before either is rounded (`PriceResult::getSavingsPercent()`). A single 10 percent
 rule reads 10%, the two combined above read 20%, the two one after another 19%, and a fixed amount its exact share of
-the price: 2.00 off 25.338 reads 7.89%. A sale reads its share of the price it replaces.
+the price: 2.00 off 25.338 reads 7.89%. A sale reads its share of the price it replaces. An order line keeps the
+exact figures of one piece and measures its percent on them however it is written or edited (see
+[Orders](./orders.md)).
 
 Limits that always hold:
 

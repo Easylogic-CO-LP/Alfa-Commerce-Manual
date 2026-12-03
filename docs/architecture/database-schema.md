@@ -193,7 +193,7 @@ flowchart TB
 | Table | What it holds |
 |---|---|
 | `#__alfa_orders` | The order header: reference, customer and a copy of the name and e-mail, currency and its scale, the chosen methods with a copy of their names, status, language, notes. `customer_name_rest` is the customer's name from its second word on, a column the database keeps itself (the order's save never writes it), so that the Orders list finds an order by the beginning of a later word of the name |
-| `#__alfa_order_items` | The order lines, with the name, SKU, prices, discount and tax frozen on the line, and the quantities refunded and returned |
+| `#__alfa_order_items` | The order lines, with the name, SKU, prices, discount and tax frozen on the line, and the quantities refunded and returned. `exact_base_unit_tax_incl`, `exact_reference_unit_tax_incl` and `exact_final_unit_tax_incl` (decimal(24,8)) are one piece with tax before any discount, at the ordinary pricing and after every discount, exact; the line's `discount_percent` is measured on them. A line without whole-line money holds none. |
 | `#__alfa_order_item_fields` | The field choices of an order line, copied at purchase so that they survive later changes to fields and values |
 | `#__alfa_order_cart_rule` | The cart rules applied to an order, frozen with their amounts. `line_shares` = 1: the row is the sum of its shares of the lines; `deleted` = 1: a code staff removed from the order, kept with its shares |
 | `#__alfa_order_item_cart_rule` | Each item or order rule's share of each order line it lowered, tax included and excluded (one row per line and rule); removed with its line (foreign key on `id_order_item`) |
