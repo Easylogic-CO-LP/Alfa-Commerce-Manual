@@ -3,7 +3,7 @@
 		"_postman_id": "52890a8d-95ce-4e63-95ea-3e07c58f11f8",
 		"name": "Alfa Commerce REST API",
 		"version": "2.3.0",
-		"description": "# Alfa Commerce REST API\n\nA Joomla JSON:API for Alfa Commerce. Every response is a JSON:API document: `data`, `links`, and `meta['total-pages']` on lists. The collection is generated from the published code (its route table, its controllers and its views) and carries a test on every request: run it with the Collection Runner or newman to check a shop's API route by route.\n\n**Run it against a test or demo shop, never a live one.** It creates its own records and removes them, and its Orders and Documents folders place one order, issue its invoice on the shop's default invoice series (the shop needs one) and void it. Each full run leaves on record what the shop's rules keep: that order, cancelled, with its voided invoice (an issued document is immutable), its product, archived (a product with order history is not deleted), and, in the trash, the product's category and the payment and shipment methods the order used. The Variants and stock folder also leaves its product, with the stock its adjustments set, and the variant it makes on the product you name. The Options, values and a product with its graph folder leaves the product its graph makes, with its variant's stock (so it is not deleted until that stock is zero), and the value `g-<run>` of the field `erpVariantField` names.\n\n## Setup\n\nTwo collection variables for every folder:\n\n| Variable | Value |\n|-|-|\n| `baseUrl` | `https://your-shop.example/api/index.php` |\n| `token` | your Joomla API token: **set this yourself** |\n\nThe two ERP folders (Variants and stock; Options, values and a product with its graph) also read six variables you set to records of your shop: `erpCategoryId`, a category for the products they make; `erpVariantItemId`, a product with variants to make one on; `erpFieldId` and `erpValueId`, an item field and one of its values that name that variant (the Options folder also makes, renames and removes a value of that field); `erpSpecValueId`, a value of an informational field; `erpVariantField`, the `field_name` of an item field the graph product's variant uses. The others are set by the requests.\n\n`token` ships empty on purpose: this collection lives in a shared workspace, and a token pasted here would be a live credential in a public document. Create one per user under **Users, Manage, edit user, Joomla API Token**, then paste it into the variable (or, better, an Environment).\n\nAuthentication is set once at collection level as the header `X-Joomla-Token: {{token}}`. `Authorization: Bearer <token>` works identically if you prefer it. A request without a token answers 401.\n\nThe requests keep the ids they create in collection variables of their own (`itemId`, `opsOrderId`, `documentId` and so on), so a folder runs top to bottom. The Customers folder uses Joomla core's own Users routes to make and remove a test user and group; the Documents and Tasks folders read what Orders, operations made, so run the collection in order.\n\n## The two catalogue trees\n\nThe same product id answers differently depending on which tree you ask, and that is deliberate.\n\n| | **Catalogue (storefront)** | **Catalogue (back office)** |\n|-|-|-|\n| Route | `v1/alfa/catalog/items` | `v1/alfa/items` |\n| Served by | site models | administrator models |\n| Visibility | published, inside the publish window, access allowed | every row |\n| Unpublished product | `404` | `200` |\n| Payload | resolved translations, computed price, variants, fields, media | raw editable row |\n| Writes | none: read only | full CRUD |\n\nBuild storefronts and apps against the storefront tree; edit through the back office tree.\n\n## Reading\n\n- **Pagination**: `page[limit]` (default 20, at most 100) and `page[offset]`. A `page[limit]` above 100 is served at 100 and `meta.warnings` says so (`page_limit`). An offset past the end answers `404`. `stockprices` pages by key instead: `page[after]`, with `page[limit]` 100 when none is sent.\n- **Sorting**: `list[ordering]` and `list[direction]`. A column outside the model's whitelist is *silently ignored* rather than rejected, and an invalid direction becomes `asc`.\n- **Filtering**: `filter[...]` per endpoint; see each List request. `filter[search]` also understands an `id:123` prefix for an exact match. The filters the back office's list screens offer are applied the same way, and a few are the API's own (`sku`, `source`, `external_source`, `email`, `changed_since`); a filter a list does not have is ignored, and one sent as a list (`filter[x][]=`) where one value is expected answers 400.\n- **Language**: `?lang=el-GR` (or `el_gr`) selects the language translatable fields resolve in. An unknown or unpublished tag silently falls back to the site default, so read the `Content-Language` response header to see what you got. This is a *content* selector only; error messages stay in the API's own language.\n- **Pricing context**: on the storefront tree, `?currency=` and `?place=` set the pricing dimensions. Without them prices use the shop default, which is wrong for a multi-currency shop rather than merely approximate.\n- **Money**: an order's and a document's money is an object `{amount, formatted, minor_units}` with `amount` as exact decimal text; rates and stored figures are exact decimal text too (\"24\", \"19.90\").\n\n## Writing\n\n**A create answers 201 Created** with the new record and a `Location` header that names it.\n\n**Multilingual fields.** Translatable text lives in per-language tables, never on the main row. A write sends the texts of each language in the `translations` object a read with `include=translations` gives, so what you read you can send back:\n\n```json\n{ \"translations\": { \"el_gr\": { \"name\": \"Νέο\" }, \"en_gb\": { \"name\": \"New\" } } }\n```\n\nBoth spellings of the tag work (`el_gr`, `el-GR`). A key with a language suffix (`name_el_gr`, `name_en_gb`) is refused with 422 naming it, and nothing is saved. **The text of a required field in the shop's default content language is needed on a create.** A PATCH that leaves a required name out keeps the stored names; one that sends it empty is refused (400).\n\n**Relations are preserved, not replaced.** Omit `categories`, `manufacturers`, `places`, `users`, `usergroups`, `taxes`, `prices`, `groups`, `allowedUsers` or `allowedUserGroups` and they are left exactly as they were. Send `[]` to clear one deliberately. A PATCH of one scalar can never quietly wipe a product's categories. An item's options, specifications, combinations and item field values are written with it as its graph (the folder Options, values and a product with its graph), and its related products as `related`. The read's `fields`, the edit form's own lists (`item_downloads` among them) and an item field's `values` are not written by the API (422 naming them). The prices and stock of many units are written in one request by `PATCH v1/alfa/items/units`.\n\n**Media.** Send a declarative list; `medias` is accepted as an alias for `media`:\n\n```json\n{ \"media\": [ { \"type\": \"image\", \"path\": \"images/x.jpg\", \"alt\": \"...\", \"ordering\": 1 },\n             { \"type\": \"url\",   \"url\": \"https://cdn.example.com/y.jpg\", \"alt\": \"...\" } ] }\n```\n\nSemantics are **merge**: a row you do not send stays, and removing one needs `\"delete\": 1`. Site-relative paths must already exist under a media root and are copied into the media zone. `type: \"url\"` accepts `http` and `https` only. An `alt` longer than 75 characters is refused (400). To upload new bytes, `POST` them to Joomla's own `v1/media/files` first and then reference the returned path, or give an image's address for the shop to fetch, `{\"type\": \"image\", \"url\": \"https://...\"}`.\n\n**Long work: meta.tasks.** A save keeps its own status and still says what it left to the shop's background work: the answer's `meta.tasks` lists the jobs the request queued or joined (and, on an order, the singles it wrote), each with its state and a self link under `v1/alfa/tasks`. See the Tasks folder.\n\n## Deleting, and the answers that refuse\n\n- A successful delete answers **204** with no body.\n- A product, a category, a manufacturer, a label, a section, an item field, a currency, a tax, a discount, a cart rule, a place, a payment or shipping method, a form field, a form field group, an order or an order status is deleted only while it is in the trash (`state: -2`), as the back office deletes it: a DELETE of one in any other state answers **409** with the reason and deletes nothing; a PATCH of `state: -2` trashes it first (an order's `state` is sent alone). An order's sales documents and a missing currency are refused in any state. Stock locations, customers and customer groups are deleted in one call.\n- A product that order lines were sold as is archived instead of deleted: its DELETE answers **200** with the product, archived (`state: 2`), and `meta.note` saying why.\n- A delete the model refuses by its own rule (a category that still has children or is a product's default, an entity whose delete would widen a discount, tax or cart rule, an order with sales documents, an order whose payment or shipping plugin of record cannot be asked, an order status orders are in, a payment or shipping method, a currency or an item field still in use) answers **409** with the refusal's sentence.\n- An id that names no record answers **404**; so does the delete of an order already deleted.\n- The order operations answer **409** for a refused business rule (a refund through the payments route, a settle whose `from_status` does not match, a cancelled order reinstated without `force`) and **422** where the ledger refuses (a refund of a payment that is not completed, an unknown status), each with its sentence; **400** for input that is not usable (an amount finer than the order's currency, a JSON number that does not carry its digits exactly: send money as a string).\n- `PATCH v1/alfa/orders/:id` never writes `id_order_status` (**422**): `POST v1/alfa/orders/:id/status` is the one status entry point. `state` alone moves the order to the trash (-2) and back (1); another value, or `state` with other attributes, answers **422**. It writes an order's `customer_note` and its delivery and invoice details (`alfa_form_fields`, `alfa_form_fields_billing` with `invoice_differs`); any other field the order publishes answers **422** naming it, and nothing is saved, `id_address_delivery` and `created` among them.\n\n## Permissions\n\nEvery route is gated on the `alfa.<entity>.<action>` permissions from the component's Options, Permissions (the order operations on the orders edit permission; an order's trash on edit and Change State; the lists of an order's payments and parcels on view; the status change on Change State and view; a void on the documents Change State). Nothing Joomla's core rights grant counts: a Super User passes, everyone else needs what a Super User granted. A token whose user lacks the permission gets `403`, not an empty list.\n\n## Behaviour worth knowing\n\n- A create answers 201 Created with a `Location` header.\n- A delete the model refuses answers 409 with the reason: an order status orders are in, a payment or shipping method, a currency or an item field still in use.\n- A tax, discount or cart rule that does not exist answers 404.\n- The dompdf library ships with Alfa Commerce: when it, or a library it needs, is missing or disabled, a document's PDF answers 503 with a sentence that names it.\n- A PATCH keeps what it leaves out: a required name, and the price display flags of a customer group it does not name.\n- A PATCH of an order's `state` alone moves it to the trash (-2) or back (1); another value answers 422 with the reason. `customer_note` is written.\n- A single order carries `fulfillment_status` and `fulfillment_percentage`; a payment carries `added` and `refund_reason`.\n- List filters, applied as the back office's lists apply them: orders by `payment`, `fulfilment`, `waiting`, `reconciliation`, `overpaid`, `date_start`, `date_end`, `item_id`, and by customer (`id_user`, 0 for the guests' orders; `email`); movements by `date_start`, `date_end` and `item_id`; documents by `date_start` and `date_end`; items by `sku` (exact), `stock` and `fields`. The date bounds are UTC. An empty value is no filter; an end date with no time is that whole day.\n- A POST or PATCH of an item that carries `fields` or the edit form's own lists (`item_downloads` among them) answers 422 naming them; `field_values`, `options`, `informational` and `combinations` are written as the item's graph, `related` as its related products. A POST or PATCH of an item field that carries `values` or `deleted_value_ids` answers 422 the same way.\n- An order's payments and parcels are read as lists of their own, `GET v1/alfa/orders/:id/payments` and `GET v1/alfa/orders/:id/shipments`, with the values `GET v1/alfa/orders/:id` gives them. The payment and shipment METHODS are `v1/alfa/paymentmethods` and `v1/alfa/shipmentmethods`.\n- A record of the resources the back office deletes only from its trash is deleted only while it is in the trash: a DELETE of one in any other state answers 409.\n- A DELETE of a product with order history answers 200 with the product, archived, and `meta.note`.\n- A PATCH of an order that carries a field its update does not write answers 422 naming it. `id_address_delivery` and `created` are refused too.\n- Each entry of an order's `shipments` carries `added`, `shipping_charge_basis` and `shipping_tax_chain`.\n- `silent` on a status change leaves out the customer's e-mail only; the staff the status tells still receive theirs.\n- An order's coupons are added and removed with `POST v1/alfa/orders/:id/coupons` and `DELETE v1/alfa/orders/:id/coupons/:couponId`; a code the order does not take answers 409 with its stable code in `meta.code`.\n- `filter[changed_since]` lists the orders with an entry in their history at or after a time, as it lists the items changed since one. An order's `filter[search]` finds its number and the beginnings of its reference, its customer's e-mail and name, so the requests narrow the lists to the run's orders by the beginning of their e-mail.\n",
+		"description": "# Alfa Commerce REST API\n\nA Joomla JSON:API for Alfa Commerce. Every response is a JSON:API document: `data`, `links`, and `meta['total-pages']` on lists. The collection is generated from the published code (its route table, its controllers and its views) and carries a test on every request: run it with the Collection Runner or newman to check a shop's API route by route.\n\n**Run it against a test or demo shop, never a live one.** It creates its own records and removes them, and its Orders and Documents folders place one order, issue its invoice on the shop's default invoice series (the shop needs one) and void it. Each full run leaves on record what the shop's rules keep: that order, cancelled, with its voided invoice (an issued document is immutable), its product, archived (a product with order history is not deleted), and, in the trash, the product's category and the payment and shipment methods the order used. The Variants and stock folder also leaves its product, with the stock its adjustments set, and the variant it makes on the product you name. The Options, values and a product with its graph folder leaves the product its graph makes, with its variant's stock (so it is not deleted until that stock is zero), and the value `g-<run>` of the field `erpVariantFieldId` names. The Documents folder also invoices the order again for one unit, replaces that invoice when the shop allows it, and voids what it issued; a card dispute recorded on the order's payment stays on its record, won. The Customers folder leaves the credit account of its customer, with the entry it added and the one that took it back. The Webhooks folder makes a paused webhook, sends it one test at an address on example.com, and deletes it.\n\n## Setup\n\nTwo collection variables for every folder:\n\n| Variable | Value |\n|-|-|\n| `baseUrl` | `https://your-shop.example/api/index.php` |\n| `token` | your Joomla API token: **set this yourself** |\n\nThe two ERP folders (Variants and stock; Options, values and a product with its graph) also read six variables you set to records of your shop: `erpCategoryId`, a category for the products they make; `erpVariantItemId`, a product with variants to make one on; `erpFieldId` and `erpValueId`, an item field and one of its values that name that variant (the Options folder also makes, renames and removes a value of that field); `erpSpecValueId`, a value of an informational field; `erpVariantFieldId`, the id of the item field the graph product's variant uses. The others are set by the requests.\n\n`token` ships empty on purpose: this collection lives in a shared workspace, and a token pasted here would be a live credential in a public document. Create one per user under **Users, Manage, edit user, Joomla API Token**, then paste it into the variable (or, better, an Environment).\n\nAuthentication is set once at collection level as the header `X-Joomla-Token: {{token}}`. `Authorization: Bearer <token>` works identically if you prefer it. A request without a token answers 401.\n\nThe requests keep the ids they create in collection variables of their own (`itemId`, `opsOrderId`, `documentId` and so on), so a folder runs top to bottom. The Customers folder uses Joomla core's own Users routes to make and remove a test user and group; the Documents and Tasks folders read what Orders, operations made, so run the collection in order.\n\n## The two catalogue trees\n\nThe same product id answers differently depending on which tree you ask, and that is deliberate.\n\n| | **Catalogue (storefront)** | **Catalogue (back office)** |\n|-|-|-|\n| Route | `v1/alfa/catalog/items` | `v1/alfa/items` |\n| Served by | site models | administrator models |\n| Visibility | published, inside the publish window, access allowed | every row |\n| Unpublished product | `404` | `200` |\n| Payload | resolved translations, computed price, variants, fields, media | raw editable row |\n| Writes | none: read only | full CRUD |\n\nBuild storefronts and apps against the storefront tree; edit through the back office tree.\n\n## Reading\n\n- **Pagination**: `page[limit]` (default 20, at most 100) and `page[offset]`. A `page[limit]` above 100 is served at 100 and `meta.warnings` says so (`page_limit`). An offset past the end answers `404`. `stockprices` pages by key instead: `page[after]`, with `page[limit]` 100 when none is sent.\n- **Sorting**: `list[ordering]` and `list[direction]`. A column outside the model's whitelist is *silently ignored* rather than rejected, and an invalid direction becomes `asc`.\n- **Filtering**: `filter[...]` per endpoint; see each List request. `filter[search]` also understands an `id:123` prefix for an exact match. The filters the back office's list screens offer are applied the same way, and a few are the API's own (`sku`, `source`, `external_source`, `email`, `changed_since`); a filter a list does not have is ignored, and one sent as a list (`filter[x][]=`) where one value is expected answers 400.\n- **Language**: `?lang=el-GR` (or `el_gr`) selects the language translatable fields resolve in. An unknown or unpublished tag silently falls back to the site default, so read the `Content-Language` response header to see what you got. This is a *content* selector only; error messages stay in the API's own language.\n- **Pricing context**: on the storefront tree, `?currency=` and `?place=` set the pricing dimensions. Without them prices use the shop default, which is wrong for a multi-currency shop rather than merely approximate.\n- **Money**: an order's and a document's money is an object `{amount, formatted, minor_units}` with `amount` as exact decimal text; rates and stored figures are exact decimal text too (\"24\", \"19.90\").\n\n## Writing\n\n**A create answers 201 Created** with the new record and a `Location` header that names it.\n\n**Multilingual fields.** Translatable text lives in per-language tables, never on the main row. A write sends the texts of each language in the `translations` object a read with `include=translations` gives, so what you read you can send back:\n\n```json\n{ \"translations\": { \"el_gr\": { \"name\": \"Νέο\" }, \"en_gb\": { \"name\": \"New\" } } }\n```\n\nBoth spellings of the tag work (`el_gr`, `el-GR`). A key with a language suffix (`name_el_gr`, `name_en_gb`) is refused with 422 naming it, and nothing is saved. **The text of a required field in the shop's default content language is needed on a create.** A PATCH that leaves a required name out keeps the stored names; one that sends it empty is refused (400).\n\n**Relations are preserved, not replaced.** Omit `categories`, `manufacturers`, `places`, `users`, `usergroups`, `taxes`, `prices`, `groups`, `allowedUsers` or `allowedUserGroups` and they are left exactly as they were. Send `[]` to clear one deliberately. A PATCH of one scalar can never quietly wipe a product's categories. An item's options, specifications, combinations and item field values are written with it as its graph (the folder Options, values and a product with its graph), and its related products as `related`. The read's `fields`, the edit form's own lists (`item_downloads` among them) and an item field's `values` are not written by the API (422 naming them); a product's downloadable files are written through `v1/alfa/items/:id/downloads`. The prices and stock of many units are written in one request by `PATCH v1/alfa/items/units`.\n\n**Media.** Send a declarative list; `medias` is accepted as an alias for `media`:\n\n```json\n{ \"media\": [ { \"type\": \"image\", \"path\": \"images/x.jpg\", \"alt\": \"...\", \"ordering\": 1 },\n             { \"type\": \"url\",   \"url\": \"https://cdn.example.com/y.jpg\", \"alt\": \"...\" } ] }\n```\n\nSemantics are **merge**: a row you do not send stays, and removing one needs `\"delete\": 1`. Site-relative paths must already exist under a media root and are copied into the media zone. `type: \"url\"` accepts `http` and `https` only. An `alt` longer than 75 characters is refused (400). To upload new bytes, `POST` them to Joomla's own `v1/media/files` first and then reference the returned path, or give an image's address for the shop to fetch, `{\"type\": \"image\", \"url\": \"https://...\"}`.\n\n**Batch.** `POST v1/alfa/items/batch`, `v1/alfa/categories/batch` and `v1/alfa/formfields/batch` run the Batch of the list, `{\"cid\": [12, 14], \"batch\": {...}}`: the records ticked, by their ids, and the dialog's fields by their names. The answer is 200 with `meta.batch`; a value refused answers 422 at its pointer and nothing is written.\n\n**Long work: meta.tasks.** A save keeps its own status and still says what it left to the shop's background work: the answer's `meta.tasks` lists the jobs the request queued or joined (and, on an order, the singles it wrote), each with its state and a self link under `v1/alfa/tasks`. See the Tasks folder.\n\n## Deleting, and the answers that refuse\n\n- A successful delete answers **204** with no body.\n- A product, a category, a manufacturer, a label, a section, an item field, a currency, a tax, a discount, a cart rule, a place, a payment or shipping method, a form field, a form field group, an order or an order status is deleted only while it is in the trash (`state: -2`), as the back office deletes it: a DELETE of one in any other state answers **409** with the reason and deletes nothing; a PATCH of `state: -2` trashes it first (an order's `state` is sent alone). An order's sales documents and a missing currency are refused in any state. Stock locations, customers and customer groups are deleted in one call.\n- A product that order lines were sold as is archived instead of deleted: its DELETE answers **200** with the product, archived (`state: 2`), and `meta.note` saying why.\n- A delete the model refuses by its own rule (a category that still has children or is a product's default, an entity whose delete would widen a discount, tax or cart rule, an order with sales documents, an order whose payment or shipping plugin of record cannot be asked, an order status orders are in, a payment or shipping method, a currency or an item field still in use) answers **409** with the refusal's sentence.\n- An id that names no record answers **404**; so does the delete of an order already deleted.\n- The order operations answer **409** for a refused business rule (a refund through the payments route, a settle whose `from_status` does not match, a cancelled order reinstated without `force`) and **422** where the ledger refuses (a refund of a payment that is not completed, an unknown status), each with its sentence; **400** for input that is not usable (an amount finer than the order's currency, a JSON number that does not carry its digits exactly: send money as a string).\n- `PATCH v1/alfa/orders/:id` never writes `id_order_status` (**422**): `POST v1/alfa/orders/:id/status` is the one status entry point. `state` alone moves the order to the trash (-2) and back (1); another value, or `state` with other attributes, answers **422**. It writes an order's `customer_note` and its delivery and invoice details (`alfa_form_fields`, `alfa_form_fields_billing` with `invoice_differs`); any other field the order publishes answers **422** naming it, and nothing is saved, `id_address_delivery` and `created` among them.\n\n## Permissions\n\nEvery route is gated on the `alfa.<entity>.<action>` permissions from the component's Options, Permissions (the order operations on the orders edit permission; an order's trash on edit and Change State; the lists of an order's payments and parcels on view; the status change on Change State and view; a void on the documents Change State). Nothing Joomla's core rights grant counts: a Super User passes, everyone else needs what a Super User granted. A token whose user lacks the permission gets `403`, not an empty list.\n\n## Behaviour worth knowing\n\n- A create answers 201 Created with a `Location` header.\n- A delete the model refuses answers 409 with the reason: an order status orders are in, a payment or shipping method, a currency or an item field still in use.\n- A tax, discount or cart rule that does not exist answers 404.\n- The dompdf library ships with Alfa Commerce: when it, or a library it needs, is missing or disabled, a document's PDF answers 503 with a sentence that names it.\n- A PATCH keeps what it leaves out: a required name, and the price display flags of a customer group it does not name.\n- A PATCH of an order's `state` alone moves it to the trash (-2) or back (1); another value answers 422 with the reason. `customer_note` is written.\n- A single order carries `fulfillment_status` and `fulfillment_percentage`; a payment carries `added` and `refund_reason`.\n- List filters, applied as the back office's lists apply them: orders by `payment`, `fulfilment`, `waiting`, `reconciliation`, `overpaid`, `date_start`, `date_end`, `item_id`, and by customer (`id_user`, 0 for the guests' orders; `email`); movements by `date_start`, `date_end` and `item_id`; documents by `date_start` and `date_end`; items by `sku` (exact), `stock` and `fields`. The date bounds are UTC. An empty value is no filter; an end date with no time is that whole day.\n- A POST or PATCH of an item that carries `fields` or the edit form's own lists (`item_downloads` among them) answers 422 naming them; `field_values`, `options`, `informational` and `combinations` are written as the item's graph, `related` as its related products. A POST or PATCH of an item field that carries `values` or `deleted_value_ids` answers 422 the same way.\n- An order's payments and parcels are read as lists of their own, `GET v1/alfa/orders/:id/payments` and `GET v1/alfa/orders/:id/shipments`, with the values `GET v1/alfa/orders/:id` gives them. The payment and shipment METHODS are `v1/alfa/paymentmethods` and `v1/alfa/shipmentmethods`.\n- A record of the resources the back office deletes only from its trash is deleted only while it is in the trash: a DELETE of one in any other state answers 409.\n- A DELETE of a product with order history answers 200 with the product, archived, and `meta.note`.\n- A PATCH of an order that carries a field its update does not write answers 422 naming it. `id_address_delivery` and `created` are refused too.\n- Each entry of an order's `shipments` carries `added`, `shipping_charge_basis` and `shipping_tax_chain`.\n- `silent` on a status change leaves out the customer's e-mail only; the staff the status tells still receive theirs.\n- An order's coupons are added and removed with `POST v1/alfa/orders/:id/coupons` and `DELETE v1/alfa/orders/:id/coupons/:couponId`; a code the order does not take answers 409 with its stable code in `meta.code`.\n- `filter[changed_since]` lists the orders with an entry in their history at or after a time, as it lists the items changed since one. An order's `filter[search]` finds its number and the beginnings of its reference, its customer's e-mail and name, so the requests narrow the lists to the run's orders by the beginning of their e-mail.\n- The buttons of the administrator screens are routes of their own, each run by the code its button runs and asking its permission: a product's Save as Copy, the variants' Generate, its downloads, a field's visibility and actions, the price preview; a discount's reach; an order's Pay from credit, Issue Document, correction and plugin actions; a customer's credit and saved addresses; a document's Void & Replace. Each request's description names its body.\n- A card dispute is recorded by hand on a payment and decided with its own verbs (change, evidence, close, reopen, reconcile); each answers the whole order, its `disputes` block included.\n- Webhooks are made, changed, tested and deleted, and their deliveries read and acted on, under `v1/alfa/webhooks`; the signing secret is given only in the answer that makes it.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -1566,6 +1566,773 @@
 							}
 						},
 						{
+							"name": "Copy (Save as Copy)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// A copy of an earlier run is not this run's.",
+											"pm.collectionVariables.unset('itemCopyId');"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 201', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(201));",
+											"if (pm.response.code === 201) {",
+											"    pm.collectionVariables.set('itemCopyId', String(pm.response.json().data.id));",
+											"    pm.test('JSON:API item of type items', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.data.type).to.eql('items');",
+											"        pm.expect(doc.data.attributes).to.be.an('object');",
+											"    });",
+											"    pm.test('A new product', () => pm.expect(String(pm.response.json().data.id)).to.not.eql(pm.collectionVariables.get('itemId')));",
+											"    pm.test('The SKU the original holds is left empty, and meta.warnings says so', () => { pm.expect(String(pm.response.json().data.attributes.sku || '')).to.eql(''); pm.expect((pm.response.json().meta || {}).warnings).to.be.an('array').that.is.not.empty; });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/copy",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"copy"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/items/:id/copy`, no body: the product form's Save as Copy, the stored product saved as a new one. The copy takes the product's fields, its texts in every language, its categories, manufacturers, prices, labels, related products, sections, shipping list, who may see and buy it, its layouts and its images (rows of its own of the same files); its aliases are made its own, and a SKU the original holds is left empty, said in `meta.warnings`. Its variants, options, specifications, downloads and stock are not copied. Answers 201 with the copy and its address in `Location`; change it afterwards with a PATCH. Needs Products: Create."
+							}
+						},
+						{
+							"name": "Copy: trash it",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// Copy made no copy: there is nothing to remove.",
+											"if (!pm.collectionVariables.get('itemCopyId')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('JSON:API item of type items', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.data.type).to.eql('items');",
+											"        pm.expect(doc.data.attributes).to.be.an('object');",
+											"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('itemCopyId')));",
+											"    });",
+											"    pm.test('Trashed', () => pm.expect(Number(pm.response.json().data.attributes.state)).to.eql(-2));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemCopyId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "The copy made above, moved to the trash.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"state\": -2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Copy: delete it",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// Copy made no copy: there is nothing to remove.",
+											"if (!pm.collectionVariables.get('itemCopyId')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 204', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(204));",
+											"if (pm.response.code === 204) {",
+											"    pm.test('No body', () => pm.expect(pm.response.text()).to.eql(''));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemCopyId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "The copy, deleted from the trash: 204 with no body."
+							}
+						},
+						{
+							"name": "Price preview (a row of this product)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The preview', () => pm.expect(pm.response.json().data.attributes).to.be.an('object'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/prices/preview",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"prices",
+										"preview"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/items/:id/prices/preview`: the prices editor's live preview of one price row, nothing written. The body is the row's dimensions, each by id: `currency_id`, `country_id`, `usergroup_id`, `user_id` (0 for any), `quantity_start` and `quantity_end`; `combination_id` and `variant_rules` for a variant's row; and `id_category_default`, `categories`, `manufacturers` and `discount_rules` only where they differ from what the product stores. The answer is the preview: the final price as a * net + b, the tax factor, the decimals, the taxes and discount rules that apply, the base net and whether it is a sale. Needs Products: Edit.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"currency_id\": 47\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Price preview (a product not saved yet)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The preview', () => pm.expect(pm.response.json().data.attributes).to.be.an('object'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/prices/preview",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										"prices",
+										"preview"
+									]
+								},
+								"description": "`POST v1/alfa/items/prices/preview`: the same preview for a product not saved yet, as its form holds it. It needs a category (`id_category_default` or `categories`): the price with tax depends on the category's taxes. Needs Products: Create.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"currency_id\": 47,\n  \"id_category_default\": {{itemsCategoryId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Price preview (a product not saved yet, no category: refused)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 422', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(422));",
+											"if (pm.response.code === 422) {",
+											"    pm.test('Answers the refusal in words', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+											"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+											"    });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/prices/preview",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										"prices",
+										"preview"
+									]
+								},
+								"description": "A product not saved yet with no category: 422 with the editor's sentence, as the editor asks for a category first.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"currency_id\": 47\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Batch (the categories of the products ticked)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    const batch = (pm.response.json().meta || {}).batch || {};",
+											"    pm.test('meta.batch names the product and the field run', () => { pm.expect(batch.cid.map(String)).to.include(pm.collectionVariables.get('itemId')); pm.expect(batch.changed).to.include('category_id'); });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/batch",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										"batch"
+									]
+								},
+								"description": "`POST v1/alfa/items/batch`: the Products list's Batch, `{\"cid\": [ids], \"batch\": {...}}`: the products ticked (1 to 1000) and the dialog's fields by their names, `category_id`, `manufacturer_id`, `label_add`, `label_remove`, `user_id` and `usergroup_id`, each a list of ids, and `label_place` beside `label_add`. Here the product is given the category it already has, so nothing changes. Answers 200 with `meta.batch` (`cid`, `changed`, `messages`); a value the model refuses answers 422 at its pointer and nothing is written; a batch refused whole answers 409 with its sentence. The same route serves the categories and the form fields. Needs Products: Edit.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"cid\": [\n    {{itemId}}\n  ],\n  \"batch\": {\n    \"category_id\": [\n      {{itemsCategoryId}}\n    ]\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Downloads: upload a file",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 201', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(201));",
+											"if (pm.response.code === 201) {",
+											"    pm.collectionVariables.set('downloadId', String(pm.response.json().data.id));",
+											"    pm.test('The file, titled by its name', () => { const a = pm.response.json().data.attributes; pm.expect(a.filename).to.eql('readme-' + pm.collectionVariables.get('runLower') + '.txt'); pm.expect(a.title).to.eql(a.filename); });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/downloads",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"downloads"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/items/:id/downloads`: the Downloads tab's Upload. The file goes in the JSON body, `{\"file\": {\"name\": \"manual.pdf\", \"content\": \"<base64>\"}}`, or as a multipart form's part named `file`; `title`, `combination_id` (a variant, null for every one), `max_downloads` and `days_valid` (0 for no limit) and `state` may go with it. The title is the file's name when none is sent. Answers 201 with the file and its address in `Location`; a read never says where the store keeps it. Every write of a product's files needs Products: Edit, a read Products: View.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"file\": {\n    \"name\": \"readme-{{runLower}}.txt\",\n    \"content\": \"QWxmYSBDb21tZXJjZSBBUEkgY29sbGVjdGlvbjogYSB0ZXN0IGZpbGUuCg==\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Downloads: list",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));",
+											"    pm.test('Listed: the file uploaded above', () => pm.expect(pm.response.json().data.map(r => String(r.id))).to.include(pm.collectionVariables.get('downloadId')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/downloads",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"downloads"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "The product's files, in the Downloads tab's order."
+							}
+						},
+						{
+							"name": "Downloads: read one",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The file', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('downloadId')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/downloads/:downloadId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"downloads",
+										":downloadId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "downloadId",
+											"value": "{{downloadId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "**Returns:** id, item_id, combination_id, title, filename, mime_type, file_size, sha256, max_downloads, days_valid, state, ordering, created, created_by, modified, modified_by"
+							}
+						},
+						{
+							"name": "Downloads: change its title",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('Retitled', () => pm.expect(pm.response.json().data.attributes.title).to.eql('Read me ' + pm.collectionVariables.get('run')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/downloads/:downloadId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"downloads",
+										":downloadId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "downloadId",
+											"value": "{{downloadId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`PATCH v1/alfa/items/:id/downloads/:downloadId`: the file's title, variant, limits and state, written by the item save's own writer; what the body leaves out stays. A file sent here is refused: Replace is its own route.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"title\": \"Read me {{run}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Downloads: replace the file",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The same file row', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('downloadId')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/downloads/:downloadId/file",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"downloads",
+										":downloadId",
+										"file"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "downloadId",
+											"value": "{{downloadId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/items/:id/downloads/:downloadId/file`: the tab's Replace, the file's bytes, sent as an upload is; the downloads already sold then serve the new file.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"file\": {\n    \"name\": \"readme-{{runLower}}.txt\",\n    \"content\": \"QWxmYSBDb21tZXJjZSBBUEkgY29sbGVjdGlvbjogdGhlIHRlc3QgZmlsZSwgcmVwbGFjZWQuCg==\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Downloads: delete",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 204', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(204));",
+											"if (pm.response.code === 204) {",
+											"    pm.test('No body', () => pm.expect(pm.response.text()).to.eql(''));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/items/:id/downloads/:downloadId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"items",
+										":id",
+										"downloads",
+										":downloadId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{itemId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "downloadId",
+											"value": "{{downloadId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`DELETE v1/alfa/items/:id/downloads/:downloadId`: the tab's Delete, 204 with no body; the downloads already sold keep the file they hold."
+							}
+						},
+						{
 							"name": "Units: prices and stock of many units",
 							"event": [
 								{
@@ -2380,6 +3147,58 @@
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"state\": 1\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Batch (to the top level)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('meta.batch names the category', () => pm.expect(pm.response.json().meta.batch.cid.map(String)).to.include(pm.collectionVariables.get('categoryId')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/categories/batch",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"categories",
+										"batch"
+									]
+								},
+								"description": "`POST v1/alfa/categories/batch`: the Categories list's Batch, `{\"cid\": [ids], \"batch\": {\"parent_id\": ...}}`: `\"root\"` (or 0) files the categories at the top level, a category's id under that category. The run's category is at the top level already, so nothing moves. Answers 200 with `meta.batch`; a destination that is not a live category is refused at `/batch/parent_id`. Needs the categories' Edit permission.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"cid\": [\n    {{categoryId}}\n  ],\n  \"batch\": {\n    \"parent_id\": \"root\"\n  }\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -3915,7 +4734,7 @@
 											"        pm.expect(doc.data.attributes).to.be.an('object');",
 											"    });",
 											"    const a = pm.response.json().data.attributes;",
-											"    pm.test('A text section with a key made from its title', () => { pm.expect(a.type).to.eql('text'); pm.expect(String(a.section_key)).to.not.be.empty; });",
+											"    pm.test('A key made from its title, shown with the sections', () => { pm.expect(String(a.section_key)).to.not.be.empty; pm.expect(a.placement).to.eql('sections'); });",
 											"    pm.test('No category: every product', () => pm.expect(a.categories).to.eql([]));",
 											"}"
 										]
@@ -3945,10 +4764,10 @@
 										"pagesections"
 									]
 								},
-								"description": "Creates one of the shop's sections (the Sections screen) and answers 201 Created with it, and a `Location` header that names it. `type` is `text` (its title and body), `payment-methods`, `shipment-methods` or `field` (the values of the informational item field `field_id`). A text section needs a title in the shop's default content language. `section_key` is made from that title when none is sent, and given -2, -3 and so on when another section holds it. `categories` are the categories whose products show it, none for every product. Needs the Sections screen's Create permission.\n\n**Multilingual:** send the texts of each language in a `translations` object, `{\"translations\": {\"en_gb\": {\"title\": \"...\", \"body\": \"...\"}}}`, as a read with `include=translations` gives them; a key with a language suffix (`title_en_gb`) is refused with 422.",
+								"description": "Creates one of the shop's sections (the Sections screen) and answers 201 Created with it, and a `Location` header that names it. A section is a text: its title and its body, in which variables draw what the shop holds (`{afield 3}` the values of item field 3, `{apayment}` and `{ashipping}` the methods, see the Manual, Variables in texts). `placement` is where the product page shows it: `sections`, with the sections under the product (the default), or one of the places an informational field can be shown at. A section needs a title in the shop's default content language. `section_key` is made from that title when none is sent, and given -2, -3 and so on when another section holds it. `categories` are the categories whose products show it, none for every product. Needs the Sections screen's Create permission.\n\n**Multilingual:** send the texts of each language in a `translations` object, `{\"translations\": {\"en_gb\": {\"title\": \"...\", \"body\": \"...\"}}}`, as a read with `include=translations` gives them; a key with a language suffix (`title_en_gb`) is refused with 422.",
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"title\": \"Ενότητα {{run}}\",\n      \"body\": \"<p>Κείμενο {{run}}</p>\"\n    },\n    \"en_gb\": {\n      \"title\": \"Section {{run}}\",\n      \"body\": \"<p>Text {{run}}</p>\"\n    }\n  },\n  \"type\": \"text\",\n  \"state\": 1\n}",
+									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"title\": \"Ενότητα {{run}}\",\n      \"body\": \"<p>Κείμενο {{run}}</p>\"\n    },\n    \"en_gb\": {\n      \"title\": \"Section {{run}}\",\n      \"body\": \"<p>Text {{run}}</p>\"\n    }\n  },\n  \"state\": 1\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4010,12 +4829,6 @@
 											"disabled": true
 										},
 										{
-											"key": "filter[type]",
-											"value": "text",
-											"description": "text, payment-methods, shipment-methods or field.",
-											"disabled": true
-										},
-										{
 											"key": "page[limit]",
 											"value": "20",
 											"description": "Rows per page: 20 when left out, at most 100. Above 100 the page holds 100 and meta.warnings says so (page_limit).",
@@ -4047,11 +4860,11 @@
 										}
 									]
 								},
-								"description": "**Returns per row:** id, section_key, type, field_id, title, categories, state, ordering, modified\n\nThe rows come in the order the product page shows them. `filter[search]` finds the sections whose title or key holds it."
+								"description": "**Returns per row:** id, section_key, title, placement, categories, with_subcategories, excluded_categories, state, publish_up, publish_down, access, ordering, modified\n\nThe rows come in the order the product page shows them. `filter[search]` finds the sections whose title or key holds it."
 							}
 						},
 						{
-							"name": "List (filter[search] and filter[type])",
+							"name": "List (filter[search] and filter[state])",
 							"event": [
 								{
 									"listen": "test",
@@ -4068,7 +4881,7 @@
 											"    });",
 											"    const rows = pm.response.json().data;",
 											"    pm.test('Listed: the run\\'s section', () => pm.expect(rows.map(r => String(r.id))).to.include(pm.collectionVariables.get('pageSectionId')));",
-											"    pm.test('Every section listed is a text section', () => rows.forEach(r => pm.expect(r.attributes.type).to.eql('text')));",
+											"    pm.test('Every section listed is published', () => rows.forEach(r => pm.expect(Number(r.attributes.state)).to.eql(1)));",
 											"}"
 										]
 									}
@@ -4083,7 +4896,7 @@
 									}
 								],
 								"url": {
-									"raw": "{{baseUrl}}/v1/alfa/pagesections?filter[search]={{run}}&filter[type]=text",
+									"raw": "{{baseUrl}}/v1/alfa/pagesections?filter[search]={{run}}&filter[state]=1",
 									"host": [
 										"{{baseUrl}}"
 									],
@@ -4098,8 +4911,8 @@
 											"value": "{{run}}"
 										},
 										{
-											"key": "filter[type]",
-											"value": "text"
+											"key": "filter[state]",
+											"value": "1"
 										}
 									]
 								},
@@ -4220,7 +5033,7 @@
 										}
 									]
 								},
-								"description": "**Returns:** id, section_key, type, field_id, title, body, categories, state, ordering, modified, translations\n\nWith `include=translations` the record also carries `translations`, every language's title and body, which a write takes back as they are."
+								"description": "**Returns:** id, section_key, title, body, placement, categories, with_subcategories, excluded_categories, state, publish_up, publish_down, access, ordering, modified, translations\n\nWith `include=translations` the record also carries `translations`, every language's title and body, which a write takes back as they are."
 							}
 						},
 						{
@@ -4289,7 +5102,7 @@
 							}
 						},
 						{
-							"name": "Create (a text section without a title: refused)",
+							"name": "Create (a section without a title: refused)",
 							"event": [
 								{
 									"listen": "test",
@@ -4327,10 +5140,10 @@
 										"pagesections"
 									]
 								},
-								"description": "A text section needs a title in the shop's default content language: one without is refused (400, the sentence in Joomla's \"Save failed with the following error: ...\"), and nothing is saved.",
+								"description": "A section needs a title in the shop's default content language: one without is refused (400, the sentence in Joomla's \"Save failed with the following error: ...\"), and nothing is saved.",
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"body\": \"<p>Χωρίς τίτλο {{run}}</p>\"\n    },\n    \"en_gb\": {\n      \"body\": \"<p>No title {{run}}</p>\"\n    }\n  },\n  \"type\": \"text\",\n  \"state\": 0\n}",
+									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"body\": \"<p>Χωρίς τίτλο {{run}}</p>\"\n    },\n    \"en_gb\": {\n      \"body\": \"<p>No title {{run}}</p>\"\n    }\n  },\n  \"state\": 0\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4670,10 +5483,10 @@
 										"itemfields"
 									]
 								},
-								"description": "Creates a record and answers 201 Created with it, and a `Location` header that names it.\n\nA field's values are not written by the API: a write that carries `values` or `deleted_value_ids` answers 422 naming them. Edit them on the field's page in the administrator.\n\n**Multilingual:** send the texts of each language in a `translations` object, `{\"translations\": {\"en_gb\": {\"name\": \"...\"}, \"el_gr\": {\"name\": \"...\"}}}`, as a read with `include=translations` gives them; a key with a language suffix (`name_el_gr`) is refused with 422. The text of every required translated field in the shop's default content language is needed on a create; a PATCH that leaves a required name out keeps the stored names, and one that sends it empty is refused.\n\n**Relations (categories):** omit a key and it is left unchanged; send `[]` to clear it.",
+								"description": "Creates a record and answers 201 Created with it, and a `Location` header that names it. An item field has no key of its own: everything names it by its id (the variables `{afield 3}`, a visibility rule's `3.value`, the graph's `{\"field\": 3, ...}`).\n\nA field's values are not written by the API: a write that carries `values` or `deleted_value_ids` answers 422 naming them. Edit them on the field's page in the administrator.\n\n**Multilingual:** send the texts of each language in a `translations` object, `{\"translations\": {\"en_gb\": {\"name\": \"...\"}, \"el_gr\": {\"name\": \"...\"}}}`, as a read with `include=translations` gives them; a key with a language suffix (`name_el_gr`) is refused with 422. The text of every required translated field in the shop's default content language is needed on a create; a PATCH that leaves a required name out keeps the stored names, and one that sends it empty is refused.\n\n**Relations (categories):** omit a key and it is left unchanged; send `[]` to clear it.",
 								"body": {
 									"mode": "raw",
-									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Χρώμα {{run}}\"\n    },\n    \"en_gb\": {\n      \"name\": \"Colour {{run}}\"\n    }\n  },\n  \"field_name\": \"colour_{{runLower}}\",\n  \"type\": \"choice\",\n  \"state\": 1\n}",
+									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Χρώμα {{run}}\"\n    },\n    \"en_gb\": {\n      \"name\": \"Colour {{run}}\"\n    }\n  },\n  \"type\": \"choice\",\n  \"state\": 1\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -4778,7 +5591,7 @@
 										}
 									]
 								},
-								"description": "**Returns per row:** id, field_name, name, type, informational, required, filterable, searchable, show_on_listing, state, ordering\n\nJSON:API envelope: `data[]`, `links`, `meta['total-pages']`."
+								"description": "**Returns per row:** id, name, type, informational, required, filterable, searchable, show_on_listing, placement, state, ordering\n\nJSON:API envelope: `data[]`, `links`, `meta['total-pages']`."
 							}
 						},
 						{
@@ -4837,7 +5650,7 @@
 										}
 									]
 								},
-								"description": "**Returns:** id, field_name, name, description, type, informational, required, filterable, searchable, show_on_listing, state, ordering, categories, translations\n\nWith `include=translations` the record also carries `translations`, every language's texts, which a write takes back as they are."
+								"description": "**Returns:** id, name, description, type, informational, required, filterable, searchable, show_on_listing, placement, showon, showon_effect, state, ordering, categories, translations\n\n`showon` is the field's visibility rule as the rule builder writes it, each field it tests named by its id (`3.value`), null for none; `showon_effect` says what an inactive rule does (hide or disable).\n\nWith `include=translations` the record also carries `translations`, every language's texts, which a write takes back as they are."
 							}
 						},
 						{
@@ -5541,6 +6354,456 @@
 							}
 						},
 						{
+							"name": "Setup: a published country",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('JSON:API list: data array, links, meta total-pages', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.data).to.be.an('array');",
+											"        pm.expect(doc.links).to.be.an('object');",
+											"        pm.expect(doc.meta).to.have.property('total-pages');",
+											"    });",
+											"    pm.collectionVariables.set('countryId', String(pm.response.json().data[0].id));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/places?filter[state]=1&page[limit]=1",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"places"
+									],
+									"query": [
+										{
+											"key": "filter[state]",
+											"value": "1"
+										},
+										{
+											"key": "page[limit]",
+											"value": "1"
+										}
+									]
+								},
+								"description": "A saved address needs a country the shop sells to (a published place): the first one."
+							}
+						},
+						{
+							"name": "Credit: the account",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The balance and the history', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('balance'); pm.expect(a.entries).to.be.an('array'); });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/credit",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"credit"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`GET v1/alfa/users/:id/credit`, `:id` the customer row: the Credit tab's balance and history, newest first, in the shop's currency. A row with no linked Joomla account has no credit account (409). Reads ask the customers' View permission, the writes their Edit permission."
+							}
+						},
+						{
+							"name": "Credit: add",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('meta.entry', () => pm.expect(pm.response.json().meta.entry).to.have.property('balance_after'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/credit/add",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"credit",
+										"add"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/users/:id/credit/add` `{amount, reason}`: the Credit tab's Add credit, a positive amount in the shop's currency. Answers the account, with `meta.entry` (id, amount, balance_after).",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": \"10.00\",\n  \"reason\": \"API collection credit\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Credit: deduct",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('meta.entry', () => pm.expect(pm.response.json().meta.entry).to.have.property('balance_after'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/credit/deduct",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"credit",
+										"deduct"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/users/:id/credit/deduct` `{amount, reason}`: the Credit tab's Deduct credit; the balance never goes below zero. Here it takes back the credit added above.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": \"10.00\",\n  \"reason\": \"API collection: the credit taken back\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Addresses: list",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/addresses",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"addresses"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`GET v1/alfa/users/:id/addresses`: the User Info tab's saved addresses, newest first, each with its label, its fields and `used_in_orders` (an address an order names is not deleted, and an edit of it is saved as a new address)."
+							}
+						},
+						{
+							"name": "Addresses: add",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 201', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(201));",
+											"if (pm.response.code === 201) {",
+											"    pm.collectionVariables.set('addressId', String(pm.response.json().data.id));",
+											"    pm.test('The address and its fields', () => pm.expect(pm.response.json().data.attributes.fields).to.be.an('object'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/addresses",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"addresses"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/users/:id/addresses` `{\"fields\": {\"<field name>\": value}}`: the tab's Add, validated against the form the tab renders for this customer: the fields a rule hides are left out, a required one missing is refused (422 with the form's sentences). The fields here are those of an installed shop's checkout form; send your shop's. The same values as an address the customer already has name that one.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"fields\": {\n    \"name\": \"API Collection Customer {{run}}\",\n    \"email\": \"api-collection-{{runLower}}@example.invalid\",\n    \"country\": {{countryId}},\n    \"address\": \"1 Example Street\",\n    \"city\": \"Larisa\",\n    \"postcode\": \"412 22\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Addresses: change",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The city changed', () => pm.expect(pm.response.json().data.attributes.fields.city).to.eql('Volos'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/addresses/:addressId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"addresses",
+										":addressId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "addressId",
+											"value": "{{addressId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`PATCH v1/alfa/users/:id/addresses/:addressId` `{\"fields\": {...}}`: the tab's Edit; the fields sent are merged into the address. An address an order names is never changed: the edit is saved as a new address (201), said in `meta.warnings`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"fields\": {\n    \"city\": \"Volos\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Addresses: delete",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 204', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(204));",
+											"if (pm.response.code === 204) {",
+											"    pm.test('No body', () => pm.expect(pm.response.text()).to.eql(''));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/users/:id/addresses/:addressId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"users",
+										":id",
+										"addresses",
+										":addressId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{alfaUserId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "addressId",
+											"value": "{{addressId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`DELETE v1/alfa/users/:id/addresses/:addressId`: the tab's Delete, 204; refused (409) while an order names the address."
+							}
+						},
+						{
 							"name": "Delete",
 							"event": [
 								{
@@ -6175,7 +7438,7 @@
 					]
 				}
 			],
-			"description": "Customer records and the per-usergroup pricing settings. A customer row and a usergroup row are made by Alfa's user sync for every new Joomla user and group; the setup requests make a Joomla user and group of the run's own through Joomla's core Web Services (Users), and the clean-up requests remove them."
+			"description": "Customer records and the per-usergroup pricing settings. A customer row and a usergroup row are made by Alfa's user sync for every new Joomla user and group; the setup requests make a Joomla user and group of the run's own through Joomla's core Web Services (Users), and the clean-up requests remove them. Between them, the customer's credit account takes an entry and gives it back, and a saved address is added, changed and deleted."
 		},
 		{
 			"name": "Commerce configuration",
@@ -7435,6 +8698,97 @@
 										}
 									}
 								}
+							}
+						},
+						{
+							"name": "Reach",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('reached, standing and check', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('reached'); pm.expect(a).to.have.property('standing'); pm.expect(a).to.have.property('check'); });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/discounts/:id/reach",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"discounts",
+										":id",
+										"reach"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{discountId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`GET v1/alfa/discounts/:id/reach`: the rule's Reach card: `reached`, how many published products it reaches now; `standing`, whether it is published and where its period stands; `check`, its last check (null when never checked). Needs Discounts: View."
+							}
+						},
+						{
+							"name": "Reach: check again",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200 or 202', () => pm.expect([200, 202], pm.response.text().slice(0, 400)).to.include(pm.response.code));"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/discounts/:id/reach",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"discounts",
+										":id",
+										"reach"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{discountId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/discounts/:id/reach`, no body: the Reach card's Check again. 200 with the check when it is done now; 202 while the rule's background job works on it, with `Location` (the job, `v1/alfa/tasks/{id}`), `Retry-After` and `meta.reach`; asked again, the job is stepped once more. Needs Discounts: Edit."
 							}
 						},
 						{
@@ -9885,6 +11239,58 @@
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Τηλέφωνο {{run}} (αλλαγή)\",\n      \"field_label\": \"Τηλέφωνο\"\n    },\n    \"en_gb\": {\n      \"name\": \"Phone {{run}} (updated)\",\n      \"field_label\": \"Phone\"\n    }\n  },\n  \"state\": 0\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Batch (out of their group)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('meta.batch names the field', () => pm.expect(pm.response.json().meta.batch.cid.map(String)).to.include(pm.collectionVariables.get('formfieldId')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/formfields/batch",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"formfields",
+										"batch"
+									]
+								},
+								"description": "`POST v1/alfa/formfields/batch`: the Checkout fields list's Batch, `{\"cid\": [ids], \"batch\": {\"group_id\": ...}}`: a group's id puts the fields in that group, 0 takes them out of theirs. Answers 200 with `meta.batch`. Needs the form fields' Edit permission.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"cid\": [\n    {{formfieldId}}\n  ],\n  \"batch\": {\n    \"group_id\": 0\n  }\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -13061,7 +14467,7 @@
 										}
 									]
 								},
-								"description": "`POST v1/alfa/orders/:id/lines` `{id_item, quantity, id_combination?, custom_unit_price_tax_incl?, manual_discount_percent?, manual_discount_scope?}`.\n\nThe line is priced by today's pipeline in the order's context, as the order popup prices one. A variant product needs its `id_combination`; the quantity is a whole number of 1 or more. `unit_price_tax_incl` and `discount_percent` are derived and refused as inputs (400). A product with a required option cannot be added here (409). Answers 200 with the full updated order.",
+								"description": "`POST v1/alfa/orders/:id/lines` `{id_item, quantity, id_combination?, selection?, options?, payloads?, custom_unit_price_tax_incl?, manual_discount_percent?, manual_discount_scope?}`.\n\nThe product's configuration is chosen as the order popup chooses it, each part an object by field id: `selection` the variant's values (`{\"5\": 12}`), `options` the option values, `payloads` a field plugin's payload. A variant named by `id_combination` alone needs no selection; one named both ways is refused (422).\n\nThe line is priced by today's pipeline in the order's context, as the order popup prices one. A variant product needs its `id_combination`; the quantity is a whole number of 1 or more. `unit_price_tax_incl` and `discount_percent` are derived and refused as inputs (400). A line missing a required option is refused (409), as add-to-cart refuses it. Answers 200 with the full updated order.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"id_item\": {{opsItemId}},\n  \"quantity\": 2\n}",
@@ -13128,10 +14534,81 @@
 										}
 									]
 								},
-								"description": "`PATCH v1/alfa/orders/:id/lines/:lineId` `{quantity?, custom_unit_price_tax_incl?, manual_discount_percent?, manual_discount_scope?}`, the order popup's contract. `custom_unit_price_tax_incl` omitted leaves the line's terms, null clears the override, a number sets it. `manual_discount_percent` 0 to 100 (0 clears); `manual_discount_scope` exclude_custom_price or apply_to_custom_price. The product cannot be swapped (409). A line of another order answers 404.",
+								"description": "`PATCH v1/alfa/orders/:id/lines/:lineId` `{quantity?, custom_unit_price_tax_incl?, manual_discount_percent?, manual_discount_scope?, selection?, options?, payloads?}`, the order popup's contract. A part sent (`selection`, `options`, `payloads`) is the whole of that part, and a part left out keeps the line's own; a configuration that differs from the one sold asks `custom_unit_price_tax_incl` (a price, or null to reprice), or it is refused (409). `custom_unit_price_tax_incl` omitted leaves the line's terms, null clears the override, a number sets it. `manual_discount_percent` 0 to 100 (0 clears); `manual_discount_scope` exclude_custom_price or apply_to_custom_price. The product cannot be swapped (409). A line of another order answers 404.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"quantity\": 3,\n  \"manual_discount_percent\": \"10\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Update a line (options not by field id: refused)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 422', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(422));",
+											"if (pm.response.code === 422) {",
+											"    pm.test('Answers the refusal in words', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+											"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+											"    });",
+											"    pm.test('The reason names the part', () => pm.expect(pm.response.json().errors[0].title).to.include('options'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/lines/:lineId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"lines",
+										":lineId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "lineId",
+											"value": "{{lineId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "A part of the configuration is an object by field id, `{\"12\": 34}`: a list is refused (422) with the part named, and the line is not changed.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"options\": [\n    12\n  ]\n}",
 									"options": {
 										"raw": {
 											"language": "json"
@@ -13986,6 +15463,466 @@
 									]
 								},
 								"description": "`DELETE v1/alfa/orders/:id/payments/:paymentId` removes a payment that moved no money (pending, authorized, failed or cancelled), as the order screen does. A completed payment is history: 409 with the reason, and it stays."
+							}
+						},
+						{
+							"name": "Dispute: record one by hand",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const dispute = (pm.response.json().data.attributes.disputes || []).filter(x => String(x.id_payment) === pm.collectionVariables.get('paymentId')).pop();",
+											"    pm.test('The dispute is on the order, open', () => { pm.expect(dispute).to.be.an('object'); pm.expect(dispute.state).to.eql('open'); });",
+											"    if (dispute) { pm.collectionVariables.set('disputeId', String(dispute.id)); }",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/payments/:paymentId/disputes",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"payments",
+										":paymentId",
+										"disputes"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "paymentId",
+											"value": "{{paymentId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/payments/:paymentId/disputes` `{state, amount, currency?, reason?, reason_text?, reference?, evidence_due_by?, fee?, fee_currency?, note?}`: a card dispute recorded by hand on a payment that collected money, `state` `inquiry` or `open` (a chargeback). The amount is the disputed amount as the bank or the provider states it, in the currency named (the order's when none); dates are UTC `Y-m-d H:i:s`. The payment stays paid while the bank decides: the money moves only when the dispute is closed as lost. Answers the whole order, its `disputes` block included; 422 led by the field; 409 with the refusal's code in `meta.code`; 503 with `Retry-After` when the order was busy. The dispute routes need the orders' Edit permission.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"state\": \"open\",\n  \"amount\": \"5.00\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Dispute: change it",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const dispute = (pm.response.json().data.attributes.disputes || []).find(x => String(x.id) === pm.collectionVariables.get('disputeId'));",
+											"    pm.test('The reference', () => pm.expect(dispute.reference).to.eql('CB-' + pm.collectionVariables.get('run')));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "PATCH",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/disputes/:disputeId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"disputes",
+										":disputeId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "disputeId",
+											"value": "{{disputeId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`PATCH v1/alfa/orders/:id/disputes/:disputeId` `{amount?, currency?, reason?, reason_text?, reference?, evidence_due_by?, fee?, fee_currency?, note?}`, or `{amount_in_order_currency}` alone for a lost dispute that waits for it. A field left out keeps its value. A dispute that follows its provider takes its facts from the provider: 409 `dispute_follows_provider`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"reference\": \"CB-{{run}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Dispute: the evidence sent",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const dispute = (pm.response.json().data.attributes.disputes || []).find(x => String(x.id) === pm.collectionVariables.get('disputeId'));",
+											"    pm.test('Evidence sent', () => pm.expect(dispute.evidence_sent_at).to.not.be.empty);",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/disputes/:disputeId/evidence",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"disputes",
+										":disputeId",
+										"evidence"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "disputeId",
+											"value": "{{disputeId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/disputes/:disputeId/evidence` `{sent_at?, note?, reopen?}`, no body needed: the evidence marked sent, `sent_at` now when left out. Evidence on a decided case opens a new round only with `\"reopen\": true` (422 at `/reopen` otherwise)."
+							}
+						},
+						{
+							"name": "Dispute: close it, won",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const dispute = (pm.response.json().data.attributes.disputes || []).find(x => String(x.id) === pm.collectionVariables.get('disputeId'));",
+											"    pm.test('Won', () => pm.expect(dispute.state).to.eql('won'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/disputes/:disputeId/close",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"disputes",
+										":disputeId",
+										"close"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "disputeId",
+											"value": "{{disputeId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/disputes/:disputeId/close` `{outcome, amount?, fee_returned?, note?}`: `outcome` `won`, `lost`, `inquiry_ended` or `in_error`; an amount only with `lost`, on a dispute recorded by hand. A repeat of the same close answers 200 and books nothing.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"outcome\": \"won\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Dispute: reopen it",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const dispute = (pm.response.json().data.attributes.disputes || []).find(x => String(x.id) === pm.collectionVariables.get('disputeId'));",
+											"    pm.test('Open again', () => pm.expect(dispute.state).to.eql('open'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/disputes/:disputeId/reopen",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"disputes",
+										":disputeId",
+										"reopen"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "disputeId",
+											"value": "{{disputeId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/disputes/:disputeId/reopen` `{evidence_due_by?, note?}`, no body needed: a won or lost dispute opened again for a new round. One not decided is refused (409 `dispute_transition`)."
+							}
+						},
+						{
+							"name": "Dispute: reconcile (a dispute recorded by hand: refused)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 409', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(409));",
+											"if (pm.response.code === 409) {",
+											"    pm.test('Answers the refusal in words', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+											"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+											"    });",
+											"    pm.test('meta.code', () => pm.expect(pm.response.json().meta.code).to.eql('dispute_transition'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/disputes/:disputeId/reconcile",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"disputes",
+										":disputeId",
+										"reconcile"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "disputeId",
+											"value": "{{disputeId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/disputes/:disputeId/reconcile` `{same_as: <id of the dispute recorded by hand>}` or `{different: true}`: the answer to a provider's dispute that waits to be told whether it is the same case as one recorded by hand. A dispute recorded by hand waits for no such answer: 409 with `meta.code` `dispute_transition`.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"different\": true\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Dispute: close it again, won",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const dispute = (pm.response.json().data.attributes.disputes || []).find(x => String(x.id) === pm.collectionVariables.get('disputeId'));",
+											"    pm.test('Won', () => pm.expect(dispute.state).to.eql('won'));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/disputes/:disputeId/close",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"disputes",
+										":disputeId",
+										"close"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "disputeId",
+											"value": "{{disputeId}}",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "The dispute decided again, so the refund below is not held by an open chargeback.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"outcome\": \"won\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
 							}
 						},
 						{
@@ -14932,6 +16869,271 @@
 									]
 								},
 								"description": "An order that does not exist: 404."
+							}
+						},
+						{
+							"name": "Pay from credit (a guest's order: refused)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 409', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(409));",
+											"if (pm.response.code === 409) {",
+											"    pm.test('Answers the refusal in words', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+											"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+											"    });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/credit-payments",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"credit-payments"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/credit-payments` `{amount}`: the payments panel's Pay from credit, from the credit account of the order's customer, in the shop's currency. The run's order is a guest's, who has no account: 409 with the reason. Refused 409 too: more than the order owes or the account holds, an order in another currency. A paid order answers with `meta.credit_payment` (the payment row's id, the amount, the balance after it).",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": \"1.00\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Plugin actions of the order",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('payments and shipments', () => { const a = pm.response.json().data.attributes; pm.expect(a.payments).to.be.an('object'); pm.expect(a.shipments).to.be.an('object'); });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/actions",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"actions"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`GET v1/alfa/orders/:id/actions`: the buttons the payment and shipment plugins offer now on the order's rows, as the order screen shows them: `payments` and `shipments`, each an object of row id to its actions (id, label, whether it is enabled, the confirmation it asks)."
+							}
+						},
+						{
+							"name": "Run a payment action (one its plugin does not offer: refused)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 422', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(422));",
+											"if (pm.response.code === 422) {",
+											"    pm.test('Answers the refusal in words', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+											"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+											"    });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/payments/:paymentId/actions/:actionId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"payments",
+										":paymentId",
+										"actions",
+										":actionId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "paymentId",
+											"value": "{{paymentId}}",
+											"description": "Sub-resource id."
+										},
+										{
+											"key": "actionId",
+											"value": "no_such_action",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/payments/:paymentId/actions/:actionId` `{once, fields?}`: one of the actions listed above, run by the code of its button. `once` is a key of your own: a request repeated with the same key is not run again, so a retry after a lost answer cannot run it twice; `fields` are the action's form fields. Answers 200 with the outcome (success, message, refresh, redirect_url, layout). This request names an action the payment's plugin does not offer: 422 with the reason, nothing run.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"once\": \"apic-{{runLower}}-payment\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Run a shipment action (one its plugin does not offer: refused)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 422', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(422));",
+											"if (pm.response.code === 422) {",
+											"    pm.test('Answers the refusal in words', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+											"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+											"    });",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/shipments/:shipmentId/actions/:actionId",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"shipments",
+										":shipmentId",
+										"actions",
+										":actionId"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										},
+										{
+											"key": "shipmentId",
+											"value": "{{shipmentId}}",
+											"description": "Sub-resource id."
+										},
+										{
+											"key": "actionId",
+											"value": "no_such_action",
+											"description": "Sub-resource id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/shipments/:shipmentId/actions/:actionId` `{once, fields?}`: a shipment plugin's action, as for a payment. This request names an action the parcel's plugin does not offer: 422 with the reason, nothing run.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"once\": \"apic-{{runLower}}-shipment\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
 							}
 						},
 						{
@@ -15916,7 +18118,7 @@
 							}
 						}
 					],
-					"description": "Verbs on a placed order's sub-resources, never a fat PATCH of the order: each delegates to the service that owns the invariant (stock reconcile, the payment ledger's row lock and money caps, the shipment ledger's parcel quantities) and answers with the FULL updated order. They need the orders edit permission; the status change needs Change State and view; the lists of an order's payments and parcels need the orders view permission. An `:id` that names no order, and a line, payment or shipment of another order, answer 404. The setup requests make the run's own product, methods, invoicing status and order. The run leaves on record its order (cancelled, with the invoice it issued: an issued document is immutable), the product (archived: a product with order history is not deleted), the product's category and the two methods the order used (in the trash)."
+					"description": "Verbs on a placed order's sub-resources, never a fat PATCH of the order: each delegates to the service that owns the invariant (stock reconcile, the payment ledger's row lock and money caps, the shipment ledger's parcel quantities) and answers with the FULL updated order. A card dispute is recorded on the run's payment and decided, and the order's plugin actions are listed and asked for one no plugin offers. They need the orders edit permission; the status change needs Change State and view; the lists of an order's payments and parcels need the orders view permission. An `:id` that names no order, and a line, payment or shipment of another order, answer 404. The setup requests make the run's own product, methods, invoicing status and order. The run leaves on record its order (cancelled, with the invoice it issued: an issued document is immutable), the product (archived: a product with order history is not deleted), the product's category and the two methods the order used (in the trash)."
 				}
 			],
 			"description": "Orders, the order-status workflow and the operations on a placed order."
@@ -17237,7 +19439,7 @@
 		},
 		{
 			"name": "Options, values and a product with its graph",
-			"description": "An item field's values, a product's options and specifications, and a product written with its whole graph in one request (Variants and stock). The value the folder makes for erpFieldId is removed again; the product the graph makes, with its variant's stock, and the value g-<run> of erpVariantField stay on record each run.",
+			"description": "An item field's values, a product's options and specifications, and a product written with its whole graph in one request (Variants and stock). The value the folder makes for erpFieldId is removed again; the product the graph makes, with its variant's stock, and the value g-<run> of the field erpVariantFieldId stay on record each run.",
 			"item": [
 				{
 					"name": "Value: create with a code",
@@ -17555,7 +19757,7 @@
 								"options"
 							]
 						},
-						"description": "The product's options in their order, each with id, item_id, value_id, field_id, field_name, code, name, operation, amount, apply_on and ordering."
+						"description": "The product's options in their order, each with id, item_id, value_id, field_id, operation, amount, apply_on, ordering, code and name."
 					}
 				},
 				{
@@ -17793,10 +19995,10 @@
 								"items"
 							]
 						},
-						"description": "One request: a value made by its code, the product, a variant named by that code, the variant's stock; one transaction, in the order values, product, options and specifications, variants, stock. Set erpVariantField to the field_name of a variant field of your shop and erpCategoryId to a category. meta.written names each part. Each run leaves the product (with its variant's stock) and the value g-<run> on record; their ids are kept in graphItemId and graphValueId.",
+						"description": "One request: a value made by its code, the product, a variant named by that code, the variant's stock; one transaction, in the order values, product, options and specifications, variants, stock. Set erpVariantFieldId to the id of a variant field of your shop and erpCategoryId to a category. meta.written names each part. Each run leaves the product (with its variant's stock) and the value g-<run> on record; their ids are kept in graphItemId and graphValueId.",
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sku\": \"ERP-{{run}}-G\",\n  \"state\": 1,\n  \"manage_stock\": 1,\n  \"id_category_default\": \"{{erpCategoryId}}\",\n  \"categories\": [\n    \"{{erpCategoryId}}\"\n  ],\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Γράφος ERP {{run}}\"\n    },\n    \"en_gb\": {\n      \"name\": \"ERP graph {{run}}\"\n    }\n  },\n  \"field_values\": [\n    {\n      \"field\": \"{{erpVariantField}}\",\n      \"code\": \"g-{{runLower}}\",\n      \"translations\": {\n        \"en_gb\": {\n          \"name\": \"Graph {{run}}\"\n        }\n      }\n    }\n  ],\n  \"combinations\": [\n    {\n      \"values\": {\n        \"{{erpVariantField}}\": \"g-{{runLower}}\"\n      },\n      \"sku\": \"ERP-{{run}}-G1\",\n      \"stock\": [\n        {\n          \"location_id\": 1,\n          \"quantity\": \"5\"\n        }\n      ]\n    }\n  ]\n}"
+							"raw": "{\n  \"sku\": \"ERP-{{run}}-G\",\n  \"state\": 1,\n  \"manage_stock\": 1,\n  \"id_category_default\": \"{{erpCategoryId}}\",\n  \"categories\": [\n    \"{{erpCategoryId}}\"\n  ],\n  \"translations\": {\n    \"el_gr\": {\n      \"name\": \"Γράφος ERP {{run}}\"\n    },\n    \"en_gb\": {\n      \"name\": \"ERP graph {{run}}\"\n    }\n  },\n  \"field_values\": [\n    {\n      \"field\": {{erpVariantFieldId}},\n      \"code\": \"g-{{runLower}}\",\n      \"translations\": {\n        \"en_gb\": {\n          \"name\": \"Graph {{run}}\"\n        }\n      }\n    }\n  ],\n  \"combinations\": [\n    {\n      \"values\": {\n        \"{{erpVariantFieldId}}\": \"g-{{runLower}}\"\n      },\n      \"sku\": \"ERP-{{run}}-G1\",\n      \"stock\": [\n        {\n          \"location_id\": 1,\n          \"quantity\": \"5\"\n        }\n      ]\n    }\n  ]\n}"
 						}
 					},
 					"event": [
@@ -17842,7 +20044,7 @@
 						"description": "A variant naming a code its field does not have: 422 at its pointer, and nothing of the request is written, the product's own fields included.",
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sku\": \"ERP-{{run}}-CHANGED\",\n  \"combinations\": [\n    {\n      \"values\": {\n        \"{{erpVariantField}}\": \"no-such-code\"\n      }\n    }\n  ]\n}"
+							"raw": "{\n  \"sku\": \"ERP-{{run}}-CHANGED\",\n  \"combinations\": [\n    {\n      \"values\": {\n        \"{{erpVariantFieldId}}\": \"no-such-code\"\n      }\n    }\n  ]\n}"
 						}
 					},
 					"event": [
@@ -17857,6 +20059,356 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "Variants: generate the missing ones",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A product with its graph made no product: there is nothing to act on.",
+									"if (!pm.collectionVariables.get('graphItemId')) { pm.execution.skipRequest(); }"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('meta.generated: none created', () => pm.expect(pm.response.json().meta.generated.created).to.eql(0));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/items/:id/combinations/generate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"items",
+								":id",
+								"combinations",
+								"generate"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{graphItemId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/items/:id/combinations/generate` `{\"values\": {\"<field id>\": [value ids]}}`: the variants grid's Generate. Every combination of the values picked that the product does not have yet is created (one archived with the same values comes back); none is removed or changed. A field must be one the Generate panel offers for the product (published, not informational, of its categories) and each value a published value of it: 422 at its pointer otherwise. The generator's own refusals (an archived product, a field that is the product's option, another set of fields than its variants have, stock the product itself still holds) answer 409. Answers 200 with the product's variants and `meta.generated` {created, reordered}. Here the one value picked is the graph product's variant already: nothing is created. Needs Products: Edit.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"values\": {\n    \"{{erpVariantFieldId}}\": [\n      {{graphValueId}}\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Field visibility: read",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A product with its graph made no product: there is nothing to act on.",
+									"if (!pm.collectionVariables.get('graphItemId')) { pm.execution.skipRequest(); }"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('The visibility', () => pm.expect(pm.response.json().data.attributes).to.be.an('object'));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/items/:id/fields/:fieldId/visibility",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"items",
+								":id",
+								"fields",
+								":fieldId",
+								"visibility"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{graphItemId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "fieldId",
+									"value": "{{erpVariantFieldId}}",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`GET v1/alfa/items/:id/fields/:fieldId/visibility`: the field's Visibility popup on this product: the rule the product sets (null for none, the field's own rule then applies) and the state and summary the product's field shows. A field the product's fields popup does not list answers 404. Needs Products: View."
+					}
+				},
+				{
+					"name": "Field visibility: save (none, the field's own rule)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A product with its graph made no product: there is nothing to act on.",
+									"if (!pm.collectionVariables.get('graphItemId')) { pm.execution.skipRequest(); }"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('The visibility', () => pm.expect(pm.response.json().data.attributes).to.be.an('object'));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/items/:id/fields/:fieldId/visibility",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"items",
+								":id",
+								"fields",
+								":fieldId",
+								"visibility"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{graphItemId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "fieldId",
+									"value": "{{erpVariantFieldId}}",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`PUT v1/alfa/items/:id/fields/:fieldId/visibility` `{\"rule\": ...}`: the popup's save, the rule builder's rule as JSON (an object, or its text), each field it tests named by its id; `null` removes the product's rule, and the field's own rule applies. Needs Products: Edit.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rule\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Field actions: list",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A product with its graph made no product: there is nothing to act on.",
+									"if (!pm.collectionVariables.get('graphItemId')) { pm.execution.skipRequest(); }"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/items/:id/fields/:fieldId/actions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"items",
+								":id",
+								"fields",
+								":fieldId",
+								"actions"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{graphItemId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "fieldId",
+									"value": "{{erpVariantFieldId}}",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`GET v1/alfa/items/:id/fields/:fieldId/actions?filter[scope]=item&filter[scope_id]=<id>`: the action buttons the field's plugin offers now for one row of the product, `filter[scope]` item (the default), combination, option or order, `filter[scope_id]` the row's id (the product's for item). Each with id, label, mutates, enabled, requires_confirmation, confirmation_message and data."
+					}
+				},
+				{
+					"name": "Field action (one the field's plugin does not offer: refused)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A product with its graph made no product: there is nothing to act on.",
+									"if (!pm.collectionVariables.get('graphItemId')) { pm.execution.skipRequest(); }"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409 or 422', () => pm.expect([409, 422], pm.response.text().slice(0, 400)).to.include(pm.response.code));",
+									"if ([409, 422].includes(pm.response.code)) {",
+									"    pm.test('Answers the refusal in words', () => {",
+									"        const doc = pm.response.json();",
+									"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+									"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/items/:id/fields/:fieldId/actions/:actionId",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"items",
+								":id",
+								"fields",
+								":fieldId",
+								"actions",
+								":actionId"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{graphItemId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "fieldId",
+									"value": "{{erpVariantFieldId}}",
+									"description": "Sub-resource id."
+								},
+								{
+									"key": "actionId",
+									"value": "no_such_action",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/items/:id/fields/:fieldId/actions/:actionId`, the body the action's data, `{\"scope\": \"item\", \"scope_id\": 12, ...the plugin's own keys}` (none needed for the product's own row): one of the actions listed above, run through the field's plugin as the screen's button runs it. Answers 200 with `meta.action` (message, refresh, payload). Here the action is none the plugin offers: refused with the reason (409, or 422 when the plugin itself refuses it), nothing run. Needs Products: Edit, and Orders: Edit too on an order's line."
+					}
 				}
 			]
 		},
@@ -18452,6 +21004,491 @@
 							}
 						},
 						{
+							"name": "Issue a document (an invoice of one unit)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// A document of an earlier run is not this run's.",
+											"['issuedDocumentId', 'correctionDocumentId', 'replacementFingerprint', 'correctionFingerprint'].forEach(k => pm.collectionVariables.unset(k));"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const issued = (pm.response.json().meta || {}).document || {};",
+											"    pm.test('meta.document, an invoice', () => pm.expect(issued.doc_type).to.eql('core.invoice'));",
+											"    if (issued.id) { pm.collectionVariables.set('issuedDocumentId', String(issued.id)); }",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/documents",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"documents"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/documents` `{doc_type, id_series?, lines: {\"<line id>\": quantity}, charges?, print_note?, ...}`: the Documents panel's Issue Document. `doc_type` is a document type's alias (`v1/alfa/documenttypes`); `lines` are the order's lines by id, each with its quantity. A sales document also takes `is_combined` and the buyer (`buyer_name`, `buyer_vat_number`, `buyer_tax_office`, `buyer_activity`, `buyer_email`; one not sent is the one the form opens on); a credit takes `id_corrects` and `credit_destination`; a field the type does not take is refused at its pointer (422). Here the run's order, its invoice voided above, is invoiced again for one unit. Answers the order with `meta.document` (id, doc_type, number, total_tax_incl); the issuer's refusals answer 409. Needs the orders' Edit and the documents' Create permissions.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"doc_type\": \"core.invoice\",\n  \"lines\": {\n    \"{{lineId}}\": 1\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Replacement: preview",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// Issue a document issued nothing: there is nothing to act on.",
+											"if (!pm.collectionVariables.get('issuedDocumentId')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    const a = pm.response.json().data.attributes;",
+											"    pm.test('available is said', () => pm.expect(a.available).to.be.a('boolean'));",
+											"    if (a.available && a.fingerprint) { pm.collectionVariables.set('replacementFingerprint', a.fingerprint); } else { pm.collectionVariables.unset('replacementFingerprint'); }",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/documents/:id/replacement",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"documents",
+										":id",
+										"replacement"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{issuedDocumentId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`GET v1/alfa/documents/:id/replacement?buyer[buyer_name]=...`: the Void & Replace modal's preview, nothing changed. The buyer edits the query names go over the document's buyer (a credit note's replacement takes none). Answers `available`; when it is, the buyer, the preview and the `fingerprint` the replacement confirms; when not, the reason and its sentence."
+							}
+						},
+						{
+							"name": "Replace (void it and issue its replacement)",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// Issue a document issued nothing: there is nothing to act on.",
+											"if (!pm.collectionVariables.get('issuedDocumentId')) { pm.execution.skipRequest(); }",
+											"// The preview found no replacement available: there is nothing to confirm.",
+											"if (!pm.collectionVariables.get('replacementFingerprint')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('JSON:API item of type documents', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.data.type).to.eql('documents');",
+											"        pm.expect(doc.data.attributes).to.be.an('object');",
+											"    });",
+											"    pm.test('A new document', () => pm.expect(String(pm.response.json().data.id)).to.not.eql(pm.collectionVariables.get('issuedDocumentId')));",
+											"    pm.collectionVariables.set('issuedDocumentId', String(pm.response.json().data.id));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/documents/:id/replace",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"documents",
+										":id",
+										"replace"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{issuedDocumentId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/documents/:id/replace` `{reason, fingerprint, buyer?: {buyer_name?, ...}}`: the modal's Replace. The document is voided and its replacement issued, only when the fingerprint is the preview's; a refusal answers 409, nothing changed. Answers the replacement. Skipped when the preview found no replacement available.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"reason\": \"API collection: replaced by the test run\",\n  \"fingerprint\": \"{{replacementFingerprint}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Correction: preview",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    const a = pm.response.json().data.attributes;",
+											"    pm.test('available is said', () => pm.expect(a.available).to.be.a('boolean'));",
+											"    if (a.available && a.fingerprint) { pm.collectionVariables.set('correctionFingerprint', a.fingerprint); } else { pm.collectionVariables.unset('correctionFingerprint'); }",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/correction",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"correction"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`GET v1/alfa/orders/:id/correction?filter[source]=<document id>`: the correction modal's preview of what the order's documents call for, nothing issued: a credit note when the order is now below what its active documents cover, another sales document when it is above. Answers `available`, and when it is, `direction`, the `preview` and the `fingerprint` the issue confirms; when not, the reason and its sentence."
+							}
+						},
+						{
+							"name": "Correction: issue",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// The preview found nothing to correct.",
+											"if (!pm.collectionVariables.get('correctionFingerprint')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('The answer is the full order', () => { const a = pm.response.json().data.attributes; pm.expect(a).to.have.property('lines'); pm.expect(a).to.have.property('payments'); pm.expect(a).to.have.property('shipments'); pm.expect(a).to.have.property('order_total'); });",
+											"    const issued = (pm.response.json().meta || {}).document || {};",
+											"    pm.test('meta.document', () => pm.expect(issued.id).to.be.a('number'));",
+											"    pm.collectionVariables.set('correctionDocumentId', String(issued.id));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/orders/:id/correction",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"orders",
+										":id",
+										"correction"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{opsOrderId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "`POST v1/alfa/orders/:id/correction` `{fingerprint, id_source?}`: the modal's Issue. The proposal is worked out again and issued only when its fingerprint is the preview's; otherwise 409 with the modal's sentence and `meta.code`. Answers the order with `meta.document`. Skipped when the preview found nothing to correct.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"fingerprint\": \"{{correctionFingerprint}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Clean up: void the document issued above",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// Issue a document issued nothing: there is nothing to act on.",
+											"if (!pm.collectionVariables.get('issuedDocumentId')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('JSON:API item of type documents', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.data.type).to.eql('documents');",
+											"        pm.expect(doc.data.attributes).to.be.an('object');",
+											"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('issuedDocumentId')));",
+											"    });",
+											"    pm.test('Void', () => pm.expect(Number(pm.response.json().data.attributes.status)).to.eql(2));",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/documents/:id/void",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"documents",
+										":id",
+										"void"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{issuedDocumentId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "The invoice issued above (its replacement, when it was replaced), voided.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"reason\": \"API collection: voided by the test run\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
+							"name": "Clean up: void the correction",
+							"event": [
+								{
+									"listen": "prerequest",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"// No correction was issued.",
+											"if (!pm.collectionVariables.get('correctionDocumentId')) { pm.execution.skipRequest(); }"
+										]
+									}
+								},
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"exec": [
+											"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+											"if (pm.response.code === 200) {",
+											"    pm.test('JSON:API item of type documents', () => {",
+											"        const doc = pm.response.json();",
+											"        pm.expect(doc.data.type).to.eql('documents');",
+											"        pm.expect(doc.data.attributes).to.be.an('object');",
+											"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('correctionDocumentId')));",
+											"    });",
+											"    pm.test('Void', () => pm.expect(Number(pm.response.json().data.attributes.status)).to.eql(2));",
+											"    pm.collectionVariables.unset('correctionDocumentId');",
+											"}"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/vnd.api+json"
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/v1/alfa/documents/:id/void",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"v1",
+										"alfa",
+										"documents",
+										":id",
+										"void"
+									],
+									"variable": [
+										{
+											"key": "id",
+											"value": "{{correctionDocumentId}}",
+											"description": "Record id."
+										}
+									]
+								},
+								"description": "The correction issued above, voided. Skipped when none was issued.",
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"reason\": \"API collection: voided by the test run\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								}
+							}
+						},
+						{
 							"name": "Get one (no such document)",
 							"event": [
 								{
@@ -18649,7 +21686,7 @@
 					]
 				}
 			],
-			"description": "Invoices, credit notes and delivery notes. An issued document is legally immutable: it is read, rendered and voided, never edited or deleted. The requests read the invoice the run's order received in Orders, operations (run that folder first), and void it."
+			"description": "Invoices, credit notes and delivery notes. An issued document is legally immutable: it is read, rendered and voided, never edited or deleted. The requests read the invoice the run's order received in Orders, operations (run that folder first), and void it; then they invoice the order again for one unit through Issue Document, replace that invoice through Void & Replace when the shop allows it, preview the correction the order calls for (and issue it when there is one), and void what they issued."
 		},
 		{
 			"name": "Tasks",
@@ -19009,6 +22046,879 @@
 				}
 			],
 			"description": "What a save left to the shop's background work, and that work. A task is read by its creator or with the permission of its work (Tools for a job, the orders view for an order's single); to anyone else, and for a task that is gone, it answers 404, so a task's existence is never revealed. The list is Tools' only (403 otherwise). `meta.tasks` on a write's answer lists the jobs it queued or joined and, on an order, the singles it wrote, each with its self link here. The single read below is the one the status change in Orders, operations wrote."
+		},
+		{
+			"name": "Webhooks",
+			"item": [
+				{
+					"name": "Create",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// A fresh run id for the records this folder creates: names stay unique from run to run.",
+									"const run = (Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36)).toUpperCase();",
+									"pm.collectionVariables.set('run', run);",
+									"pm.collectionVariables.set('runLower', run.toLowerCase());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 201', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(201));",
+									"if (pm.response.code === 201) {",
+									"    pm.collectionVariables.set('webhookId', String(pm.response.json().data.id));",
+									"    pm.test('JSON:API item of type webhooks', () => {",
+									"        const doc = pm.response.json();",
+									"        pm.expect(doc.data.type).to.eql('webhooks');",
+									"        pm.expect(doc.data.attributes).to.be.an('object');",
+									"    });",
+									"    pm.test('The secret, given once', () => pm.expect(String(pm.response.json().data.attributes.secret)).to.match(/^[0-9a-f]{64}$/));",
+									"    pm.test('Paused', () => pm.expect(Number(pm.response.json().data.attributes.state)).to.eql(0));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks"
+							]
+						},
+						"description": "`POST v1/alfa/webhooks` `{name, url, topics, state?, batch_size?}`: a webhook of System, Webhooks, made by the screen's own model and form: the address checked (https only), the topics in the shop's order. The answer carries its signing `secret`, the one time it is ever given: keep it. The run's webhook is made paused (`state` 0), so the shop sends it no changes, at an address on example.com, a name reserved for examples. Needs Webhooks: Create.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"API collection {{run}}\",\n  \"url\": \"https://example.com/alfa-api-collection\",\n  \"topics\": [\n    \"order.status\"\n  ],\n  \"state\": 0\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));",
+									"    pm.test('Listed: the run\\'s webhook, without its secret', () => { const row = pm.response.json().data.find(r => String(r.id) === pm.collectionVariables.get('webhookId')); pm.expect(row).to.be.an('object'); pm.expect(row.attributes.secret).to.not.be.ok; });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks?filter[search]={{run}}&filter[state]=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks"
+							],
+							"query": [
+								{
+									"key": "filter[search]",
+									"value": "{{run}}"
+								},
+								{
+									"key": "filter[state]",
+									"value": "0"
+								}
+							]
+						},
+						"description": "`GET v1/alfa/webhooks`: the Webhooks screen's list, `filter[search]` (a word of the name or the address), `filter[state]` (1 enabled, 0 paused; another value answers 400), `list[ordering]` (name or id) and `list[direction]`. A webhook is never read with its secret, only `has_secret`. Needs Webhooks: View.\n\n**Returns per row:** id, name, url, topics, state, waiting, dead, last_attempt_at, last_ok, last_result"
+					}
+				},
+				{
+					"name": "Get one",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('JSON:API item of type webhooks', () => {",
+									"        const doc = pm.response.json();",
+									"        pm.expect(doc.data.type).to.eql('webhooks');",
+									"        pm.expect(doc.data.attributes).to.be.an('object');",
+									"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('webhookId')));",
+									"    });",
+									"    pm.test('has_secret, and no secret', () => { const a = pm.response.json().data.attributes; pm.expect(a.has_secret).to.be.ok; pm.expect(a.secret).to.not.be.ok; });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "**Returns:** id, name, url, topics, state, batch_size, has_secret, overlap_until, fault_status, fault_location, waiting, dead, last_attempt_at, last_ok, last_result, last_duration_ms, created, created_by, modified, modified_by\n\n`secret` is given only by the create and by New secret."
+					}
+				},
+				{
+					"name": "Update",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('JSON:API item of type webhooks', () => {",
+									"        const doc = pm.response.json();",
+									"        pm.expect(doc.data.type).to.eql('webhooks');",
+									"        pm.expect(doc.data.attributes).to.be.an('object');",
+									"        pm.expect(String(doc.data.id)).to.eql(String(pm.collectionVariables.get('webhookId')));",
+									"    });",
+									"    pm.test('Renamed', () => pm.expect(pm.response.json().data.attributes.name).to.eql('API collection ' + pm.collectionVariables.get('run') + ' (renamed)'));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`PATCH v1/alfa/webhooks/:id`: its name, address, topics, status (pause and resume) or changes per request, through the screen's save; what the body leaves out stays. A secret is never written here: 422, the secret has its own routes. Needs Webhooks: Edit, and Change State for the status.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"API collection {{run}} (renamed)\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "New secret",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('The new secret, given once', () => pm.expect(String(pm.response.json().data.attributes.secret)).to.match(/^[0-9a-f]{64}$/));",
+									"    pm.test('The replaced secret still signs', () => pm.expect(pm.response.json().data.attributes.overlap_until).to.be.ok);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/secret",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"secret"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/webhooks/:id/secret` `{\"rotation\": \"overlap\"}` (the default, no body needed) or `{\"rotation\": \"now\"}`: the screen's New secret. The answer carries the new secret, once. With overlap the replaced secret still signs beside it until `overlap_until`, about a day on, so the receiver can change over; with now it stops at once. Needs Webhooks: Edit."
+					}
+				},
+				{
+					"name": "Stop the replaced secret now",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('No overlap', () => pm.expect(pm.response.json().data.attributes.overlap_until).to.not.be.ok);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/secret/previous",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"secret",
+								"previous"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`DELETE v1/alfa/webhooks/:id/secret/previous`: the replaced secret that still signs beside the secret stops now. Answers the webhook. Needs Webhooks: Edit."
+					}
+				},
+				{
+					"name": "Stop the replaced secret (none: refused)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(409));",
+									"if (pm.response.code === 409) {",
+									"    pm.test('Answers the refusal in words', () => {",
+									"        const doc = pm.response.json();",
+									"        pm.expect(doc.errors).to.be.an('array').that.is.not.empty;",
+									"        pm.expect(String(doc.errors[0].title)).to.not.be.empty;",
+									"    });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/secret/previous",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"secret",
+								"previous"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "Asked again, with no replaced secret signing: 409."
+					}
+				},
+				{
+					"name": "Send test",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('meta.test', () => { const t = pm.response.json().meta.test; pm.expect(t.ok).to.be.a('boolean'); pm.expect(t).to.have.property('result'); });",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/test",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"test"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/webhooks/:id/test`, no body: the list's Send test. The shop posts the address one change of topic `ping`, signed as every request, and answers the webhook with its last attempt and `meta.test`: `ok` (whether a 2xx came back), `result` (the answer, or why it failed) and `title` (the screen's sentence). Needs Webhooks: Edit."
+					}
+				},
+				{
+					"name": "Deliveries: list",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`GET v1/alfa/webhooks/:id/deliveries`: the webhook's Deliveries tab, each change the shop owes or owed the address, newest first: `filter[work]` (running, waiting, attention, finished; another answers 400), `filter[search]` (#id, product:<id>, order:<id> or a word), `filter[date_start]` and `filter[date_end]` (UTC, when the change was made), `page[offset]` and `page[limit]`. The run's paused webhook is owed none. Needs Webhooks: View."
+					}
+				},
+				{
+					"name": "Deliveries: list (filter[work])",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('A list', () => pm.expect(pm.response.json().data).to.be.an('array'));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries?filter[work]=attention",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries"
+							],
+							"query": [
+								{
+									"key": "filter[work]",
+									"value": "attention"
+								}
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "The changes that need attention (`filter[work]=attention`): given up, or held."
+					}
+				},
+				{
+					"name": "Deliveries: retry the changes given up",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('meta.retry: none went back', () => pm.expect(pm.response.json().meta.retry.back).to.eql(0));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries/retry",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries",
+								"retry"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/webhooks/:id/deliveries/retry`, no body: Retry, the changes given up back in the queue, their attempts reset, oldest first and a batch at a time; one overtaken by a newer change is discarded instead. `meta.retry` says how many went back (`back`), how many were overtaken, whether more remain, and the screen's sentence. The deliveries' actions need Use Maintenance Tools."
+					}
+				},
+				{
+					"name": "Deliveries: discard the changes given up",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(200));",
+									"if (pm.response.code === 200) {",
+									"    pm.test('meta.discard: none', () => pm.expect(pm.response.json().meta.discard.discarded).to.eql(0));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries/discard",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries",
+								"discard"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/webhooks/:id/deliveries/discard`, no body: Discard, the changes given up never sent and no longer counted, kept with the finished ones until their retention ends. `meta.discard` says how many (`discarded`) and the screen's sentence."
+					}
+				},
+				{
+					"name": "Deliveries: read one (no such change)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 404', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries/:deliveryId",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries",
+								":deliveryId"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "deliveryId",
+									"value": "2147483647",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`GET v1/alfa/webhooks/:id/deliveries/:deliveryId`: one change, with what it is about and its state. A change that is not this webhook's answers 404, as here."
+					}
+				},
+				{
+					"name": "Deliveries: try one again now (no such change)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 404', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries/:deliveryId/retry",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries",
+								":deliveryId",
+								"retry"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "deliveryId",
+									"value": "2147483647",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`POST v1/alfa/webhooks/:id/deliveries/:deliveryId/retry`, no body: Try again now. A change given up goes back in the queue, a change waiting out its wait goes with the next delivery; the answer is the change with `meta.outcome` (code `back`, `overtaken` or `due`, and title). A change in another state answers 409; one that is not this webhook's 404, as here."
+					}
+				},
+				{
+					"name": "Deliveries: delete one (no such change)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 404', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id/deliveries/:deliveryId",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id",
+								"deliveries",
+								":deliveryId"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								},
+								{
+									"key": "deliveryId",
+									"value": "2147483647",
+									"description": "Sub-resource id."
+								}
+							]
+						},
+						"description": "`DELETE v1/alfa/webhooks/:id/deliveries/:deliveryId`: Delete, a finished change (sent or discarded), 204; one not finished answers 409, one that is not this webhook's 404, as here."
+					}
+				},
+				{
+					"name": "Delete",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 204', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(204));",
+									"if (pm.response.code === 204) {",
+									"    pm.test('No body', () => pm.expect(pm.response.text()).to.eql(''));",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "`DELETE v1/alfa/webhooks/:id`: the webhook with every change it was still owed, 204 with no body. Needs Webhooks: Delete."
+					}
+				},
+				{
+					"name": "Get one (deleted)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 404', () => pm.expect(pm.response.code, pm.response.text().slice(0, 400)).to.eql(404));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/vnd.api+json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v1/alfa/webhooks/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v1",
+								"alfa",
+								"webhooks",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{webhookId}}",
+									"description": "Record id."
+								}
+							]
+						},
+						"description": "The webhook deleted above: 404."
+					}
+				}
+			],
+			"description": "The shop's webhooks (System, Webhooks) and their deliveries, through the screen's own model, form and services, with its permissions. The folder makes one paused webhook of its own, reads and changes it, renews its secret, sends it a test, reads its deliveries and acts on the ones given up, and deletes it. A webhook's changes and the signature are in the Manual, Outgoing notifications."
 		}
 	],
 	"event": [
@@ -19107,7 +23017,7 @@
 			"value": ""
 		},
 		{
-			"key": "erpVariantField",
+			"key": "erpVariantFieldId",
 			"value": ""
 		},
 		{
