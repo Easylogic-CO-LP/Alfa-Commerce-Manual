@@ -115,7 +115,8 @@ publish the ones you serve.", and under it the line of each content language who
 language named by its title (see [Names in each language](#names-in-each-language)).
 
 The list shows the drag handle, **Status**, **Name**, **ISO code**, **Code3**, **Currency** and the ID. The name of a
-place inside another carries a dash for each level above it. **ISO code** holds a country's two letters, or a region's
+place inside another carries a dash for each level above it. **Currency** is the place's own, or for a place inside
+another left on **From the parent place**, the currency it takes from above, in grey: "Euro, from the parent place". **ISO code** holds a country's two letters, or a region's
 ISO 3166-2 code. A badge after the name says where a place stands with the list: **Retired** (its title says since
 when the list no longer has it) or **Own**, a place that is not linked to the list. A place of the list carries no
 such badge. A country's row also shows how many places the shop has inside it, at every level, once it has any
@@ -146,7 +147,7 @@ yet.
 | **Parent Place** | The place it is inside, or **No parent place** for a country. It lists every country, whatever its state, and the published places inside the published countries, never the place itself or one inside it. |
 | **Code**, **Code3** | A country's ISO 3166-1 codes, two and three letters, stored in capitals. Only a country has them. |
 | **ISO 3166-2 code** | Optional, for a place inside a country: its code, its country's two letters, a hyphen and one to three letters or digits, stored in capitals. A code of another country is refused. |
-| **Default Currency** | The currency a country normally uses |
+| **Default Currency** | The currency normally used in the place. **From the parent place** (the empty choice, the default): the currency of the nearest place above it that has one. For example, a region left on it inside a country whose currency is the euro shows the euro, and so does a town inside that region, unless the region or the town has a currency of its own. A country has no parent place, so a country left on it has none. The currency prices nothing: a visitor is priced in the currency chosen, else in the shop's default. In code, `PlaceTree::currencyOf($placeId)` gives the place's currency, its own or its nearest ancestor's, 0 for none. |
 | **Status** | Only a published place is offered: a place inside one that is not published is not offered either |
 | **Key in the list** | Read only, shown for a place of the list: its key there, which never changes. An update finds the place by it, keeping its number and the names and codes you changed. |
 | **Retired from the list** | Read only, shown once the list no longer has the place: the day the shop learned it. The place stays as it is, with its addresses, orders and rules; unpublish it when you no longer offer it. |

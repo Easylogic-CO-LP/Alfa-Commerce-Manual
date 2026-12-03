@@ -252,6 +252,11 @@ exist answers 404.
 **One record holds:** the same without `currency_name`, and with `include=translations` its `translations`; a list
 takes `include=translations` too.
 
+`currency_id` and `currency_name` are the place's own currency, as stored: `0` and an empty name for a place left on
+**From the parent place**, which takes the currency of the nearest place above it that has one (see
+[Countries and regions](../services/countries-and-regions.md#the-countriesregions-screen)). A write sends `0` to have
+the place take its parent's.
+
 - `name` follows the request's language, else the shop's default content language. A write gives the name per
   language in `translations`, as every translated resource does; a create needs it in the shop's default content
   language.
