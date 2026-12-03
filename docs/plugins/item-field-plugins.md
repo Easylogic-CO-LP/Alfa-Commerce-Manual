@@ -208,7 +208,8 @@ Both files are optional.
 | `params/value.xml` | `<fields name="valueparams">` | With each value of the field | Each value's `params_decoded` |
 
 Alfa stores both as JSON and never reads your settings. The field's own condition (ShowOn) is kept in the same
-JSON of the field, under `showon` and `showon_effect`, so do not use these two names in `params.xml`.
+JSON of the field, under `showon` and `showon_effect`, so do not use these two names in `params.xml`; see
+[Field conditions (ShowOn)](#field-conditions-showon).
 
 ## What happens next
 
@@ -249,6 +250,113 @@ category `com_alfa.pricing`.
 A guest sees item pages and fills carts. An item field plugin whose Access (Extensions: Plugins) is not Public is
 unavailable for guests, with every consequence above.
 :::
+
+## Field conditions (ShowOn)
+
+A condition says when an item field is active on the product page: "show **Engraving text** only while
+**Engraving** is **Yes**". Your plugin does not evaluate conditions: Alfa wraps your layout in a surface that carries
+the field's condition, and the same rule runs on the server for the first paint and in the browser at every change.
+
+### Where a condition is set
+
+| Where | Stored | It applies |
+|---|---|---|
+| The item field's form, tab **Visibility**: the rule builder, and **When inactive**, **Hide the field** (the default) or **Disable the field** | With the field, `showon` and `showon_effect` in its JSON | On every product that has the field |
+| A product's **Pricing & Combinations** tab: beside each field, the pencil **Set when this field is shown** opens **Field visibility** | In the field's settings for that product (`#__alfa_item_field_overrides`), under `showon`, beside your plugin's own keys | On that product, in place of the field's rule |
+
+Over the REST API, the field's rule is its `showon` and `showon_effect` (see [Item fields](../api/catalogue.md#item-fields)),
+and a product's rule is `PUT v1/alfa/items/:id/fields/:fieldId/visibility` (see
+[A field's visibility and actions on a product](../api/variants.md#a-fields-visibility-and-actions-on-a-product)).
+
+The rule has the shape of a checkout field's condition (see
+[Field conditions](./form-field-plugins.md#field-conditions-showon)): `match`, `action`, `rules` and nested groups. Its
+operands are the other item fields of the product, by number (`5.value`), and its values the ids of their values:
+
+```json
+{"match": "all", "action": "show",
+ "rules": [{"operand": "5.value", "operator": "in", "value": [12, 13]}]}
+```
+
+The builder offers, for an item field, **Is equal to** (`=`), **Is not equal to** (`!=`), **Is any of** (`in`), **Is
+none of** (`!in`), **Is empty** (`empty`) and **Is not empty** (`!empty`). Equality compares as text, so the id `12`
+and the `"12"` a browser posts match.
+
+With **Disable the field**, a field whose rule does not hold stays on the page, its inputs disabled; with **Hide the
+field** it is hidden.
+
+### The state on the product screen
+
+Each field on the **Pricing & Combinations** tab shows its condition on this product
+(`ItemFieldsAdminHelper::getShowonDisplay()`): a badge, the rule in words, or **Always shown**.
+
+| State | Badge | When |
+|---|---|---|
+| `set` | **Custom** | The product has its own rule for the field |
+| `inherited` | **Global** | Only the field's rule applies |
+| `none` | (none) | No rule, or a rule that reads a field this product does not have: the field always shows |
+| `invalid` | **Won't apply** | The rule reads a field shown after this one, or a specification's field: the storefront drops it |
+
+The REST read of a field's visibility gives the same `state` and `summary`.
+
+### What the storefront does with it
+
+The product page works out each field's rule once (`ItemFieldsHelper`): the product's own rule wins over the field's.
+The rule is then dropped, and the field always shows, when:
+
+- the field is one of the product's variant fields: a variant's values are its combinations, never a condition;
+- the rule reads a field the product does not have, a specification's field (a fixed value, never a choice), or a
+  field shown after this one (not chosen yet when this one is reached).
+
+A card in a list draws only the fields switched on for listings; a field whose rule reads a field of the product that
+the card does not draw is left off the card.
+
+The server paints first: a field whose rule does not hold is printed with `hidden`, unless it is set to be disabled
+(`InitialState::hiddenAttr()`), so nothing flashes before the browser takes over. The surface carries:
+
+| Attribute | What it is |
+|---|---|
+| `data-showon-name` | The field's number, the prefix of its address in a rule (`5` of `5.value`) |
+| `data-showon-type` | The field's type, your plugin's element |
+| `data-showon-rule` | The rule, as JSON; absent when the field has none |
+| `data-showon-effect` | `disable` when the field is set to be disabled |
+
+The browser's engine (`media/com_alfa/js/site/showon/showon-engine.js`) then reads the state of the form, evaluates
+each rule, and shows or hides each field, on load and on every `change`, `input` and `alfa:field-change`. A hidden
+field's inputs are disabled and no longer required: they are not posted, and they answer no other rule. Rules that
+reveal one another (A reveals B, B reveals C) settle in a few passes. A variant reload replaces the form and runs the
+engine on the new one.
+
+### Your plugin's part
+
+For a field drawn with ordinary inputs (radio buttons, a select, checkboxes) inside your layout, there is nothing to
+do: the engine reads the inputs that are checked or selected as `<number>.value`, an id, a list of ids, or `null`.
+
+A widget whose value is not in an ordinary input tells the engine how to read it, and says when it changes, as a
+checkout field's widget does:
+
+```js
+(window.alfaShowOn = window.alfaShowOn || []).push({
+    type: 'engraving',
+    value: function (name, form, surface) {
+        var picked = surface.querySelector('[aria-pressed="true"]');
+
+        return picked ? picked.dataset.valueId : null;
+    }
+});
+
+// Each time the widget changes the value:
+surface.dispatchEvent(new CustomEvent('alfa:field-change', { bubbles: true }));
+```
+
+`type` is your plugin's element, the field's `data-showon-type`. The function receives the field's number (as text),
+the form being read and the field's surface, and returns the value, a list of values, or `null`. A function that
+throws falls back to the ordinary inputs. It may be pushed before or after the engine loads.
+
+A field may also publish facts of its own, beside its value, as attributes on its surface: `data-state-<facet>`.
+`data-state-ready="1"` on the surface of field 14 is read as `14.ready`, and a rule can test it
+(`{"operand": "14.ready", "operator": "=", "value": "1"}`). The builder offers `.value` operands only, so such a rule is
+written as JSON, through the field's `showon` over the API. The server's first paint knows only the fields' values: a
+rule that reads a facet is settled in the browser.
 
 ## Language: the plugin carries its own strings
 
@@ -294,7 +402,8 @@ Rules every item field plugin follows:
   options. The variants grid and the variant window are on
   [Products in the administrator](../services/products-admin.md).
 - How Alfa finds the combination for a set of picks, and how stock and price follow it.
-- Field conditions (ShowOn) on item fields, and how a plugin publishes its own state for them.
+- Whether adding to the cart checks an item field's condition on the server. The browser disables a hidden
+  field's inputs, so they are not posted.
 - The full list of properties of the item, the field and the cart line that the events carry.
 - How the admin order line editor sends compositions and files, and how the storefront sends full compositions
   and uploads.
