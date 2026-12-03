@@ -468,7 +468,7 @@ A job still pending or running after its 2 seconds answers 202, here job 40, a c
 
 ```http
 HTTP/1.1 202 Accepted
-Location: /api/index.php/v1/alfa/tasks/40
+Location: https://your-shop.example/api/index.php/v1/alfa/tasks/40
 Retry-After: 5
 ```
 
@@ -489,8 +489,8 @@ Retry-After: 5
 }
 ```
 
-`Location` is the job's path on the site, with the site's own folder first when Joomla is installed in one
-(`/shop/api/index.php/v1/alfa/tasks/40`). `Retry-After` is always 5. The body is the job as a read gives it. A job that
+`Location` is the job's full address, in the form the request was made in, as a created record's is: without
+`index.php` for a request behind a rewrite that leaves it out. `Retry-After` is always 5. The body is the job as a read gives it. A job that
 is no longer pending or running, a failed one among them, answers 200 with the same body and neither header.
 
 You do not have to call `process`. The shop does its background work by itself, as described in

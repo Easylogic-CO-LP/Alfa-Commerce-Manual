@@ -22,8 +22,9 @@ What they have in common:
   saved." to it, unless it already says that nothing was saved or changed (see
   [Status codes](./overview.md#status-codes)). The 409 of a tool that is disabled or reports a failure, a 403, a 404,
   a 500 and a 503 are given as they are.
-- A route that starts background work answers 202, and `Location` names the task (`v1/alfa/tasks/41`), read at that
-  address (see [Tasks](./documents-and-tasks.md#tasks)). No route on this page sends `Retry-After`.
+- A route that starts background work answers 202, and `Location` names the task at its full address
+  (`https://your-shop.example/api/index.php/v1/alfa/tasks/41`), read at that address (see
+  [Tasks](./documents-and-tasks.md#tasks)). No route on this page sends `Retry-After`.
 - A list is read a page at a time with `page[offset]` and `page[limit]` (20 when left out, 100 at most, with the
   `page_limit` warning above it), and `meta.total` says how many there are.
 
@@ -172,7 +173,7 @@ The checklist of the Dashboard's setup card (see
 | `state` | string | Where the kept checklist stands: `never`, `running`, `complete`, `stale` or `failed`, as in [Where a check stands](#where-a-check-stands) |
 | `checked_at` | date text or null | When the checklist was last kept, UTC; null before the first |
 | `stale_since` | date text or null | When the shop changed after it, UTC |
-| `job` | object or null | The run waiting or running: `id`, `state` and `task`, the task's address (`v1/alfa/tasks/52`); null when there is none |
+| `job` | object or null | The run waiting or running: `id`, `state` and `task`, the task's full address, in the form the request was made in (`https://your-shop.example/api/index.php/v1/alfa/tasks/52`); null when there is none |
 | `failure` | string or null | Why the last run failed |
 | `counts` | object | `total` (the steps not ignored), `done`, `required`, `required_missing`, `recommended_missing`, `optional_missing` (the steps of each tier not done) and `ignored`. An ignored step counts in `ignored` only. |
 | `ready` | boolean | True when a checklist was kept and no required step is missing |

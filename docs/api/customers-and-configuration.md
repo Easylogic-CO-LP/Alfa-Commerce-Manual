@@ -497,7 +497,7 @@ The rule's **Reach**, as the card of its form shows it (see [Reach](../services/
 
 A `POST` with no body checks the rule as last saved. A small check is done in the request: the answer is 200, the read
 above with the new check. A large one is worked out by the rule's background job (`discount.reach`): the answer is 202,
-with the job's address in `Location` (`v1/alfa/tasks/40`), `Retry-After` in seconds, and
+with the job's full address in `Location` (`https://your-shop.example/api/index.php/v1/alfa/tasks/40`), `Retry-After` in seconds, and
 `"meta": {"reach": {"state": "working", "job_id": 40, "percent": 40}}`. Send the `POST` again after `Retry-After`: each
 ask moves the job on, joins it rather than starting another, and answers 200 once the check is done. A check that cannot
 be done answers 409 ("The reach check could not be done; the log says why."). A rule that does not exist answers 404.

@@ -10231,7 +10231,7 @@
 										}
 									]
 								},
-								"description": "`POST v1/alfa/discounts/:id/reach`, no body: the Reach card's Check again. 200 with the check when it is done now; 202 while the rule's background job works on it, with `Location` (the job, `v1/alfa/tasks/{id}`), `Retry-After` and `meta.reach`; asked again, the job is stepped once more. Needs Discounts: Edit."
+								"description": "`POST v1/alfa/discounts/:id/reach`, no body: the Reach card's Check again. 200 with the check when it is done now; 202 while the rule's background job works on it, with `Location` (the job's full address, `https://your-shop.example/api/index.php/v1/alfa/tasks/{id}`), `Retry-After` and `meta.reach`; asked again, the job is stepped once more. Needs Discounts: Edit."
 							}
 						},
 						{

@@ -524,7 +524,7 @@ Reconciliation or the Overpaid filter is on: it asks the reconciliation check to
 background work (see [Background work](../architecture/background-work.md)). A check that already waits or runs is
 joined, not asked twice. It takes no body and asks Orders: View.
 
-The answer is 202, with `Location` naming the task (`v1/alfa/tasks/:id`). Its data is the task, as
+The answer is 202, with `Location` naming the task at its full address (`https://your-shop.example/api/index.php/v1/alfa/tasks/:id`). Its data is the task, as
 [Tasks](./documents-and-tasks.md#tasks) reads it, with `joined`: `true` when the request joined a check that already
 waited or ran. Shortened:
 
