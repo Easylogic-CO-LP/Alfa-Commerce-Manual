@@ -119,8 +119,7 @@ mug that is also in the published category Mugs shows either way, and its link a
 With **Hidden**:
 
 - Every reader of the catalogue follows it, since it is part of `CatalogAccessPolicy::applyToItems()`: this listing,
-  the search, the modules, the products a text names (`{aitem 12}`, `{acategory 31 show=products}`), the REST API's
-  catalogue reads (`v1/alfa/catalog/items`) and the product page.
+  the search, the modules, the REST API's catalogue reads (`v1/alfa/catalog/items`) and the product page.
 - The product's page answers 404 to visitors. Whoever may edit products (**Items: Edit**) still opens it, as he opens a
   product that is not published: the categories' states are not asked for him, his access to them still is.
 - A cart already holding the product keeps its line, unavailable, with the sentence of an unpublished product's line:
@@ -283,6 +282,10 @@ count (see [The filters module](../modules/filters.md)).
 A menu item of the type **Manufacturers** lists the shop's manufacturers. Its **Display Options** hold **Only
 featured** (No by default): the page then lists the featured manufacturers alone (the star of the Manufacturers
 list), and its search and pages narrow them further. No address sets it.
+
+A manufacturer's own page answers 404 when the manufacturer is not published or does not exist, as a product's page
+does for a product that is not published. A user who may edit manufacturers also opens an unpublished one, as the
+Manufacturers list shows it to him; an archived or trashed one answers 404 to him too.
 
 ### The search module
 

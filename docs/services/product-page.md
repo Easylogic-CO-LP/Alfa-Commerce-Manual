@@ -10,8 +10,8 @@ description: What the storefront's product page shows and in what order, the sho
 
 The product page is the storefront's page of one product (`view=item`, drawn by `site/tmpl/item/default.php`). This page
 says what it shows, in what order, and what the shop sets for it: the sections and the place of each item field. The
-labels on it have a page of their own, [Labels](./labels.md), and so do the variables its texts hold,
-[Variables in texts](./text-variables.md).
+labels on it have a page of their own, [Labels](./labels.md), and so do the shortcodes its texts hold,
+[Shortcodes in texts](./shortcodes.md).
 
 ## What it does
 
@@ -52,7 +52,7 @@ The sections stand in this order (`PageSections::collect()`, `site/src/Helper/Pa
    **Sections** tab.
 5. The sections plugins contribute, in the order they contribute.
 
-A section without a title, or with nothing in its body once its variables are drawn, is left out. Each section's
+A section without a title, or with nothing in its body once its shortcodes are drawn, is left out. Each section's
 element id is `section-` followed by its place on the page: `section-description`, `section-specifications`,
 `section-12` for the shop's section 12 (its number, never its **Key**, which may change), `section-own-31` for a
 product's own section 31, `section-field-3` for a section the plugin of item field 3 adds, and for another plugin's,
@@ -61,9 +61,9 @@ the key its layout data gives.
 ### The Sections screen
 
 The shop's sections are records of their own, on the **Sections** screen, in the menu's **Product data** group. A
-section is a text: what it shows is its body, with the shop's variables, which each product page fills with its own
+section is a text: what it shows is its body, with the shop's shortcodes, which each product page fills with its own
 product's data. A section of `{ashipping}` shows the product's shipping methods, one of `{afield 3}` the values of field
-3, and a sentence with `{aproduct weight}` the product's weight (see [Variables in texts](./text-variables.md)).
+3, and a sentence with `{aproduct weight}` the product's weight (see [Shortcodes in texts](./shortcodes.md)).
 
 The list shows the drag handle, **Status**, the title with its key under it, **Placement**, **Categories** (**Every
 product** when none, with "and their subcategories" when they reach those, and "Except in" with the categories it is
@@ -73,7 +73,7 @@ ended, carries Joomla's pending or expired mark. Above the list a line says: "Ev
 and its specifications first, then these sections in this order, then the product's own sections. A section placed
 elsewhere on the page is shown there, in this order among the sections placed with it. Drag a row to move its section
 on the page." The order of the list is the order on the page, at each place, and a new section stands last. A section
-without a title of its own is named by its one variable (a field's name, Weight, Shipping methods), else by its key,
+without a title of its own is named by its one shortcode (a field's name, Weight, Shipping methods), else by its key,
 followed by "(no title of its own)". The list is searched by title or key and filtered by status.
 
 A section's form has the **Title** and the **Key** at the top, then two tabs. The first holds **What it shows**
@@ -84,9 +84,9 @@ publishing**, then who made and last changed the section, when, and its ID.
 
 | Field | What it does |
 |---|---|
-| **Title** | The section's heading, or its tab, per language. It needs one in the shop's default language, but when the body there is one variable alone, which titles the section with its own name in the page's language: the block's heading (**Shipping methods**) for `{ashipping}`, the field's name for `{afield 3}`, Weight for `{aproduct weight}`, the method's name for `{ashipping 2}`. A language left empty shows the default language's title. |
+| **Title** | The section's heading, or its tab, per language. It needs one in the shop's default language, but when the body there is one shortcode alone, which titles the section with its own name in the page's language: the block's heading (**Shipping methods**) for `{ashipping}`, the field's name for `{afield 3}`, Weight for `{aproduct weight}`, the method's name for `{ashipping 2}`. A language left empty shows the default language's title. |
 | **Key** | A label of the section for this screen, which may change at any time: nothing names the section by it. Left empty, it is made from the title in lower-case letters, digits and hyphens, at most 64 characters (**Warranty and returns** gives `warranty-and-returns`). A link to the section and a template name it by its number: `#section-12` for section 12. |
-| **Body** | The section's text, per language, with the editor's buttons and the variables of the panel beside it. For example, "We pack it with care and ship it in 1 to 3 working days." then `{aproduct weight}` on a line of its own shows "Weight: 0.6 kg" on a jumper, and the sentence alone on a product without a weight: a variable with nothing to show prints nothing, its line goes, and a section left with nothing is not shown. |
+| **Body** | The section's text, per language, with the editor's buttons and the shortcodes of the panel beside it. For example, "We pack it with care and ship it in 1 to 3 working days." then `{aproduct weight}` on a line of its own shows "Weight: 0.6 kg" on a jumper, and the sentence alone on a product without a weight: a shortcode with nothing to show prints nothing, its line goes, and a section left with nothing is not shown. |
 | **Variables** | The panel beside the editor (see [The Variables panel](#the-variables-panel)) |
 | **Placement on the product page** | Where the product page shows it: **With the sections under the product** (the default), or **Under the title**, **Under the price**, **Under the short description**, **In the description, after its text**, **Beside add to cart** or **In the buy box, with the specifications**, where it is a small block of its title and its content. For example, **Under the price** shows a section "Delivery in 2 days" right under the product's price. See [A section placed elsewhere on the page](#a-section-placed-elsewhere-on-the-page). |
 | **Status** | Only a published section is shown |
@@ -99,7 +99,7 @@ publishing**, then who made and last changed the section, when, and its ID.
 
 The key of a new section is made, while the **Key** box is empty, from the title in the shop's default language (the
 edit screen fills the box as you type the title, until you type a key of your own), else from a title in another
-language, transliterated in its language; else from the name of its one variable; else `section`. A key another
+language, transliterated in its language; else from the name of its one shortcode; else `section`. A key another
 section holds is saved with `-2`, `-3` after it, the first that is free, and the save says so: "The key ... is
 another section's, or one the product page gives its own sections: the section was saved with the key ...". The
 counter always goes after the key, so a number the key ends in, a year or a code, is the key's own and is never counted
@@ -110,7 +110,7 @@ key keeps the stored one.
 
 The save refuses, and saves nothing:
 
-- a section without a title in the shop's default language, unless its body there is one variable alone: "The section
+- a section without a title in the shop's default language, unless its body there is one shortcode alone: "The section
   needs a title in ..., the shop's default language: the product page does not show a section without one. Only a
   section whose content there is one variable alone, `{ashipping}` or `{afield 3}`, takes the variable's name as its
   title. Nothing was saved." A write that leaves the title or the body out, such as a REST `PATCH` of another field,
@@ -123,9 +123,9 @@ The save refuses, and saves nothing:
   Nothing was saved.";
 - a category newly chosen, in **Categories** or in **Except in**, that is archived or trashed, or inside one that is.
 
-A variable of the body that is not recognised does not stop the save. Each is named after it, in a warning, with what
-was meant, for every language the save wrote (`TextTokens::notices()`): a word in braces that looks like a variable
-but is not one (`{afeild 3}`), an old name (`{alfafield colour}`), a variable that names nothing, an option it does
+A shortcode of the body that is not recognised does not stop the save. Each is named after it, in a warning, with what
+was meant, for every language the save wrote (`TextTokens::notices()`): a word in braces that looks like a shortcode
+but is not one (`{afeild 3}`), an old name (`{alfafield colour}`), a shortcode that names nothing, an option it does
 not take, a value an option does not take, or one that cannot be read.
 
 A section deleted from the trash takes with it its texts, its categories and every product's row that replaces it.
@@ -139,36 +139,32 @@ The screen has permissions of its own, under **Options** > **Permissions**: View
 
 #### The Variables panel
 
-Beside the editor, the **Variables** panel lists what a click puts where the cursor is, in the language being written:
+Beside the editor, the **Variables** panel lists the shortcodes a click puts where the cursor is, in the language being
+written:
 
 - **Start from**, on a new section only: **Shipping methods** (`{ashipping}`), **Payment methods** (`{apayment}`),
   **The values of a field** (the fields below) and **Weight and dimensions** (`{aproduct weight}`,
-  `{aproduct dimensions}`), the variables of a usual section, to write around them.
+  `{aproduct dimensions}`), the shortcodes of a usual section, to write around them.
 - **Fields**: the fields of the section's categories and those of every category, or every field when the section
   names no category, each putting `{afield 3}` with **value** (`show=value`) and **name** (`show=label`) beside it.
 - **Product details**: the details that are not fields, weight, dimensions, SKU and the others, each with **value** and
   **name**.
 - **Payment methods**, **Shipping methods**: **All, as in the buy box** (`{apayment}`, the buy box's block), their
   **names** (`show=label`), then each published method, with its **name** and its **description** (`show=content`).
-- **Products and categories**: **A product...**, **A category...** and **A manufacturer...** open the editor's
-  **Alfa Commerce** window on its **Products**, **Categories** or **Manufacturers** tab, each to a user who may open
-  that list: a product's or a combination's link or card, whole or some of its parts, a category's cards, products or
-  path, a manufacturer's cards or products
-  (see [The Alfa Commerce window](./text-variables.md#the-alfa-commerce-window)).
 
-**Find a variable** hides those whose name and variable do not hold what is typed. When the categories change, the
-form asks the task `pagesection.variables` for the panel's fields and the **Shown on** count again, before anything is
-saved; when that fails it says "The fields and the count of the section's categories could not be drawn again. Save the
-section to see them." The panel is the layout `pagesection.variables` (its fields `pagesection.variables_fields`),
-overridden at `html/layouts/com_alfa/pagesection/variables.php`.
+**Find a variable** hides those whose name and shortcode do not hold what is typed. When the categories change, the
+form asks the task `pagesection.variables` for the panel's fields, the **Shown on** count and the checks again, before
+anything is saved; when that fails it says "The fields, the count and the checks of the section could not be drawn
+again. Save the section to see them." The panel is the layout `pagesection.variables` (its fields
+`pagesection.variables_fields`), overridden at `html/layouts/com_alfa/pagesection/variables.php`.
 
 What a section shows on a product's page:
 
-- Its title and its body, the variables drawn with the product's own data (see
+- Its title and its body, the shortcodes drawn with the product's own data (see
   [The texts run Joomla's content plugins](#the-texts-run-joomlas-content-plugins)).
 - A body that holds `{apayment}` or `{ashipping}` with no method's number and no `show=` draws that block, framed as in
   the buy form, wherever the section is placed. While such a section is shown on the product's page, has a title, and
-  the product neither hides it nor replaces its text with one without that variable, the buy form draws no block of
+  the product neither hides it nor replaces its text with one without that shortcode, the buy form draws no block of
   that kind. Outside the section's dates, or for a visitor its access level leaves out, the block stays in the buy
   form. `{ashipping show=label}` or `{ashipping 2}` leave the block in the buy form.
 - `{afield 3}` shows the values the product carries for field 3: for a field its combinations are made of, the values
@@ -186,7 +182,7 @@ placement or the categories change. They read the body in every language.
 
 | What it says | What it means |
 |---|---|
-| "The text names every shipping method (`{ashipping}`), but no shipping method is published with its plugin switched on, so the product pages show nothing there." | The body holds the kind's variable without a method's number (`{ashipping}`, `{ashipping show=label}`), and no method of that kind is published with its plugin installed and switched on. The same sentence names the payment methods for `{apayment}`. |
+| "The text names every shipping method (`{ashipping}`), but no shipping method is published with its plugin switched on, so the product pages show nothing there." | The body holds the kind's shortcode without a method's number (`{ashipping}`, `{ashipping show=label}`), and no method of that kind is published with its plugin installed and switched on. The same sentence names the payment methods for `{apayment}`. |
 | "The text names every shipping method (`{ashipping}`), but Show on item page is No on each of the 3 published, so the product pages show nothing there." | Methods of the kind are published and usable, but none is set to show on the product page. |
 | "`{ashipping 7}` names shipping method 7, and no shipping method has that number, so the product pages show nothing there." | The body names a method by a number no method of the kind has. |
 | "`{ashipping 4}` names Courier, which is not published, ..." | The method named is not published. |
@@ -228,9 +224,9 @@ The answer shows, in order:
    the section is not shown (Except in)."); the product in none of its categories ("The product is in none of the
    section's categories, nor in a category below them: Clothes.", without "nor in a category below them" when **And
    their subcategories** is **No**); the product hiding it on its **Sections** tab; no title in the shop's default
-   language while the text is not one variable alone; a text that shows nothing on this product ("each variable in it
+   language while the text is not one shortcode alone; a text that shows nothing on this product ("each variable in it
    has nothing to show here"); and the template's product page that does not print its placement, as the checks say it.
-3. The section as it stands on that page: its title, and its body with the shop's variables drawn with the product's
+3. The section as it stands on that page: its title, and its body with the shop's shortcodes drawn with the product's
    data. When the product writes its own text in the section's place on its **Sections** tab, that text is the one
    tried and shown, and a note says so.
 4. Each payment and shipping method the text names, "Shipping method Courier: shown", or "left out" with every reason:
@@ -239,9 +235,9 @@ The answer shows, in order:
    manufacturers ...", "It is only for the user groups Wholesale.", "It is only for these customers: ...", "The
    product's Allowed shipping methods leave it out.", or "No method has this number."; when none of these holds, "The
    product's buy box does not offer it to this visitor."
-5. What the administrator does not draw: "Product cards, categories and manufacturers (`{aitem}`, `{acategory}`,
-   `{amanufacturer}`) are drawn on the site only, so they are missing here." and "Joomla's plugin tags in the text, `{loadmodule}` for example, run on the
-   site only, so they show here as typed.", each when the text holds them.
+5. What the administrator does not draw: "Joomla's plugin tags in the text, `{loadmodule}` for example, run on the site
+   only, so they show here as typed.", when the text holds a code that is not one of the shop's shortcodes: a tag of
+   Joomla's content plugins, an extension's own code, or a shortcode written with another product's number.
 
 For example, a section "Wholesale terms" with **Access** Registered and **Categories** Clothes, tried on a mug with
 **Not logged in**, answers "The product's page does not show this section. Mug, opened by: Not logged in.", then "Its
@@ -260,7 +256,8 @@ How the trial judges:
 - The visitor is not an account: its user id is 0. A method or a product limited to named customers treats the trial
   as a guest, whatever group is chosen: such a method is left out with "It is only for these customers: ...", and such
   a product says the visitor cannot open it.
-- Product cards and Joomla's plugin tags are not drawn in the trial: the administrator draws the shop's variables only.
+- Joomla's plugin tags and an extension's codes are not drawn in the trial: the administrator draws the shop's
+  shortcodes only.
 - The trial needs the sections' **Edit** or **Create** permission. Without a product it says "Choose the product to try
   the section on."; with a user group deleted meanwhile, "The chosen user group no longer exists. Choose another
   visitor."; when it fails, "The section could not be tried on the product. Try again, or save the section and open the
@@ -290,7 +287,7 @@ out) adds nothing.
 
 A row that replaces a section holding the payment or the shipping block with an empty body keeps the block in the
 section, under the row's title when it gives one. A body of its own shows that text there, and the block goes back to
-the buy form unless that text holds the block's variable too; so does the switch, which hides the section.
+the buy form unless that text holds the block's shortcode too; so does the switch, which hides the section.
 
 A row of its own comes under the product, after the shop's sections there, in the order of the rows. A row of its own
 with nothing in it is not saved. The save refuses, naming the rows by their place in the list:
@@ -384,21 +381,21 @@ published section stands at such a place.", then one line for each page and the 
 
 ### The texts run Joomla's content plugins
 
-The short description, the description and the bodies of the shop's sections and of the product's own sections run Joomla's content plugins as an article's text does, in the context `com_alfa.item`: `{loadmodule}`,
-`{loadmoduleid}`, `{loadposition}`, e-mail cloaking, and the shop's variables, `{afield 3}`, `{aproduct weight}`,
-`{ashipping}` and the others, which Alfa Commerce draws with the product's own data (see
-[Variables in texts](./text-variables.md)). Each text runs them once a request, however often it is drawn; the body of
-one of the shop's sections that a product's row replaces with a body of its own does not run them. The description's
-own line breaks are drawn before a plugin adds its markup. What a block, a field or a plugin draws in a section is
-markup already and is left as it is.
+The short description, the description and the bodies of the shop's sections and of the product's own sections run
+Joomla's content plugins as an article's text does, in the context `com_alfa.item`: `{loadmodule}`, `{loadmoduleid}`,
+`{loadposition}`, e-mail cloaking, and the shop's shortcodes, `{afield 3}`, `{aproduct weight}`, `{apayment}` and
+`{ashipping}`, which Alfa Commerce draws with the product's own data (see [Shortcodes in texts](./shortcodes.md)).
+Each text runs them once a request, however often it is drawn; the body of one of the shop's sections that a product's
+row replaces with a body of its own does not run them. The description's own line breaks are drawn before a plugin
+adds its markup. What a block, a field or a plugin draws in a section is markup already and is left as it is.
 
 A category's description on its page (context `com_alfa.category`, when the page shows it) and a manufacturer's on its
-page (`com_alfa.manufacturer`) run them too. Their editors show the **Alfa Commerce** button, as a product's do.
+page (`com_alfa.manufacturer`) run them too.
 
-Everywhere else such a text is shown with its variables and plugin tokens taken out, so a token never shows as typed:
+Everywhere else such a text is shown with its shortcodes and plugin tokens taken out, so a token never shows as typed:
 the search index and every search result's line, the category cards of the catalogue module, the manufacturers list,
 and a page's meta description, which is made from the text as written (`AlfaHelper::metaDescription()`). See
-[Where a text is shown without them](./text-variables.md#where-a-text-is-shown-without-them).
+[Where a text is shown without them](./shortcodes.md#where-a-text-is-shown-without-them).
 
 A product's description and the body of a section, the shop's or the product's own, follow
 **When a translation is missing in a text** (**Options** > **General** > **Languages**): see
@@ -459,13 +456,13 @@ The places are the `FieldPlacement` enum (`administrator/src/Event/ItemFields/Fi
   Specifications section (the layout `item.fields_readonly`). Its form shows a note in place of the setting: it is
   shown in the buy box, where the customer chooses, and in catalogue-only mode its values are listed in the
   Specifications section; to show its values anywhere else on the page as well, put the field in a product's text, or
-  add a section of the field's variable, `{afield 12}`, in Product data > Sections, which lists the values the product
+  add a section of the field's shortcode, `{afield 12}`, in Product data > Sections, which lists the values the product
   offers, those of its published variants and of its options, for example Red, Blue.
 - A card of a listing knows no placement: an informational field is in the card's specifications, a field the
   customer chooses in the card's buy form, and in catalogue-only mode its values are listed read only there.
-- To show an informational field's values anywhere else as well, put it in a product's text with the **Fields** tab
-  of the editor's **Alfa Commerce** window (see [A field's values inside a text](#a-fields-values-inside-a-text)), or
-  add a section whose text holds `{afield 3}` under **Sections**.
+- To show an informational field's values anywhere else as well, write `{afield 3}` in a product's text (see
+  [A field's values inside a text](#a-fields-values-inside-a-text)), or add a section whose text holds `{afield 3}`
+  under **Sections**.
 
 Any other placement is refused for every writer, the REST API included: "The placement ... is not one of the places of
 the product page a field can be shown at. Nothing was saved." An empty one is the default.
@@ -501,11 +498,10 @@ for its layout), `field` (the entry above), `item` and `slot`.
 
 ### A field's values inside a text
 
-To show a field's values inside a text, a product's description or a section of the shop for example, write the
-variable `{afield 3}`, 3 being the field's number, or put it in with the **Fields** tab of the editor's **Alfa
-Commerce** window. A product's details, its payment and shipping methods, other products' cards and parts, categories
-and manufacturers have variables too. See
-[Variables in texts](./text-variables.md).
+To show a field's values inside a product's text, its description or a section of the shop for example, write the
+shortcode `{afield 3}`, 3 being the field's number (the **Fields** list shows it), or in a section of the shop click it
+in the **Variables** panel. A product's details and its payment and shipping methods have shortcodes too. See
+[Shortcodes in texts](./shortcodes.md).
 
 ## What happens next
 
@@ -540,11 +536,11 @@ its end, or misses one after its start.
 | You cannot tell why a section does not show on one product | Open the section and use **Try on a product** with that product and visitor: it names every reason |
 | A published product's page answers 404 to visitors | Each of its categories is unpublished, inside an unpublished category, or for other customers or user groups, while **Products of an unpublished category** is **Hidden** (see [The product listing](./listing.md#products-of-an-unpublished-category)). You still open it while you may edit products. |
 | A section of `{afield 3}` alone does not show | The product carries no value of field 3, or 3 is not the field's number (the **Fields** list shows the ID) |
-| A section shows its variable as typed | It is not one of the shop's variables (`{afeild 3}`, an old `{alfafield colour}`): the save named it in a warning. See [Variables in texts](./text-variables.md) |
+| A section shows its shortcode as typed | It is not one of the shop's shortcodes (`{afeild 3}`, an old `{alfafield colour}`): the save named it in a warning. See [Shortcodes in texts](./shortcodes.md) |
 | The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section whose text holds `{apayment}` or `{ashipping}` is shown on the product's page and draws it in its place, or no method of that kind has **Show on item page** on |
 | A field's form has no **Placement on the product page** | The field is not informational: a field the customer chooses is in the buy box, and in catalogue-only mode its values are a row of the Specifications section |
-| A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a section of its variable, `{afield 3}` |
-| `{afield 3}` prints nothing in an article | A field outside a product's page needs `item=` (see [Variables in texts](./text-variables.md)) |
+| A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a section of its shortcode, `{afield 3}` |
+| `{afield 3}` prints nothing in an article | A field names the product of the page it is on, and an article has none (see [Shortcodes in texts](./shortcodes.md#what-a-shortcode-names)) |
 | A tab never shows its section | The page has no tabs script (an override left out its layout), so the links jump instead |
 
 ## Not documented yet

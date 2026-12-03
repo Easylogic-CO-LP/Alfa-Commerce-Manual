@@ -49,7 +49,7 @@ is the class a plugin of that group extends; the base classes are in `administra
 | Search engines | `alfa-search` | `SearchEnginePlugin` | Nothing, on purpose | [Search engine plugins](./search-plugins.md) |
 | Feature plugins | `alfa` | None. Joomla's `CMSPlugin`. | Nothing | [Admin screens](./admin-screen-plugins.md) and [Admin panels](./admin-panels.md) |
 | Stock allocation | `alfa-inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
-| System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`, which also draws the variables of a text and adds the editor button **Alfa Commerce** (see [Variables in texts](../services/text-variables.md)). `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
+| System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`, which also draws the shortcodes of a text (see [Shortcodes in texts](../services/shortcodes.md)). `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
 
 For the five groups with a base class, Alfa checks that the plugin really extends it. A plugin in `alfa-payments`
 that does not extend `PaymentsPlugin` is refused.

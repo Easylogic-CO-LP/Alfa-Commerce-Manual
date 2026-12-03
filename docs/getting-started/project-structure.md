@@ -63,7 +63,7 @@ Alfa-Commerce/
 │   ├── webservices/alfa/            # Registers the REST API's routes
 │   ├── console/alfa/                # Console commands (alfa:tasks:run, alfa:tasks:prune, alfa:inventory:audit)
 │   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts); draws the
-│                                    # variables of a text and adds the editor button
+│                                    # shortcodes of a text
 │
 ├── modules/
 │   ├── mod_alfa_cart/          # Cart
@@ -162,7 +162,7 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | `administrator/files/places/` | The list of countries the package carries, with their English names, and the manifest that names every file of the list, here and on `cdn.alfacommerce.gr` |
 | `site/src/Service/Place/PlaceTree.php` | The tree of places as the shop reads it: a place's chain, its country, its name in each language |
 | `site/src/Service/Catalog/` | The storefront's related products, labels (`Labels`), and what a text's variables show: a field's values (`FieldValues`), a product's details (`ProductDetails`), the payment and shipping methods (`ProductMethods`) and the product cards (`ProductCards`) |
-| `site/src/Service/Content/TextVariables.php` | Draws the variables of a text with the layouts `site/layouts/tokens/` (see [Variables in texts](../services/text-variables.md)) |
+| `site/src/Service/Content/TextVariables.php` | Draws the shortcodes of a text with the layouts `site/layouts/tokens/` (see [Shortcodes in texts](../services/shortcodes.md)) |
 | `administrator/layouts/`, `site/layouts/` | The component's layouts. Each is rendered as Joomla renders a component's layouts, by its component (`com_alfa`) and its client, so a template overrides it at `html/layouts/com_alfa/<folder>/<name>.php`: the administrator template one of `administrator/layouts` (the Dashboard's cards, the inline editors, the price figures and the action buttons a plugin falls back to among them), the site template one of `site/layouts`, wherever it is drawn (in another component's page or a module too). The order e-mails' layouts are read from the default administrator template: see [Order e-mails](../architecture/order-emails.md#overriding-from-a-template). |
 | `administrator/sql/install.mysql.utf8.sql` | The complete database schema |
 | `plugins/webservices/alfa/src/Extension/Alfa.php` | The REST API's routes |

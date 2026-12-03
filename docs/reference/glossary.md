@@ -140,12 +140,10 @@ categories (with their subcategories or not, and except in others), within its p
 for example, as a small block. A product replaces one, hides one or adds sections of its own on its **Sections** tab.
 See [The product page](../services/product-page.md).
 
-**Variable.** A word in braces the shop writes in a text, which the page fills with a product's own data:
-`{afield 3}` (a field's name and values), `{aproduct weight}` (a detail of the product), `{apayment}` and `{ashipping}`
-(the methods), `{aitem 12}` (a product's card, or with `show=` its parts), `{acategory 31}` (a category's card, its
-subcategories, its first products or its path) and `{amanufacturer 3}` (a manufacturer's card or its first products).
-Alfa Commerce draws
-them in every text that runs Joomla's content plugins. See [Variables in texts](../services/text-variables.md).
+**Shortcode.** A word in braces the shop writes in a product's text or in a section of its page, which the page fills
+with the product's own data: `{afield 3}` (a field's name and values), `{aproduct weight}` (a detail of the product),
+`{apayment}` and `{ashipping}` (the methods). The section's editor offers them in its **Variables** panel. See
+[Shortcodes in texts](../services/shortcodes.md).
 
 **Featured.** A product, a category or a manufacturer marked by the star of its list. A menu item or a module set to
 featured ones only shows those, and the catalogue can list featured products first. See
