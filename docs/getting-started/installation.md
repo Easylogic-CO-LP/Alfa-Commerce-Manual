@@ -136,7 +136,7 @@ state it had (see [Updating](#updating)).
 | Payment and shipping | Standard (`alfa-payments/standard`), Standard (`alfa-shipments/standard`) |
 | Form fields | Text, Textarea, Phone, Choice and Country (`alfa-form-fields`: `text`, `textarea`, `tel`, `choice`, `country`) |
 | Item fields | Choice (`alfa-item-fields/choice`) |
-| Platform | `system/alfasync`, which also draws the variables of a text (`{afield 3}`, `{aitem 12}` and the others) and adds the editor buttons **Product field** and **Alfa product** (see [Variables in texts](../services/text-variables.md)); `webservices/alfa` (the REST API); `console/alfa` (the console commands) |
+| Platform | `system/alfasync`, which also draws the variables of a text (`{afield 3}`, `{aitem 12}` and the others) and adds the editor button **Alfa Commerce** (see [Variables in texts](../services/text-variables.md)); `webservices/alfa` (the REST API); `console/alfa` (the console commands) |
 | Modules | `mod_alfa_cart`, `mod_alfa_search`, `mod_alfa_filters`, `mod_alfa_items`, `mod_alfa_manufacturers`, `mod_alfa_categories`, `mod_alfa_catalog` (see [The catalogue module](../modules/catalog.md)), `mod_easy_articles` |
 | Libraries | libphonenumber and its locale data; dompdf and the four libraries it needs (php-font-lib, php-svg-lib, masterminds/html5, sabberworm/php-css-parser) |
 

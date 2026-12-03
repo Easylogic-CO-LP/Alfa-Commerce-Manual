@@ -147,8 +147,10 @@ Beside the editor, the **Variables** panel lists what a click puts where the cur
   **name**.
 - **Payment methods**, **Shipping methods**: **All, as in the buy box** (`{apayment}`, the buy box's block), their
   **names** (`show=label`), then each published method, with its **name** and its **description** (`show=content`).
-- **Products and categories**: **A product...** and **A category...** open the windows of the editor button **Alfa
-  product**, for a product's card or a category's first products.
+- **Products and categories**: **A product...**, **A category...** and **A manufacturer...** open the editor's
+  **Alfa Commerce** window on its **Products**, **Categories** or **Manufacturers** tab, each to a user who may open
+  that list: a product's link, card or parts, a category's cards, products or path, a manufacturer's cards or products
+  (see [The Alfa Commerce window](./text-variables.md#the-alfa-commerce-window)).
 
 **Find a variable** hides those whose name and variable do not hold what is typed. When the categories change, the
 form asks the task `pagesection.variables` for the panel's fields and the **Shown on** count again, before anything is
@@ -229,8 +231,8 @@ The answer shows, in order:
    manufacturers ...", "It is only for the user groups Wholesale.", "It is only for these customers: ...", "The
    product's Allowed shipping methods leave it out.", or "No method has this number."; when none of these holds, "The
    product's buy box does not offer it to this visitor."
-5. What the administrator does not draw: "Product cards and category grids (`{aitem}`, `{acategory}`) are drawn on the
-   site only, so they are missing here." and "Joomla's plugin tags in the text, `{loadmodule}` for example, run on the
+5. What the administrator does not draw: "Product cards, categories and manufacturers (`{aitem}`, `{acategory}`,
+   `{amanufacturer}`) are drawn on the site only, so they are missing here." and "Joomla's plugin tags in the text, `{loadmodule}` for example, run on the
    site only, so they show here as typed.", each when the text holds them.
 
 For example, a section "Wholesale terms" with **Access** Registered and **Categories** Clothes, tried on a mug with
@@ -383,7 +385,7 @@ own line breaks are drawn before a plugin adds its markup. What a block, a field
 markup already and is left as it is.
 
 A category's description on its page (context `com_alfa.category`, when the page shows it) and a manufacturer's on its
-page (`com_alfa.manufacturer`) run them too. Their editors show the editor buttons, as a product's do.
+page (`com_alfa.manufacturer`) run them too. Their editors show the **Alfa Commerce** button, as a product's do.
 
 Everywhere else such a text is shown with its variables and plugin tokens taken out, so a token never shows as typed:
 the search index and every search result's line, the category cards of the catalogue module, the manufacturers list,
@@ -442,15 +444,16 @@ The places are the `FieldPlacement` enum (`administrator/src/Event/ItemFields/Fi
 - An **informational** field is shown at its placement.
 - A field **the customer chooses** (a variation or an option) has no placement, whatever its row stores: it is in the
   buy form while the shop sells online, and in catalogue-only mode its values are listed read only as a row of the
-  Specifications section (the layout `item.fields_readonly`). Its form shows a note in place of the setting: "Shown in
-  the buy box, where the customer chooses, and in catalogue-only mode its values are listed in the Specifications
-  section. To show values anywhere else on the page, use an informational field: put it in a product's text with the
-  editor button Product field, or add a section of the field's variable, `{afield 12}`, in Product data > Sections."
+  Specifications section (the layout `item.fields_readonly`). Its form shows a note in place of the setting: it is
+  shown in the buy box, where the customer chooses, and in catalogue-only mode its values are listed in the
+  Specifications section; to show its values anywhere else on the page as well, put the field in a product's text, or
+  add a section of the field's variable, `{afield 12}`, in Product data > Sections, which lists the values the product
+  offers, those of its published variants and of its options, for example Red, Blue.
 - A card of a listing knows no placement: an informational field is in the card's specifications, a field the
   customer chooses in the card's buy form, and in catalogue-only mode its values are listed read only there.
-- To show an informational field's values anywhere else as well, put it in a product's text with the editor button
-  **Product field** (see [A field's values inside a text](#a-fields-values-inside-a-text)), or add a section whose
-  text holds `{afield 3}` under **Sections**.
+- To show an informational field's values anywhere else as well, put it in a product's text with the **Fields** tab
+  of the editor's **Alfa Commerce** window (see [A field's values inside a text](#a-fields-values-inside-a-text)), or
+  add a section whose text holds `{afield 3}` under **Sections**.
 
 Any other placement is refused for every writer, the REST API included: "The placement ... is not one of the places of
 the product page a field can be shown at. Nothing was saved." An empty one is the default.
@@ -487,8 +490,9 @@ for its layout), `field` (the entry above), `item` and `slot`.
 ### A field's values inside a text
 
 To show a field's values inside a text, a product's description or a section of the shop for example, write the
-variable `{afield 3}`, 3 being the field's number, or put it in with the editor button **Product field**. A product's
-details, its payment and shipping methods, and other products' cards have variables too. See
+variable `{afield 3}`, 3 being the field's number, or put it in with the **Fields** tab of the editor's **Alfa
+Commerce** window. A product's details, its payment and shipping methods, other products' cards and parts, categories
+and manufacturers have variables too. See
 [Variables in texts](./text-variables.md).
 
 ## What happens next

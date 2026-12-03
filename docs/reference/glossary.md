@@ -142,7 +142,9 @@ See [The product page](../services/product-page.md).
 
 **Variable.** A word in braces the shop writes in a text, which the page fills with a product's own data:
 `{afield 3}` (a field's name and values), `{aproduct weight}` (a detail of the product), `{apayment}` and `{ashipping}`
-(the methods), `{aitem 12}` (a product's card), `{acategory 5}` (a category's first products). Alfa Commerce draws
+(the methods), `{aitem 12}` (a product's card, or with `show=` its parts), `{acategory 31}` (a category's card, its
+subcategories, its first products or its path) and `{amanufacturer 3}` (a manufacturer's card or its first products).
+Alfa Commerce draws
 them in every text that runs Joomla's content plugins. See [Variables in texts](../services/text-variables.md).
 
 **Featured.** A product, a category or a manufacturer marked by the star of its list. A menu item or a module set to

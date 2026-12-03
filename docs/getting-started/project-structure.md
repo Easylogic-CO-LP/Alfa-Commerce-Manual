@@ -63,7 +63,7 @@ Alfa-Commerce/
 │   ├── webservices/alfa/            # Registers the REST API's routes
 │   ├── console/alfa/                # Console commands (alfa:tasks:run, alfa:tasks:prune, alfa:inventory:audit)
 │   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts); draws the
-│                                    # variables of a text and adds the editor buttons
+│                                    # variables of a text and adds the editor button
 │
 ├── modules/
 │   ├── mod_alfa_cart/          # Cart
