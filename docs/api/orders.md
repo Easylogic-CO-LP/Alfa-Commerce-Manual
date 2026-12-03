@@ -370,6 +370,10 @@ permission it asks: Orders: Edit, and for the status Orders: Change State with O
 | `DELETE v1/alfa/orders/:id/shipments/:shipmentId` | Removes a parcel |
 | `POST v1/alfa/orders/:id/status` | Changes the order's status |
 
+Four more of the order screen's operations have sections of their own below, with the permissions they ask:
+[Pay from credit](#pay-from-credit), [Issue Document](#issue-document), [Correction](#correction) and
+[Plugin actions](#plugin-actions).
+
 ### Lines
 
 **Add.** `id_item` and `quantity` (a whole number, 1 or more). An item with combinations also needs
@@ -725,6 +729,181 @@ A cancelled order is not brought back by accident:
 ```json
 {"errors":[{"title":"Order is in the cancelled family; send \"force\": true to reinstate it","code":409}]}
 ```
+
+### Pay from credit
+
+`POST v1/alfa/orders/:id/credit-payments` is the payments panel's **Pay from credit**: a payment of the order from its
+customer's credit account (see [A customer's credit](./customers-and-configuration.md#a-customers-credit)). It asks
+**Orders: Edit**, and goes through the ledger the button runs (`CustomerCreditLedger::payOrder()`).
+
+```json
+{"amount": "12.50"}
+```
+
+`amount` is in the shop's currency, a number or a decimal string with at most that currency's decimals, never rounded.
+The answer is 200 with the order, the new payment in its `payments`, and `meta.credit_payment`:
+
+```json
+{"meta": {"credit_payment": {"payment_id": 88, "amount": "12.50", "balance_after": "12.50"}}}
+```
+
+`payment_id` is the payment recorded, and `balance_after` what the customer's account holds after it.
+
+Refused with 422 at its pointer, nothing paid: no `amount` (`/amount`: "amount: required"), an amount that cannot be
+read or has too many decimals, an amount of 0 or less ("amount: an amount greater than zero"), and any other key
+("not a field of this request; it takes amount"). The ledger's refusals answer 409 with its sentence: an order of a
+guest, which has no account; more than the order still owes, or than the account holds; an order in another currency
+than the shop's.
+
+### Issue Document
+
+`POST v1/alfa/orders/:id/documents` is the order's Documents panel's **Issue Document** form, run by its code
+(`OrderDocumentIssue::issue()`). It asks **Orders: Edit** and **Sales Documents: Create**, as the form does. What a
+document is and what the issuer checks is in [Documents](../services/documents.md).
+
+An invoice of two lines and the shipping charge:
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/orders/1234/documents" \
+  -d '{"doc_type": "core.invoice", "lines": {"4511": 1, "4512": 2}, "charges": {"shipping": [310]},
+       "buyer_name": "Example Ltd", "buyer_vat_number": "EL123456789"}'
+```
+
+| Key | What it is |
+|---|---|
+| `doc_type` | Required. The document type's alias, for example `core.invoice`, `core.retail_receipt`, `core.credit_invoice` |
+| `id_series` | The series that numbers it; left out, the type's default series |
+| `lines` | Required. The order's lines by their id, each with its quantity. On a credit, the lines of the document it corrects. |
+| `charges` | The charges it takes: `{"shipping": [ids], "fees": [ids]}`. A credit may also state `amounts`, `{"shipping": {"310": "4.00"}, "fees": {...}, "rules": {...}}`, as its form does. |
+| `print_note` | The remark printed on the document |
+| `is_combined`, `buyer_name`, `buyer_vat_number`, `buyer_tax_office`, `buyer_activity`, `buyer_email` | A sales document's: whether it also serves as the delivery note, and its buyer. A buyer field left out is the one the form opens on. |
+| `id_corrects`, `credit_destination` | A credit's: the document it corrects (required), and `"credit_account"` to put the credit in the customer's credit account, or `""` (the default) to refund it by hand |
+| `movement_purpose`, `carrier_name`, `vehicle_number` | The transport block, taken only by a type that shows it |
+
+The answer is 200 with the order, and the document issued in `meta.document`:
+
+```json
+{"meta": {"document": {"id": 501, "doc_type": "core.invoice", "number": "INV-000214", "total_tax_incl": "86.80"}}}
+```
+
+A credit with `"credit_destination": "credit_account"` is then paid into the customer's account, as a step of its own
+(`OrderDocumentIssue::payIn()`), and the answer adds `meta.credit_pay_in`: `state` is `paid_in` (with `balance_after`),
+`already_paid_in`, `waits` (the note's row in the Documents panel offers the pay-in again) or `refused`, with `reason`.
+The credit note is issued whichever it is.
+
+Refused with 422 at its pointer, nothing issued:
+
+| Pointer | When |
+|---|---|
+| `/doc_type` | Not the alias of a document type; the sentence lists them |
+| `/<key>` | A key the type does not take, as the form does not show it: "not a field of a core.invoice; it takes ..." |
+| `/id_series`, `/id_corrects` | Not a whole number: "an id, a whole number" |
+| `/id_corrects` | A credit without it: "required: the id of the document the credit corrects" |
+| `/credit_destination` | Not `"credit_account"` or `""` |
+| `/lines` | Missing, or not an object: "required: the lines by their id, each with its quantity", with the example `{"12": 1}` |
+| `/lines/4511` | A key that is not a line's id, or a quantity that is not above zero |
+| `/charges`, `/charges/shipping/0`, `/charges/amounts` | Charges not in the shape above; `amounts` on a document that is not a credit |
+| `/print_note`, `/buyer_name`, ... | Not text |
+
+The fields are checked one at a time: the answer names the first field refused. The issuer's own refusals answer 409
+in the words the form shows (see [What it refuses](../services/documents.md#what-it-refuses)). A shop whose documents are issued by an external system (Options, Documents) answers 409 ("Documents are issued
+by your external system (see Options > Documents).").
+
+### Correction
+
+When an order changes after its documents were issued, the order screen offers a **correction**: only the difference is
+issued and the documents are kept. An order now worth less than its documents cover gets a credit note against one of
+them, for the difference and never for more than that document has left to credit. An order now worth more gets
+another sales document of the same type, for the part not documented yet. The correction is worked out by the code of
+the screen's correction window (`IncrementalCorrection`), and asks **Orders: Edit** and **Sales Documents: Create**.
+
+`GET v1/alfa/orders/:id/correction` previews it, nothing issued. `filter[source]` names the document a credit is made
+against: an order worth less needs it, and without it the answer is `no_source_document` ("A credit has to name the
+issued document it corrects. Open the correction from that document."). The answer:
+
+```json
+{"data": {"type": "orders", "id": "1234", "attributes": {
+  "id": 1234, "id_source": 0, "available": true, "reason": null, "sentence": null,
+  "direction": "negative", "preview": {...}, "fingerprint": "9f2c41e0..."}}}
+```
+
+| Key | What it is |
+|---|---|
+| `available` | Whether a correction can be issued now |
+| `direction` | `negative` (a credit note), `positive` (another sales document) or `none` |
+| `preview` | The document as it would be issued, as [preview()](../services/documents.md#preview) gives it |
+| `fingerprint` | The preview's fingerprint, sent back to issue it |
+| `reason`, `sentence` | When it is not available, why: the code and the window's sentence. `no_drift` is an order its documents match ("This order is reconciled: its active documents cover exactly what it currently holds, so there is nothing to correct."); the others name a missing or disabled document type or series, a document with nothing left to credit, or a difference no amount expresses, such as a tax rate that changed (`semantic_mismatch`). |
+
+`POST v1/alfa/orders/:id/correction` issues it:
+
+```json
+{"fingerprint": "9f2c41e0...", "id_source": 501}
+```
+
+The correction is worked out again and issued only when its fingerprint is the one sent. The answer is 200 with the
+order and `meta.document`, as [Issue Document](#issue-document) gives it. When the order changed since the preview,
+nothing is issued and the answer is 409 with `meta.code` `preview_changed` and the sentence "The correction changed
+since it was previewed, because the order changed in the meantime. Nothing was issued. Review it again."; any other
+reason the correction is not available answers 409 the same way, with its code. Refused with 422, nothing issued: no
+`fingerprint` (`/fingerprint`: "required: the fingerprint of the preview read at GET .../correction"), an `id_source`
+that is not a whole number, and any other key. The issuer's refusals and an external issuer answer 409, as for
+[Issue Document](#issue-document).
+
+### Plugin actions
+
+A payment or shipment plugin may offer buttons on the order's payments and parcels: capture, refund at the provider,
+print a voucher, and the like (see [Payment plugins](../plugins/payment-plugins.md) and
+[Shipment plugins](../plugins/shipment-plugins.md)).
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/orders/:id/actions` | The actions offered now on each payment and parcel, as the order screen's buttons show them (`ActionRegistry::orderActions()`) | Orders: Edit |
+| `POST v1/alfa/orders/:id/payments/:paymentId/actions/:actionId` | Runs a payment plugin's action on one payment | Orders: Edit, and what the action asks |
+| `POST v1/alfa/orders/:id/shipments/:shipmentId/actions/:actionId` | Runs a shipment plugin's action on one parcel | Orders: Edit, and what the action asks |
+
+The read gives the actions by row:
+
+```json
+{"data": {"type": "orders", "id": "1234", "attributes": {
+  "id": 1234,
+  "payments": {"88": [{"id": "capture", "label": "Capture", "enabled": true, "mutates": true,
+                       "requires_confirmation": true, "confirmation_message": "Capture the payment?", "...": "..."}]},
+  "shipments": {}}}}
+```
+
+Each action has `id`, `label`, `icon`, `class`, `requires_confirmation`, `confirmation_message`, `enabled`, `tooltip`,
+`metadata`, `priority`, `button_layout`, `mutates` (whether it changes something), `data` and `starts_refund`.
+
+A run goes through the code of the action page the button opens (`ActionRegistry::resolveActionPage()`), and takes:
+
+```json
+{"once": "capture-88-2026-12-03", "fields": {}}
+```
+
+`once` is a key of your own, up to 200 characters. An action that changes something runs once per key, as the page's
+form runs once per click: a request sent again with the same key is not run again, so a retry after a lost answer
+cannot capture twice. `fields` holds the action's form fields, as its form posts them, and may be left out.
+
+The answer is 200:
+
+```json
+{"data": {"type": "orders", "id": "1234", "attributes": {
+  "id": 1234, "payment_id": 88, "action": "capture", "success": true,
+  "message": "Payment captured.", "refresh": true, "redirect_url": null, "layout": null}}}
+```
+
+`message` is the plugin's sentence, `refresh` whether the order screen would read the order again, and `layout` the
+name of a page of the plugin's own, when the action answers with one (a form whose submit is the action's `_do`).
+
+Refused with 422 at its pointer: no `once`, or one longer than 200 characters (`/once`: "send once, a key of your
+own for this action (up to 200 characters): a request repeated with the same key is not run again."), and `fields`
+that is not an object (`/fields`). The plugin's refusal answers 422 with its sentence ("The plugin refused the action."
+when it gives none); a key already used answers 422 with "This action was not run again: it had already been
+submitted, or it was not started from its button. ...". A payment or parcel of another order answers 404. An action
+that asks more than Orders: Edit, such as a refund report form, which also asks the permission to resolve refunds, is
+refused with 403 to a caller without it.
 
 ## Order statuses
 

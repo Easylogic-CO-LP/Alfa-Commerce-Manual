@@ -13,8 +13,9 @@ Read [the overview](./overview.md) first. It has the rules every route follows.
 ## Documents
 
 A document is an invoice, a credit note or another paper issued for an order. Once issued it is never changed and
-never deleted. So the API reads a document, draws it, and voids it. Nothing else. Documents are issued by the
-shop itself, for example when an order reaches a status that issues one. See
+never deleted. So the API reads a document, draws it, voids it, and replaces it (void and issue again). Documents are
+issued by the shop itself, for example when an order reaches a status that issues one, and on an order with
+[Issue Document](./orders.md#issue-document) and [Correction](./orders.md#correction). See
 [Documents](../services/documents.md).
 
 | Method and address | What it does |
@@ -24,6 +25,8 @@ shop itself, for example when an order reaches a status that issues one. See
 | `GET v1/alfa/documents/:id/html` | The document as the customer receives it, as HTML |
 | `GET v1/alfa/documents/:id/pdf` | The same as a PDF |
 | `POST v1/alfa/documents/:id/void` | Voids the document |
+| `GET v1/alfa/documents/:id/replacement` | Previews its **Void & Replace** ([below](#void-and-replace)) |
+| `POST v1/alfa/documents/:id/replace` | Voids it and issues its replacement |
 
 Filters of the list: `filter[search]`, `filter[doc_type]`, `filter[status]`, `filter[id_order]`, and
 `filter[date_start]` and `filter[date_end]`, the document's issue time (UTC), both bounds included (see
@@ -46,8 +49,7 @@ together with the four libraries it needs, so the route works with no extra step
 If one of them has been removed or disabled, the route answers 503 with a sentence that names the library and says
 that the print view shows the document; the notification centre tells the administrators.
 
-**Void.** The only correction of an issued document. The document and its number stay; it is marked void with
-your reason. A reason is needed (400 without one, 500 characters at most). Only an issued document can be voided:
+**Void.** The document and its number stay; it is marked void with your reason. A reason is needed (400 without one, 500 characters at most). Only an issued document can be voided:
 a second void is refused with 409, and so is a void of a document that corrective documents not voided name (void
 those first). The token's user needs the documents' Change State permission.
 
@@ -85,6 +87,56 @@ After a void, `status` is 2 and `voided_at`, `voided_by` and `void_reason` are f
 ```json
 {"errors":[{"title":"DocumentIssuer: void failed: document #1 is not issued; only issued documents can be voided.","code":409}]}
 ```
+
+### Void and Replace
+
+A document with a mistake in its buyer, or a tax rate that changed after it was issued, is put right by voiding it and
+issuing a replacement in one act: the order screen's **Void & Replace** window, run by its code (`VoidAndReplace`). Both
+routes ask the permission **Void & Replace Sales Documents**, which the window asks. See
+[replace(): void and replace](../services/documents.md#replace-void-and-replace).
+
+`GET v1/alfa/documents/:id/replacement` previews it, nothing changed. The buyer fields to change go in the query:
+
+```bash
+curl -H "X-Joomla-Token: YOUR_TOKEN" \
+  "https://your-shop.example/api/index.php/v1/alfa/documents/501/replacement?buyer[buyer_name]=Example%20Ltd&buyer[buyer_vat_number]=EL123456789"
+```
+
+```json
+{"data": {"type": "documents", "id": "501", "attributes": {
+  "id": 501, "available": true, "reason": null, "sentence": null, "detail": null, "credit": false,
+  "buyer": {"buyer_name": "Example Ltd", "buyer_vat_number": "EL123456789", "...": "..."},
+  "surviving": [], "preview": {...}, "fingerprint": "c07d93aa..."}}}
+```
+
+| Key | What it is |
+|---|---|
+| `available` | Whether the document can be replaced now |
+| `credit` | Whether it is a credit note. A credit note's replacement is made out to the buyer of the document it corrects, and takes no buyer change. |
+| `buyer` | The buyer the replacement is made out to: the document's, with the changes the query names (`buyer_name`, `buyer_vat_number`, `buyer_tax_office`, `buyer_activity`, `buyer_email`) |
+| `surviving` | What the voided document's claims pass on to the replacement |
+| `preview` | The replacement as it would be issued, as [preview()](../services/documents.md#preview) gives it |
+| `fingerprint` | The preview's fingerprint, sent back to replace |
+| `reason`, `sentence`, `detail` | When it is not available, why: the code, the window's sentence, and the detail |
+
+`POST v1/alfa/documents/:id/replace` replaces it:
+
+```json
+{"reason": "Issued to the wrong buyer", "fingerprint": "c07d93aa...",
+ "buyer": {"buyer_name": "Example Ltd", "buyer_vat_number": "EL123456789"}}
+```
+
+The document is voided with `reason` and the replacement issued, only when the fingerprint is the preview's. The answer
+is 200 with the replacement, a new document with a number of its own. The document replaced now has `status` 2 and
+`reason` as its `void_reason`. A read of the replacement does not name the document it replaces. The replacement of
+a credit note that went to the customer's credit account goes there too, the account asked before it is numbered; the
+answer then adds `meta.credit_pay_in`, as [Issue Document](./orders.md#issue-document) gives it.
+
+Refused with 422 at its pointer, nothing changed: no `reason` (`/reason`: "Voiding requires a reason."), no `fingerprint`
+(`/fingerprint`: "send fingerprint, the one of the preview read at GET .../replacement."), `buyer` that is not an object
+of the five buyer fields as text (`/buyer/<key>`), and any other key. A refusal of the act answers 409 in the window's
+words, among them a fingerprint that is no longer the preview's (the document or its order changed). A shop whose
+documents are issued by an external system answers 409. A document that does not exist answers 404.
 
 ## Document types
 
