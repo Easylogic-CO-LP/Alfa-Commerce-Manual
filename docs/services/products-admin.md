@@ -50,6 +50,18 @@ The toolbar: **New**; **Actions** with **Publish**, **Unpublish**, **Feature**, 
 `core.admin` on Alfa Commerce), **Batch** and **Check-in** (**Items: Edit**); **Empty trash** on the trashed products
 (**Items: Delete**); **Options**.
 
+**Edit locks.** Every list of Alfa Commerce locks its records as Joomla's Articles list does. A record open in its form
+is checked out to the staff member who opened it until the form is saved or closed, and the list shows a padlock with
+who holds it and since when; the Cart rules, Item fields, Checkout fields and Checkout field groups lists show it too,
+and a checkout field and a checkout field group are locked while open in their form, as every other record is. The
+padlock releases the lock for a user with the list's Edit or Create permission when the lock is the user's own, and,
+when someone else holds it, only for a user who may use **System** > **Global Check-in**; to anyone else it is shown,
+not clickable. **Check-in** in the toolbar runs the same rule on the records ticked: a lock someone else holds stops it
+there with Joomla's sentence, the records before it released. Joomla's **System** > **Global Check-in** lists and
+releases the locks of every Alfa Commerce table that has them. Over the REST API the same Check-in is
+`POST v1/alfa/<list>/checkin`, by the same rule (see
+[Change status, Feature and Check-in](../api/overview.md#change-status-feature-and-check-in)).
+
 **Batch** files the checked products under a category or a manufacturer, sets the users or the user groups they are
 shown to, and gives or takes labels: **Labels to add**, placed with **Their card position**,
 **Their product page position** and **Their image corner**, and **Labels to remove**. See
