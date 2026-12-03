@@ -180,6 +180,7 @@ const sidebars: SidebarsConfig = {
         'api/orders',
         'api/documents-and-tasks',
         'api/notifications',
+        'api/shop-tools',
       ],
     },
   ],

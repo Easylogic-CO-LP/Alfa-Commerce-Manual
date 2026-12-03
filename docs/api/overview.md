@@ -11,7 +11,7 @@ description: "The REST API of Alfa Commerce: how to call it, how to run the Post
 Alfa Commerce has a REST API: other programs read and change the shop's data over HTTP, as JSON. It is built on
 Joomla's own Web Services, so the address, the token and the shape of the answers are Joomla's.
 
-This page has the rules that hold for every route. The routes themselves are on five pages:
+This page has the rules that hold for every route. The routes themselves are on six pages:
 
 - [Catalogue](./catalogue.md): items, categories, manufacturers, labels, sections, item fields, and the
   storefront's view of an item
@@ -22,6 +22,12 @@ This page has the rules that hold for every route. The routes themselves are on 
 - [Orders](./orders.md): orders, order statuses, and the operations on an order (lines, payments, refunds, card
   disputes, coupons, shipments, status)
 - [Documents and tasks](./documents-and-tasks.md): sales documents, document types and background work
+- [Shop tools and health](./shop-tools.md): the routes of the administrator's own screens, the Dashboard, the setup
+  checklist, Tools, the API routes list, Reset to default, the price and stock checks, media, extensions, the bell's
+  notifications and the carts' purge
+
+Each page has a table of every field of each record it answers with: its type, what it is, and whether a list row, one
+record or both carry it.
 
 The shop can also tell another system of its changes as they happen, without being asked: see
 [Outgoing notifications](./notifications.md).
@@ -270,6 +276,11 @@ The other routes are single purpose:
 | An order's credit payment, documents, correction and plugin actions | [Orders](./orders.md#pay-from-credit) |
 | A document's Void and Replace | [Documents and tasks](./documents-and-tasks.md#void-and-replace) |
 | A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md#webhooks-over-the-rest-api) |
+| The Outgoing notifications screen: its consumers and every change | [Outgoing notifications](./notifications.md#the-outgoing-notifications-screen-over-the-rest-api) |
+| The Dashboard and the setup checklist | [Shop tools and health](./shop-tools.md#dashboard) |
+| The Tools screen, its buttons, the API routes list and Reset to default | [Shop tools and health](./shop-tools.md#tools) |
+| The price check and the stock check | [Shop tools and health](./shop-tools.md#price-check) |
+| Media, extensions, the bell's notifications and the carts' purge | [Shop tools and health](./shop-tools.md#media) |
 | A list's Batch | [Batch](#batch) |
 | A list's Change status, Feature and Check-in | [Change status, Feature and Check-in](#change-status-feature-and-check-in) |
 | The Options' Permissions tab, read | [Permissions](#permissions) |
@@ -342,8 +353,9 @@ single record to also get `translations`, every language's texts keyed by langua
 {"name": "Δράπανο", "translations": {"en_gb": {"name": "Drill", "alias": "drill"}, "el_gr": {"name": "Δράπανο", "alias": "drapano"}}}
 ```
 
-Every date the API returns is UTC, written `Y-m-d H:i:s` (a task's times carry fractions of a second); a document's
-`issue_date_local` is the legal day in the shop's time zone. Every date bound you send is UTC too:
+Every date the API returns is UTC, written `Y-m-d H:i:s`; those kept to the microsecond carry fractions of a second
+(a task's times, a webhook's and a consumer's `last_attempt_at` and the end of a replaced secret's overlap, and every
+time of an outgoing change). A document's `issue_date_local` is the legal day in the shop's time zone. Every date bound you send is UTC too:
 `filter[date_start]=2026-11-19 11:40:14` is that UTC time, and a day alone, `2026-11-19`, is that UTC day from its
 first second to its last. A bound that states its zone is read in it: `2026-11-19T11:40:14Z` or
 `2026-11-19T13:40:14+02:00`. The shop's own time zone plays no part.
@@ -662,8 +674,8 @@ nothing is changed. It asks "Form Fields: Change State" (`alfa.formfields.edit.s
 | Status | Meaning |
 |---|---|
 | 200 | Done. |
-| 201 | Created: the answer to a create, and to Save as Copy, a variant, a value, an option, a download and the other records a route makes. The body is the new record, and the header `Location` holds its address, in the form the request was made in: `https://your-shop.example/api/index.php/v1/alfa/items/57` for a request to `api/index.php/v1/...`, the same without `index.php` behind a rewrite that leaves it out. A request that made a task of its own (an order's status e-mail, a task's Resend or Run again) also answers 201, `Location` naming the task, `v1/alfa/tasks/41`. The operations on an order keep 200. |
-| 202 | Accepted: the request queued work that follows on its own (a discount's reach check, a stock or price check, the dashboard's **Check again**, a tool's run), or a task is still working when asked to process. `Location` names the task (`v1/alfa/tasks/40`), and `Retry-After`, when sent, says in how many seconds to ask it. See [Tasks](./documents-and-tasks.md#tasks). |
+| 201 | Created: the answer to a create, and to Save as Copy, a variant, a value, an option, a download and the other records a route makes. The body is the new record, and the header `Location` holds its address, in the form the request was made in: `https://your-shop.example/api/index.php/v1/alfa/items/57` for a request to `api/index.php/v1/...`, the same without `index.php` behind a rewrite that leaves it out. A request that made a task of its own (an order's status e-mail, a task's Resend or Run again) also answers 201, `Location` naming the task by its path after the host, the site's own path first: `/api/index.php/v1/alfa/tasks/41` for a site at the host's root. The operations on an order keep 200. |
+| 202 | Accepted: the request queued work that follows on its own (a discount's reach check, a stock or price check, a Dashboard tile's **Check again**, the plan of a tool that queued a job), or a task is still working when asked to process. `Location` names the task by its path, as for a 201 (`/api/index.php/v1/alfa/tasks/40`), and `Retry-After`, when sent, says in how many seconds to ask it. The Dashboard's **Update all** answers 202 with the Dashboard and no `Location`, since it may queue several. See [Tasks](./documents-and-tasks.md#tasks) and [Shop tools and health](./shop-tools.md). |
 | 204 | Deleted. No body. |
 | 400 | The input cannot be used: a required field is missing, an amount is finer than the currency, a list is sent where one value is expected, a filter's value the list does not take (`filter[featured]`, `filter[changed_since]`, `filter[sku]`), a field outside its choices (an item field's unknown `placement`, for example), or a save the record's own rules refuse (a period that ends before it starts, a sale above its price), in Joomla's words "Save failed with the following error: ...". |
 | 401 | No token, a token that is not valid, or an account without Web Services Login or outside the token plugin's Allowed User Groups. |
@@ -814,12 +826,3 @@ What Alfa Commerce does today that a program or a shop must allow for.
 
 For plugin authors, see also the cart area in
 [Item field plugin events](../plugins/item-field-plugin-events.md#onitemview).
-
-## Not documented yet
-
-- Every field of every record with its type. The resource pages name the fields a read returns; the meaning of
-  each is in the administrator form of the same record.
-- The routes of the administrator's own screens one by one: the dashboard, the setup checklist, Tools and Reset to
-  default, the price and stock checks, the media and extensions tools, the bell's notifications, the outgoing
-  notifications' consumers, the package and the API routes list. The collection has a request for
-  each, whose description says what it takes and answers.
