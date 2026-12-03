@@ -179,19 +179,19 @@ placement or the categories change. They read the body in every language.
 
 | What it says | What it means |
 |---|---|
-| "The text names every shipping method ({ashipping}), but no shipping method is published with its plugin switched on, so the product pages show nothing there." | The body holds the kind's variable without a method's number (`{ashipping}`, `{ashipping show=label}`), and no method of that kind is published with its plugin installed and switched on. The same sentence names the payment methods for `{apayment}`. |
-| "The text names every shipping method ({ashipping}), but Show on item page is No on each of the 3 published, so the product pages show nothing there." | Methods of the kind are published and usable, but none is set to show on the product page. |
-| "{ashipping 7} names shipping method 7, and no shipping method has that number, so the product pages show nothing there." | The body names a method by a number no method of the kind has. |
-| "{ashipping 4} names Courier, which is not published, ..." | The method named is not published. |
-| "{ashipping 4} names Courier, whose plugin is switched off or not installed, ..." | The method's plugin is disabled or missing. |
-| "{ashipping 4} names Courier, whose Show on item page is No, ..." | The method is published and usable but set not to show on the product page. |
+| "The text names every shipping method (`{ashipping}`), but no shipping method is published with its plugin switched on, so the product pages show nothing there." | The body holds the kind's variable without a method's number (`{ashipping}`, `{ashipping show=label}`), and no method of that kind is published with its plugin installed and switched on. The same sentence names the payment methods for `{apayment}`. |
+| "The text names every shipping method (`{ashipping}`), but Show on item page is No on each of the 3 published, so the product pages show nothing there." | Methods of the kind are published and usable, but none is set to show on the product page. |
+| "`{ashipping 7}` names shipping method 7, and no shipping method has that number, so the product pages show nothing there." | The body names a method by a number no method of the kind has. |
+| "`{ashipping 4}` names Courier, which is not published, ..." | The method named is not published. |
+| "`{ashipping 4}` names Courier, whose plugin is switched off or not installed, ..." | The method's plugin is disabled or missing. |
+| "`{ashipping 4}` names Courier, whose Show on item page is No, ..." | The method is published and usable but set not to show on the product page. |
 | "The site template's own product page templates/mytemplate/html/com_alfa/item/default.php does not print these places: Under the price." | An override of the product page in the site template prints nothing at the section's placement, so a section placed there is shown on no product page that template draws (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)). A line under it says: "A section placed there is shown on no product page that template draws. Choose another placement, or have the template's product page print the place: the component's own product page prints every place." |
 
 Each warning about a method ends with a link to that kind's list, **Open the payment methods** or **Open the shipping
-methods**, which opens in a new tab. For example, a section "Delivery" whose body is "We deliver with {ashipping 4}."
-while Courier, method 4, has **Show on item page** at **No**, says "{ashipping 4} names Courier, whose Show on item page
-is No, so the product pages show nothing there. Open the shipping methods". Set Courier's **Show on item page** to
-**Yes**, and the warning is gone the next time the form draws the checks.
+methods**, which opens in a new tab. For example, a section "Delivery" whose body is "We deliver with `{ashipping 4}`."
+while Courier, method 4, has **Show on item page** at **No**, says "`{ashipping 4}` names Courier, whose Show on item
+page is No, so the product pages show nothing there. Open the shipping methods". Set Courier's **Show on item page**
+to **Yes**, and the warning is gone the next time the form draws the checks.
 
 The checks are the field `sectionchecks` (`SectionchecksField`, the methods from `SectionMethods::warnings()`, the
 template from `SectionTemplateCheck`), drawn by the layout `pagesection.checks`, overridden at
@@ -229,9 +229,9 @@ The answer shows, in order:
    manufacturers ...", "It is only for the user groups Wholesale.", "It is only for these customers: ...", "The
    product's Allowed shipping methods leave it out.", or "No method has this number."; when none of these holds, "The
    product's buy box does not offer it to this visitor."
-5. What the administrator does not draw: "Product cards and category grids ({aitem}, {acategory}) are drawn on the site
-   only, so they are missing here." and "Joomla's plugin tags in the text, {loadmodule} for example, run on the site
-   only, so they show here as typed.", each when the text holds them.
+5. What the administrator does not draw: "Product cards and category grids (`{aitem}`, `{acategory}`) are drawn on the
+   site only, so they are missing here." and "Joomla's plugin tags in the text, `{loadmodule}` for example, run on the
+   site only, so they show here as typed.", each when the text holds them.
 
 For example, a section "Wholesale terms" with **Access** Registered and **Categories** Clothes, tried on a mug with
 **Not logged in**, answers "The product's page does not show this section. Mug, opened by: Not logged in.", then "Its
