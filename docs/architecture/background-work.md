@@ -166,7 +166,7 @@ as **Outcome unknown**.
 | `failed` | The work failed and Alfa will not try it again by itself. It waits for staff. |
 | `held` | Nobody can know whether the work took effect. Alfa will not try it again by itself. It waits for staff. |
 | `resolved` | Staff closed it: by Resend, by Run again, or by Mark resolved |
-| `cancelled` | A plugin's task cancelled while it waited: by the plugin, or because the plugin was uninstalled |
+| `cancelled` | A plugin's task cancelled while it waited: by the plugin, by staff (**Cancel**), or because the plugin was uninstalled |
 
 ```mermaid
 stateDiagram-v2
@@ -179,13 +179,16 @@ stateDiagram-v2
     running --> held: the outcome cannot be known
     failed --> resolved: staff Resend, Run again or Mark resolved
     held --> resolved: staff Resend, Run again or Mark resolved
-    pending --> cancelled: a plugin's task, cancelled by the plugin or at its uninstall
+    pending --> cancelled: a plugin's task, cancelled by the plugin, by staff or at its uninstall
     done --> [*]: deleted after 7 or 30 days
     resolved --> [*]: deleted after 30 days
     cancelled --> [*]: deleted after 30 days
 ```
 
-Alfa's own tasks are never cancelled.
+Alfa's own tasks are never cancelled. A kind of work may be cancelled only when its policy says so
+(`TaskPolicy::$cancellable`, `JobPolicy::$cancellable`): a plugin's task and a plugin's job always do (`PluginTask`,
+`PluginJob`), and none of Alfa's own work does, so the shop's own work is never stopped half way.
+`WorkCancel::cancellable()` reads it, for staff and for the plugin alike.
 
 ### When it first runs
 
@@ -303,6 +306,7 @@ them, otherwise a warning. Only staff who may use Tools see it.
 | **Resend** | A failed or held e-mail task | Writes a new task that sends only to the recipients not recorded as sent. The old task becomes `resolved`. |
 | **Run again** | A failed or held plugin reaction, a document's refused stock movement, a plugin's own task, or the task that tells a plugin how its work ended | Writes a new task that does only the parts not recorded as done: for a plugin reaction, it calls only the listeners not recorded as done. The old task becomes `resolved`. |
 | **Mark resolved** | Every failed or held task | Closes the task with no action. A reason must be typed ("Why nothing more is needed", at most 500 characters). |
+| **Cancel** | A plugin's task that waits | Cancels it at once, with a reason that must be typed, and tells the plugin how it ended (`onAlfaWorkSettled`). The row shows the button while the task runs too, but a running task is refused: it is done in one go, and stopping it half way would leave its effect unknown. A waiting task that a worker has just taken is refused the same way. |
 
 A plugin's task or job is listed with its label in the plugin's own words and the plugin's name beneath it, and a
 done job with its result. When the plugin cannot run a job, its row says why: the extension is disabled, or no longer
@@ -328,7 +332,7 @@ and its number of entries. The entries are:
 | `interrupted` | The engine found a task whose request stopped in the middle of it |
 | `resent` or `run again`, with the id of the new task | Staff pressed Resend or Run again |
 | `resolved`, with the reason | Staff pressed Mark resolved |
-| `cancelled`, with the reason when one is given | A plugin's waiting task was cancelled: by the plugin, or because the plugin was uninstalled |
+| `cancelled`, with the reason when one is given | A plugin's waiting task was cancelled: by the plugin, by staff (always with a reason), or because the plugin was uninstalled |
 
 **The order's History tab.** For a task about an order, Alfa also writes on the order's own History: an e-mail that
 was sent (naming each recipient), an e-mail or a plugin reaction that failed or is held, a Resend, a Run again and a
@@ -445,9 +449,14 @@ of the stored results: a change made while one runs has it check once more from 
 | **Follow** | A waiting or running job that something already drives (another page, the engine) | Opens the same progress card, to follow it |
 | **Retry** | A failed job | Puts it back in the queue with its failures reset. It continues from where it stopped. Refused when another job for the same thing is already waiting or running. |
 | **Mark resolved** | A failed job | Closes it, with a reason |
-| **Cancel** | A plugin's job that waits or runs | Closes it, with a reason. A waiting job is cancelled at once. A running one finishes no further part: the part in progress keeps nothing, then the job is `cancelled`, or, when it was asked for again meanwhile, starts again from the beginning. |
+| **Cancel** | A plugin's job that waits or runs | Closes it, with a reason that must be typed, and tells the plugin how it ended (`onAlfaWorkSettled`). A waiting job is cancelled at once. A running one finishes no further part: its row says "Cancel asked: it stops once its current step has ended." and offers no second Cancel; the part in progress keeps nothing, then the job is `cancelled`, or, when it was asked for again meanwhile, starts again from the beginning. |
 
-Alfa's own jobs cannot be cancelled.
+Alfa's own jobs cannot be cancelled: none of them declares that it may be (see the task states above). A Cancel that
+comes too late, on a job that has meanwhile ended, failed or been resolved, is refused and changes nothing. The
+refusal reads "The task is no longer failed or held: someone has already handled it, or it no longer exists.", the
+sentence of the other refused actions, and a Cancel with no reason is refused with "Say why the task needs nothing
+more before you mark it resolved.". Over the REST API these are 409 and 422 at `/reason` (see
+[Documents and tasks](../api/documents-and-tasks.md#tasks)).
 
 ### How long a finished job is kept
 

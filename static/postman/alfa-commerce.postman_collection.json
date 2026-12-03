@@ -22859,7 +22859,7 @@
 								}
 							]
 						},
-						"description": "`POST v1/alfa/tasks/:id/cancel` `{\"reason\": \"Started by mistake\"}`: Cancel, work that has not finished stopped: a waiting task or job at once, a running job once its step has ended (a running single is refused, 409). An extension's work, and the shop's own only where its kind of work allows it, never the shop's correctness work. 200 with the task. Without a reason: 422 at `/reason`, nothing changed, as here.",
+						"description": "`POST v1/alfa/tasks/:id/cancel` `{\"reason\": \"Started by mistake\"}`: Cancel, work that has not finished stopped: a waiting task or job at once, a running job once its step has ended (a running single is refused, 409). An extension's work only: none of the shop's own work may be cancelled. 200 with the task. Without a reason: 422 at `/reason`, nothing changed, as here.",
 						"body": {
 							"mode": "raw",
 							"raw": "{}",

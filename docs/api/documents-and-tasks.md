@@ -184,7 +184,7 @@ records.
 | `POST v1/alfa/tasks/:id/run-again` | **Run again**: a failed or held single run again, by a new task, for the parts not recorded as done; the old task becomes resolved. No body. 201 with the new task, `Location` naming it. | The same |
 | `POST v1/alfa/tasks/:id/retry` | **Retry**: a failed job back in the queue, its failures reset; it continues from where it stopped. No body. 200 with the job. | The same |
 | `POST v1/alfa/tasks/:id/resolve` | **Mark resolved**: a failed or held single, or a failed job, closed with no action, `{"reason": "Sent by hand"}`. 200 with the task. | The same |
-| `POST v1/alfa/tasks/:id/cancel` | **Cancel**: work that has not finished stopped, `{"reason": "Started by mistake"}`: a waiting task or job at once, a running job once its step has ended (a running single is refused). An extension's work, and the shop's own only where its kind of work allows it, never the shop's correctness work. 200 with the task. | The same |
+| `POST v1/alfa/tasks/:id/cancel` | **Cancel**: work that has not finished stopped, `{"reason": "Started by mistake"}`: a waiting task or job at once, a running job once its step has ended (a running single is refused). An extension's work only: none of the shop's own work may be cancelled. 200 with the task. | The same |
 | `DELETE v1/alfa/tasks/:id` | The Background list's **Delete**: a finished entry (done, resolved or cancelled). 204. | The same |
 
 A task you may not read answers 404, the same as a task that does not exist, so the API never reveals that a
