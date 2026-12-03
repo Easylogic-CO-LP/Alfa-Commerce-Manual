@@ -16,8 +16,9 @@ description: "Every event an item field plugin receives: when it fires, what it 
 - [A complete item field plugin](./item-field-plugin-example.md)
 
 In the events of the item page, the cards, the cart and the price, "the field" is the field as staff defined it,
-with these properties among others: `id`, `type`, `field_name`, `display_name`, `informational`, `params_decoded`
-and `values` (the values of the pool, each with `id`, `display_name` and `params_decoded`). The events of the
+with these properties among others: `id`, `type`, `display_name`, `informational`, `params_decoded` and `values` (the
+values of the pool, each with `id`, `display_name` and `params_decoded`). A field is named by its `id` everywhere: it
+has no key of its own. `display_name` is its name in the page's language, or `#3` when it has none. The events of the
 filters and of the buttons carry less, as their tables say.
 
 ## onItemView
@@ -60,7 +61,7 @@ The places of the item page, each returning a builder:
 | `price()` | After the price, before the stock line |
 | `nearAddToCart()` | Next to the add to cart button |
 | `specificationsSection()` | One row of the Specifications section's table, under the two columns: your layout draws the cells of a table row (a `th` with the label, a `td` with the values) |
-| `sections()` | A section of its own under the two columns, after the shop's sections and the product's own, its element id `section-<field name>`: your layout data carries the section's title under `title` (the field's name when left out), your layout draws its body |
+| `sections()` | A section of its own under the two columns, after the shop's sections and the product's own, its element id `section-field-<id>` (`section-field-3` for field 3): your layout data carries the section's title under `title` (the field's name when left out), your layout draws its body |
 | `manual()` | A place no template draws: a template override prints it |
 | `placement()` | For an informational field, the place the shop chose for it (its **Placement on the product page**): the builder of that place. For a field the customer chooses, which has no placement, the buy form's builder, as `buyForm()` is. |
 
@@ -107,7 +108,7 @@ section of the shop placed at one of these places (its **Placement on the produc
 parts the fields and plugins put in it. A
 [field condition](./form-field-plugins.md#field-conditions-showon) set on the item field is applied around your
 layout by Alfa. Each part of a field is drawn through the layout `item.field`, where a template's override of that one
-field (`html/layouts/com_alfa/item/field/<field name>.php`) or of every field of its type
+field, by its number (`html/layouts/com_alfa/item/field/3.php` for field 3), or of every field of its type
 (`html/layouts/com_alfa/item/field/<type>.php`) takes over from your layout; it receives your data as `data`.
 
 **If you are missing or you fail.**
@@ -178,7 +179,7 @@ published value of the field.
 
 | Getter | What it returns |
 |---|---|
-| `getField(): object` | The field: `id`, `field_name`, `type`, `params` and `params_decoded`. When Alfa filters or counts by the groups, only `id`, `type` and an empty `params_decoded`. |
+| `getField(): object` | The field: `id`, `type`, `params` and `params_decoded`. When Alfa filters or counts by the groups, only `id`, `type` and an empty `params_decoded`. |
 | `getValues(): array` | The field's values, keyed by value id. Each is an array with at least `id` and `params`, and `name` when Alfa builds the filters. |
 
 **What you are expected to do.** Say which **groups** a value belongs to, when several values should be offered

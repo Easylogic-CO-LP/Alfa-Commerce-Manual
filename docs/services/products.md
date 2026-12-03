@@ -333,7 +333,7 @@ $result = ItemFieldValueService::of(fieldId: 5)
 The fields are the Values tab's: a name by its language key (`name_en_gb`; the alias is made from it), `code`, `state`
 (1 or 0), `ordering` and `valueparams` (the field type's settings of the value). A value's `code` is its machine key: a
 to z, 0 to 9, `-` and `_`, at most 64 characters, unique in its field; empty for none. An ERP names a value by its
-field's `field_name` and its code. A new value needs a name in one language at least.
+field's id and its code: an item field has no key of its own. A new value needs a name in one language at least.
 
 `save(): ItemFieldValueResult` writes every step in one transaction, or none: `saved`, `refusals`, `created` (the new
 ids, in the order of the steps), `changed`, `removed`. A value a product uses (a variant's value, an option, a
@@ -351,10 +351,10 @@ options and specifications, its variants and their stock. The steps go on the sa
 ```php
 $result = ItemWriteService::create()
     ->with(['sku' => 'SMX', 'name_en_gb' => 'Smartphone X', 'categories' => [3], 'id_category_default' => 3, 'manage_stock' => 1])
-    ->value(field: 'colour', fields: ['code' => 'silver', 'name_en_gb' => 'Silver'])
-    ->option(value: ['field' => 'warranty', 'code' => '2y'], operation: '+', amount: '49.00')
-    ->informational(values: [['field' => 'material', 'code' => 'aluminium']])
-    ->combination(values: ['colour' => 'silver', 'storage' => '512gb'], fields: ['sku' => 'SMX-SLV-512'],
+    ->value(field: 5, fields: ['code' => 'silver', 'name_en_gb' => 'Silver'])
+    ->option(value: ['field' => 9, 'code' => '2y'], operation: '+', amount: '49.00')
+    ->informational(values: [['field' => 7, 'code' => 'aluminium']])
+    ->combination(values: [5 => 'silver', 6 => '512gb'], fields: ['sku' => 'SMX-SLV-512'],
         stock: [['location_id' => 1, 'quantity' => '5']])
     ->from('api')
     ->save();
@@ -362,7 +362,7 @@ $result = ItemWriteService::create()
 
 | Call | What it adds |
 |---|---|
-| `value(int\|string $field, array $fields)` | An item field's value: created, or changed when the field already has a value with the `code` given |
+| `value(int $field, array $fields)` | An item field's value, the field by its id: created, or changed when the field already has a value with the `code` given |
 | `option(int\|array $value, ?string $operation, ?string $amount, ?string $applyOn)` | An option: added, or its price change set when the value is already one |
 | `informational(array $values)` | The specifications, replaced by the values given in order |
 | `combination(array $values, array $fields, ?array $prices, array $stock)` | A variant: created by its values, or changed when the product already has one with those values; its stock figures set |
@@ -371,9 +371,10 @@ $result = ItemWriteService::create()
 `value()`, `option()`, `informational()` and `combination()` also take `pointer`, where the part stands in the
 caller's request (`/combinations/0`): its refusals point there.
 
-An option's or a specification's value is named by its id (a number) or by its field (id or `field_name`) and code:
-`['field' => 'colour', 'code' => 'silver']`. A variant's values are field (id or `field_name`) to value, where a
-number is the value's id and text is its code: `512` names the value with id 512, `'512'` the value whose code is 512.
+An option's or a specification's value is named by its id (a number) or by its field's id and its code:
+`['field' => 5, 'code' => 'silver']`. A variant's values are field id to value, where a number is the value's id and
+text is its code: `512` names the value with id 512, `'512'` the value whose code is 512. A field named any other way,
+by text, is refused (`field_unknown`).
 So a write can make a value and use it in the same call.
 
 **The order of resolution** is fixed: the item fields' values first (`ItemFieldValueService`), then the product itself

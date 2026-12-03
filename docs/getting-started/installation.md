@@ -235,8 +235,14 @@ What else an update does:
   lines, parcels and order cart rules, the e-mail subject and body columns of each language's order status table, the
   stock movements' `transfer_id`, and the discounts' two switches of their sale tag (`tag_list_show`, `tag_item_show`),
   whose choice is carried into the tag's places first: a tag switched off on the cards or on the product page has no
-  place there. It also drops the table of stock transfers (`#__alfa_inventory_transfers`), which nothing writes or
-  reads. A report or an extension of your own that reads one of them by name stops working. On MariaDB 10.6 and on
+  place there. It drops the sections' `type` and `field_id` (a section is a text with variables now) and the item
+  fields' key, `field_name`: an item field is named by its id everywhere. Before that key goes, every visibility rule
+  (ShowOn) that names a field by its key (`colour.value`) is given the field's number (`5.value`): the checkout fields'
+  rules and the item fields', a product's and a variant's own rules among them. A table whose rules cannot be rewritten
+  is named in a warning and in the maintenance log and keeps its rules until the next installation carries them; while
+  an item field's rule still names a key, `field_name` is not dropped. A
+  rule that names a field deleted since stays as it was. It also drops the table of stock transfers
+  (`#__alfa_inventory_transfers`), which nothing writes or reads. A report or an extension of your own that reads one of them by name stops working. On MariaDB 10.6 and on
   MySQL 8.0.29 or later a dropped column changes only the table's definition; an older MySQL 8.0 rebuilds each table,
   which takes longer on a large shop, so choose a quiet hour. A table or a column the installation could not make is
   named on the installation page and in the maintenance log; install the package again. See

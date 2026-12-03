@@ -192,9 +192,9 @@ name in `templates/<template>/html/plg_alfa-item-fields_<element>/`.
 The layout receives what you passed, as `$displayData`. If you pass no data, it receives the item.
 
 On the item page and the cards, a template can also take a field over without touching your layout: an override of
-the layout `item.field` for one field, `html/layouts/com_alfa/item/field/<field name>.php`, or for every field of a
-type, `html/layouts/com_alfa/item/field/<type>.php`, draws the field in place of your layout, with your data. A
-template override of the item page reads each field in `$this->item->fields`, by its machine name, with its `label`,
+the layout `item.field` for one field, by its number (`html/layouts/com_alfa/item/field/3.php` for field 3), or for
+every field of a type, `html/layouts/com_alfa/item/field/<type>.php`, draws the field in place of your layout, with
+your data. A template override of the item page reads each field in `$this->item->fields`, by its number, with its `label`,
 `value`, `placement` (`null` for a field the customer chooses) and `render()`: see
 [The product page](../services/product-page.md#a-field-in-a-template-override).
 

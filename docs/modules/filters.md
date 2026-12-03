@@ -263,7 +263,7 @@ after the panel. A group's search reads an option's name from `.af-item > .af-op
 | `data-af-applies="live"` or `"submit"` | the foot | How the results apply. |
 | `data-af-results-status` with `role="status"` | the status line (printed with Dynamic Filtering enabled) | Written by the script after each swap: the results' count, for screen readers. |
 
-An item field's ShowOn state name (`data-showon-name`) sits on the group's options (`.af-group-options`), not on the
+An item field's ShowOn state name (`data-showon-name`, the field's number) sits on the group's options (`.af-group-options`), not on the
 group: the ShowOn engine reads every input inside it as the field's value, and the search box is not one.
 
 The stylesheet (`media/mod_alfa_filters/css/filters.css`) keys these states on the same attributes, with class and

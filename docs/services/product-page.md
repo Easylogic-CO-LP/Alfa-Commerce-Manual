@@ -301,8 +301,8 @@ A change of **Options** > **Cart** > **Online sales** drops the guest pages Joom
 
 ### A field in a template override
 
-An override of the page (`html/com_alfa/item/default.php`) reads `$this->item->fields`, the product's fields by machine
-name. Each entry has:
+An override of the page (`html/com_alfa/item/default.php`) reads `$this->item->fields`, the product's fields by their
+number, the ID the **Fields** list shows, which never changes. A field has no key of its own. Each entry has:
 
 | Property | What it holds |
 |---|---|
@@ -311,16 +311,18 @@ name. Each entry has:
 | `placement` | Where the shop placed an informational field, a `FieldPlacement` value; `null` for a field the customer chooses |
 | `render()` | The field as the page draws it, with its visibility rules and any override of the field |
 
-and every property of the field's definition (`id`, `field_name`, `type`, `values`, `informational`, ...). A field
-placed **Not shown automatically** is drawn nowhere by the page, so the override prints it where it wants:
+and every property of the field's definition (`id`, `type`, `display_name`, `values`, `informational`, ...). A field
+placed **Not shown automatically** is drawn nowhere by the page, so the override prints it where it wants, field 3
+here:
 
 ```php
-<?php echo $this->item->fields['colour']->render(); ?>
+<?php echo ItemFieldsHelper::find($this->item, 3)?->render(); ?>
 ```
 
-`Surface::render($this->item, ItemSurface::Title, only: ['colour'])` draws one place's parts, or some fields of it
-(`only`, `except`). One field's markup is overridden without touching the page:
-`html/layouts/com_alfa/item/field/<machine name>.php` for that field, or `item/field/<type>.php` for every field of a
+`ItemFieldsHelper::find()` (`Alfa\Component\Alfa\Site\Helper\ItemFieldsHelper`) returns `null` when the product does
+not have the field. `Surface::render($this->item, ItemSurface::Title, only: [3])` draws one place's parts, or some
+fields of it, by their numbers (`only`, `except`). One field's markup is overridden without touching the page:
+`html/layouts/com_alfa/item/field/3.php` for field 3, or `item/field/<type>.php` for every field of a
 type (the plugin's element, `choice` for the shipped one). The override receives `surface`, `data` (the plugin's data
 for its layout), `field` (the entry above), `item` and `slot`.
 

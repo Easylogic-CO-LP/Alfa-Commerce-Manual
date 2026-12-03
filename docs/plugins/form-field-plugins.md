@@ -182,7 +182,7 @@ The base class has already set these on the element:
 | A `<default>` child | The field's default value, when it has one |
 | `class`, `labelclass`, `hint`, `layout` | The settings of those names, when filled |
 | One attribute per other setting | Every setting of your `params.xml`, by its name. A list of plain values is joined with commas. Empty settings are skipped. |
-| `showonname`, `showontype`, `showonrule` | What the field conditions need (see below) |
+| `showonname`, `showontype`, `showonrule` | What the field conditions need (see below): `showonname` is the field's number (its id), `showontype` its type, `showonrule` its own condition when it has one |
 
 Leave `name`, `required` and the three `showon` attributes alone.
 
@@ -264,7 +264,7 @@ again keeps its column.
 | When staff | Alfa |
 |---|---|
 | Save a new field | Saves the field, then adds a column of the `sql_type` your settings name |
-| Rename a field | Saves the field, then renames the column. A rename is refused while another field's condition (an operand `<field_name>.value`) or a status e-mail (`{field_<field_name>}`, in any language) names the field; the refusal lists each place, and staff take the field out of them, rename it, then name it there again |
+| Rename a field | Saves the field, then renames the column. A rename is refused while a status e-mail (`{field_<field_name>}`, in any language) names the field; the refusal lists each e-mail, and staff take the field out of them, rename it, then name it there again. A condition names a field by its number, so a rename leaves every condition as it was. |
 | Delete a field | Deletes the field. The column is dropped only when no placed order holds a value in it. Otherwise the column stays, so that old orders keep their data. |
 
 The column is added only after the field itself is saved, because a column change cannot be undone.
@@ -318,19 +318,21 @@ Two more things to know:
 Staff can give a field a condition: "show this field only when another field has this value". The code calls it
 **showon**. Your plugin does not evaluate conditions. It only has to keep the three attributes the base class sets.
 
-The condition is stored with the field's settings, under the key `showon`, as JSON of this shape:
+The condition is stored with the field's settings, under the key `showon`, as JSON of this shape (here: shown when
+field 4, the country a new installation creates, is place 84 or 12, and either field 3, its phone, is filled or field
+9, a company field the shop added, starts with A):
 
 ```json
 {
     "match": "all",
     "action": "show",
     "rules": [
-        { "operand": "country.value", "operator": "in", "value": [84, 12] },
+        { "operand": "4.value", "operator": "in", "value": [84, 12] },
         {
             "match": "any",
             "rules": [
-                { "operand": "phone.value", "operator": "!empty" },
-                { "operand": "company.value", "operator": "starts_with", "value": "A" }
+                { "operand": "3.value", "operator": "!empty" },
+                { "operand": "9.value", "operator": "starts_with", "value": "A" }
             ]
         }
     ]
@@ -342,7 +344,7 @@ The condition is stored with the field's settings, under the key `showon`, as JS
 | `match` | `all`: every rule of the list must hold. `any`: one is enough. |
 | `action` | `show`: the field is shown when the rules hold. `hide`: it is hidden when they hold. Only on the outer level. |
 | `rules` | A list. Each entry is one comparison, or a nested group with its own `match` and `rules`. |
-| `operand` | What is compared: the other field's `field_name`, a dot, and `value` |
+| `operand` | What is compared: the other field's number (its id, which never changes), a dot, and `value`: `4.value` reads field 4. The one operand that is not a field's number is `invoice_differs.value`, the checkout's choice of a different invoice address. |
 | `operator` | One of the operators below |
 | `value` | What it is compared with. A list for `in`, `!in` and `between`. Not used by `empty` and `!empty`. |
 
@@ -386,8 +388,8 @@ it, and announce changes:
 input.dispatchEvent(new CustomEvent('alfa:field-change', { bubbles: true }));
 ```
 
-`type` is your plugin's element. The function receives the field's name, the form (or the section) being read
-and the element that wraps this field. It returns the current value, a list of values, or `null` for none. The
+`type` is your plugin's element. The function receives the field's number (its `data-showon-name`, as text), the
+form (or the section) being read and the element that wraps this field. It returns the current value, a list of values, or `null` for none. The
 shipped `tel` plugin does both in `media/js/tel.js`.
 
 ### System fields

@@ -623,17 +623,24 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 [Item field plugins](../plugins/item-field-plugins.md).
 
 ```json
-{"translations": {"en_gb": {"name": "Colour"}}, "field_name": "colour", "type": "choice", "state": 1}
+{"translations": {"en_gb": {"name": "Colour"}}, "type": "choice", "state": 1}
 ```
 
-**A list row holds:** `id`, `field_name`, `name`, `type`, `informational`, `required`, `filterable`,
-`searchable`, `show_on_listing`, `placement`, `state`, `ordering`.
+**A list row holds:** `id`, `name`, `type`, `informational`, `required`, `filterable`, `searchable`,
+`show_on_listing`, `placement`, `state`, `ordering`.
 
-**One record holds also:** `description`, `categories`, `translations`.
+**One record holds also:** `description`, `showon`, `showon_effect`, `categories`, `translations`.
 
-`field_name` is the field's key, which a text's `{alfafield key}` token names: made from the name in lower-case letters,
-digits and hyphens when none is sent, and set once. A `PATCH` that sends another key is refused with 400, naming the
-key that stays; one that sends the same key, in any letter case, or none, keeps it.
+A field is named by its `id` everywhere: in a product's graph, in a visibility rule, in a text's variable
+(`{afield 3}`) and in a template's override. It has no key of its own. `filter[search]` finds the fields whose name
+holds it, or one field by its number with `id:3`.
+
+**Visibility** (`showon`) is the field's rule as its form's rule builder writes it, a JSON object of the shape a
+checkout field's condition has (see [Field conditions](../plugins/form-field-plugins.md#field-conditions-showon)), each
+operand the other item field's number and `value` (`5.value`); `null` for none. `showon_effect` is what the field does
+while its rule does not hold: `hide` (the default) or `disable`. A write sends the rule as an object, its JSON text, or
+`null` to remove it; anything else, or an effect other than the two, answers 422 and nothing is saved. A `PATCH` that
+leaves either out keeps the stored one.
 
 **Placement** (`placement`) is where the product page shows an informational field: `title` (under the title),
 `price` (under the price), `short-description` (under the short description), `full-description` (in the description,
@@ -643,8 +650,8 @@ override prints it). Another value is refused with 400 and nothing is saved; an 
 customer chooses (`informational` 0) has no placement: a write keeps the value on its row, and this resource reads it
 back, but the product page never reads it. Such a field is drawn in the buy form while the shop sells online; while
 the shop shows its catalogue only, its values are listed read only as a row of the Specifications section, and a card
-lists them where its buy form would be. A field shown as a section of its own is a section of the type `field` (see
-[Sections](#sections)).
+lists them where its buy form would be. To show a field's values in a section of their own, a section's text holds
+the variable `{afield 3}` (see [Sections](#sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
 the lists, the items module and the related products, unless its display rule depends on a field the card does not draw;

@@ -55,7 +55,8 @@ variants, so none of their SKUs.
 | `GET v1/alfa/combinations` | Every product's variants, flat | Items: View |
 
 **Create.** A variant is made by its values, one value of each of the product's variant fields (`field id: value id`,
-ids only; a product's graph also names them by `field_name` and code), with the fields it takes:
+ids only; a product's graph also names a value by its code), with the fields it takes. A field is always named by its
+id: an item field has no key of its own.
 
 ```bash
 curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
@@ -85,7 +86,7 @@ The answer is 201 with `Location` and the variant as a read gives it, shortened:
       "id": 305,
       "item_id": 42,
       "signature": "12-23",
-      "values": [{"field_id": 5, "field_name": "colour", "value_id": 12}, {"field_id": 6, "field_name": "storage", "value_id": 23}],
+      "values": [{"field_id": 5, "value_id": 12}, {"field_id": 6, "value_id": 23}],
       "sku": "SMX-WHT-512",
       "gtin": "5201234567893",
       "mpn": "SMX512W",
@@ -181,7 +182,7 @@ curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json"
   -d '{"value_id": 71, "operation": "+", "amount": "49.00", "apply_on": "final"}'
 ```
 
-An option reads `id` (`42-71`), `item_id`, `value_id`, `field_id`, `field_name`, `code`, `name` (the value's),
+An option reads `id` (`42-71`), `item_id`, `value_id`, `field_id`, `code`, `name` (the value's),
 `operation` (`+`, `-`, `%`, `-%`, or null for an option that changes no price), `amount`, `apply_on` (`start`, the
 net price, or `final`, the price with tax, for a fixed amount; or null to follow the shop's **Price adjustments apply
 to** at the moment it is priced, see [Pricing](../services/pricing.md#the-price-rows-of-a-product)) and `ordering`; with `include=translations` the
@@ -210,13 +211,13 @@ curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json"
     "sku": "SMX", "state": 1, "manage_stock": 1, "id_category_default": 3, "categories": [3],
     "translations": {"en_gb": {"name": "Smartphone X"}},
     "field_values": [
-      {"field": "colour", "code": "silver", "translations": {"en_gb": {"name": "Silver"}}},
-      {"field": "warranty", "code": "2y", "translations": {"en_gb": {"name": "Two years"}}}
+      {"field": 5, "code": "silver", "translations": {"en_gb": {"name": "Silver"}}},
+      {"field": 9, "code": "2y", "translations": {"en_gb": {"name": "Two years"}}}
     ],
-    "options": [{"value": {"field": "warranty", "code": "2y"}, "operation": "+", "amount": "49.00"}],
-    "informational": [{"field": "material", "code": "aluminium"}],
+    "options": [{"value": {"field": 9, "code": "2y"}, "operation": "+", "amount": "49.00"}],
+    "informational": [{"field": 7, "code": "aluminium"}],
     "combinations": [
-      {"values": {"colour": "silver", "storage": "512gb"}, "sku": "SMX-SLV-512",
+      {"values": {"5": "silver", "6": "512gb"}, "sku": "SMX-SLV-512",
        "stock": [{"location_id": 1, "quantity": "5"}]}
     ]
   }'
@@ -224,23 +225,24 @@ curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json"
 
 - `field_values`: each
   `{"field": ..., "code": ..., "state": ..., "ordering": ..., "params": {...}, "translations": {...}}`, `field` an
-  item field's id or `field_name`. A value the field already has with that code is changed; any
-  other is created.
-- `options`: each `{"value_id": 71}` or `{"value": {"field": "warranty", "code": "2y"}}` with `operation`, `amount`
+  item field's id as a JSON number (here 5, the colour, and 9, the warranty). A value the field already has with that
+  code is changed; any other is created.
+- `options`: each `{"value_id": 71}` or `{"value": {"field": 9, "code": "2y"}}` with `operation`, `amount`
   and `apply_on`; `value_id` and `value` each take either form. A value the product already offers has its price change
   set to what is sent (a part left out is none); any other is added.
 - `informational`: the specifications in order, each a value's id or `{"field": ..., "code": ...}`; they replace the
   product's list.
-- `combinations`: each `{"values": {...}, ...}`, the values as field (id or `field_name`) to value (id or code), and the
+- `combinations`: each `{"values": {...}, ...}`, the values as field id to value (id or code), and the
   keys a variant's own route takes (`sku`, `gtin`, `mpn`, `state`, `manage_stock`, `default`, `overrides`,
   `translations`, `prices`) and `stock` (`[{"location_id": 1, "quantity": "5"}]`, the figure each location takes). A
   variant the product already has with those values is changed; any other is created.
 
 A value is named by its id as a JSON number above 0, or by its code as text. In `options` and `informational` the code
-goes in `{"field": ..., "code": "2y"}`, the field by its id or `field_name` and the code a JSON string (`"code": 512`
-answers 422); a string alone, `"71"` among them, names no value there and answers 422. In a variant's `values` the
-value stands alone: a number names it by its id, text by its code, so `{"storage": "512"}` names the value whose code is
-`512` and `{"storage": 512}` the value whose id is 512.
+goes in `{"field": 9, "code": "2y"}`, the field by its id as a JSON number (`"field": "9"` or a field's former key
+answers 422) and the code a JSON string (`"code": 512` answers 422); a string alone, `"71"` among them, names no value
+there and answers 422. In a variant's `values` the key is the field's id (`"6"`; a key that is no field's id answers
+422 with `field_unknown`) and the value stands alone: a number names it by its id, text by its code, so `{"6": "512"}`
+names the value whose code is `512` and `{"6": 512}` the value whose id is 512.
 
 **The order of resolution.** The values first, then the product itself, then its options and specifications, then its
 variants, then their stock: each part can name what an earlier part made, so a request can make a value and use it at
@@ -249,8 +251,8 @@ Then the first part refused answers its refusals, each with its JSON pointer and
 written, the product's own fields included:
 
 ```json
-{"errors": [{"title": "combinations[0].values.storage.code: The field has no value with the code 512gb. Nothing was saved.",
-  "code": 422, "source": {"pointer": "/combinations/0/values/storage/code"}}]}
+{"errors": [{"title": "combinations[0].values.6.code: The field has no value with the code 512gb. Nothing was saved.",
+  "code": 422, "source": {"pointer": "/combinations/0/values/6/code"}}]}
 ```
 
 A written graph answers the product with `meta.written`, what each part wrote:
