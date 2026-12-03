@@ -335,7 +335,7 @@ The warnings:
 `plugins/console/alfa` (shown as "Console - Alfa Commerce") adds three commands to Joomla's command line. Run them
 as `php cli/joomla.php` followed by the command.
 
-### alfa:tasks:run
+### `alfa:tasks:run`
 
 **What it does.** Runs the shop's waiting background work for up to 25 seconds, or until nothing is due: Alfa's own
 work and the work of every plugin alike.
@@ -343,7 +343,20 @@ work and the work of every plugin alike.
 **When it is used.** From the server's cron, every minute, on a shop that should not depend on visits to run its
 background work.
 
-**Options.** None.
+**Options.** None of its own. Joomla's `--live-site` gives the site's address.
+
+**The site's address.** Work run here writes the site's address into what it makes: an order e-mail's `{site_url}`
+and its pictures, the staff link of a staff message, the payment and shipping plugins' return and webhook addresses,
+the shop's address in outgoing notifications, the web-cron address. Every one of them takes the same root
+(`SiteAddress::root()`): the site's own in a visit, an API request or an administrator page, and on the command line
+`$live_site` of `configuration.php`, else the `--live-site` option, its scheme, host, port and folder. A cron line
+that names the site gives the same addresses as a visit:
+
+```bash
+php cli/joomla.php alfa:tasks:run --live-site=https://shop.example
+```
+
+With neither, Joomla's own placeholder address (`https://joomla.invalid/set/by/console/application`) stands in it.
 
 | Exit code | Meaning |
 |---|---|
@@ -351,7 +364,7 @@ background work.
 | 1 | Refused: the shop is in maintenance, the background work is paused during an update, or the command was called inside an open database transaction or while an order was locked |
 | 2 | It failed. The Alfa Commerce log names the cause. |
 
-### alfa:tasks:prune
+### `alfa:tasks:prune`
 
 **What it does.** Deletes finished tasks and jobs that are old enough, by the same rules as the hourly job
 `tasks.prune` and **Clean up completed jobs** on the Background screen. It works for up to 25 seconds. Failed tasks and
@@ -374,7 +387,7 @@ of overlap have ended.
 | 1 | The shop is in maintenance |
 | 2 | It failed. The Alfa Commerce log names the cause. |
 
-### alfa:inventory:audit
+### `alfa:inventory:audit`
 
 **What it does.** Compares the stock figures with the stock records and reports what disagrees. It only reads:
 nothing is changed or repaired. Repairs are made on the Inventory audit page.

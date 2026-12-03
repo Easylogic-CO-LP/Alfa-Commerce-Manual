@@ -145,7 +145,7 @@ classes, the first goes to a payment plugin and the second to a shipping plugin.
 | `onOrderPlaceValidate` | `OrderPlaceValidateEvent` in `Orders/` | Each in turn | Yes. `reject()`, or an error, refuses the order, and so does `OrderPlaceRefusedException`, read in its own words. | Before the save | `site/src/Service/Checkout/OrderPlacement.php:1247` | [Order and cart events](./order-and-cart-events.md) |
 | `onAlfaOrderPlaced` | `OrderPlacedEvent` in `Orders/` | Announced | No | After the save is final | `site/src/Service/Checkout/OrderPlacement.php:722` | [Order and cart events](./order-and-cart-events.md) |
 | `onOrderStatusChange` | `OrderStatusChangeEvent` in `Orders/` | Announced. Each listener is called on its own and its result is recorded. | No | After the save is final | `administrator/src/Service/Order/Task/OrderStatusEvent.php:149` | [Order and cart events](./order-and-cart-events.md) |
-| `onAlfaDisputeChanged` | `DisputeChangedEvent` in `Payments/` | Announced, after `alfa` is loaded. Each listener is called on its own and its result is recorded. | No | After the save is final: a dispute moved or its facts changed | `administrator/src/Service/Order/Task/OrderDisputeEvent.php:104` | [Order and cart events](./order-and-cart-events.md) |
+| `onAlfaDisputeChanged` | `DisputeChangedEvent` in `Payments/` | Announced, after `alfa` is loaded. Each listener is called on its own and its result is recorded. | No | After the save is final: a dispute moved or its facts changed | `administrator/src/Service/Order/Task/OrderDisputeEvent.php:117` | [Order and cart events](./order-and-cart-events.md) |
 
 ## Item fields and form fields
 

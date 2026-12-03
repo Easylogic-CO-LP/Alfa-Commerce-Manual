@@ -390,8 +390,10 @@ itself from the site's root and settings, without asking Joomla's router, whose 
   filter is off, the address names no language. With the filter on, a friendly address of the default language has
   no code when the filter's **Remove URL Language Code** is set. An order in a language the site no longer publishes
   gets the default language.
-- The root is the site's own. On the command line Joomla takes it from `$live_site` in `configuration.php` or from the
-  `--live-site` option.
+- The root is the site's own, the same one the webhook address, an e-mail's `{site_url}` and the web-cron address
+  use (`SiteAddress::root()`). On the command line it is `$live_site` of `configuration.php`, else the `--live-site`
+  option, read as an address: its scheme, host, port and folder, never the path of the script that runs (see
+  [`alfa:tasks:run`](./system-console-task-plugins.md#alfatasksrun)).
 - Your `$extra` pairs follow in their order, each name and value encoded. A pair whose value is empty is left out.
 
 This is the address your provider sends the shopper back to. The shopper never stays on it: Alfa hands the return to

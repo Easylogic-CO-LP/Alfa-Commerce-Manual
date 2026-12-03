@@ -500,11 +500,17 @@ the `alfa` group first. The task that calls it is written only when the event ha
 on its own, as one recorded step of the task (`administrator/src/Service/Order/Task/OrderDisputeEvent.php`), and a
 failed one is called again by **Run again** on the **Background** screen.
 
+**When it is not called.** A task of this event still waiting when its order is deleted ends done, as the order's other
+waiting tasks do, and calls no listener: its history on the **Background** screen reads "not run, the order no longer
+exists". So a listener always has the dispute's record. A dispute missing while its order still exists fails the task
+("Dispute #7 of order #42 does not exist."), and staff see it on the **Background** screen before any listener is
+told.
+
 **What you are given.** `DisputeChangedEvent` (`administrator/src/Event/Payments/DisputeChangedEvent.php`).
 
 | Method | Meaning |
 |---|---|
-| `getDispute()` | The record as committed, or `null` when it no longer exists |
+| `getDispute()` | The record as committed, an object; never `null` |
 | `getDisputeId()`, `getOrderId()`, `getPaymentId()` | The dispute, its order, the disputed payment |
 | `getStateBefore()`, `getStateAfter()` | The state before (empty for a new record) and after: `inquiry`, `open`, `under_review`, `won`, `lost`, `closed` |
 | `getBooked()` | What the change booked, decimal text in the order's currency: positive a chargeback, negative its reversal, `0` when the books did not move |

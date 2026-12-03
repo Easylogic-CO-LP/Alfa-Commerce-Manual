@@ -258,7 +258,7 @@ rule's reduction is shared over the rates as the rule reduced the charge, and fr
 | Order | `{order_id}`, `{order_number}`, `{order_date}`, `{status}`, `{status_customer}`, `{order_total}`, `{payment_method}`, `{shipment_method}` |
 | Customer | `{user_id}`, `{user_name}`, `{user_username}`, `{user_email}`, `{user_registered}`. `{user_name}` and `{user_email}` are the customer's name and address as kept on the order; the other three are the account's, empty for a guest. |
 | Checkout fields | `{field_<name>}`, one for each active form field. The field's own plugin draws its value. |
-| Site | `{site_name}`, `{site_url}` |
+| Site | `{site_name}`, `{site_url}`. `{site_url}` is the site's root, the same whether a visit or the console command sends the e-mail (see [`alfa:tasks:run`](../plugins/system-console-task-plugins.md#alfatasksrun)). |
 
 `{order_number}` is the order's id. `{status}` is the status's internal name; `{status_customer}` is the name customers
 read: the status's customer-facing name in the e-mail's language, else its internal name in that language, then the
