@@ -101,14 +101,195 @@ track stock reads null for both, or the figures its stock records kept when it s
 `commerce_changed_at`, `ordering`.
 
 **One record holds also:** `short_desc`, `full_desc`, `meta_title`, `meta_desc`, `quantity_min`, `quantity_max`,
-`quantity_step`, `stock_low`, `backorder`, `min_qty`, `width`, `height`, `depth`, `weight`, `meta_data`, `robots`,
-`prices`, `prices_state`, `categories`, `manufacturers`, `labels`, `label_corners`, `label_list_slots`,
-`label_item_slots`, `new_label`, `new_label_corner`, `own_labels`, `shipments`, `medias`, `translations`, `fields`,
-`options`, `combinations`, `informational`, `related`, `created`, `created_by`, `modified_by`. It has `categories` and
+`quantity_step`, `stock_low`, `low_stock_notify`, `backorder`, `min_qty`, `width`, `height`, `depth`, `weight`,
+`meta_data`, `robots`, `prices`, `prices_state`, `categories`, `manufacturers`, `labels`, `label_corners`,
+`label_list_slots`, `label_item_slots`, `new_label`, `new_until`, `new_label_corner`, `own_labels`, `shipments_scope`,
+`shipments`, `allowedUsers`, `allowedUserGroups`, `sections`, `layouts`, `stock_low_message`, `stock_zero_message`,
+`field_order`, `field_required`, `medias`, `translations`, `fields`, `options`, `combinations`, `informational`,
+`related`, `created`, `created_by`, `modified_by`. It has `categories` and
 `manufacturers` in place of the list's `category_ids` and `manufacturer_ids`, and no `combination_count`. Each
 combination in `combinations` holds its own `prices_state`, the state of its own price rows, for
 [Many units in one request](#many-units-in-one-request), and its own `shipments` (below). `created` is when the
 product was made, UTC.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The item's id |
+| `name` | string | The name, in the request's language (see [Reading](./overview.md#reading)) |
+| `alias` | string | The name in its address (the alias), in that language |
+| `short_desc`, `full_desc` | string | One record only. The short and the full description, HTML, in that language |
+| `meta_title`, `meta_desc` | string | One record only. The page's title and description for search engines, in that language |
+| `sku` | string | The product's own SKU; `""` for none (see [SKUs and variants](#skus-and-variants)) |
+| `gtin`, `mpn` | string | The product's barcode (GTIN) and the maker's part number; `""` for none |
+| `id_category_default` | integer | The id of its default category |
+| `state` | integer | 1 published, 0 unpublished, 2 archived (kept for the orders that hold it), -2 in the trash |
+| `featured` | integer | 1 featured, 0 not (see Featured below) |
+| `stock` | number or null | The stock on hand: the product's own stock records, or the sum over its variants that are not archived while it has some; see **Stock** above for 0 and null |
+| `available_quantity` | number or null | What can be sold: the product's own stock records at the locations that sell, or the sum over its published variants that track stock while it has variants |
+| `manage_stock` | integer | 1 the product tracks stock, 0 it does not |
+| `stock_action` | integer | What the shop does when the product has no stock: -1 as the shop's setting (**From configuration**), 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
+| `is_virtual` | integer | 1 a virtual item, which needs no shipping; 0 not |
+| `discount_rules` | integer | 1 or 0, see The discount rules switch below |
+| `combination_count` | integer | List only. Its variants, published and unpublished (archived ones are not counted) |
+| `category_ids`, `manufacturer_ids` | string or null | List only. The ids of its categories, and of its manufacturers, as comma separated text (`"1,3"`); null for none |
+| `categories`, `manufacturers` | list of integers | One record only. The ids of its categories, and of its manufacturers |
+| `quantity_min` | decimal text | One record only. **Minimum quantity**: the smallest quantity sold, exact to 8 places (`"1.00000000"`) |
+| `quantity_max` | decimal text or null | One record only. **Maximum quantity** one cart line may hold; null for no limit |
+| `quantity_step` | decimal text | One record only. **Quantity increment**: quantities are sold in whole multiples of it |
+| `stock_low` | number or null | One record only. **Low stock value**: the product counts as low on stock at or below it; null for the shop's setting |
+| `low_stock_notify` | integer | One record only. **Notify on low stock**: 1 sends a notification in the back office when the salable stock drops to `stock_low` or below; 0 not |
+| `backorder` | string or null | One record only. **Backorders**, what happens when more is ordered than can be sold: `deny` (the order line is refused), `allow` (accepted and owed to the customer), `allow_notify` (accepted, and staff are notified each time); null for the shop's setting |
+| `min_qty` | number or null | One record only. **Safety stock**: units the shop keeps off sale; null for the shop's setting |
+| `width`, `height`, `depth`, `weight` | decimal text | One record only. The dimensions and the weight, exact to 8 places; `"0.00000000"` for none |
+| `meta_data` | string | One record only. The stored metadata as JSON text, `{"robots": "noindex, follow"}`; read `robots` instead |
+| `robots` | string | One record only. What search engines are told on the product's page: `""` as the shop, `index, follow`, `noindex, follow`, `index, nofollow` or `noindex, nofollow` |
+| `prices` | list of objects | One record only. The product's own price rows (below) |
+| `prices_state` | string | One record only. 32 hexadecimal digits, see Prices written by two systems below |
+| `labels` | list of integers | One record only. The labels it ticks; see **Labels** below |
+| `label_corners`, `label_list_slots`, `label_item_slots` | object | One record only. By label id; see **Labels** below |
+| `new_label` | integer or null | One record only. Null as the shop, 1 always new, 0 never; see **Labels** below |
+| `new_label_corner` | string or null | One record only. See **Labels** below |
+| `own_labels` | list of objects | One record only. Its own labels (below) |
+| `new_until` | date text or null | One record only. **New until**: while `new_label` is null, the product counts as new until this UTC time; null for the days of its categories, else the shop's |
+| `shipments_scope` | string | One record only. The item form's choice: `all` (it ships with every method) or `only` (with the methods of `shipments`) |
+| `shipments` | list of integers | One record only. See The shipping methods a product ships with below |
+| `allowedUsers` | list of integers | One record only. The ids of the users who alone may see and buy it; `[]` for everyone its categories allow |
+| `allowedUserGroups` | list of integers | One record only. The ids of the Joomla user groups whose members alone may see and buy it; `[]` for everyone its categories allow |
+| `sections` | list of objects | One record only. The rows of its **Sections** tab (below) |
+| `layouts` | object | One record only. Its choices on the form's layout settings, by their names (`layout`, `card`, `card_images`, `card_images_count`, `images`, `images_grid_columns`, `manufacturers`, `categories`, `related`, `related_count`); a choice left empty, or not there, follows the category, the menu item or the shop |
+| `stock_low_message`, `stock_zero_message` | string | One record only. The product's own message for low stock and for no stock, in the request's language; `""` for the shop's |
+| `field_order`, `field_required` | list of integers, object | One record only. See The field order and Required below. `field_required` holds only the fields the product pins, each `true` or `false` |
+| `related` | list of objects | One record only. See [Related products](#related-products) |
+| `medias` | list of objects | One record only. Its pictures and links, in their order (below) |
+| `translations` | object | With `include=translations`: by language (`en_gb`), the texts `name`, `alias`, `short_desc`, `full_desc`, `meta_title`, `meta_desc`, `stock_low_message` and `stock_zero_message` |
+| `fields` | list of objects | One record only. The item fields its options, variants and specifications use, in the product's field order (below) |
+| `options` | list of objects | One record only. Its options, in their order (below) |
+| `combinations` | list of objects | One record only. Its published variants, in the variants grid's order (below). The unpublished ones are read on [Variants](./variants.md#variants) |
+| `informational` | list of objects | One record only. Its specifications, in their order (below) |
+| `publish_up`, `publish_down` | date text or null | UTC, `Y-m-d H:i:s`; null for no start, or no end |
+| `created` | date text or null | One record only. When the product was made, UTC; null on a product made before the date was kept |
+| `created_by`, `modified_by` | integer | One record only. The ids of the users who made it and who last saved it |
+| `modified` | date text | When it was last saved, UTC |
+| `commerce_changed_at` | date text or null | When its stock, prices or own fields last changed, UTC to the microsecond; see What changed since your last read below |
+| `ordering` | integer | Its place in the order set on the Products list |
+
+**A price row** (`prices`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The row's id |
+| `item_id` | integer | The product |
+| `combination_id` | null | Always null: these are the product's own rows. A variant's rows are read on its own route |
+| `mode` | string | `price`: the row states the price |
+| `operation` | null | Null on the product's rows; a variant's rows have their own (see [Variants](./variants.md#variants)) |
+| `value` | decimal text | The price without tax, in the row's currency, with at least its decimals (`"19.90"`, `"0.125"`) |
+| `override_value` | decimal text or null | The sale price; null for no sale |
+| `override_type` | string | What the sale price is: `start`, a price without tax that the taxes are added to, or `final`, the price with tax the customer pays. It counts only when `override_value` is set |
+| `currency_id` | integer | The currency the row applies in; 0 for any |
+| `country_id` | integer | The place it applies to; 0 for any |
+| `usergroup_id` | integer | The customer group it applies to; 0 for any |
+| `user_id` | integer | The customer (a user's id) it applies to; 0 for any |
+| `publish_up`, `publish_down` | date text or null | The row's period, UTC; null for no start, or no end |
+| `quantity_start`, `quantity_end` | number or null | The quantity tier the row applies to; null for no bound |
+| `state` | integer | 1 the row applies, 0 it is switched off |
+| `ordering` | integer | The row's ordering number |
+| `created_by`, `modified_by` | integer | The users who made it and last changed it; 0 when none was recorded |
+
+**A media entry** (`medias`), the same on a category, a manufacturer and the storefront's view:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The entry's id |
+| `item_id` | integer | The record it belongs to |
+| `origin` | string | What the record is: `item`, `combination`, `category` or `manufacturer` |
+| `type` | string | `image`, a file the shop keeps, or `url`, an outside link shown from its address (see [Images given by their address](#images-given-by-their-address)) |
+| `path` | string | The image's file from the site's root (`images/...`), or for `url` the address whole |
+| `thumbnail` | string | The thumbnail's file; for an image without one of its own, the image's file; for a `url` without one of its own, the thumbnail the Options set for links |
+| `url` | string | The address the file is shown from; for `url` the address as stored |
+| `thumbnail_url` | string | The address the thumbnail is shown from; an image without a thumbnail of its own shows the placeholder picture |
+| `color` | string or null | The image's main colour, `rgb(r,g,b)`; empty when it could not be read |
+| `alt` | string or null | The alternative text |
+| `ordering` | integer | Its place in the gallery |
+| `thumbnail_origin` | string or null | What the thumbnail was made from: `image` (the entry's own image) or `chosen` (a picture chosen for it); null on an entry saved before this was kept |
+| `source_url` | string or null | The address the shop fetched the image from; null for an image uploaded or picked |
+| `source_url_hash` | string or null | The sha256 of `source_url`, by which the same address is not fetched twice for one record |
+
+**An own label** (`own_labels`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `name` | object | Language to text, keyed as in `translations` (`{"en_gb": "Last pieces"}`) |
+| `bg`, `color` | string | The background and the text colour, hexadecimal; `""` for the template's own |
+| `class` | string | Classes of the shop's own on the label |
+| `list_slot`, `item_slot` | string | The place a card, and the product page, shows it in (the places are listed under **Labels** below); `""` not shown there |
+| `corner` | string | The corner of the image it sits in: `top-left`, `top-right`, `bottom-left` or `bottom-right` |
+| `publish_up`, `publish_down` | date text or null | When it shows, UTC; null for no limit |
+
+**A section of the product** (`sections`), in the order the product's page shows them:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The row's id; a write sends it back to change that row |
+| `page_section_id` | integer | The shop's section the row replaces on this product (see [Sections](#sections)); 0 for a section of the product's own |
+| `hidden` | integer | 1 hides the shop's section it replaces on this product; 0 not |
+| `title`, `body` | object | Language to text (`{"en_gb": "..."}`); `[]` when the row has no text |
+
+**A field** (`fields`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The item field's id |
+| `name` | string | Its name, in the request's language |
+| `type` | string | The item field plugin that handles it |
+| `informational` | integer | 1 a specification, 0 a field the customer chooses |
+| `required` | integer | The field's own **Required**, 1 or 0; the product's own choice is in `field_required` |
+| `ordering` | integer | Its place in the **Item fields** list |
+| `values` | list of objects | The values of the field the product uses, each with `id`, `item_field_id`, `name` (in the request's language) and `ordering` (null here) |
+
+**An option** (`options`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The option's own row id |
+| `value_id` | integer | The value offered |
+| `operation` | string or null | `+`, `-`, `%` or `-%`; null for an option that changes no price |
+| `amount` | decimal text or null | The change: an amount for `+` and `-`, at the shop's default currency's decimals or more; a percentage for `%` and `-%` |
+| `apply_on` | string or null | `start`, `final`, or null for the shop's setting (see [Options and specifications](./variants.md#options-and-specifications)) |
+| `ordering` | integer | Its place among the product's options |
+| `value` | object or null | The value, with `id`, `item_field_id`, `name` and `ordering` (null here) |
+
+**A variant** (`combinations`), as the product's record lists it:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The variant's id |
+| `default_on` | integer | 1 for the variant the product opens on, 0 for the others |
+| `sku`, `gtin`, `mpn` | string | The variant's own codes; `""` for none |
+| `stock` | number | Its stock on hand, from its stock records; 0 for none |
+| `available_quantity` | number | What can be sold of it, from its stock records; 0 for none |
+| `manage_stock`, `stock_action` | integer or null | Its own settings, as the product's fields; null follows the product |
+| `backorder` | string or null | `deny`, `allow` or `allow_notify`; `""` the shop's setting; null follows the product |
+| `min_qty` | number or null | Its safety stock; null follows the product |
+| `weight`, `width`, `height`, `depth` | decimal text or null | Its own; null follows the product |
+| `quantity_min`, `quantity_max`, `quantity_step` | decimal text or null | Its own quantity rules; null follows the product |
+| `in_stock` | boolean | Whether a shopper can buy it now: in stock, or on backorder |
+| `value_ids` | list of integers | The values that make it, one of each variant field |
+| `values` | list of objects | Those values, each with `id`, `item_field_id`, `name` and `ordering` (null here) |
+| `prices_state` | string or null | The state of its own price rows (see [Many units in one request](#many-units-in-one-request)) |
+| `shipments_scope` | string | `inherit` (it ships as the product), `all` or `only` |
+| `shipments` | list of integers or null | Null as the product, `[]` every method, else the methods it ships with only |
+
+**A specification** (`informational`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The value's id |
+| `item_field_id` | integer | Its field |
+| `value_id` | null | Always null: the value's id is `id` |
+| `name` | string | The value's name, in the request's language |
+
+**A related product** (`related`): `item_id` (integer), `combination_id` (integer or null) and `values` (an object of
+field id to value id), as [Related products](#related-products) describes them.
 
 **Related lists you can send:** `categories`, `manufacturers`, `allowedUsers`, `allowedUserGroups`, `prices`,
 `robots`, `related`, `labels`, `sections`. Left out, each stays as it was.
@@ -124,9 +305,13 @@ its own (`overrides.discount_rules` of [Variants](./variants.md#variants)).
 
 **The shipping methods a product ships with.** `shipments` lists the ids of the shipping methods the product ships
 with only, or is `[]` when it ships with every method. Each combination's `shipments` is `null` when it ships as its
-product, `[]` for every method, or the ids it ships with only. They are read only: the item screen and the variant
-window set them, and a write that sends `shipments` or `shipments_scope` answers 422. See
-[Shipping per product](../services/payments-and-shipments.md).
+product, `[]` for every method, or the ids it ships with only. A create or change takes the product's list as the item
+form posts it: `shipments_scope`, `all` or `only`, and `shipments`, the methods of `only`; `shipments` sent alone is
+read as its choice (`[]` every method, ids those only). Refused with 422 at its pointer, nothing saved: a scope other
+than the two, a `shipments` that is not a list of ids, `only` with no method, and a method that is not published, unless
+the product's list holds it already. A write that sends neither keeps the list. A variant's list is written on the
+variant's own route (see [Variants](./variants.md#variants)); in a product's graph, a variant that sends
+`shipments` or `shipments_scope` answers 422. See [Shipping per product](../services/payments-and-shipments.md).
 
 **Labels.** What the product's **Labels** tab keeps, in the shape a write sends back:
 
@@ -171,7 +356,9 @@ this product. `title` and `body` are objects of language to text (`{"en_gb": "..
 body is empty shows the title or body of the shop's section. A row of the product's own with no text in any language is
 left out, one with a body and no title in the shop's default language is refused, and so is a row that replaces a
 section the shop does not have or one an earlier row already replaces. Rows not sent are removed; a `PATCH` that leaves
-`sections` out keeps them. The read does not carry them.
+`sections` out keeps them. One record carries them in `sections`, in this shape, each row with its `id` (see
+**A section of the product** above), so a read can be sent back as it is; a list row does not. No other route reads
+them, and the storefront's view does not carry them: the product's page on the site draws them.
 
 **Prices.** A price row whose period ends at or before it starts, and one whose sale on the price is above the price
 (`override_value` above `value` when `override_type` is `start`), are refused, naming the row, and nothing is saved
@@ -471,6 +658,7 @@ For a product in a category taxed at 24% and no discount rule, the answer (short
 
 | Key | What it is |
 |---|---|
+| `id` | The product's id; 0 for a product not saved yet |
 | `a`, `b` | The row's price as the shop sells it is `a` times the price without tax, plus `b`. The editor shows the final price with them, and works the price without tax back from a final price you type. |
 | `taxFactor` | What the taxes multiply a price by (1.24 for 24%) |
 | `decimals` | The decimals of the row's currency |
@@ -478,6 +666,19 @@ For a product in a category taxed at 24% and no discount rule, the answer (short
 | `discounts` | The discount rules applied, each with `id`, `name`, `percent`, `type` and `timing` |
 | `excluded` | Whether the product, or the variant, is left out of every discount rule |
 | `baseNet`, `baseSale` | The price an adjusting row of a variant adds to or takes from, and whether that price is a sale |
+
+The figures of a preview are the editor's working numbers, JSON numbers and not decimal text: `a`, `b`, `taxFactor`,
+`baseNet` and each tax's `rate` (`24.0`). `id` and `decimals` are integers, `excluded` and `baseSale` booleans. A tax's
+`name` is the tax's; taxes that combine are one entry, their names joined with ` + ` and their rates added. A discount
+rule's entry:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The discount rule's id |
+| `name` | string | The name the customer is shown, else the rule's name |
+| `percent` | number | The rule's percentage; 0 for a rule of a fixed amount |
+| `type` | string | `percentage` or `fixed_amount` |
+| `timing` | string | `before_tax` (taken from the price without tax) or `after_tax` (taken from the price with tax) |
 
 Refused with 422 at its pointer: an id that is not a whole number of 0 or more (`/currency_id`: "send an id, 0 for
 none."), a quantity that is not whole (`/quantity_start`), `categories` or `manufacturers` that are not a list of ids,
@@ -526,6 +727,23 @@ The answer is 201 with the file and its address in `Location` (`.../v1/alfa/item
 `days_valid`, `state`, `ordering`, `created`, `created_by`, `modified` and `modified_by`; never where the store keeps
 it. A `PATCH` changes only what it sends; a Replace takes `file` alone and answers 200 with the file, its new name and
 hash.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The file's id |
+| `item_id` | integer | The product |
+| `combination_id` | integer or null | The variant the file belongs to; null for every variant |
+| `title` | string | The name buyers see for it |
+| `filename` | string | The file's name as buyers receive it |
+| `mime_type` | string | The file's type, `application/pdf` |
+| `file_size` | integer | Its size in bytes |
+| `sha256` | string | The sha256 of its bytes, 64 hexadecimal digits, which proves what was sold |
+| `max_downloads` | integer | How many downloads a buyer has for each piece bought; 0 for no limit |
+| `days_valid` | integer | How many days a buyer's download stays valid; 0 for no limit |
+| `state` | integer | 1 published, 0 unpublished |
+| `ordering` | integer | Its place in the tab's list |
+| `created`, `modified` | null | Always null: the shop keeps no date for a file |
+| `created_by`, `modified_by` | integer | The ids of the users who uploaded it and who last changed it |
 
 Refused with 422 at its pointer, nothing written: an upload or a Replace without a file, or with bytes that are not
 base64 or are empty (`/file`); a title of no or too many characters (`/title`); a limit that is not a whole number
@@ -594,6 +812,17 @@ for another reason, which the shop's log names) and the reason, and its `pointer
 as a JSON pointer: `/units/1/prices_state`, `/units/3/stock`. A unit named twice in one request is refused the second
 time.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | string | The unit's place in the request, from `"0"`, as the entry's `id` |
+| `pointer` | string | `/units/n` for a written unit; for a refused one, the JSON pointer of what was refused |
+| `status` | integer | 200 written; else the status the unit would have had alone |
+| `item_id` | integer | The product; 0 when the unit named none that could be read |
+| `combination_id` | integer | The combination; 0 for the product itself |
+| `prices_state` | string or null | Written units only. The state of the unit's prices now, 32 hexadecimal digits, to send with its next prices |
+| `stock`, `available_quantity` | number as text, or null | Written units only. The unit's stock on hand and what can be sold, as they stand after the write (`"7"`); null for a product that holds no figure |
+| `title` | string | Refused units only. The reason, ending "Nothing of this unit was saved." |
+
 The whole request is refused with 422, and nothing is written, when the body is not `{"units": [...]}` with 1 to 100
 units.
 
@@ -616,6 +845,20 @@ other combination, an unpublished one among them, has its product's. A row with 
 or no price row that applies) has `price` null. A price of 0 is a price. `available_quantity` and `stock` of a unit that
 tracks stock and holds no stock record read 0; those of a product that does not track stock and holds no figure read
 null; any other figure reads as it is stored.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | string | The row's key, `item_id:combination_id` (`"1287:0"`) |
+| `item_id` | integer | The product |
+| `combination_id` | integer | The combination; 0 for a product without combinations |
+| `sku`, `gtin` | string | The unit's own SKU and GTIN; `""` for none |
+| `state` | integer | The unit's own state: 1 published, 0 unpublished |
+| `item_state` | integer | Its product's state, 1 or 0 |
+| `manage_stock` | integer or null | 1 the unit tracks stock, 0 not: a combination's own setting, else its product's |
+| `available_quantity` | number or null | What can be sold of the unit |
+| `stock` | number or null | The unit's stock on hand |
+| `price` | object or null | `gross` (decimal text, what a guest pays for one piece, tax included, exact to 8 places: `"24.67600000"`), `net` (decimal text, the same after discounts and before tax) and `currency` (string, the shop's currency's code, `"EUR"`) |
+| `changed_at` | date text or null | When the product's stock, prices or own fields last changed, UTC to the microsecond; null when none is recorded |
 
 Pages follow the rows' key, never an offset, so walking the list while products change reads each row once:
 `page[limit]` from 1 to 1,000 (100 when you send none), and `page[after]`, the key the answer's `links.next` carries. A
@@ -642,8 +885,32 @@ GET /api/index.php/v1/alfa/stockprices?filter[changed_since]=2026-11-20T09:55:00
 **A list row holds:** `id`, `name`, `alias`, `parent_id`, `state`, `featured`, `item_count`,
 `item_count_descendants`, `ancestors`, `level`, `publish_up`, `publish_down`, `modified`, `ordering`.
 
-**One record holds also:** `desc`, `meta_title`, `meta_desc`, `meta_data`, `robots`, `list_options`, `medias`,
-`translations`. It has no `modified`.
+**One record holds also:** `desc`, `meta_title`, `meta_desc`, `new_days`, `meta_data`, `robots`, `allowedUsers`,
+`allowedUserGroups`, `layouts`, `list_options`, `medias`, `translations`. It has no `modified`.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The category's id |
+| `name`, `alias` | string | Its name, and the name in its address, in the request's language |
+| `parent_id` | integer | The category above it; 0 for a top-level category |
+| `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
+| `featured` | integer | 1 featured, 0 not (below) |
+| `item_count`, `item_count_descendants` | integer | See The products of a category below |
+| `ancestors` | list of objects | The categories above it, each `id` (integer), `name` and `alias` (string) and `state` (integer); see Where a category sits below |
+| `level` | integer | 1 for a top-level category |
+| `publish_up`, `publish_down` | date text or null | UTC; null for no start, or no end |
+| `modified` | date text | List only. When it was last saved, UTC |
+| `ordering` | integer | Its place in the order set on the Categories list |
+| `desc` | string | One record only. Its description, HTML, in the request's language |
+| `meta_title`, `meta_desc` | string | One record only. Its page's title and description for search engines |
+| `new_days` | integer or null | One record only. **Products count as new for**: the days its products count as new; 0 none by days; null as its parent category, and at the top as the shop |
+| `meta_data` | string | One record only. The stored metadata as JSON text, `{"robots": ""}`; read `robots` instead |
+| `robots` | string | One record only. What search engines are told: `""` as the shop, or one of the four values of [Items](#items) |
+| `allowedUsers`, `allowedUserGroups` | list of integers | One record only. The ids of the users, and of the Joomla user groups, who alone may see it and buy its products; `[]` for everyone |
+| `layouts` | object | One record only. Its choices on the form's layout settings, by their names (`layout`, `card`, `card_images`, `card_images_count`, `list_categories`, `item`, `images`, `images_grid_columns`, `manufacturers`, `categories`, `related`, `related_count`); a choice left empty, or not there, follows the menu item or the shop |
+| `list_options` | object | One record only. Its listing's settings by their names (`items_limit`, `items_limits`, `items_ordering`, `show_category_title`, `show_category_description`); a choice left empty, or not there, follows the menu item or the shop; `[]` when none is stored |
+| `medias` | list of objects | One record only. Its pictures, each a media entry (see [Items](#items)) |
+| `translations` | object | With `include=translations`: by language, `name`, `alias`, `desc`, `meta_title` and `meta_desc` |
 
 `featured` is 1 for a category the shop features and 0 for the others, written as `state` is (only by an account with
 the categories' Change State permission); `filter[featured]` lists the featured ones (1) or the others (0).
@@ -687,6 +954,22 @@ that a cart rule excludes, is refused with 409 and the reason, naming the rules 
 **One record holds also:** `desc`, `meta_title`, `meta_desc`, `meta_data`, `robots`, `medias`, `translations`. It has
 no `item_count` and no `modified`.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The manufacturer's id |
+| `name`, `alias` | string | Its name, and the name in its address, in the request's language |
+| `website` | string | Its website's address; `""` for none |
+| `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
+| `featured` | integer | 1 featured, 0 not (below) |
+| `item_count` | integer | List only. Its products, published and unpublished |
+| `modified` | date text | List only. When it was last saved, UTC |
+| `ordering` | integer | Its place in the order set on the Manufacturers list |
+| `desc` | string | One record only. Its description, HTML, in the request's language |
+| `meta_title`, `meta_desc` | string | One record only. Its page's title and description for search engines |
+| `meta_data`, `robots` | string | One record only. As on a category |
+| `medias` | list of objects | One record only. Its pictures, each a media entry (see [Items](#items)) |
+| `translations` | object | With `include=translations`: by language, `name`, `alias`, `desc`, `meta_title` and `meta_desc` |
+
 `featured` is 1 for a manufacturer the shop features and 0 for the others, written as `state` is (only by an account
 with the manufacturers' Change State permission); `filter[featured]` lists the featured ones (1) or the others (0).
 
@@ -718,6 +1001,22 @@ permissions Labels: View, Create, Edit, Change State and Delete. A product ticks
 `item_count` (the products, published and unpublished, that tick it), `ordering`, `modified`.
 
 **One record holds also:** `class`, `list_slot`, `item_slot`, and with `include=translations` its `translations`.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The label's id |
+| `name` | string | Its name, in the request's language |
+| `bg`, `color` | string | The background and the text colour, hexadecimal; `""` for the template's own |
+| `class` | string | One record only. Classes of the shop's own on the label |
+| `list_slot`, `item_slot` | string | One record only. The place a card, and a product page, shows it in; `""` **Not shown** there |
+| `corner` | string | `top-left`, `top-right`, `bottom-left` or `bottom-right` |
+| `filterable` | integer | 1 the storefront filters offer it, 0 not |
+| `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
+| `publish_up`, `publish_down` | date text or null | UTC; null for no start, or no end |
+| `item_count` | integer | List only. The products, published and unpublished, that tick it |
+| `ordering` | integer | Its place in the order set on the Labels list |
+| `modified` | date text | When it was last saved, UTC |
+| `translations` | object | With `include=translations`: by language, `{"name": "..."}` |
 
 The name is needed in the shop's default content language, at most 100 characters. `bg` and `color` are hexadecimal,
 empty for the template's own colours, and `class` adds classes of the shop's own. `list_slot` is the place a card shows
@@ -758,12 +1057,29 @@ product replaces or hides one on its own **Sections** tab (see [Items](#items)).
 **One record holds also:** `body`, and with `include=translations` its `translations` (`title` and `body` by
 language).
 
-A section is a text: its `body` holds what it shows, with the shop's variables, `{afield 3}`, `{aproduct weight}`,
-`{ashipping}` and the others, which each product page fills with its product's own data (see
-[Variables in texts](../services/text-variables.md)). A section has no type. It needs a title in the shop's default
-content language, but when its body there is one variable alone (`{ashipping}`, `{afield 3}`), which titles it with its
-own name; a write that leaves the title or the body out is judged with the stored one. A variable the body holds that
-is not recognised does not stop the save: the screen names it after the save, and the page prints it as typed or prints
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The section's id; the product page names it `#section-12` |
+| `section_key` | string | Its label on the **Sections** screen (below) |
+| `title` | string | Its title, in the request's language |
+| `body` | string | One record only. Its text, HTML with the shop's shortcodes, in the request's language |
+| `placement` | string | Where the product page shows it (below) |
+| `categories` | list of integers | The categories whose products show it; `[]` for every product |
+| `with_subcategories` | integer | 1 its categories reach the categories below them, 0 not |
+| `excluded_categories` | list of integers | The categories where it is not shown, with every category below them |
+| `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
+| `publish_up`, `publish_down` | date text or null | When it shows, UTC; null for no start, or no end |
+| `access` | integer | The Joomla viewing access level a visitor needs; 1 for Public |
+| `ordering` | integer | Its place in the order the product page shows the sections in |
+| `modified` | date text | When it was last saved, UTC |
+| `translations` | object | With `include=translations`: by language, `title` and `body` |
+
+A section is a text: its `body` holds what it shows, with the shop's shortcodes, `{afield 3}`, `{aproduct weight}`,
+`{apayment}` and `{ashipping}`, which each product page fills with its product's own data (see [Shortcodes in
+texts](../services/shortcodes.md)). A section has no type. It needs a title in the shop's default content language,
+but when its body there is one shortcode alone (`{ashipping}`, `{afield 3}`), which titles it with its own name; a
+write that leaves the title or the body out is judged with the stored one. A shortcode the body holds that is not
+recognised does not stop the save: the screen names it after the save, and the page prints it as typed or prints
 nothing for it.
 
 `section_key` is a label of the section, which may change at any time: nothing names the section by it, since the
@@ -771,7 +1087,7 @@ product page's link and a template name a section by its id (`#section-12`). It 
 another section holds, or one the page gives its own sections (`description`, `specifications`, `own-` and a number),
 is saved with `-2`, `-3` and so on after it, the first that is free. The counter always goes after the key: a number
 the key ends in is the key's own, so a second `offers-2026` is saved as `offers-2026-2`. A write that sends none keeps
-the stored key, and a new section's is made from its title, else from its one variable's name, else `section`.
+the stored key, and a new section's is made from its title, else from its one shortcode's name, else `section`.
 
 `categories` are the ids of the categories whose products show it, a product's main category or any other of its own;
 none for every product. `with_subcategories` (1, the default, or 0) says whether they reach the products of every
@@ -805,7 +1121,26 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 
 **One record holds also:** `description`, `showon`, `showon_effect`, `categories`, `translations`.
 
-A field is named by its `id` everywhere: in a product's graph, in a visibility rule, in a text's variable
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The field's number |
+| `name` | string | Its name, in the request's language |
+| `description` | string | One record only. Its description, in the request's language |
+| `type` | string | The item field plugin that handles it (`choice`) |
+| `informational` | integer | **Informational only**: 1 a specification, shown and filtered on but never chosen and never a variant field; 0 a field the customer chooses, which each product makes an option or a variant field |
+| `required` | integer | **Required**: 1 a buyer must choose a value before the product is added to the cart; 0 not. A product may pin its own (`field_required` of [Items](#items)) |
+| `filterable` | integer | **Filterable**: 1 the shop's filters offer it |
+| `searchable` | integer | **Searchable**: 1 the names and aliases of its values match a keyword search |
+| `show_on_listing` | integer | **Show on listings**, 1 or 0 (below) |
+| `placement` | string | Where the product page shows an informational field (below) |
+| `showon` | object or null | One record only. Its visibility rule (below); null for none |
+| `showon_effect` | string | One record only. `hide` or `disable` (below) |
+| `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
+| `ordering` | integer | Its place in the **Item fields** list |
+| `categories` | list of integers | One record only. **Available in categories**: the categories whose products can use it, with the categories below them; `[]` for every category |
+| `translations` | object | With `include=translations`: by language, `name` and `description` |
+
+A field is named by its `id` everywhere: in a product's graph, in a visibility rule, in a text's shortcode
 (`{afield 3}`) and in a template's override. It has no key of its own. `filter[search]` finds the fields whose name
 holds it, or one field by its number with `id:3`.
 
@@ -825,7 +1160,7 @@ customer chooses (`informational` 0) has no placement: a write keeps the value o
 back, but the product page never reads it. Such a field is drawn in the buy form while the shop sells online; while
 the shop shows its catalogue only, its values are listed read only as a row of the Specifications section, and a card
 lists them where its buy form would be. To show a field's values in a section of their own, a section's text holds
-the variable `{afield 3}` (see [Sections](#sections)).
+the shortcode `{afield 3}` (see [Sections](#sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
 the lists, the items module and the related products, unless its display rule depends on a field the card does not draw;
@@ -898,6 +1233,202 @@ One item, shortened:
 `placement` (see [Item fields](#item-fields)): an informational field's, `specifications` when its row holds none, and
 `null` for a field the customer chooses, whatever its row holds.
 
+A record is the product as its page opens: on the variant the product opens on (its default variant when it can be
+bought, else the first that can, in the variants grid's order, else its default, else the first), or, for one item, on
+the values the request names as the product page's selectors send them, `sel[5]=12&sel[6]=22` (field id to value id),
+with the options `opt[9]=71` adds. The figures of the variant shown replace the product's: its codes, stock,
+dimensions, quantity rules, texts it has of its own, its pictures when it has some, and its price. A list row is the
+product on the variant it opens on.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The product's id |
+| `name`, `alias` | string | Its name, and the name in its address, in the request's language; the variant's own name where it has one |
+| `short_desc`, `full_desc` | string | One record only. The descriptions, HTML; the variant's own where it has them |
+| `meta_title`, `meta_desc` | string | One record only. The page's title and description for search engines |
+| `sku` | string | The SKU of the unit shown: the variant's own, else the product's |
+| `gtin`, `mpn` | string | One record only. The same for the barcode and the maker's part number |
+| `stock` | number or null | The stock on hand of the unit shown, from its stock records; for a product with variants when none is shown, the total of its published variants |
+| `available_quantity` | number or null | What can be sold of the unit shown; for a product with variants when none is shown, the total of its published variants that track stock |
+| `stockStatus` | string or null | `in_stock`, `backorder` (it sells beyond the stock, owed to the customer) or `out_of_stock`; null while not every variant field has a value chosen |
+| `manage_stock` | integer | One record only. 1 the unit tracks stock, 0 not: the variant's setting where it has one |
+| `stock_action` | integer, or integer as text | One record only. What the shop does at no stock: 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock**; a product set to the shop's setting reads the shop's, as text (`"1"`) |
+| `stock_low_message`, `stock_zero_message` | string | One record only. The message for low stock and for no stock: the variant's, else the product's, else the shop's |
+| `is_virtual` | integer | 1 the product needs no shipping |
+| `width`, `height`, `depth`, `weight` | decimal text | One record only. The unit's, exact to 8 places |
+| `quantity_min`, `quantity_max`, `quantity_step` | decimal text or null | One record only. The quantity rules: the variant's where it sets one, else the product's; `quantity_max` null for no limit |
+| `price` | object or null | The price (below); null as described below |
+| `discount_rules` | integer | One record only. The product's discount rules switch, 1 or 0 (see [Items](#items)) |
+| `featured` | integer | 1 featured, 0 not |
+| `labels` | list of objects | The labels shown, each `key`, `name` and `corner` (strings; below) |
+| `categories` | object | One record only. Its categories by id (below); `[]` for none |
+| `manufacturers` | object | One record only. Its manufacturers by id, each `name` (string) and `media` (a list of media entries); `[]` for none |
+| `medias` | list of objects | The pictures, each a media entry (see [Items](#items)): the variant's own gallery when it has one, else the product's. A list row of a product with no picture holds the placeholder picture while the Options set a **Media Placeholder Image** and **Items Placeholder Image (Items List)** is on: one entry with `id` and `item_id` 0, `type` and `origin` `placeholder` |
+| `fields` | list of objects | One record only. The item fields the product uses (below) |
+| `options` | list of objects | One record only. Its options (below) |
+| `combinations` | list of objects | One record only. Its published variants (below) |
+| `informational` | list of objects | One record only. Its specifications, each a value (below) |
+| `variant` | object or null | Which variant is shown and what can be chosen (below); null for a product without variants |
+| `cartState` | object | What the add to cart button shows (below) |
+| `payment_methods`, `shipment_methods` | list of objects | One record only. The methods the cart would offer the token's user for this product (below) |
+| `publish_up`, `publish_down` | date text or null | One record only. UTC; null for no start, or no end |
+
+**The price** (`price`), for the quantity the product opens with:
+
+| Field | Type | What it is |
+|---|---|---|
+| `quantity` | integer | The quantity priced: the product's minimum quantity, whole, and at least 1. The totals below are for it |
+| `price` | object | What one piece costs the shopper, tax included, after the discounts: `amount` (decimal text, exact, finer than the currency's decimals where a piece costs that: `"0.00496"`), `formatted` (string, as the shop prints it) and `minor_units` (integer, the amount in the currency's smallest unit, `1990` for `"19.90"`; null when the amount is finer than that) |
+| `base_total` | object | The price before discounts and before tax, for the quantity: `amount` (decimal text) and `formatted` (string) |
+| `subtotal` | object | After the discounts taken before tax, before tax; the same two keys |
+| `tax_total` | object | The tax; the same two keys |
+| `total` | object | What the shopper pays for the quantity, tax included, after every discount; the same two keys |
+| `currency` | object | The currency of every figure (below) |
+| `savings` | object | What the discounts save (below) |
+| `has_explicit_price`, `explicit_price` | boolean, null | Always `false` and null here: they state a price set by hand for a cart line, which a catalogue never has |
+| `discounts` | object | The discount rules that apply (below) |
+| `taxes` | object | The taxes that apply (below) |
+| `breakdown` | object | `steps`: how the total was reached, in order (below) |
+
+Each `amount` is exact decimal text at the currency's decimals (`"19.90"`), never a JSON number.
+
+The currency (`currency`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The currency's id |
+| `name` | string | Its name |
+| `code` | string | Its three letter code, `EUR` |
+| `number` | integer | Its numeric code |
+| `symbol` | string | Its symbol, `€` |
+| `decimal_places` | integer | Its decimals |
+| `decimal_separator`, `thousand_separator` | string | The signs its figures are printed with |
+| `format_pattern` | string | How a figure is printed, with `{number}` and `{symbol}`: `{number}{symbol}` |
+
+The savings (`savings`), all without tax:
+
+| Field | Type | What it is |
+|---|---|---|
+| `basis` | string | Always `tax_excluded` |
+| `total_amount`, `total_formatted` | decimal text, string | What the discounts save for the quantity: `base_total` less `subtotal`; `"0.00"` without a discount |
+| `price_amount`, `price_formatted` | decimal text, string | The same for one piece |
+| `percent` | decimal text | What the shopper saves, in percent, from the price with tax before discounts to `total`, at most two decimals (`"10"`, `"52.49"`) |
+| `has_discount` | boolean | Whether a discount rule applies |
+
+The discounts (`discounts`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `basis` | string | Always `tax_excluded` |
+| `total` | object | What the discounts save for the quantity, without tax: `amount` (decimal text) and `formatted` (string), the same figure as `savings.total_amount` |
+| `count` | integer | How many rules apply |
+| `has_discounts` | boolean | Whether any applies |
+| `applied` | list of objects | The rules, in the order they are taken (below) |
+
+A rule that applies (`discounts.applied`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The discount rule's id |
+| `name` | string | The name the customer is shown, else the rule's name |
+| `code` | string | Always `""` here |
+| `amount` | object or null | A rule of a fixed amount: its amount for the quantity, `value` (decimal text), `formatted` (string) and `basis` (`tax_excluded` for a rule taken before tax, `tax_included` for one taken after it); null for a percentage |
+| `percent` | decimal text | The rule's percentage (`"10"`); `"0"` for a rule of a fixed amount |
+| `type` | string | `percentage` or `fixed_amount` |
+| `timing` | string | `before_tax` or `after_tax` |
+| `tag_list_slot`, `tag_item_slot` | string | Where a card, and the product page, shows the rule's sale tag; `""` not shown there |
+| `tag_bg`, `tag_color`, `tag_class` | string | The tag's background and text colours and its classes; `""` for the template's own |
+| `tag_corner` | string | The corner of the image the tag sits in |
+
+The taxes (`taxes`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `total` | object | The tax for the quantity: `amount` (decimal text) and `formatted` (string) |
+| `effective_rate` | decimal text | The taxes together, in percent (`"24"`; 10% then 5% on top is `"15.5"`) |
+| `count` | integer | How many entries `applied` holds |
+| `applied` | list of objects | Each tax: `id` (integer), `name` (string), `rate` (decimal text, in percent), `jurisdiction` (string, always `national`) and `amount` (decimal text, what it charged; null when not worked out). Taxes that combine are one entry, their names joined with ` + `, their rates added |
+
+A step of the breakdown (`breakdown.steps`): `description` (string, as the shop names the step: the base amount, a
+discount, a tax with its rate), `amount` (an object, `value`, decimal text, and `formatted`, string) and `operation`
+(string: `set` for the base amount, `subtract` for a discount, `add` for a tax).
+
+**The variant** (`variant`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `selection` | object | The value chosen of each variant field, field id to value id (`{"5": 12, "6": 22}`) |
+| `variantFieldIds` | list of integers | The fields the product's variants are made of |
+| `availableValueIds` | object | For each variant field, the values that can still be chosen with the values chosen of the other fields: field id to an object of value id to `true` (`{"5": {"12": true, "13": true}}`) |
+| `inStockValueIds` | object | The same, only the values that lead to a variant that can be bought now |
+| `matchingCount` | integer | How many variants agree with the selection |
+| `complete` | boolean | Whether every variant field has a value chosen |
+| `canAddToCart` | boolean | Whether the selection is complete and its variant can be bought now |
+| `activeCombinationId` | integer or null | The variant shown, whose figures the record carries; null while the selection is not complete |
+
+**A variant** (`combinations`), each published variant of the product:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The variant's id |
+| `default_on` | integer | 1 for the product's default variant |
+| `sku`, `gtin`, `mpn` | string | Its own codes; `""` for none |
+| `stock`, `available_quantity` | number | Its stock on hand and what can be sold of it, from its stock records |
+| `in_stock` | boolean | Whether it can be bought now: in stock, or on backorder |
+| `weight`, `width`, `height`, `depth` | decimal text or null | Its own; null as the product |
+| `quantity_min`, `quantity_max`, `quantity_step` | decimal text or null | Its own quantity rules; null as the product |
+| `value_ids` | list of integers | The values that make it |
+| `values` | list of objects | Those values, each a value (below) |
+
+**The add to cart button** (`cartState`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `salable` | boolean | Whether the unit shown can be added to the cart now: its `stockStatus` is `in_stock` or `backorder` |
+| `showNotify` | boolean | Whether the notify button replaces the buy form: a product without variants that cannot be sold while its stock action is the notify button |
+| `required` | object | The fields that must be answered before the product is added: `choiceIds` (list of integers, the required fields answered by choosing a value), `payloadIds` (list of integers, the required fields whose plugin takes the answer, a design for one), `missing` (list of strings, the names of the required fields not chosen yet; a field its visibility rule hides is not missing), `labels` (an object of field id to its name, a field whose plugin takes the answer reading "your design"; `[]` when no field is required) and `ready` (boolean, nothing is missing) |
+
+**A field** (`fields`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The item field's id |
+| `name` | string | Its name |
+| `type` | string | The item field plugin that handles it |
+| `informational`, `required`, `filterable`, `show_on_listing` | integer | As on [Item fields](#item-fields), 1 or 0 |
+| `placement` | string or null | See above |
+| `ordering` | integer | Its place in the **Item fields** list |
+| `params` | object | The display settings of the field the storefront needs, those it has of `render_as`, `unavailable_display`, `filter_render_as`, `listing_render_as`, `showon` (its visibility rule as JSON text) and `showon_effect`; `[]` for none |
+| `values` | list of objects | The values of the field the product uses, each a value (below) |
+
+**A value**, in `fields`, `options`, `combinations` and `informational`:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The value's id |
+| `item_field_id` | integer | Its field |
+| `name` | string | Its name, in the request's language |
+| `params` | object | Its swatch, those it has of `swatch_color` and `swatch_image`; `[]` for none |
+
+**An option** (`options`): `id` (integer), `value_id` (integer), `operation` (string or null), `amount`, `apply_on`
+(string or null), `ordering` (integer) and `value` (a value, above), as on the product's [Items](#items) record.
+`amount` is decimal text at the price's currency's decimals for `+` and `-`, a percentage for `%` and `-%`, and null
+while the shop shows its catalogue only.
+
+**A category** (`categories`), by its id: `name` (string), `media` (a list of media entries), `layouts` (an object of
+its layout settings, `[]` for none), `ancestors` and `level` (below).
+
+**A payment or shipping method** (`payment_methods`, `shipment_methods`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The method's id |
+| `name` | string | Its name |
+| `type` | string | The plugin that handles it |
+| `color`, `bg_color` | string | The text and background colours its name is shown in |
+| `show_on_product` | integer | **Show on item page**: 1 the product page lists it, 0 not |
+| `ordering` | integer | Its place in its list |
+
 `labels` lists the labels the storefront shows on the product, the card's on a list row and the product page's on the
 record, each `{"key": "7", "name": "Bestseller", "corner": "top-right"}`: the New label (key `new`), the shop's labels
 the product ticks (key: the label's id) and its own labels (keys `custom-1`, `custom-2` and so on, in the product's
@@ -930,8 +1461,3 @@ option's `amount` is `null`; the fields and their values are published as when t
 Each entry of `categories` carries `ancestors` and `level`, as [Categories](#categories) describes them; an
 ancestor restricted from the token's user is listed with its `id` and `state`, its `name` and `alias` null; an
 unpublished one keeps its name.
-
-## Not documented yet
-
-- The parts of the `price` object one by one, and the `variant`, `combinations` and `cartState` objects.
-- A read of a product's own sections: the record does not carry `sections`, which a write takes.

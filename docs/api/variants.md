@@ -105,6 +105,85 @@ The answer is 201 with `Location` and the variant as a read gives it, shortened:
 }
 ```
 
+**What a variant holds.** Every read of a variant gives the same fields: the product's list, one variant, the flat list,
+and the answer of a create, a change or a `DELETE` that archives it. The product's list is in the variants' order
+(`ordering`, then `id`); the flat list is in the order of `id`.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The variant's id |
+| `item_id` | integer | The product's id |
+| `signature` | string | The ids of the variant's values, smallest first, joined by `-` (`"12-23"`); one product never holds two variants with the same signature, archived ones included |
+| `values` | list of objects | The variant's values, one for each variant field of the product, in the order of the item fields (below) |
+| `sku` | string | The variant's SKU, `""` for none (see [SKUs](#skus)) |
+| `gtin` | string | Its GTIN (Global Trade Item Number), `""` for none |
+| `mpn` | string | Its MPN (Manufacturer Part Number), `""` for none |
+| `state` | integer | 1 published, 0 unpublished, 2 archived (kept as the stock identity of the orders that name it; read in the flat list with `filter[state]=2`, and in the answer of a `DELETE` that archives it) |
+| `default` | boolean | `true` for the variant the product opens on |
+| `ordering` | integer | The variant's place among the product's variants, smallest first |
+| `manage_stock` | integer or null | 1 the variant tracks stock, 0 it does not, null it follows the product |
+| `stock` | number | The stock on hand of the variant at every location together, kept from its stock records; read only |
+| `available_quantity` | number | What can be sold of it at the enabled locations; read only |
+| `stock_by_location` | list of objects | Its stock records, one a location, by location id (below); `[]` for none |
+| `prices` | list of objects | Its own price rows, by id (below); `[]` for none, and the variant is then priced by the product's rows |
+| `overrides` | object | What the variant sets in place of the product's (below) |
+| `shipments_scope` | string | `inherit` (it ships as the product), `all` (with every shipping method, whatever the product says) or `only` (with the methods in `shipments` only) |
+| `shipments` | list of integers or null | null when it ships as the product, `[]` for every method, or the ids of the shipping methods it ships with only. A create or a `PATCH` takes `shipments_scope` and `shipments` as the read gives them; a method must be a published one, or one the list holds already |
+| `translations` | object | The variant's name by language, `{"en_gb": {"name": "White"}}`; `{}` for none. Every read carries it, without `include=translations` |
+
+**An entry of `values`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `field_id` | integer | The variant field, an item field |
+| `value_id` | integer | The value of that field the variant carries |
+
+**An entry of `stock_by_location`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `location_id` | integer | The stock location (see [Stock locations](./customers-and-configuration.md#stock-locations)) |
+| `quantity` | number | The stock on hand there |
+| `reserved_quantity` | number | What open orders hold there |
+
+**A row of `prices`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The row's id; a `PATCH` that sends it keeps the row |
+| `mode` | string | `price`, a price of the variant's own, or `adjust`, a change of the product's price |
+| `operation` | string or null | For `adjust`: `+` adds `value`, `-` takes it off, `%` adds `value` percent, `-%` takes `value` percent off; null for `price` |
+| `value` | decimal text | Exact, eight places (`"250.00000000"`): the price without tax for `price`; the amount or the percent for `adjust` |
+| `override_value` | decimal text or null | The sale on the price (**Custom discount**), eight places; null for none, and always null for `adjust` |
+| `override_type` | string | For `price`, what the sale is: `start` (a price without tax, the taxes added on top) or `final` (what the customer pays, the tax carved out of it). For `adjust`, the price the change is made on: `start` (the price without tax) or `final` (the price with tax). `start` when a write leaves it out |
+| `currency_id` | integer | The currency the row is for; 0 for any |
+| `country_id` | integer | The place the row is for; 0 for any |
+| `usergroup_id` | integer | The customer group the row is for; 0 for any |
+| `user_id` | integer | The customer (a Joomla user) the row is for; 0 for any |
+| `quantity_start`, `quantity_end` | number or null | The quantity range the row holds for; null for no bound |
+| `publish_up`, `publish_down` | date text or null | The row's period, UTC, `Y-m-d H:i:s`; null for no bound |
+| `state` | integer | 1 the row is used (**Active**), 0 it is not |
+
+**`overrides`.** Each key is null while the variant follows the product's own setting:
+
+| Field | Type | What it is |
+|---|---|---|
+| `weight` | decimal text or null | Its weight in kilos, eight places (`"0.25000000"`) |
+| `width`, `height`, `depth` | decimal text or null | Its size in cm, eight places |
+| `quantity_min` | decimal text or null | The least a shopper may buy of it, exact, eight places |
+| `quantity_max` | decimal text or null | The most a shopper may buy of it |
+| `quantity_step` | decimal text or null | The quantity increment it is bought in |
+| `stock_low` | number or null | Its **Low stock value** |
+| `low_stock_notify` | integer or null | 1 a notification in the back office when its salable stock drops to or below the low stock value, 0 none |
+| `min_qty` | number or null | Its **Safety stock**: units of it the shop refuses to sell |
+| `stock_action` | integer or null | **Stock Action**, what the storefront does while it has no salable stock: -1 **From configuration** (the shop's setting in Options), 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
+| `backorder` | string or null | **Backorders**, an order for more of it than can be sold: `deny`, `allow`, `allow_notify` (allowed, and the shop is notified each time), or `""` for the shop's setting, the product's left aside. A write's `null` stores `""`; `"__inherit"` makes it follow the product again |
+| `discount_rules` | integer or null | 1 the discount rules that reach it apply, 0 it is excluded from every rule |
+
+A write also takes `opening_stock`, which no read returns. The `stock` a write sends is a list of figures by location,
+`[{"location_id": 1, "quantity": "7"}]`, where a read's `stock` is the total and `stock_by_location` the figures; and
+the `values` a create sends is an object of field id to value id, where a read gives a list.
+
 The values are judged as the generator judges them: a field that is an option of the product, a value that is not a
 published value of its field, a field that is not a variant field of the product's categories, each answers 422
 pointing at it (`/values/5`); values that are not one of each of the product's variant fields answer 422 pointing at
@@ -185,6 +264,17 @@ with `include=translations` every language's `name` and `alias`. A value's `code
 The alias is made from the name; an `alias` sent is left out and named in `meta.warnings`. A new value needs a name in
 one language at least.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The value's id |
+| `item_field_id` | integer | The field it is a value of |
+| `code` | string or null | Its machine key (see above); null for none |
+| `state` | integer | 1 published, 0 unpublished; 1 when a create leaves it out |
+| `ordering` | integer | Its place in the field's list, smallest first; a create that leaves it out puts it last |
+| `params` | object | The field type's own settings of the value, as the field's plugin keeps them; `[]` when it has none |
+| `name` | string | Its name in the request's language; `""` when it has none there |
+| `translations` | object | With `include=translations` only: every content language of the shop, each `{"name": "...", "alias": "..."}`, `""` where the value has no text |
+
 `DELETE` answers 204. A value a product uses (a variant's value, an option, a specification) answers 409 saying how many
 products use it, nothing deleted. A value of another field answers 404.
 
@@ -215,13 +305,42 @@ available in the product's categories and not one of the product's variant field
 other answers 422 at `/value_id`; a value that is already an option answers 409. An amount finer or larger than an
 amount is kept at answers 422 at `/amount`.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | string | The product's id and the value's, joined by `-` (`"42-71"`) |
+| `item_id` | integer | The product |
+| `value_id` | integer | The value offered; the option's routes name it by this id |
+| `field_id` | integer | The value's item field |
+| `operation` | string or null | `+` adds `amount`, `-` takes it off, `%` adds `amount` percent, `-%` takes `amount` percent off; null for an option that changes no price |
+| `amount` | decimal text or null | The price change, exact, eight places (`"49.00000000"`): an amount for `+` and `-`, a percent for `%` and `-%`; null for none |
+| `apply_on` | string or null | See above: `start`, `final`, or null for the shop's setting |
+| `ordering` | integer | Its place in the product's options, smallest first; a new option goes last |
+| `code` | string or null | The value's code; null for none |
+| `name` | string | The value's name in the request's language |
+| `translations` | object | With `include=translations` only: the value's texts in every content language, each `{"name": "...", "alias": "..."}` |
+
 `PATCH` changes the parts it sends (`operation`, `amount`, `apply_on`) and keeps the others; `ordering` moves the option
 to that place in the list. `DELETE` answers 200 with `removed: true` and `meta.cart_selections_removed`, the selections
-of the product's cart lines that chose the option (the lines stay).
+of the product's cart lines that chose the option (the lines stay). The removed option's answer holds `id`, `item_id`,
+`value_id` and `removed`; `meta.cart_selections_removed` is a count.
 
 `PUT v1/alfa/items/:id/informational` takes `{"value_ids": [80, 81]}`, the values the product shows as its
 specifications, in that order; `[]` for none. A value the product does not show yet that is not a published value of
 a published informational field answers 422 at its place (`/value_ids/1`); one it already shows is kept.
+
+A specification reads the same on the `GET` and in the answer of the `PUT`, 200 with the product's specifications in
+their order (type `iteminformational`):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | string | The product's id and the value's, joined by `-` (`"42-80"`) |
+| `item_id` | integer | The product |
+| `value_id` | integer | The value shown |
+| `field_id` | integer | The value's item field, an informational one |
+| `ordering` | integer | Its place in the product's specifications, smallest first |
+| `code` | string or null | The value's code; null for none |
+| `name` | string | The value's name in the request's language |
+| `translations` | object | With `include=translations` only: the value's texts in every content language, each `{"name": "...", "alias": "..."}` |
 
 ## A field's visibility and actions on a product
 
@@ -342,10 +461,36 @@ A written graph answers the product with `meta.written`, what each part wrote:
 }}
 ```
 
+The answer's `data` is the product as a read of it gives it (see [Items](./catalogue.md#items)). `meta.written` comes
+when the request sent a part of the graph, and then holds all five parts:
+
+| Field | Type | What it is |
+|---|---|---|
+| `field_values` | list of objects | One entry for each value of `field_values`, in the order sent; `[]` when none was sent |
+| `options` | list of objects | One entry for each option of `options`, in the order sent; `[]` when none was sent |
+| `informational` | list of integers or null | The ids of the values `informational` named, in the order sent; null when the request sent no `informational` |
+| `combinations` | list of objects | One entry for each variant of `combinations`, in the order sent; `[]` when none was sent |
+| `stock` | list of objects | One entry for each stock figure of the variants, in the order sent; `[]` when none was sent |
+
+**An entry of `field_values`, `options` or `combinations`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `pointer` | string | The entry's place in the request, a JSON pointer (`/combinations/0`) |
+| `field_id` | integer | `field_values` only: the value's field |
+| `id` | integer | `field_values`: the value's id; `combinations`: the variant's id |
+| `value_id` | integer | `options` only: the value the product offers |
+| `created` | boolean | `true` when the request made it, `false` when it changed one the shop had |
+
+**An entry of `stock`** holds `pointer`, the figure's place in the request (`/combinations/0/stock/0`), and the keys of
+a line of a stock adjustment's answer (see [Stock adjustments](#stock-adjustments)) but `available_quantity`. Its `line`
+is the figure's place among every stock figure of the request, from 0, the variants taken in the order sent.
+
 A graph removes nothing: an option, a variant or a value goes through its own `DELETE`. The movements of the stock a
 graph sets record the source `api`. The item screen's own lists (`fields`, `combinations_default`,
-`deleted_combination_ids`, `deleted_option_value_ids`, `deleted_info_value_ids`, `info_values`, `field_order`,
-`field_required`, `item_downloads`) are not keys of the API and answer 422 naming them.
+`deleted_combination_ids`, `deleted_option_value_ids`, `deleted_info_value_ids`, `info_values`, `item_downloads`) are
+not keys of the API and answer 422 naming them. A change does take the product's `field_order` and `field_required`
+(see [Items](./catalogue.md#items)).
 
 ## Stock adjustments
 
@@ -379,6 +524,7 @@ operation that recorded it and the unit's available quantity:
     "type": "inventoryadjustments",
     "id": "erp-stock-2026-11-23-000123",
     "attributes": {
+      "id": "erp-stock-2026-11-23-000123",
       "lines": [
         {"line": 0, "item_id": 42, "combination_id": 305, "location_id": 1, "before": 5, "after": 7, "delta": 2,
          "operation_id": "invop_8c1f2d0e5a7b9c1d3e4f", "available_quantity": 7},
@@ -389,6 +535,20 @@ operation that recorded it and the unit's available quantity:
   }
 }
 ```
+
+`id` is the request's Idempotency-Key, and `lines` holds one entry for each line of the request, in its order:
+
+| Field | Type | What it is |
+|---|---|---|
+| `line` | integer | The line's place in the request's `lines`, from 0 |
+| `item_id` | integer | The product |
+| `combination_id` | integer | The variant; 0 for the product itself |
+| `location_id` | integer | The location whose stock record the line set or changed |
+| `before` | number | The record's stock on hand before the line; 0 where the unit had no record there |
+| `after` | number | The record's stock on hand after the line |
+| `delta` | number | The change the line made, `after` less `before`; 0 for a `set` line whose figure was already true |
+| `operation_id` | string or null | The stock operation that recorded the line's movement; null when the line moved nothing |
+| `available_quantity` | number or null | The unit's available quantity, read when the answer is written: a replay reads it again, as it stands then; null when the shop keeps no figure for the unit |
 
 The movements record the source `api`, the key as their correlation (its sha256 when it is longer than 64
 characters), the reason as their note and the token's user:
@@ -413,6 +573,19 @@ Filters: `filter[sku]`, `filter[item_id]`, `filter[combination_id]` (0 for the p
 `filter[location_id]`; `page[limit]` (1 to 1,000, 100 by default) with `page[after]`, the last record's id;
 `links.next` carries it. A SKU that names no unit answers 400, one held by more than one unit, archived or held by its
 variants 409. Permission: Items: View.
+
+The records are listed in the order of their id:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The stock record's id; `page[after]` takes it |
+| `item_id` | integer | The product |
+| `combination_id` | integer | The variant; 0 for the product's own record |
+| `location_id` | integer | The stock location (see [Stock locations](./customers-and-configuration.md#stock-locations)) |
+| `location_title` | string | The location's title; `""` when no location has that id any more |
+| `quantity` | number | The stock on hand there |
+| `reserved_quantity` | number | What open orders hold there |
+| `available` | number | `quantity` less `reserved_quantity` |
 
 `GET v1/alfa/inventorymovements` takes `filter[combination_id]`, `filter[operation_id]` and `filter[source_type]`
 beside its other filters (see [Stock movements](./customers-and-configuration.md#stock-movements)). Movements are the
