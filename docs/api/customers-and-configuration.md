@@ -1024,7 +1024,7 @@ with `include=translations` its `translations`. It has no `stock_units`, `stock_
 | `title` | string | **Title**, the label staff see in the administration |
 | `name` | string or null | **Display name**, the name shoppers see (a pickup point, a store), in the request's language; empty falls back to the title |
 | `location_type` | string | **Type**: `physical` holds goods, what a create that leaves it out stores; `virtual` stands for stock held elsewhere, a partner's or a supplier's |
-| `capabilities` | string, or list of strings | **Capabilities**, what the location can do: `storage` **Storage**, `fulfillment` **Fulfilment**, `sourcing` **Sourcing**. A list row gives them as comma text (`"storage,fulfillment"`), a single record as a list (`["storage", "fulfillment"]`). `storage` when a create leaves them out |
+| `capabilities` | list of strings | **Capabilities**, what the location can do: `storage` **Storage**, `fulfillment` **Fulfilment**, `sourcing` **Sourcing**, as a list in a list row and in a single record alike (`["storage", "fulfillment"]`). `storage` when a create leaves them out |
 | `kind` | string | **Kind**, a label that changes no behaviour: `warehouse` **Warehouse**, `store` **Store**, `supplier` **Supplier**, `dropship` **Fulfilment partner**, `pickup_point` **Pickup point**, `other` **Other**; `""` when a create leaves it out |
 | `is_default` | integer | **Default location**: 1 for the one default location, 0 for the others, what a create that leaves it out stores |
 | `state` | integer | 1 **Enabled**, what a create that leaves it out stores; 0 **Disabled** (see [Locations](../services/stock.md#locations-locationpolicy)) |
