@@ -131,12 +131,23 @@ and the command line show the default language's text wherever a text is missing
 with `include=translations` keeps giving each language's own value. A change of the choice drops the pages Joomla's
 page cache stored for guests, so no stored page keeps the text the shop now leaves out, or the reverse.
 
+For example, Greek is the default language and a product has a Greek description and no English one. A visitor
+reading the shop in English sees the Greek description with **Show the default language's text**, and no description
+with **Leave it empty**.
+
+A text left empty in a language stays empty: nothing is copied into a language when a record is saved. In the
+administrator's forms an empty box shows faintly, as its placeholder, what a visitor of that language reads in its
+place: the default language's text, for a name or a title always, for a content text while the Option shows it
+(`MultilingualHelper::storefrontFallsBack()`, read by the multilingual text, textarea and editor fields). The box itself
+stays empty, and a save never writes what it shows.
+
 For a developer the rule is in `MultilingualHelper`:
 
 | Member | What it is |
 |---|---|
 | `MultilingualHelper::CONTENT_TEXTS` | The content texts, by base table: `#__alfa_items` `short_desc`, `full_desc`, `meta_desc`; `#__alfa_item_combinations` `short_desc`, `full_desc`; `#__alfa_categories` and `#__alfa_manufacturers` `desc`, `meta_desc`; `#__alfa_item_sections` and `#__alfa_page_sections` `body` |
 | `MultilingualHelper::contentTextFallsBack(): bool` | Whether a content text without a translation shows the default language's: on the storefront as the Options say, everywhere else always `true` |
+| `MultilingualHelper::storefrontFallsBack(string $langTableBase, string $field, bool $contentText = false): bool` | Whether the storefront shows the default language's text where this text is empty: always for a name, a title, an alias and every text that is not content; for a content text as the Options say. The forms' faint placeholders follow it. |
 | `MultilingualHelper::resolveTextMap($map, string $lang = ''): string` | One text of a `{language: text}` map of content (a product's own label) in the language given (`''` is the request's), falling back as `contentTextFallsBack()` says. A plain text that is not a map has no languages and is the text in every language. `resolveLangMap()`, its twin for names, always falls back |
 | `MultilingualHelper::MISSING_TEXT_OPTION` | The Option's name, `missing_text_translation`, with its values `MISSING_TEXT_DEFAULT` (`default`) and `MISSING_TEXT_EMPTY` (`empty`) |
 
@@ -218,14 +229,22 @@ Both are on the **Maintenance** tab of **Tools** in the back office.
 | Tool | What it does |
 |---|---|
 | **Language tables** | Creates any missing language table and column for every translatable table. Safe to run again |
-| **Backfill empty translations** | Fills empty translation fields. The records of the forms (products, categories, manufacturers and the others) take the first language that has a text, the default language first. A product's own sections, its variants' texts and the values of the item fields take the default language's text alone, and the default language is never filled from another one. It never overwrites a translation, makes copied aliases unique per language (an item field value's within its field), and works through 500 records at a time. It makes missing language tables first |
+| **Backfill empty translations** | Copies texts, one time, into every box left empty in a language. The records of the forms (products, categories, manufacturers and the others) take the first language that has a text, the default language first, so an empty default language is filled from another one too, as after an import of products in English only while Greek is the default language. A product's own sections, its variants' texts and the values of the item fields take the default language's text alone, and for them the default language is never filled from another one. It never overwrites a translation, makes copied aliases unique per language (an item field value's within its field), and works through 500 records at a time. It makes missing language tables first |
 
-The backfill copies text only when staff run it: nothing is copied when a record is saved. A variant's language row
+The backfill copies text only when staff run it: nothing is copied when a record is saved. A copy is a text of its
+own from then on: a later change of the text it was copied from does not reach it. For example, a product has a Greek
+description only and the backfill copies it into English; when the Greek description changes a month later, the English
+one keeps the old text until it is changed too. Left empty, the English box would have shown the current Greek text
+(for a description, while the Option shows the default language's). A variant's language row
 overrides its product's text in that language, which is why those three take the default language's text alone: a
 text written in another language never starts overriding the product's text in a language it was not written for.
 
-When a content language is published after the shop has content, a notification tells staff how many records have
-no text in it yet and links to the backfill tool. It counts the records of the forms' tables.
+When a content language is published after the shop has content, an information notification (not a warning) tells
+staff how many records have no text of their own in it yet, and that nothing needs to be done for them: wherever a box
+is empty in that language, its visitors already see the default language's text (for descriptions, while the Option
+shows it), and the box shows it faintly to staff. It names **Backfill empty translations** only as the way to copy the
+texts one time, and links to the **Maintenance** tab of **Tools** (`ContentLanguageAddedNotice`). It counts the records
+of the forms' tables, and never runs the backfill.
 
 ## What you must provide
 

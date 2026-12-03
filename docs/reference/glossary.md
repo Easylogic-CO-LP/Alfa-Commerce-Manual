@@ -216,8 +216,10 @@ movements; it is not a figure to write to directly.
 **Content language.** A language the site's content exists in, as set up in Joomla's Content Languages.
 
 **Default content language.** The content language whose text is shown wherever a translation is missing. For the
-descriptions and the other content texts on the storefront, **Options**, **General**, **When a translation is missing
-in a text** decides: the default language's text, or nothing.
+descriptions and the other content texts on the storefront, **Options** > **General** > **Languages**, **When a
+translation is missing in a text** decides: the default language's text, or nothing. Names and titles always show the
+default language's text. Nothing is copied into a language on a save; **Backfill empty translations** (Tools) copies
+the texts one time when staff run it.
 
 **Language pack.** A separate, installable package with Alfa Commerce's texts in one language. Alfa Commerce itself
 ships in English only.
