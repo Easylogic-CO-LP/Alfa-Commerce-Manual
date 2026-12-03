@@ -166,10 +166,190 @@ The answer, status 201, shortened:
 `external_source`, `external_reference`, `state`, `created`, `modified`.
 
 **One record holds also:** `id_user`, `conversion_rate`, `delivery_date`, `id_address_delivery`,
-`id_address_invoice`, `contributions_total`, `customer_note`, and the lists `lines`, `payments`, `disputes`
+`id_address_invoice`, `contributions_total`, `customer_note`, `note`, and the lists `lines`, `payments`, `disputes`
 ([Card disputes](#card-disputes)), `coupons` ([Coupons](#coupons)), `shipments`, `contributions` and `history`, and the
-objects `delivery_address` and `invoice_address`. The order's number is its `id`. The internal note staff keep on the
-order screen is never read or written through the API: a create or a `PATCH` that carries `note` answers 422.
+objects `delivery_address` and `invoice_address`. The order's number is its `id`. `note` is the internal note staff
+keep on the order screen: one order's read returns it, and a create or a `PATCH` writes it.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The order's id, which is also its number |
+| `reference` | string or null | The order's reference code; null when it has none. `filter[search]` finds an order by its beginning. |
+| `id_user` | integer or null | One record only. The customer's Joomla account: 0 for a guest's order, null for an order whose customer's account was deleted (see below) |
+| `customer_name` | string | The customer's name as the order recorded it when it was placed (for an order that recorded none, the account's name) |
+| `customer_email` | string | The customer's e-mail address, recorded the same way |
+| `id_order_status` | integer or null | The order's status (see [Order statuses](#order-statuses)) |
+| `status_name` | string | The status's name; `""` when the status is gone |
+| `id_payment_method`, `payment_method_name` | integer or null, string | The order's payment method; see above |
+| `id_shipment_method`, `shipment_method_name` | integer or null, string | The order's shipping method; see above |
+| `payment_status` | string or null | Where the order's payments stand, below; null for an order that names no currency |
+| `payment_percentage` | decimal text or null | The share of `order_total` received (completed payments), in percent, at most two decimals, `"50.25"`; null for an order that names no currency |
+| `balance` | money or null | What the order still owes: `order_total` less `still_held`. Signed: below zero when the order is overpaid. Null for an order that names no currency. |
+| `overpaid` | boolean or null | `true` when the shop holds more than the order's total (`balance` below zero); null for an order that names no currency |
+| `excess` | money or null | How much more than its total the order holds: `balance` without its minus sign when the order is overpaid, 0 otherwise; never below zero. Null for an order that names no currency. |
+| `still_held` | money or null | The money the shop holds for the order: its completed payments, less what was refunded of them, less what the customer's bank took back by chargebacks (net of reversals). Null for an order that names no currency. |
+| `fulfillment_status` | string | `unfulfilled` (no unit has gone out, an order without units included), `partial` (some units have gone out, not all) or `fulfilled` (every unit has gone out). A unit has gone out when its parcel is `shipped` or `delivered`. |
+| `fulfillment_percentage` | decimal text | The share of the order's units that have gone out, in percent, `"50"` |
+| `order_total` | money | The order's total with tax: its goods, shipping and contributions, less its discounts |
+| `order_total_tax_excl` | money | The same total without tax |
+| `items_total` | money | The goods, with tax |
+| `shipping_total` | money | The shipping, with tax |
+| `discount_total` | money | What the discounts take off, with tax |
+| `contributions_total` | money | One record only. The sum of `contributions`, with tax |
+| `total_paid_real` | money or null | The money received: the completed payments. Null for an order that names no currency. |
+| `total_refunded_real` | money or null | The money given back: the settled refunds, net of reversals. Null for an order that names no currency. |
+| `id_currency` | integer | The order's currency, stated when the order is created and never changed |
+| `currency` | object or null | The order's currency, below; null when the order names none |
+| `conversion_rate` | decimal text | One record only. The conversion rate at the time of the order, `"1"` |
+| `delivery_date` | date text or null | One record only. When the order was delivered, UTC `Y-m-d H:i:s`; null when it is not set |
+| `id_address_delivery` | integer or null | One record only. The id of the order's delivery details record (`delivery_address`) |
+| `id_address_invoice` | integer or null | One record only. The id of the order's invoice details record; the same id as `id_address_delivery` when the order invoices to its delivery details |
+| `customer_note` | string or null | One record only. The customer's note to the shop |
+| `note` | string or null | One record only. The internal note staff keep on the order screen |
+| `source` | string | The channel the order comes from; see [Where an order comes from](#where-an-order-comes-from) |
+| `external_source`, `external_reference` | string or null | The other system's name and its id of the order, null for none; see [Where an order comes from](#where-an-order-comes-from) |
+| `state` | integer | 1, or -2 for an order in the trash; see below |
+| `created` | date text | When the order was placed, UTC `Y-m-d H:i:s` |
+| `modified` | date text | When the order was last saved, UTC `Y-m-d H:i:s` |
+| `lines`, `payments`, `shipments`, `contributions` | list of objects | One record only. Below |
+| `disputes` | list of objects | One record only. See [Card disputes](#card-disputes) |
+| `coupons` | list of objects | One record only. See [Coupons](#coupons) |
+| `history` | list of objects | One record only. The history, below |
+| `delivery_address`, `invoice_address` | object or null | One record only. Below |
+
+**`payment_status`.** It is worked out on every read from the order's payments, never stored, in this order:
+
+| Value | When |
+|---|---|
+| `refunded` | Money was given back, and none of what was paid is still held (chargebacks aside) |
+| `partially_refunded` | Money was given back, and some of what was paid is still held |
+| `unpaid` | Nothing was received |
+| `partial` | Money was received and the order still owes some (`balance` above zero). An order charged back and never refunded reads `partial` too: a chargeback is not a refund. |
+| `paid` | The order owes nothing. An overpaid order reads `paid`, and says so with `overpaid` and `excess`. |
+
+**Money.** Every amount of an order is an object:
+
+| Field | Type | What it is |
+|---|---|---|
+| `amount` | decimal text | The amount, exact, at the currency's decimals, `"32.50"` |
+| `formatted` | string | The amount as the shop writes it in that currency, `"32,50 €"`. For an order that names no currency, the notice `"No currency"`, and `amount` is the stored figure. |
+| `minor_units` | integer or null | The amount in the currency's smallest unit, `3250`; null for an order that names no currency, and for a figure finer than the currency's smallest unit |
+
+**`currency`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The currency's id |
+| `code` | string | Its ISO code, `"EUR"` |
+| `symbol` | string | Its symbol |
+| `decimal_places` | integer | The decimals its amounts carry |
+| `decimal_separator`, `thousand_separator` | string | The separators `formatted` uses |
+| `format_pattern` | string | How `formatted` is written: `{number}` is the amount, `{symbol}` the symbol, `"{number} {symbol}"` |
+
+**Each of `lines`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The line's id |
+| `id_item` | integer or null | The product sold |
+| `id_combination` | integer or null | The variant sold |
+| `name` | string | The product's name as the line froze it when it was sold, in the request's language where the line holds it |
+| `sku` | string | The SKU as the line froze it |
+| `quantity` | number | The units sold, a whole number |
+| `quantity_removed` | null | Always null: a line keeps no such figure |
+| `unit_price_tax_incl`, `unit_price_tax_excl` | money | One unit's price, with and without tax |
+| `total_price_tax_incl`, `total_price_tax_excl` | money | The line's total, with and without tax |
+| `custom_unit_price_tax_incl` | money or null | Your own unit price with tax, null for none (see [Lines](#lines)). Its `amount` keeps its own decimals, and `minor_units` is null when it is finer than the currency's smallest unit. |
+| `manual_discount_percent` | decimal text | The line's manual discount in percent, 0 to 100, `"10"`; `"0"` for none |
+| `manual_discount_scope` | string | `exclude_custom_price` (the manual discount does not reduce your own price) or `apply_to_custom_price` (it does) |
+| `tax_rate` | decimal text | The tax rate the line froze, in percent, `"24"` |
+| `id_document` | null | Always null: a line carries no document's id |
+
+**Each of `payments`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The payment row's id |
+| `id_payment_method` | integer or null | The payment method |
+| `payment_type` | string | What the row is, below |
+| `transaction_status` | string | Where it stands, below |
+| `transaction_id` | string or null | The payment provider's reference |
+| `amount` | money | The amount; a refund's is what was given back |
+| `conversion_rate` | decimal text | The conversion rate recorded with the payment |
+| `refund_type` | string or null | A refund's: `full` (all that was left of the payment) or `partial`; null for the other rows |
+| `refund_reason` | string or null | The reason staff gave for a refund |
+| `note` | string or null | The shop's own label of the payment, `"Deposit"` |
+| `id_document` | integer or null | A refund's: the credit note it settles; null otherwise |
+| `added` | date text | When the payment was recorded, UTC `Y-m-d H:i:s` |
+
+| `payment_type` | What the row is |
+|---|---|
+| `payment` | Money the customer pays; it counts as received once it is `completed` |
+| `refund` | Money given back against one payment |
+| `authorization` | Funds held at the provider, to be captured later |
+| `reversal` | The provider undid a refund or a chargeback; written only from the provider's report |
+| `chargeback` | The customer's bank took the money back; written only from the provider's report |
+
+| `transaction_status` | Where it stands |
+|---|---|
+| `pending` | Waiting for confirmation, such as a bank transfer or an offline payment. A refund not settled yet holds its amount back from what can still be refunded. |
+| `authorized` | The funds are reserved at the provider and not captured yet |
+| `completed` | Done: a payment's money was received, a refund's was given back |
+| `failed` | Declined, timed out, or not enough funds |
+| `cancelled` | Cancelled before it was completed, by the customer or by staff |
+| `refunded` | A payment refunded in full; a refund row recorded as settled is `refunded` too |
+
+**Each of `shipments`** (see [Shipments](#shipments) for each field's values):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The parcel's id |
+| `id_shipment_method` | integer or null | The parcel's shipping method |
+| `status` | string | Where the parcel stands |
+| `shipment_method_name` | string or null | The method's name as the parcel froze it |
+| `carrier_name` | string or null | The carrier company's name |
+| `shipped`, `delivered` | date text or null | When the parcel went out and arrived, UTC; null until then |
+| `items` | list of objects | The order lines in the parcel, each `id_order_item` and `quantity` (integers) |
+| `tracking_number` | string or null | The tracking number |
+| `shipping_cost_tax_incl`, `shipping_cost_tax_excl` | money | The parcel's charge, with and without tax |
+| `shipping_tax_rate` | decimal text | The tax rate of the charge, in percent |
+| `shipping_charge_basis` | string or null | What the costs were worked out from |
+| `shipping_tax_chain` | list of objects or null | The tax rates of the charge, each `rate` (decimal text) and `name` (string) |
+| `shipping_tax_mode` | string or null | How the charge's tax was decided |
+| `shipping_tax_parts` | list of objects or null | A split charge's parts, each `rate`, `name`, `items_net`, `net` and `tax`; null for an order that names no currency |
+| `weight` | number or null | The parcel's weight |
+| `added` | date text | When the parcel was recorded, UTC |
+
+**Each of `contributions`** (see below for what they are):
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The contribution's id |
+| `code` | string | What the charge is: a plugin's own code, or `payment_fee` |
+| `name` | string | Its name, frozen when the order was placed |
+| `amount_tax_incl`, `amount_tax_excl`, `tax_amount` | money | The charge with tax, without tax, and its tax |
+| `tax_rate` | decimal text | Its tax rate, in percent, `"24"` |
+
+**`delivery_address` and `invoice_address`** are the order's delivery and invoice details, the records `id_address_delivery`
+and `id_address_invoice` name: an object of the details record's fields, or null when the order has no such record.
+`invoice_address` is null too when the order invoices to its delivery details. Each holds:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id_user` | integer | The account the record was typed for; 0 for a guest's, and for a record kept for an order after its customer's account was deleted |
+| `name`, `email`, `phone`, `address`, `city`, `postcode` | string or null | The details as typed, a phone number in its international form (see above) |
+| `country` | integer or null | The id of the place (see [Places](./customers-and-configuration.md#places)) |
+| one key for each checkout field the shop added | as stored, or null | The value typed in that field, under the field's name (see [Form fields](./customers-and-configuration.md#form-fields)) |
+
+The record's own id is not in it: it is `id_address_delivery` or `id_address_invoice`.
+
+**An order whose customer's account was deleted.** When a customer's Joomla account is deleted, their orders keep the
+customer they recorded: `customer_name` and `customer_email` read as before, and `id_user` reads null (a guest's
+order reads 0). The order's delivery and invoice
+details stay as the order's record, with their `id_user` 0. The customer's credit account is kept for the books and
+takes no new entry, so [Pay from credit](#pay-from-credit) and a credit note sent to the customer's credit account (see
+[Issue Document](#issue-document)) are refused for such an order. See
+[When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted).
 
 **The history** is the order's timeline as the customer may see it, newest first: each status change and each status
 e-mail staff sent again, and nothing else (not the internal note, not a change's internal note, not who on staff did
@@ -248,7 +428,8 @@ check stands:
 `state` is `never` (not checked yet: the filters list no order), `running` (a check is on, and the orders listed are
 those of the check before it), `complete`, `stale` (an order changed after the check, since `stale_since`) or `failed`
 (the last check failed, and the orders listed are those of the check before it). `checked_at` is when the check the
-list answers from finished, null when none has; both times are UTC.
+list answers from finished, null when none has; both times are UTC. A check is asked at once with
+[Check the reconciliation again](#check-the-reconciliation-again).
 
 `state` is the order's trash flag, not its status. The Orders list's **Trash** and **Restore** change it, over the API
 their route: `POST v1/alfa/orders/state` with `{"cid": [2], "state": -2}` moves order 2 to the trash, and `"state": 1`
@@ -272,7 +453,7 @@ its downloads answer as for an order that is not there.
 {"errors":[{"title":"state takes -2 (moves the order to the trash) or 1 (takes it out of the trash).","code":422}]}
 ```
 
-A `PATCH` writes the order's `customer_note`, its delivery and invoice details (`alfa_form_fields`, and
+A `PATCH` writes the order's internal `note`, its `customer_note`, its delivery and invoice details (`alfa_form_fields`, and
 `alfa_form_fields_billing` with `invoice_differs`) and, once, `external_source` with `external_reference`, and
 nothing else. Each details section is an object of field name to value: a field left out keeps its value, and
 `{}` changes nothing. A section sent as `null`, a string or a number is answered 400 naming it, and nothing is
@@ -280,7 +461,7 @@ saved. A body that carries any other field the order publishes, such as `custome
 `created` or `order_total`, is refused with 422 before anything is saved, and the answer names the fields:
 
 ```json
-{"errors":[{"title":"customer_email cannot be written through the API: an order's update writes its customer_note and its delivery and invoice details (alfa_form_fields, and alfa_form_fields_billing with invoice_differs); its status changes through POST v1/alfa/orders/:id/status, its lines, payments and shipments through the order operations, and the other fields are worked out from them or fixed when the order is placed. Nothing was saved.","code":422}]}
+{"errors":[{"title":"customer_email cannot be written through the API: an order's update writes its internal note (note), its customer_note and its delivery and invoice details (alfa_form_fields, and alfa_form_fields_billing with invoice_differs); its status changes through POST v1/alfa/orders/:id/status, its lines, payments and shipments through the order operations, and the other fields are worked out from them or fixed when the order is placed. Nothing was saved.","code":422}]}
 ```
 
 A `PATCH` changes only the detail fields it sends: in `alfa_form_fields` and `alfa_form_fields_billing`, a field
@@ -336,6 +517,27 @@ same way.
 order of a pair. An order without a pair can be given one with a `PATCH` of the order, once: a pair another order
 carries is refused with 409 and that order's id, and a change of a pair the order already carries with 422.
 
+### Check the reconciliation again
+
+`POST v1/alfa/orders/reconciliation` is the orders list's **Check again**, shown above the list while the
+Reconciliation or the Overpaid filter is on: it asks the reconciliation check to run now, as a task of the shop's
+background work (see [Background work](../architecture/background-work.md)). A check that already waits or runs is
+joined, not asked twice. It takes no body and asks Orders: View.
+
+The answer is 202, with `Location` naming the task (`v1/alfa/tasks/:id`). Its data is the task, as
+[Tasks](./documents-and-tasks.md#tasks) reads it, with `joined`: `true` when the request joined a check that already
+waited or ran. Shortened:
+
+```json
+{"data": {"type": "tasks", "id": "7310", "attributes": {
+  "id": 7310, "handler": "...", "state": "pending", "done_units": 0, "total_units": 0, "percent": 0, "joined": false}},
+ "meta": {"message": "Queued: Check the orders against their documents and payments. The task named in Location shows where it stands."}}
+```
+
+`last_error` is given only to a caller with the **Use Maintenance Tools** permission, null otherwise. When the check cannot be asked,
+the answer is 500, "Not queued: Check the orders against their documents and payments. The server's log says why." The
+list's `meta.reconciliation` shows the new check once it ends.
+
 ## Reading an order's payments and parcels
 
 | Method and address | What it answers |
@@ -351,8 +553,7 @@ Orders: View (403 without it), and an order that does not exist answers 404.
 
 An existing order is changed with these twenty routes, one change each. Each answers 200 with the whole order as
 it is after the change, so one answer shows the new totals. An order id that does not exist, or a line, payment,
-shipment, dispute or coupon of another order, answers 404; a line added to an order that does not exist answers 409, "Order not
-found". They do what the order screen does, with its rules, and ask the
+shipment, dispute or coupon of another order, answers 404. They do what the order screen does, with its rules, and ask the
 permission it asks: Orders: Edit, and for the status Orders: Change State with Orders: View.
 
 | Method and address | What it does |
@@ -378,14 +579,18 @@ permission it asks: Orders: Edit, and for the status Orders: Change State with O
 | `DELETE v1/alfa/orders/:id/shipments/:shipmentId` | Removes a parcel |
 | `POST v1/alfa/orders/:id/status` | Changes the order's status |
 
-Four more of the order screen's operations have sections of their own below, with the permissions they ask:
-[Pay from credit](#pay-from-credit), [Issue Document](#issue-document), [Correction](#correction) and
-[Plugin actions](#plugin-actions).
+More of the order screen's operations have sections of their own below, with the permissions they ask:
+[Preview a line](#preview-a-line), [Send payment link](#send-payment-link),
+[Send the status e-mail again](#send-the-status-e-mail-again), [Pay from credit](#pay-from-credit),
+[Issue Document](#issue-document), [Pay in a credit note](#pay-in-a-credit-note), [Correction](#correction) and
+[Plugin actions](#plugin-actions). The orders list's **Check again** of the reconciliation check is in
+[Check the reconciliation again](#check-the-reconciliation-again).
 
 ### Lines
 
-**Add.** `id_item` and `quantity` (a whole number, 1 or more). An item with combinations also needs
-`id_combination`. The line is priced by Alfa Commerce at the current prices, for this order.
+**Add.** `id_item` and `quantity` (a whole number, 1 or more). An item with combinations also needs its variant:
+`id_combination`, or the variant's values in `selection` (below). The line is priced by Alfa Commerce at the current
+prices, for this order.
 
 ```json
 {"id_item": 1, "quantity": 2}
@@ -418,11 +623,32 @@ The calculated figures cannot be sent:
 {"errors":[{"title":"unit_price_tax_incl is derived and cannot be written; send custom_unit_price_tax_incl (a number to set, null to clear, omitted to leave unchanged)","code":400}]}
 ```
 
-An item with a required option cannot be added through this route (409).
+**The product's choices.** The line's configuration is chosen as the order line popup chooses it, each part an object
+by the field's id:
 
-**Change.** `quantity`, `custom_unit_price_tax_incl`, `manual_discount_percent`, `manual_discount_scope`. For
-`custom_unit_price_tax_incl`: left out keeps the line as it is, `null` removes your price, a number sets it. The
-item of a line cannot be swapped (409).
+| Key | What it takes |
+|---|---|
+| `selection` | The variant's values, `{"12": 34}`: field 12 takes its value 34 |
+| `options` | The options chosen, `{"15": 41}`, in the same shape |
+| `payloads` | What a field's plugin takes for the field, `{"18": ...}`, as the plugin reads it |
+
+A field's id is a whole number above 0, and in `selection` and `options` a value's id is a whole number above 0 sent
+as a JSON number; anything else is refused with 422 at its pointer (`/options/15`: "a value's id, a whole number above
+0"). A part that is not an object is refused with 422 ("an object by field id, {"12": 34}"). A variant is sent either as
+`id_combination` or by its values in `selection`: both at once is refused with 422 at `/id_combination`. A line
+missing a required option is refused with 409, as adding it to a cart is. A field that takes a file is not chosen
+through the API.
+
+```json
+{"id_item": 7, "quantity": 1, "selection": {"12": 34}, "options": {"15": 41}}
+```
+
+**Change.** `quantity`, `custom_unit_price_tax_incl`, `manual_discount_percent`, `manual_discount_scope`, and the
+product's choices (`selection`, `options`, `payloads`). For `custom_unit_price_tax_incl`: left out keeps the line as
+it is, `null` removes your price, a number sets it. Each part of the choices sent replaces that part whole (an option
+left out of `options` is no option chosen); a part not sent keeps the line's own. A change that makes the choices
+differ from those sold needs `custom_unit_price_tax_incl`, a price or `null` to price the line again, and is refused
+with 409 without it. The item of a line cannot be swapped (409).
 
 ```json
 {"quantity": 3, "manual_discount_percent": "10"}
@@ -430,10 +656,60 @@ item of a line cannot be swapped (409).
 
 **Remove.** Answers 200 with the order, not 204. The order's stock is brought in line with what is left.
 
+#### Preview a line
+
+`POST v1/alfa/orders/:id/lines/preview` and `POST v1/alfa/orders/:id/lines/:lineId/preview` are the order line
+popup's **After save** figures: what adding the line, or changing line `:lineId`, would write, worked out by the code
+the popup runs for them. Nothing is written. The body is the add's or the change's, as above, and a part the change
+leaves out is the line's own. They ask Orders: Edit.
+
+```json
+{"quantity": 3, "manual_discount_percent": "10"}
+```
+
+The answer is 200, shortened:
+
+```json
+{"data": {"type": "orders", "id": "1234", "attributes": {
+  "id": 1234, "line_id": 1,
+  "columns": {"quantity": 3, "tax_rate": "24", "...": "..."},
+  "display": {"changed": true, "command": "leave", "quantity": "3", "unit_price_tax_incl": "19,90 €",
+              "total_price_tax_incl": "53,73 €", "discount_percent": "10%", "tax_rate": "24%", "...": "..."}}}}
+```
+
+| Key | Type | What it is |
+|---|---|---|
+| `id` | integer | The order |
+| `line_id` | integer or null | The line changed; null for a new line |
+| `columns` | object | The columns the save would write on the line: money and units as exact decimal texts, a rate or a percentage as decimal text, `quantity` an integer. A new line's also carry `id_item` and `id_order`. |
+| `display` | object | The figures the popup shows, formatted in the order's currency, below |
+
+| Key of `display` | Type | What it is |
+|---|---|---|
+| `changed` | boolean | Whether the save would change anything; false where the popup says "Nothing changes." |
+| `command` | string | What the save does with your own price: `leave` (`custom_unit_price_tax_incl` not sent), `set` or `clear` (`null` sent) |
+| `name` | string | The line's name |
+| `quantity` | string | The units |
+| `unit_price_tax_incl`, `unit_price_tax_excl` | string | One unit's price, with and without tax |
+| `total_price_tax_incl`, `total_price_tax_excl` | string | The line's total, with and without tax |
+| `discount_amount_tax_incl`, `discount_percent` | string | The discount on the line, as an amount with tax and in percent, `"10%"` |
+| `tax_rate` | string | The tax rate, `"24%"` |
+| `custom_unit_price_tax_incl` | string | Your own unit price |
+| `manual_discount_percent` | string | The manual discount |
+| `manual_discount_scope` | string | "applies to the custom price" or "does not apply to the custom price"; `""` without your own price |
+
+Refused as the add and the change refuse, nothing written: 400 for an `id_item` or a `quantity` missing or not a
+quantity ("id_item is required", "quantity is required: a whole number of 1 or more", "quantity must be a whole
+number of 1 or more") and for a price field that cannot be read; 422 at the pointer of a choice that is not one; 409
+with the sentence for a line the order refuses, a required option missing included, and for another product on a line
+("A line's product cannot be changed; remove the line and add the new product"); 404 for an order that does not exist
+or a line of another order.
+
 ### Payments
 
 **Record a payment.** `amount` as text in the order's currency. Optional: `id_payment_method`,
-`transaction_status` (for example `pending` or `completed`), `payment_type`, `transaction_id`, `note`.
+`transaction_status` (for example `pending` or `completed`), `payment_type`, `transaction_id`, `note`. Left out,
+`payment_type` is `payment` and `transaction_status` is `pending` (the values are in the order's payments, above).
 
 ```json
 {"amount": "20.00", "id_payment_method": 1, "transaction_status": "pending", "note": "Deposit"}
@@ -498,6 +774,31 @@ refused with 422, and so is an `id_payment_method` that is not a payment method 
 cancelled. A completed or refunded payment, a refund not settled yet (it reserves its amount), a reversal or a
 chargeback the provider reported, and a payment one of them names are history: the delete is refused with 409 and
 the reason. The order's `history` records the removal.
+
+#### Send payment link
+
+`POST v1/alfa/orders/:id/payment-link` is the payments panel's **Send payment link**: it e-mails the customer the link
+to pay the order online, the confirmation page's Pay now, and nothing on the order changes (see
+[Sending the payment link](../services/payments-and-shipments.md#sending-the-payment-link)). It takes no body and asks
+Orders: Edit. A link sent, or handed to the mail server with no answer, is written to Joomla's User Actions Log in the
+caller's name.
+
+The answer is 200:
+
+```json
+{"data": {"type": "orders", "id": "1234", "attributes": {"id": 1234, "outcome": "sent", "recipient": "maria@example.invalid"}},
+ "meta": {"message": "The payment link was sent to maria@example.invalid."}}
+```
+
+`outcome` is `sent`, or `unknown` when the mail server took the message and did not answer, so it may have been
+delivered. `meta.message` is the screen's sentence.
+
+| Answer | When |
+|---|---|
+| 404 | The order does not exist |
+| 409 | The order is not one its customer may pay again: "The payment link was not sent:" and the reason (the order owes nothing, its status is cancelled or completed, a payment is authorised and not captured, a refund or a card dispute is not settled, its payment method cannot be paid again online, it is in the trash) |
+| 409 | Sending mail is switched off for the site, or the order has no customer e-mail address, with the screen's sentence |
+| 502 | The mail could not be sent: "The payment link was not sent:" and the mailer's error |
 
 ### Shipments
 
@@ -672,6 +973,29 @@ another currency's figure is known), `currency` (the order's), `stated_amount`, 
 `fee_returned`, `waits_for` (`same_payment`, `amount_unknown` or `null`), `booked` (what its rows book, net),
 `created`, `modified`, `decided_at`.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The dispute's id |
+| `id_payment` | integer | The payment disputed |
+| `state` | string | `inquiry`, `open` (a chargeback), `under_review`, `won`, `lost` or `closed` |
+| `outcome` | string or null | `won` or `lost`, the bank's last decision; null when none was made, or a record by hand was closed in error |
+| `stage` | integer | The round; see above |
+| `source` | string | Who made the record: `staff` (by hand), `provider` (a payment plugin, from its provider) or `migrated` (from an older chargeback row) |
+| `amount` | decimal text or null | The disputed amount in the order's currency; see above |
+| `currency` | string or null | The order's currency code |
+| `stated_amount`, `stated_currency` | decimal text, string | The amount and its ISO currency code as the bank or the provider stated them |
+| `reason` | string | The reason; the values are those of **Record** above |
+| `reason_text` | string | The reason in words |
+| `reference` | string or null | The provider's dispute id |
+| `provider_link` | string | The address of the case at the provider; `""` for none |
+| `evidence_due_by`, `evidence_sent_at` | date text or null | When the evidence is due, and when it was sent, UTC |
+| `fee`, `fee_returned` | decimal text or null | The dispute's fee, and what of it was given back |
+| `fee_currency` | string or null | The fee's currency code |
+| `waits_for` | string or null | What staff must decide before the record books money: `same_payment` (whether it is the dispute recorded by hand for the same payment) or `amount_unknown` (its amount in the order's currency); null for nothing |
+| `booked` | decimal text or null | What its rows book, net, in the order's currency; null for an order that names no currency |
+| `created`, `modified` | date text | When the record was made and last changed, UTC |
+| `decided_at` | date text or null | When the last outcome was given, UTC |
+
 **The list's filters.** `filter[dispute]`: `undecided` (an inquiry, open or under review), `inquiry`, `open`,
 `under_review`, `won`, `lost`, `closed` or `due` (an inquiry or open chargeback with no evidence sent and a deadline
 within seven days, a passed one included). `filter[dispute_due_before]`: the orders with an inquiry or open chargeback
@@ -710,6 +1034,33 @@ it, and the rule's usage no longer counts it.
 `replaces` take), `id_cart_rule`, `code`, `name`, `discount_class` (`product`, `order` or `shipping`), `free_shipping`
 (`true` or `false`), `value_tax_incl` and `value_tax_excl` (what it takes off, as money).
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The coupon's id on the order, what Remove and `replaces` take |
+| `id_cart_rule` | integer | The cart rule |
+| `code` | string | The code, as the rule holds it |
+| `name` | string | The rule's name, frozen on the order |
+| `discount_class` | string | `product` (it reduces products), `order` (it reduces the order) or `shipping` (it reduces the shipping) |
+| `free_shipping` | boolean | Whether the rule ships the order free |
+| `value_tax_incl`, `value_tax_excl` | money | What it takes off, with and without tax |
+
+**The documents issued before a code was added or removed.** They are corrected with a [Correction](#correction), by
+the rules of [Discounts, line by line](../services/documents.md#discounts-line-by-line):
+
+- **A code added.** While goods of the order are still to be invoiced, the correction proposes no credit note for it:
+  the discount still due goes on the invoice of the remaining goods. Once every line is fully invoiced, the correction
+  proposes a credit note (`direction` `negative`) that grants what the order gives of the code and no document gives
+  yet. It is made against the sales document `filter[source]` names, for no more than that document has left to
+  credit.
+- **A code removed.** The documents state a discount the order no longer gives. The correction proposes another sales
+  document (`direction` `positive`), of the same type as the order's sales documents, that takes back what they gave
+  of the code.
+- When both are due, the credit note is proposed first, and the other sales document once it is issued.
+- A change no amount can correct is not proposed: once any goods of the order were credited, the discount's share of
+  the goods kept is stored nowhere (`goods_credited`); and a discount kept as one figure whose tax no longer matches the
+  documents' (`tax_changed`). Such a discount alone answers `reason` `discount_not_additive`, and `sentence` names each
+  discount with its cause, `"WELCOME10 (goods_credited)"`. Beside other changes it is left out of the proposal.
+
 ### The status
 
 `POST v1/alfa/orders/:id/status` is the only way to change an order's status through the API.
@@ -738,6 +1089,43 @@ A cancelled order is not brought back by accident:
 {"errors":[{"title":"Order is in the cancelled family; send \"force\": true to reinstate it","code":409}]}
 ```
 
+#### Send the status e-mail again
+
+`POST v1/alfa/orders/:id/status-email` is the **Status e-mail** card's **Send the status e-mail again**: it sends the
+e-mail of the order's current status again, with the order's lines, totals, payments and parcels as they stand now,
+to the customer and to the staff the status tells. It asks Orders: Edit. The body is optional: `note`, a note to the
+customer of this send, put into the e-mail after its opening text and kept on the order's `history` as a
+`status_email_again` entry (plain text). A request without a body sends no note.
+
+```json
+{"note": "Your parcel leaves today."}
+```
+
+The e-mail is sent by a task of the shop's background work, as a status change's is (see
+[Background work](../architecture/background-work.md)). The answer is 201, with `Location` naming that task
+(`v1/alfa/tasks/:id`, see [Tasks](./documents-and-tasks.md#tasks)):
+
+```json
+{"data": {"type": "orders", "id": "1234", "attributes": {
+  "id": 1234, "task_id": 5521, "state": "done", "failure": null, "status": "Shipped", "recipient": "maria@example.invalid"}},
+ "meta": {"message": "The e-mail for the status Shipped was sent again to maria@example.invalid."}}
+```
+
+| Key | What it is |
+|---|---|
+| `task_id` | The task that sends the e-mail |
+| `state` | Where the task stands when the answer is written: `done` (sent), `failed` or `held` (not sent: staff decide on the **Background** screen), or another state of the task, such as `pending` while it waits to run (the order's history shows the outcome) |
+| `failure` | Why it was not sent, null otherwise |
+| `status` | The status's name |
+| `recipient` | The customer's address, `""` when the order has none |
+
+An order without a customer e-mail address is still sent to the staff the status tells, and `meta.warnings` carries
+`no_address` ("The order has no customer e-mail address, so its status e-mail cannot be sent."). A body that is not a
+JSON object is refused with 422 ("Send a JSON object, {"note": "Your parcel leaves today."}. Nothing was saved."), a
+`note` that is not text or null with 422 at `/note`; another key is left out and named in `meta.warnings`
+(`not_a_field`). An order that does not exist, or has no status, answers 404. Any other failure answers 500, "The
+status e-mail was not sent:" and the reason.
+
 ### Pay from credit
 
 `POST v1/alfa/orders/:id/credit-payments` is the payments panel's **Pay from credit**: a payment of the order from its
@@ -761,7 +1149,9 @@ Refused with 422 at its pointer, nothing paid: no `amount` (`/amount`: "amount: 
 read or has too many decimals, an amount of 0 or less ("amount: an amount greater than zero"), and any other key
 ("not a field of this request; it takes amount"). The ledger's refusals answer 409 with its sentence: an order of a
 guest, which has no account; more than the order still owes, or than the account holds; an order in another currency
-than the shop's.
+than the shop's. An order whose customer's account was deleted is refused with 409 too: "the order's customer account
+was deleted; its credit account is kept for the books and takes no new entries." (see
+[When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)).
 
 ### Issue Document
 
@@ -797,8 +1187,12 @@ The answer is 200 with the order, and the document issued in `meta.document`:
 
 A credit with `"credit_destination": "credit_account"` is then paid into the customer's account, as a step of its own
 (`OrderDocumentIssue::payIn()`), and the answer adds `meta.credit_pay_in`: `state` is `paid_in` (with `balance_after`),
-`already_paid_in`, `waits` (the note's row in the Documents panel offers the pay-in again) or `refused`, with `reason`.
-The credit note is issued whichever it is.
+`already_paid_in`, `waits` (the note's row in the Documents panel offers the pay-in again, see
+[Pay in a credit note](#pay-in-a-credit-note)) or `refused`, with `reason`. The credit note is issued whichever it is.
+
+A credit sent to the customer's credit account on an order without an account, a guest's or one whose customer's
+account was deleted, is refused before it is numbered, with 409: "Customer credit cannot receive this note: a guest
+order has no credit account."
 
 Refused with 422 at its pointer, nothing issued:
 
@@ -817,6 +1211,30 @@ Refused with 422 at its pointer, nothing issued:
 The fields are checked one at a time: the answer names the first field refused. The issuer's own refusals answer 409
 in the words the form shows (see [What it refuses](../services/documents.md#what-it-refuses)). A shop whose documents are issued by an external system (Options, Documents) answers 409 ("Documents are issued
 by your external system (see Options > Documents).").
+
+### Pay in a credit note
+
+`POST v1/alfa/orders/:id/documents/:documentId/pay-in` is **Pay in the customer credit** on the Documents panel, on
+the row of a credit note that waits for its pay-in: a note issued to the customer's credit account whose pay-in did
+not land when it was issued (`meta.credit_pay_in` `waits`, above). It pays the note into the customer's credit
+account, as the issue would have, and asks **Orders: Edit** and **Sales Documents: Create**. It takes no body.
+
+The answer is 200 with the order, `meta.credit_pay_in` and `meta.message`, the screen's sentence:
+
+```json
+{"meta": {"credit_pay_in": {"state": "paid_in", "balance_after": "25.5"},
+          "message": "12,50 € added to the customer's credit account; new balance 25,50 €."}}
+```
+
+`state` is `paid_in`, with `balance_after`, what the account holds after it, or `already_paid_in`: the note's credit
+is already in the account or was refunded, nothing more is added, and `balance_after` is null.
+
+| Answer | When |
+|---|---|
+| 404 | The order does not exist |
+| 409 | The document is not a credit note of this order issued to customer credit: "Nothing was paid in: this is not a credit note of this order that was issued to customer credit. ..." |
+| 409 | The pay-in did not land and the note still waits for it: "The customer credit was NOT paid in:" and the reason; the note keeps waiting, and the request can be sent again once the reason is resolved |
+| 409 | The note no longer stands (voided, or gone): "Customer credit cannot receive this note:" and the reason |
 
 ### Correction
 
@@ -936,15 +1354,70 @@ refused. With no status holding it, customers cannot cancel their orders.
 **A list row holds:** `id`, `name`, `color`, `bg_color`, `stock_operation`, `is_initial`, `is_cancelled`,
 `is_completed`, `is_customer_cancel`, `notify_customer`, `notifies_staff`, `ordering`, `state`.
 
-**One record holds also:** `name_customer`, `customer_can_cancel`, `admin_recipient_ids`, and with `include=translations` its
-`translations`.
+**One record holds also:** `name_customer`, `customer_can_cancel`, `admin_recipient_ids`, the Documents tab's
+`issues_doc_rules`, `issues_delivery_note`, `requires_paid`, `allow_unpaid_exception`, `documents_require_paid`,
+`attach_document_pdf` and `grants_downloads`, the Emails tab's `email_layout_customer`, `email_positions_customer`,
+`email_layout_admin` and `email_positions_admin`, and with `include=translations` its `translations`.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The status's id |
+| `name` | string | The name staff read, in the request's language |
+| `name_customer` | string or null | One record only. The name the customer reads, in the request's language; where it is empty, customers read `name` |
+| `color`, `bg_color` | string | **Color** and **Background Color** of the status's badge, as CSS colours; the form starts on `"rgba(0, 0, 0, 1)"` and `"rgba(214, 214, 214, 1)"` |
+| `stock_operation` | integer | **Stock Operation**: 0 **Remove from stock** (the order's goods are taken from stock), 1 **Keep in stock** (they stay on the shelf, set aside for the order). A cancellation status holds nothing back whatever it says. See [StockPolicy](../services/orders.md#stockpolicy). |
+| `is_initial` | integer | **Initial status**, 1 or 0: the status new orders start in. One status holds it: writing 1 takes it from the one that had it. |
+| `is_cancelled` | integer | **Cancellation status**, 1 or 0: one of the statuses of a cancelled order (Cancelled, Refunded, and the like), read by the release of the order's stock and by the refund rules |
+| `is_completed` | integer | **Completed status**, 1 or 0: one of the statuses of an order that ended well (Delivered, and the like) |
+| `is_customer_cancel` | integer | The **Customer cancel status** role, 1 or 0; see above |
+| `customer_can_cancel` | integer | One record only. **Customers may cancel**, 1 or 0; see above |
+| `notify_customer` | integer | **Notify customer**, 1 or 0; see below |
+| `notifies_staff` | integer | 1 when one of the status's administrator recipients may receive mail; see below. Read, never written. |
+| `admin_recipient_ids` | list of integers | One record only. **Admin recipients**: the Joomla user ids the status's staff e-mail goes to |
+| `issues_doc_rules` | list of objects | One record only. **Issue sales document**: the rules, below; `[]` for none |
+| `issues_delivery_note` | integer | One record only. **Issue delivery note**, 1 or 0: a delivery note is issued when an order enters the status |
+| `requires_paid` | integer | One record only. **Requires payment**, 1 or 0: an order that still owes money cannot enter the status |
+| `allow_unpaid_exception` | integer | One record only. **Allow unpaid exception**, 1 or 0: with `requires_paid`, an unpaid order enters all the same, and the change is recorded on the order's timeline as an unpaid exception |
+| `documents_require_paid` | integer | One record only. **Documents require payment**, 1 or 0: the documents of `issues_doc_rules` are issued only for an order fully paid; otherwise the issue is skipped and logged, and the status changes all the same |
+| `attach_document_pdf` | integer | One record only. **Attach document PDF to email**, 1 or 0: the issued documents' PDFs go with the status's e-mail |
+| `grants_downloads` | integer | One record only. **Grants downloads**, 1 or 0: an order that enters the status gets its downloads. A completed status gives none without it. |
+| `email_layout_customer`, `email_layout_admin` | string | One record only. **Customer email layout** and **Admin email layout**: the layout of the customer's and of the staff's e-mail, `"emails.order.default"` (see [Order e-mails](../architecture/order-emails.md#layouts-and-how-a-template-changes-them)) |
+| `email_positions_customer`, `email_positions_admin` | object | One record only. The texts of the customer's and of the staff's e-mail in each content language, below |
+| `ordering` | integer | The status's place in the list |
+| `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
+| `translations` | object | One record only, with `include=translations`: `name` and `name_customer` in each content language, `{"en_gb": {"name": "Packed", "name_customer": "Being prepared"}}` |
+
+**Each of `issues_doc_rules`.** The rows are read from the top for an order that enters the status, and the first
+row whose groups match the order's customer decides the document; no rows, or no row that matches, issues no sales
+document:
+
+| Field | Type | What it is |
+|---|---|---|
+| `usergroups` | list | The ids of the Joomla user groups the row is for, as written; `[]` for every customer |
+| `series` | string or integer | The numbering series of the document: a series's id, or a sales document type's alias for that type's default series, `"core.invoice"` |
+
+**`email_positions_customer` and `email_positions_admin`.** An object of content language (`en_gb`) to that
+language's texts: `subject`, one entry for each position of the layout (`header`, `intro`, `outro`, `legal` in the
+shipped layout), and the show or hide setting of each block, `_show_<block>`, `"1"` or `"0"`. Every value is a string.
+A language with no texts is left out.
+
+```json
+{"email_positions_customer": {"en_gb": {"subject": "Your order {order_number} is on its way",
+                                         "intro": "<p>Good news.</p>"}}}
+```
+
+A create or a `PATCH` writes them in the same shape. A language sent is laid over its stored texts, so a part left out
+keeps its text, and a language left out is not touched. A language must be a content language of the shop, each
+part's name letters, digits, `_` and `-`, and each text a string; anything else is refused with 422, naming the
+place, and nothing is saved. See [Order e-mails](../architecture/order-emails.md#where-the-texts-are-stored) for the
+positions, blocks and tokens.
 
 `notify_customer` 1 mails the customer when an order enters the status; `notifies_staff` 1 means one of its
 administrator recipients (`admin_recipient_ids`, set on the status's e-mail settings or with a `PATCH` of
 `admin_recipient_ids`) may receive mail. A fresh installation mails nobody until a status says so.
 
 A status can issue sales documents when an order reaches it: a create or a `PATCH` of the status sends
-`issues_doc_rules`, with or without `issues_delivery_note` (a read of the status does not return them):
+`issues_doc_rules`, with or without `issues_delivery_note`:
 
 ```json
 {
@@ -959,10 +1432,56 @@ orders are in, and the last published status that holds the Initial, Cancellatio
 status role has no such guard: its holder may give it up, be unpublished or be deleted, and then customers cannot
 cancel.
 
-## Not documented yet
+### Preview email and Send test
 
-- The fields of `delivery_address` and `invoice_address` one by one.
-- The allowed values of `transaction_status` and `payment_type`.
-- `overpaid`, `excess` and `still_held` one by one. See [Orders](../services/orders.md) for the money terms.
-- How an invoice issued before a coupon was added or removed is corrected (the correction flow of
-  [Documents](../services/documents.md)).
+The order status form's **Preview email** and **Send test** over the API (see
+[Preview and Send test](../architecture/order-emails.md#preview-and-send-test)). Both ask **Order Statuses: Edit** and
+**Orders: View**, as the buttons do, and a status that does not exist answers 404.
+
+| Method and address | What it does |
+|---|---|
+| `GET v1/alfa/orderstatuses/:id/email-preview` | Draws the status's e-mail, nothing sent |
+| `POST v1/alfa/orderstatuses/:id/test-email` | Sends the status's e-mail for one order to one address |
+
+**Preview email.** `recipient` is `customer` (the default) or `admin`, the staff's e-mail; `lang` a content language
+of the shop, `en-GB` or `en_gb`, the request's language when left out. The e-mail is filled from the newest order that
+has lines, or the newest order, or a made-up order on a shop without one.
+
+```bash
+curl -H "X-Joomla-Token: YOUR_TOKEN" \
+  "https://your-shop.example/api/index.php/v1/alfa/orderstatuses/3/email-preview?recipient=customer&lang=en-GB"
+```
+
+The answer is 200, shortened:
+
+```json
+{"data": {"type": "orderstatuses", "id": "3", "attributes": {
+  "id": 3, "recipient": "customer", "language": "en-GB", "html": "<!DOCTYPE html>..."}}}
+```
+
+`language` is the language's Joomla tag, and `html` the whole e-mail. Another `recipient` answers 400 ("recipient:
+send customer or admin. Nothing was read."), and so does a language the shop does not have ("lang: send a content
+language of the shop (en-GB, ...). Nothing was read.").
+
+**Send test.** `order_id` (the order whose data fills the e-mail) and `destination` (the address) are needed;
+`recipient` and `lang` as for the preview. The e-mail goes to that one address, its subject led by `[TEST]`, whatever
+**Notify customer** says; it creates no task and writes nothing on the order's history.
+
+```json
+{"order_id": 12, "destination": "test@example.invalid", "recipient": "customer", "lang": "en-GB"}
+```
+
+The answer is 200:
+
+```json
+{"data": {"type": "orderstatuses", "id": "3", "attributes": {
+  "id": 3, "order_id": 12, "recipient": "customer", "language": "en-GB", "destination": "test@example.invalid"}},
+ "meta": {"message": "Sent to test@example.invalid. Check the inbox (and spam folder) to verify how it renders in your email client."}}
+```
+
+| Answer | When |
+|---|---|
+| 404 | The status does not exist |
+| 409 | The e-mail chosen has no texts in that language (at `/recipient`: "This recipient variant has no positions filled in for the chosen language."), or Joomla's mail is switched off (Joomla's sentence) |
+| 422 | At its pointer: a `recipient` that is not `customer` or `admin`, a language the shop does not have, an `order_id` that is not a positive whole number sent as a JSON number, no `destination` or one that is not an address ("Please provide a valid destination email address."), an order that does not exist ("Order #12 was not found."), a body that is not a JSON object. A key the route does not take is left out and named in `meta.warnings` (`not_a_field`). |
+| 502 | The mail could not be sent: "Could not send the test" and the mailer's error |
