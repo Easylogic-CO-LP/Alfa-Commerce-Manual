@@ -313,7 +313,8 @@ What the session's order needs from you:
   not be confirmed there. Set a redirect all the same: only you know where the shopper belongs.
 
 **What happens next.** Alfa redirects the shopper to the address you set. A plain `index.php?...` address of this
-site is turned into a friendly address for you. A payment your handler recorded moves the order, and the status e-mail
+site is routed by the site's router at that moment, so the shopper lands on the page under its menu item's alias and
+never stays on the return address. A payment your handler recorded moves the order, and the status e-mail
 of that move is left to the background runner, due at once: the shopper's return never waits for the mail server (see
 [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)).
 
@@ -464,7 +465,7 @@ Event class: `PaymentCheckupEvent`. Optional.
 | `offerCheck()` | Shows the "Check connection" button |
 | `addStep(string $title, string $status, string $help = '', string $detail = '')` | Adds a step. `$status` is `PaymentCheckupEvent::DONE`, `TODO`, `FAILED`, `MANUAL` or `UNAVAILABLE`. In `$help`, `{webhook}` and `{return}` are replaced by this site's addresses. `{webhook}` is the plain address, the one your plugin's `$this->webhookUrl()` builds for the card's set. |
 | `setLastChecked(string)` | One line shown beside the button |
-| `webhookUrl()`, `returnUrl()` | Your addresses in the form a provider can reach. `webhookUrl()` names the card's set (sandbox or live) when the card has one. `webhookUrl()` is the plain address of [Return and webhook addresses](./payment-plugin-money.md#return-and-webhook-addresses), and `returnUrl()` is the return address in the form a buyer's browser reaches without a redirect. |
+| `webhookUrl()`, `returnUrl()` | Your addresses in the form a provider can reach. `webhookUrl()` names the card's set (sandbox or live) when the card has one. `webhookUrl()` is the plain address of [Return and webhook addresses](./payment-plugin-money.md#return-and-webhook-addresses), and `returnUrl()` is the return address in the form a buyer's browser reaches without a redirect, in the site's default language, the address `returnUrl($order)` builds for an order placed in it (see [The return address](./payment-plugin-money.md#the-return-address)). |
 
 **What you are expected to do.** Add your setup steps in order. A checkup only reads: it never moves money and never
 changes the method.

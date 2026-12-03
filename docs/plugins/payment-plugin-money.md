@@ -340,7 +340,7 @@ A plugin has no address of its own. Alfa provides two and finds your plugin by t
 
 | Address | Built with | Form |
 |---|---|---|
-| Return (the shopper's browser) | `$this->returnUrl($order, $extra)` | `index.php?option=com_alfa&task=payment.response&method=<element>` plus your `$extra` |
+| Return (the shopper's browser) | `$this->returnUrl($order, $extra)` | `component/alfa?task=payment.response&method=<element>` plus your `$extra`, in the order's language (see [The return address](#the-return-address)) |
 | Webhook (the provider's server) | `$this->webhookUrl()` | `index.php?option=com_alfa&task=payment.webhook&method=<element>` |
 
 Both come from `HasTransportUrlsTrait`, which the base class uses. Both are absolute and use https.
@@ -367,13 +367,42 @@ $order = $this->orderFromReturnLink();   // the order, or null when the link pro
 - Give your provider the address exactly as the setup checkup prints it (`PaymentCheckupEvent::webhookUrl()`).
 - The webhook address is always the plain form: the site root, `https`, and `index.php` with the query in the table
   above, with no language and no friendly path. `$this->webhookUrl()` builds it and the setup checkup prints the
-  same address, in every language of the site, and also when it is built in the administrator. The return address is
-  routed like the site's other addresses.
+  same address, in every language of the site, and also when it is built in the administrator.
 - A POST to the plain address reaches your plugin. A GET reaches it too, without a redirect, while "System - Alfa
   Commerce Sync" is enabled with its Access set to Public: that plugin marks the request before Joomla routes it. See
   [System, console and task plugins](./system-console-task-plugins.md#the-system-plugin-that-ships-alfa-commerce-sync).
 - An address in the friendly form reaches the same plugin. If your plugin compares the address registered at the
   provider with the one it builds, the two differ in text for such a registration, although both reach your plugin.
+
+### The return address
+
+`$this->returnUrl($order, $extra)` builds one absolute `https` address, the same string wherever it is built: at the
+checkout, from the order screen (**Send payment link**), over the REST API and on the command line. Alfa writes it
+itself from the site's root and settings, without asking Joomla's router, whose answer depends on where it runs.
+
+| The site's settings | The return address |
+|---|---|
+| Search Engine Friendly URLs on, Use URL Rewriting on | `https://shop.example/en/component/alfa?task=payment.response&method=mygateway&ref=4242` |
+| Search Engine Friendly URLs on, Use URL Rewriting off | `https://shop.example/index.php/en/component/alfa?task=payment.response&method=mygateway&ref=4242` |
+| Search Engine Friendly URLs off | `https://shop.example/index.php?option=com_alfa&lang=en&task=payment.response&method=mygateway&ref=4242` |
+
+- The language is the one the order was placed in, written with its URL code (`en` above). While Joomla's language
+  filter is off, the address names no language. With the filter on, a friendly address of the default language has
+  no code when the filter's **Remove URL Language Code** is set. An order in a language the site no longer publishes
+  gets the default language.
+- The root is the site's own. On the command line Joomla takes it from `$live_site` in `configuration.php` or from the
+  `--live-site` option.
+- Your `$extra` pairs follow in their order, each name and value encoded. A pair whose value is empty is left out.
+
+This is the address your provider sends the shopper back to. The shopper never stays on it: Alfa hands the return to
+your `onPaymentResponse` and redirects the browser to the page you name, the completion page or the process page
+(`getCompletePageUrl()`, `getProcessPageUrl()`). Those are raw `index.php` addresses, routed by the site's router at
+the redirect, so the shopper lands on the shop's page under its menu item's alias (see
+[onPaymentResponse](./payment-plugin-events.md#onpaymentresponse)).
+
+The **Check connection** card prints the same address, in the site's default language: `PaymentCheckupEvent::returnUrl()`,
+and `{return}` in a step's help. Outside a plugin, `PaymentsPlugin::returnUrlFor($element, $extra, $language)` builds
+it for any payment plugin; a `$language` of `null` gives the default language.
 
 ### Authenticating a callback
 

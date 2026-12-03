@@ -438,7 +438,7 @@ A Joomla plugin has no address of its own. Alfa provides two, and routes each by
 
 | | Address | Build it with |
 |---|---|---|
-| The shopper comes back | `index.php?option=com_alfa&task=shipment.response&method=<element>` | `$this->returnUrl($order, $extra)` |
+| The shopper comes back | `component/alfa?task=shipment.response&method=<element>`, in the order's language | `$this->returnUrl($order, $extra)` |
 | The carrier's server calls | `index.php?option=com_alfa&task=shipment.webhook&method=<element>` | `$this->webhookUrl()` |
 
 Both methods return a full `https` address. `returnUrl()` adds the pairs of `$extra` to the address, for a plugin whose
@@ -448,9 +448,13 @@ is given one address and uses it for every parcel.
 The webhook address is always the plain form, the site root, `https`, and
 `index.php` with the query in the table above, with no language and no friendly path, whoever builds it. A POST to it
 reaches your plugin. A GET reaches it too, without a redirect, while "System - Alfa Commerce Sync" is enabled with its
-Access set to Public. An address a carrier holds in Joomla's friendly form reaches the same plugin. The return
-address is routed by Joomla, like any link of the site. See
-[Return and webhook addresses](./payment-plugin-money.md#return-and-webhook-addresses) of the payment plugins.
+Access set to Public. An address a carrier holds in Joomla's friendly form reaches the same plugin.
+
+The return address is built as the payment plugins' is, with `shipment.response` as its task: one absolute `https`
+address in the order's language, the same from the site, the administrator, the REST API and the command line (see
+[The return address](./payment-plugin-money.md#the-return-address)). The shopper never stays on it: Alfa redirects
+to the page your `onShipmentResponse` names, routed by the site's router, so the shopper lands on its menu item's
+alias.
 
 What the carrier's server is answered:
 

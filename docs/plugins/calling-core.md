@@ -290,7 +290,7 @@ else. Codes may be added, kinds never: handle a code you do not know as its kind
 |---|---|
 | `getOrder(int $orderId): ?Order` | **READ ONLY.** The order as the `Order` reader the events hand over; `null` when the id names nothing. |
 | `orderLanguage(Order\|int $order): string` | **READ ONLY.** The order's full language tag; the language of the current request when the order names none. |
-| `returnUrl(object $order, array $extra = []): string` | **READ ONLY.** The absolute return address, always https. It carries only `&method=`; the rest is yours to add. |
+| `returnUrl(object $order, array $extra = []): string` | **READ ONLY.** The absolute return address, always https, in the order's language, the same from the site, the administrator, the REST API and the command line. It carries only `&method=`; the rest is yours to add. See [The return address](./payment-plugin-money.md#the-return-address). |
 | `webhookUrl(?string $environment = null): string` | **READ ONLY.** The absolute notification address, always https. Throws an `InvalidArgumentException` for an environment other than `sandbox` or `live`. |
 | `PaymentsPlugin::getProcessPageUrl()`, `getCompletePageUrl()` (public) | **READ ONLY.** The addresses of the process page and of the completion page. |
 | `PaymentsPlugin::authenticatedReturnFor(int $orderId)` (final, public) | **SESSION ONLY.** Points the visitor's session at the order and its mark. Idempotent; reads no table; outside a storefront request it sets nothing; an id below 1 throws an `InvalidArgumentException`. Call it from `onPaymentResponse` once the return is authenticated, for every authentic return whatever its result. |
