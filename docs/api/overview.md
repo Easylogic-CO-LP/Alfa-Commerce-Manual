@@ -191,7 +191,8 @@ to a resource whose model declares batch commands (`AlfaAdminModel::$batch_comma
 `AlfaAdminModel::hasBatch()` through `ApiBatch::modelName()`). A list that gains a **Batch** button gains the route with
 it. A batch asks the resource's **Edit** permission, names at most 1000 records, and answers 200 with `meta.batch`
 (the records, the fields run and what the commands said), 422 for a value the model refuses, at its pointer, with
-nothing written, or 409 with the sentence when the commands refuse the batch whole.
+nothing written, or 409 with the sentence when the commands refuse the batch whole. The fields of each dialog are in
+[Batch](#batch).
 
 ## The routes at a glance
 
@@ -252,8 +253,15 @@ The other routes are single purpose:
 | Sales documents | [Documents and tasks](./documents-and-tasks.md) |
 | Document types (read, edited, deleted, synced; never made) | [Documents and tasks](./documents-and-tasks.md#document-types) |
 | Tasks | [Documents and tasks](./documents-and-tasks.md#tasks) |
-| A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md) |
-| The buttons of the screens and a list's batch | [What the API can do](#what-the-api-can-do) |
+| A product's Save as Copy, price preview and downloads | [Catalogue](./catalogue.md#save-as-copy) |
+| Generating a product's variants | [Variants and stock](./variants.md#variants) |
+| A field's visibility and actions on a product | [Variants and stock](./variants.md#a-fields-visibility-and-actions-on-a-product) |
+| A customer's credit and addresses | [Customers and configuration](./customers-and-configuration.md#a-customers-credit) |
+| A discount's reach | [Customers and configuration](./customers-and-configuration.md#reach) |
+| An order's credit payment, documents, correction and plugin actions | [Orders](./orders.md#pay-from-credit) |
+| A document's Void and Replace | [Documents and tasks](./documents-and-tasks.md#void-and-replace) |
+| A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md#webhooks-over-the-rest-api) |
+| A list's Batch | [Batch](#batch) |
 
 ## The shape of an answer
 
@@ -508,6 +516,61 @@ it under `meta.tasks`, each with its state and its own address. See
 or applied it with a remark, answers with `meta.warnings`, each entry a `code` and its sentence in `title`. See
 [Items](./catalogue.md#items).
 
+### Batch
+
+`POST v1/alfa/<resource>/batch` is the list's **Batch** dialog, for the three lists that have one: `items`,
+`categories` and `formfields` (another resource answers 404). It asks the list's Edit permission. The body is the
+dialog's post as JSON: `cid`, the records ticked (1 to 1000 ids), and `batch`, the dialog's fields by their names.
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/items/batch" \
+  -d '{"cid": [12, 14], "batch": {"category_id": [3, 5], "label_add": [2],
+       "label_place": {"corner": "top-right", "list_slot": "", "item_slot": ""}}}'
+```
+
+The fields of each list's dialog:
+
+| List | Field | What it does |
+|---|---|---|
+| `items` | `category_id` | The products' categories become these. A category newly given must be one the category picker offers; one a product already holds is kept. |
+| `items` | `manufacturer_id` | The products' manufacturers become these |
+| `items` | `label_add`, `label_remove` | Labels given to the products, or taken from them |
+| `items` | `label_place` | Where the labels added are shown: `corner` (`top-left`, `top-right`, `bottom-left`, `bottom-right`), `list_slot` and `item_slot` (the places of a card and of the product page, see [Items](./catalogue.md#items)), each `""` for the label's own. A product that already shows a label added takes the places too. |
+| `items` | `user_id`, `usergroup_id` | The users and the customer groups that may see and buy the products become these |
+| `categories` | `parent_id` | The category they move under, or `"root"` (or 0) for the top level |
+| `formfields` | `group_id` | The group the fields go in, or 0 for none |
+
+Each id list is a list of one id or more; `[""]`, as the dialog posts a field left alone, changes nothing. A field left
+out is not run.
+
+The answer is 200 with no data and `meta.batch`:
+
+```json
+{"meta": {"batch": {"cid": [12, 14], "changed": ["category_id", "label_add", "label_place"],
+                    "messages": [{"type": "info", "title": "Categories set successfully"}, {"type": "info", "title": "..."}]}}}
+```
+
+`changed` is the dialog's fields run, and `messages` what the commands said, as the list shows them after a Batch;
+a category the move could not take (it would sit under itself, someone else has it open, it may not be edited, or its
+address is taken under the new parent) is named there.
+
+Refused with 422 at its pointer, nothing written:
+
+| Pointer | When |
+|---|---|
+| `/cid` | Missing or not a list: "send cid, the list of the records the batch changes, [12, 14]."; more than 1000 records |
+| `/cid/0` | Not an id ("send an id, a whole number above 0."), or no record of the list ("there is no record 99 to name here.") |
+| `/batch` | Missing or not an object, or none of the dialog's fields ("send a field of the Batch: category_id, ...") |
+| `/batch/category_id` | Not a list of ids ("send a list of one id or more."), or a category the picker does not offer |
+| `/batch/category_id/0` | Not an id, or no such row |
+| `/batch/label_place`, `/batch/label_place/corner` | Not an object of the three keys, a corner or a place the dialog does not offer, or `label_place` without `label_add` ("give it with labels to add: it is where the labels added are put.") |
+| `/batch/parent_id` | Not an id or `"root"` ("send the id of the category to move them under, or 'root' for the top level.") |
+| `/batch/group_id` | Not an id ("send the id of the group to put them in, or 0 for none."), or no such group ("Selected group does not exist.") |
+
+A key the dialog does not have is named in `meta.warnings` (`not_a_field`) and left out. A batch the commands refuse
+whole answers 409 with their sentence.
+
 ## Status codes
 
 | Status | Meaning |
@@ -616,5 +679,3 @@ For plugin authors, see also the cart area in
 - Joomla's own routes: those the collection uses for setup (`v1/users`, `v1/users/groups`) and those these pages
   name (`v1/media/files`, `v1/config/com_alfa`). See Joomla's documentation.
 - Rate limits.
-- The routes 2.3.0 adds for the buttons of the screens, field by field: the webhooks and a list's Batch. Until their pages are written, the docblocks of their controllers in
-  `api/src/Controller/` describe each.

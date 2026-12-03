@@ -107,7 +107,7 @@ making another secret: for a planned change that turns out to be a leak.
 Over the REST API, webhooks are a resource of their own (`v1/alfa/webhooks`, under the Webhooks screen's
 permissions), with what the screen's buttons do: **New secret**, **Stop the old secret now**, **Send test**, and a
 webhook's deliveries with **Try again now**, **Retry** and **Discard**. The answer of a create, and of a new secret,
-carries the secret, that one time; no read returns it.
+carries the secret, that one time; no read returns it. See [Webhooks over the REST API](#webhooks-over-the-rest-api).
 
 ## The request
 
@@ -356,6 +356,152 @@ When the shop and another system both change prices, neither must overwrite the 
   it read, a combination's included, and a unit whose prices changed since is refused alone with 409.
 
 See [Catalogue](./catalogue.md#items) and [Many units in one request](./catalogue.md#many-units-in-one-request).
+
+## Webhooks over the REST API
+
+The Webhooks screen and its buttons, over the API, through the screen's own model, form and services: a write is the
+screen's save, its address checked, its topics put in the shop's order. Every route asks the permission the screen's
+action asks.
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/webhooks` | The list | Webhooks: View |
+| `GET v1/alfa/webhooks/:id` | One webhook | Webhooks: View |
+| `POST v1/alfa/webhooks` | A new webhook; the answer carries its secret, the one time it is given | Webhooks: Create |
+| `PATCH v1/alfa/webhooks/:id` | A change of its name, address, topics, status or changes per request | Webhooks: Edit, and Webhooks: Change State for its status |
+| `DELETE v1/alfa/webhooks/:id` | The webhook, with every change it was still owed: 204 | Webhooks: Delete |
+| `POST v1/alfa/webhooks/:id/secret` | **New secret**; the answer carries it, once | Webhooks: Edit |
+| `DELETE v1/alfa/webhooks/:id/secret/previous` | **Stop the old secret now** | Webhooks: Edit |
+| `POST v1/alfa/webhooks/:id/test` | **Send test** | Webhooks: Edit |
+| `GET v1/alfa/webhooks/:id/deliveries` | The changes the webhook is or was owed, newest first, as its Deliveries tab lists them | Webhooks: View |
+| `GET v1/alfa/webhooks/:id/deliveries/:deliveryId` | One of them | Webhooks: View |
+| `POST v1/alfa/webhooks/:id/deliveries/:deliveryId/retry` | **Try again now** on one change | Use Maintenance Tools |
+| `POST v1/alfa/webhooks/:id/deliveries/retry` | **Retry**: the changes given up back in the queue | Use Maintenance Tools |
+| `POST v1/alfa/webhooks/:id/deliveries/discard` | **Discard**: the changes given up, never sent | Use Maintenance Tools |
+| `DELETE v1/alfa/webhooks/:id/deliveries/:deliveryId` | **Delete**: a finished change, 204 | Use Maintenance Tools |
+
+Pause and Resume are the webhook's status: a `PATCH` of `state`.
+
+### Make a webhook
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/webhooks" \
+  -d '{"name": "Warehouse system", "url": "https://wms.example.com/alfa", "topics": ["stock", "order.created"]}'
+```
+
+| Key | What it is |
+|---|---|
+| `name` | Required, up to 255 characters |
+| `url` | Required: the receiving address, https, whose host resolves to public addresses only (see [Set up a webhook](#set-up-a-webhook)) |
+| `topics` | Required: a list of one topic or more, of `stock`, `price`, `order.created`, `order.status`, `order.dispute` |
+| `state` | 1 (**Enabled**, the default) or 0 (**Paused**) |
+| `batch_size` | **Changes per request**, 1 to 100; 100 by default |
+
+The answer is 201, its address in `Location`, with the webhook and its signing secret, 64 hexadecimal digits:
+
+```json
+{"data": {"type": "webhooks", "id": "3", "attributes": {
+  "id": 3, "name": "Warehouse system", "url": "https://wms.example.com/alfa", "topics": ["stock", "order.created"],
+  "state": 1, "batch_size": 100, "has_secret": true, "secret": "<64 hexadecimal digits>", "overlap_until": null,
+  "fault_status": null, "fault_location": null, "waiting": 0, "dead": 0, "last_attempt_at": null, "last_ok": null,
+  "last_result": "", "last_duration_ms": null, "created": "2026-12-03 10:30:00", "created_by": 42,
+  "modified": "2026-12-03 10:30:00", "modified_by": 42}}}
+```
+
+Keep the secret and give it to the receiving system at once: no read, list or later answer returns it, and
+`has_secret` alone says one is set. A read holds the fields above without `secret`: `overlap_until` is when a replaced
+secret stops signing beside the new one (UTC), `fault_status` and `fault_location` a redirect the address answered,
+which holds its changes until the webhook is saved or a test is taken, `waiting` and `dead` the changes waiting and
+given up, and `last_attempt_at`, `last_ok`, `last_result` and `last_duration_ms` its last request. A list row holds
+`id`, `name`, `url`, `topics`, `state`, `waiting`, `dead`, `last_attempt_at`, `last_ok` and `last_result`. The list
+takes `filter[search]` (a word of the name or the address), `filter[state]` (1 or 0; another value answers 400),
+`list[ordering]` (`name` or `id`) and `list[direction]`.
+
+A `PATCH` changes what it sends; topics left out are kept. `state` changes only for a caller that also has Webhooks:
+Change State; for another it is kept as stored, as the screen's form keeps it.
+
+Refused with 422, nothing saved: a key of the secret (`secret`, `previous_secret`, `new_secret`, `rotation`,
+`end_overlap`), which the shop alone makes, the sentence naming the two routes that do; `topics` that is not a list
+("topics: send a list of the topics the webhook is told of, ..."), an empty list ("topics: Choose at least one
+topic."), and a topic the shop does not have ("topics: these are not topics of the shop: stok. The topics are ...").
+An address that is not https, or whose host is not public, is refused with the screen's sentence, and so is anything
+else the form or the save refuses. A webhook that does not exist answers 404.
+
+### New secret, and stopping the old one
+
+`POST v1/alfa/webhooks/:id/secret` makes a new signing secret, as the Security tab's **New secret** (see
+[Replacing a secret](#replacing-a-secret)):
+
+```json
+{"rotation": "overlap"}
+```
+
+`overlap`, the default, keeps the secret replaced signing beside the new one for 24 hours, until `overlap_until`; `now`
+stops it at once, when it may have leaked. The answer is 200 with the webhook and the new secret in `secret`, that one
+time. Another `rotation` answers 422 at `/rotation` and changes nothing; a save the screen would refuse (an address no
+longer usable, a secret that cannot be sealed) answers 409 with its sentence.
+
+`DELETE v1/alfa/webhooks/:id/secret/previous` stops the replaced secret now, without making another: 200 with the
+webhook, `overlap_until` now `null`. When no replaced secret signs, the answer is 409 ("No secret this webhook replaced
+still signs beside its secret: there is nothing to stop. Nothing was changed.").
+
+### Send test
+
+`POST v1/alfa/webhooks/:id/test`, with no body, posts the webhook one change of topic `ping`, signed as every request.
+The answer is 200 with the webhook and its last attempt, and `meta.test`:
+
+```json
+{"meta": {"test": {"ok": true, "result": "HTTP 200", "title": "The test was taken: HTTP 200."}}}
+```
+
+`ok` is whether a 2xx came back; `result` the answer, or why nothing could be sent; `title` the screen's sentence ("The
+test was taken: ..." or "The test was not taken: ..."). A test that is not taken still answers 200, with `ok` false. A
+test the address takes clears a redirect fault.
+
+### Deliveries
+
+`GET v1/alfa/webhooks/:id/deliveries` lists each change the webhook is or was owed, newest first. It takes
+`filter[work]` (`running`, `waiting`, `attention` or `finished`; another answers 400), `filter[search]` (`#id`,
+`product:<id>`, `order:<id>` or a word), `filter[date_start]` and `filter[date_end]` (UTC, over when the change was made),
+`page[offset]` and `page[limit]`. A change:
+
+```json
+{"type": "webhookdeliveries", "id": "9071", "attributes": {
+  "id": 9071, "webhook_id": 3, "topic": "order.status", "subject_id": 1234, "combination_id": null,
+  "payload": "1:2", "state": "dead", "work": "attention", "attempts": 7,
+  "next_attempt_at": null, "last_error": "HTTP 503", "last_attempt_at": "2026-12-02 08:10:44", "last_duration_ms": 812,
+  "created": "2026-12-01 06:22:10", "sent_at": null, "dead_at": "2026-12-02 08:10:44",
+  "sent": {...}, "retriable": true}}
+```
+
+| Key | What it is |
+|---|---|
+| `topic`, `subject_id`, `combination_id` | What changed: the product (`stock`, `price`) or the order (the order topics), and the product's combination or `null` |
+| `payload` | For `order.status`, the status left and the status entered, `from:to`; for `order.dispute`, the dispute and its state |
+| `state` | `pending`, `sent`, `dead` (given up), `discarded` or `no_consumer` |
+| `work` | `running`, `waiting`, `attention` or `finished`, as `filter[work]` |
+| `sent` | The change as it was sent on its last hand-over (the screen's **What was sent**); `null` before the first |
+| `retriable` | Whether **Try again now** applies: given up, or waiting out a wait after a failed attempt |
+
+`GET .../deliveries/:deliveryId` reads one; a change the webhook was not owed answers 404 ("This webhook was owed no
+change #9071.").
+
+**Try again now.** `POST .../deliveries/:deliveryId/retry`, with no body, puts a change given up back in the queue, or
+discards it as overtaken when a newer change of its unit waits or a later change of its order was delivered; a change
+waiting out its wait is sent with the next delivery. The answer is 200 with the change and `meta.outcome`: `code`
+(`back`, `overtaken` or `due`) and `title`, the screen's sentence ("Change #9071 put back in the queue."). A change in
+any other state answers 409 ("Change #9071 is not waiting: it was sent or discarded, or it is due already.").
+
+**Retry.** `POST .../deliveries/retry` puts the webhook's changes given up back in the queue, the oldest first and at
+most 500 a request, discarding the overtaken ones. The answer is 200 with `meta.retry`: `back`, `overtaken`, `more`
+(whether more remain; send it again for the next ones) and `title`.
+
+**Discard.** `POST .../deliveries/discard` leaves the changes given up unsent and no longer counted. The answer is 200
+with `meta.discard`: `discarded` and `title` ("3 changes discarded.").
+
+**Delete.** `DELETE .../deliveries/:deliveryId` removes one finished change (sent or discarded): 204. A change not
+finished answers 409 ("Change #9071 is not finished: only a change sent or discarded is deleted. It was kept.").
 
 ## Telling through a plugin
 
