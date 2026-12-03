@@ -152,7 +152,8 @@ Beside the editor, the **Variables** panel lists what a click puts where the cur
   **names** (`show=label`), then each published method, with its **name** and its **description** (`show=content`).
 - **Products and categories**: **A product...**, **A category...** and **A manufacturer...** open the editor's
   **Alfa Commerce** window on its **Products**, **Categories** or **Manufacturers** tab, each to a user who may open
-  that list: a product's link, card or parts, a category's cards, products or path, a manufacturer's cards or products
+  that list: a product's or a combination's link or card, whole or some of its parts, a category's cards, products or
+  path, a manufacturer's cards or products
   (see [The Alfa Commerce window](./text-variables.md#the-alfa-commerce-window)).
 
 **Find a variable** hides those whose name and variable do not hold what is typed. When the categories change, the
@@ -170,10 +171,11 @@ What a section shows on a product's page:
   the product neither hides it nor replaces its text with one without that variable, the buy form draws no block of
   that kind. Outside the section's dates, or for a visitor its access level leaves out, the block stays in the buy
   form. `{ashipping show=label}` or `{ashipping 2}` leave the block in the buy form.
-- `{afield 3}` shows the values the product carries for field 3, an informational field's or those the product offers
-  for a field the customer chooses. A product with no value of the field shows nothing there. The field also shows
-  where its own **Placement on the product page** puts it: set that to **Not shown automatically** to show it in the
-  section only.
+- `{afield 3}` shows the values the product carries for field 3: for a field its combinations are made of, the values
+  of its published combinations, whatever the field's kind, as the buy box offers them; else an informational field's
+  values, or the options of a field the customer chooses. A product with no value of the field shows nothing there.
+  The field also shows where its own **Placement on the product page** puts it: set that to **Not shown
+  automatically** to show it in the section only.
 
 #### Checks
 

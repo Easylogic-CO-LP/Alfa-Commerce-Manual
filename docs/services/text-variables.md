@@ -26,12 +26,12 @@ stylesheet for the cards, paths and parts (`com_alfa.variables`). In the adminis
 
 | Variable | What it shows |
 |---|---|
-| `{afield 3}` | The name of item field 3 and the values the product has for it, as the product's page names them: "Material: Wool, Cashmere". `show=value` shows the values only, `show=label` the name only. A field the customer chooses (a variant's colour) shows the values the product offers: those of its published variants and of its options. |
+| `{afield 3}` | The name of item field 3 and the values the product has for it, as the product's page names them: "Material: Wool, Cashmere". `show=value` shows the values only, `show=label` the name only. A field the product's combinations are made of shows the values of its published combinations, each once, as its page offers them, whatever the field's kind, even one marked as a specification: combinations Black / S, White / M and Navy / S give "Black, White, Navy" for the colour and "S, M" for the size. Otherwise a specification shows the values the product lists for it, and a field the customer answers with an option the values of its options. |
 | `{aproduct weight}` | A detail of the product that is not a field, with its name: `name`, `sku`, `gtin`, `mpn`, `weight` (in kg), `width`, `height`, `depth` (in cm), `dimensions` (width x height x depth, the sizes it has) or `manufacturer`. `show=value` and `show=label` as for a field. A weight or a size of 0 is none. |
 | `{apayment}`, `{ashipping}` | The payment or the shipping methods that apply to the product, one per row, as its buy box draws them. `show=label` shows their names only, joined. |
 | `{apayment 2}`, `{ashipping 2}` | Method 2 only: its row, or with `show=label` its name, with `show=content` the description the shop wrote for it |
 | `{aitem 12}` | Product 12's card, as the shop's lists draw it, with its price and its add to cart. `variant=17` opens the card on variant 17 (its picture, price and stock). `{aitem sku=AB-12}` names the product or the variant whose SKU is AB-12. |
-| `{aitem 12 show=image,name,price,button}` | Only those parts of product 12, in the order written (see [A product's parts](#a-products-parts)). `variant=` and `sku=` as for the card; `link=0` leaves out the link to its page. |
+| `{aitem 12 show=image,name,price,button}` | Only those parts of product 12, in the order written (see [A product's parts](#a-products-parts)). `variant=` and `sku=` as for the card; `link=0` leaves out the link to its page. The window's **Card** writes it when some of its ticks are off. |
 | `{acategory 31}` | Category 31's card: a link to its page holding the categories above it, from the top down, then its name. `{acategory 31,32,33}` gives the cards of several in one list, in the order written. `image=1` puts each one's picture first, `count=1` its number of products after the name, "Pads (12)". |
 | `{acategory 30 show=children}` | The cards of the published categories inside 30, in the tree's order. `{acategory 30,40 show=children}` gives those of 30, then those of 40, in one list. `image=1` and `count=1` as for the cards. |
 | `{acategory 31 show=products}` | Category 31's first products, as the cards of the shop's lists, then a link to its page. `count=` says how many (8 when it says none, 24 at most), `order=` in which of the shop's sorts (below; none is the category's own order), `link=0` leaves out the link. The filters of the category's page choose which products (see [A products grid and its filters](#a-products-grid-and-its-filters)). |
@@ -87,7 +87,8 @@ in Pads" for a category (`COM_ALFA_VARIABLE_CATEGORY_LINK`), "All products" for 
 
 `{aitem 12 show=...}` draws only the parts it names, in the order written: `image` (its first picture, the variant's
 own first), `name`, `sku` (the variant's own when it has one), `price` and `button`. Any other word is not recognised.
-A part with nothing to show is left out. For example `{aitem 12 show=image,name,price,button}` draws:
+A part with nothing to show is left out. It is what the window's **Card** puts when some of its ticks are off (see
+[Products](#products)). For example `{aitem 12 show=image,name,price,button}` draws:
 
 ```text
 div.product-parts
@@ -213,7 +214,7 @@ headed **Alfa Commerce**, with a tab for each kind of thing a text can hold:
 
 | Tab | What it puts | Offered |
 |---|---|---|
-| **Products** | A link to a product, its card `{aitem 12}`, its parts `{aitem 12 show=image,name}`, a variant's card | To a user who may open the products (**Items: View**) |
+| **Products** | A link to a product or to one of its combinations, the card of either, `{aitem 12}` or `{aitem 12 variant=17}`, or some of the card's parts, `{aitem 12 show=image,name}` | To a user who may open the products (**Items: View**) |
 | **Categories** | Their cards `{acategory 31,32}`, subcategories, products, path, or a link to one | To a user who may open the categories (**Categories: View**) |
 | **Manufacturers** | Their cards `{amanufacturer 3,5}`, a manufacturer's products, or a link to one | To a user who may open the manufacturers (**Manufacturers: View**) |
 | **Fields** | `{afield 3}`, its values only or its name only | In the editors of a product, a section of the shop, a category, a manufacturer and a Joomla article, to a user who may open the **Fields** list (**Item Fields: View**), and the products too where a product is chosen first |
@@ -224,24 +225,41 @@ shows none. Joomla's article form on the site has no such button; the variables 
 
 Each tab is a list of the administrator in the window, with the list's own search, filters, ordering and pages, kept
 apart from the list's own screen, and opens only for a user who may open that list (`AlfaHelper::mayOpenScreen()`).
-Whatever is chosen is written at the foot, under **Will put in the text:** ("nothing yet, choose something above"
-until then), and **Insert** puts it where the editor's cursor is, as Joomla's own buttons do. The ticks and choices are
-kept while the window moves between a list's pages, its Filters page and the tabs, for that editor, until the browser
-tab is closed (the window's script, `media/js/admin/editor-window.js`).
+A line above the list says what to pick there, for example "Pick Link or Card on a product or on one of its
+combinations: its settings open below."
+
+Every tab ends in one bar, held at the bottom of the window while the list above it scrolls (the layout
+`editorwindow.bar`):
+
+1. the settings of what was picked, opened by the pick, none before one;
+2. **Will put in the text:**, exactly what will be put, written again on every choice ("nothing yet, choose something
+   above" until then);
+3. **Insert**, which puts it where the editor's cursor is and closes the window, as Joomla's own buttons do.
+
+The list keeps its place and its scroll while the settings open. The window is drawn with Atum's own controls: a
+choice of a few is a small segmented row, a yes or no is Joomla's switcher, and the categories or the manufacturers
+ticked show as chips with an x that unticks them. Each option has one short line, and its worked example behind a
+**?** that opens in place (screen readers hear "More about" and the option's name): the **?** of **How many** opens
+"Left empty, 8. Up to 24: for example 4 gives count=4." The ticks and choices are kept while the window moves between a
+list's pages, its Filters page and the tabs, for that editor, until the browser tab is closed (the window's script,
+`media/js/admin/editor-window.js`).
 
 #### Link or Card
 
-A product, a category, All products and a manufacturer can each go in as a **Link**: a plain `<a href>` in the text,
-nothing for the site to draw. Its panel has:
+A product, a combination, a category, All products and a manufacturer can each go in as a **Link**: a plain
+`<a href>` in the text, nothing for the site to draw. Its panel has:
 
 | Choice | What it does |
 |---|---|
-| **Words of the link** | The words a reader clicks. They start as the words selected in the editor before the button was pressed, else the name: select "our brake pads", press the button, choose a product, and those words become the link. |
-| **Title (optional)** | Shown when the pointer rests on the link, `title="Brembo pads for the front axle"`; left empty, none |
-| **Open in a new tab** | `target="_blank" rel="noopener"` |
+| **Words** | The words a reader clicks, required. They start as the words selected in the editor before the button was pressed, else the name: select "our brake pads", press the button, choose a product, and those words become the link. Left empty, the line says "the link needs its words". |
+| **Title** | Optional. Shown when the pointer rests on the link, `title="Brembo pads for the front axle"`; left empty, none |
+| **New tab** | Yes or No. Yes opens the link in a new tab: `target="_blank" rel="noopener"` |
 
 The link keeps the record's number, never the page's address: `index.php?option=com_alfa&view=item&id=12&category_id=3`
-for a product (in its main category, else its first), `index.php?option=com_alfa&view=items&category_id=31` for a
+for a product (in its main category, else its first),
+`index.php?option=com_alfa&view=item&id=12&category_id=3&sel[5]=12&sel[7]=33` for a combination (its value of each
+field, in the order of the fields' numbers, the choice its product page opens on),
+`index.php?option=com_alfa&view=items&category_id=31` for a
 category, `index.php?option=com_alfa&view=items` for all the products, and
 `index.php?option=com_alfa&view=manufacturer&id=3` for a manufacturer. Joomla's System SEF plugin turns it into the
 page's address when the text is shown, in the reader's language, so the link keeps working when a name or an alias
@@ -253,34 +271,45 @@ manufacturer among them.
 #### Products
 
 The products list (`tmpl/items/modal.php`), published and unpublished, the archived and the trashed ones through the
-status filter, searched by name or SKU. Each product has **Link**, **Card** (`{aitem 12}`) and **Parts**; under it,
-each published variant, by its values' names and its SKU ("Grey, M (TS-GRY-M)"), has **Card of this variant**
-(`{aitem 12 variant=17}`).
+status filter, searched by name or SKU. Each product has **Link** and **Card**, and so has each of its published
+combinations, listed under it by its values' names and its SKU ("Grey, M (TS-GRY-M)"). One is picked at a time in the
+whole list, and the pick opens its settings in the bar.
 
-**Parts** ticks what to show, in the card's order: **Picture**, **Name**, **SKU**, **Price** and **Button: Add to
-cart, or Choose options**. Picture and Name give `{aitem 12 show=image,name}`; Name and Button give
-`{aitem 12 show=name,button}`. **Links to the product** is ticked to start; unticked, the variable ends with `link=0`.
-**Which combination** is **The product itself**, or one of its published variants, which shows its own picture, SKU
-and price: Grey, M adds `variant=17`.
+- **Link** opens the Link panel (see [Link or Card](#link-or-card)). A combination's link opens the product's page with
+  that combination chosen: on the link of Grey, M the page opens with Grey and M already picked.
+- **Card** has six ticks, all ticked to start: **Picture**, **Name**, **SKU**, **Price**, **Button** and **Links to
+  the product**. Its line says "All ticked: the shop's card."
+
+| Ticks | Puts |
+|---|---|
+| All six | The shop's card, `{aitem 12}`; a combination's card, `{aitem 12 variant=17}` |
+| Fewer of the first five | Only the parts ticked, in the card's order, as `show=`: Picture and Name give `{aitem 12 show=image,name}`, Name and Button give `{aitem 12 show=name,button}`, and a combination's Picture and Name `{aitem 12 show=image,name variant=17}` |
+| **Links to the product** unticked | The parts ticked with `link=0`, the picture and the name not leading to the product's page: all five give `{aitem 12 show=image,name,sku,price,button link=0}` |
+| None of the first five | Nothing; the line says "tick at least one part" |
+
+**Button** is the card's own: Add to cart for a product bought as it is, Choose options for one with choices to make,
+such as a size, which leads to its page. What `show=` and `link=0` draw is in [A product's parts](#a-products-parts);
+the variable is the same whether the window or a person wrote it.
 
 #### Categories
 
 The categories list (`tmpl/categories/modal.php`), **All products** first, then the categories, published and
-unpublished, each under its parents' names. Tick a category, or several, then choose under **Show:**
+unpublished, each under its parents' names. Tick a category, or several: the bar lists them under **Selected:**, in
+the order ticked, and **Show** says what to put:
 
 | Show | Puts | Its choices |
 |---|---|---|
-| **Category card** | `{acategory 31}`; several ticked `{acategory 31,32}`, in the order ticked | **Picture** `image=1`, **Number of products** `count=1` |
-| **Its subcategories** | `{acategory 30 show=children}`; several ticked `{acategory 30,40 show=children}`, one list | **Picture**, **Number of products** |
-| **Its products** | `{acategory 31 show=products}`; All products `{acategory all show=products}` | **How many products** `count=4` (empty, 8; up to 24), **Sort** `order=price` (**As the category's page sorts them** writes none), **Link to the page after the products** (unticked, `link=0`), **Filters** |
+| **Card** | `{acategory 31}`; several ticked `{acategory 31,32}`, in the order ticked | The ticks **Picture** `image=1` and **Product count** `count=1` |
+| **Subcategories** | `{acategory 30 show=children}`; several ticked `{acategory 30,40 show=children}`, one list | **Picture**, **Product count** |
+| **Products** | `{acategory 31 show=products}`; All products `{acategory all show=products}` | **How many** `count=4` (a number box whose placeholder is the default, 8; up to 24), **Sort** `order=price` (**As the category's page sorts them** writes none), **Link after them** (Yes to start; No writes `link=0`), **Filters** |
 | **Path** | `{acategory 31 show=path}` | None |
 | **Link** | A plain link to the category's page, or with All products to the shop's page of all its products | The Link panel, **Filters** |
 
-**Its products**, **Path** and **Link** take one category: while one of them is chosen, a new tick replaces the one
+**Products**, **Path** and **Link** take one category: while one of them is chosen, a new tick replaces the one
 before. A link to all the products is offered only where the shop has a page of them, a published menu item that lists
 the products of no category (`FilterChoices::allProductsPage()`); without one the link would lead nowhere.
 
-With one category (or All products) ticked for **Its products** or **Link**, **Filters** opens the **Filters for Pads**
+With one category (or All products) ticked for **Products** or **Link**, **Filters** opens the **Filters for Pads**
 page: the choices a shopper has on that page, the manufacturers, **Price from**, **Price to**, **On sale**, **New**,
 **Featured** and each field with its values, read from the products the page lists. What you set is written into the
 products, Brembo and Price to 50 giving `{acategory 31 show=products manufacturer=3 price_max=50}`, or into the link's
@@ -291,15 +320,15 @@ shows no prices offers no price or sale to filter by. **Back to the categories**
 #### Manufacturers
 
 The manufacturers list (`tmpl/manufacturers/modal.php`), published and unpublished, each with its logo. Tick a
-manufacturer, or several, then choose under **Show:**
+manufacturer, or several: the bar lists them under **Selected:**, and **Show** says what to put:
 
 | Show | Puts | Its choices |
 |---|---|---|
-| **Manufacturer card** | `{amanufacturer 3}`; several ticked `{amanufacturer 3,5}`, in the order ticked | **Logo** (unticked, `logo=0`), **Name** (unticked, `name=0`); with neither ticked the window puts nothing and says "tick Logo or Name" |
-| **Its products** | `{amanufacturer 3 show=products}`, from every category | **How many products**, **Sort** (**As the shop's product lists sort them** writes none), **Link to the page after the products** (unticked, `link=0`), **Filters** |
+| **Card** | `{amanufacturer 3}`; several ticked `{amanufacturer 3,5}`, in the order ticked | The ticks **Logo** (unticked, `logo=0`) and **Name** (unticked, `name=0`); with neither ticked the window puts nothing and says "tick Logo or Name" |
+| **Products** | `{amanufacturer 3 show=products}`, from every category | **How many**, **Sort** (**As the shop's product lists sort them** writes none), **Link after them** (No writes `link=0`), **Filters** |
 | **Link** | A plain link to the manufacturer's page, `index.php?option=com_alfa&view=manufacturer&id=3` | The Link panel. No **Filters**: the manufacturer's page reads none from its address. |
 
-**Its products** and **Link** take one manufacturer. With one ticked for **Its products**, **Filters** opens the
+**Products** and **Link** take one manufacturer. With one ticked for **Products**, **Filters** opens the
 choices of the list of its products, every one of a category's but the manufacturers: On sale and Price to 50 give
 `{amanufacturer 3 show=products price_max=50 on_sale=1}`. A manufacturer that is not published can be put in, and
 prints nothing until it is published.
@@ -307,8 +336,9 @@ prints nothing until it is published.
 #### Fields
 
 The fields list (`tmpl/itemfields/modal.php`), every field, a specification's and one the customer chooses alike,
-published and unpublished. Each field has **Name and values** (`{afield 3}`: "Material: Wool, Cashmere"), **Values
-only** (`{afield 3 show=value}`: "Wool, Cashmere") and **Name only** (`{afield 3 show=label}`: "Material").
+published and unpublished. Each field has **Choose**, which opens **Show** in the bar: **Name and values**
+(`{afield 3}`: "Material: Wool, Cashmere"), **Values only** (`{afield 3 show=value}`: "Wool, Cashmere") or **Name
+only** (`{afield 3 show=label}`: "Material").
 
 A line at the top always says whose values these are, by the text being written:
 
@@ -316,14 +346,18 @@ A line at the top always says whose values these are, by the text being written:
 |---|---|---|
 | A product's short description, description or own sections | "Product: this product, Brembo pads. A field here always shows the values of the product whose text it is in, so the variable names no product" ("not saved yet" on a new product) | `{afield 3}` |
 | A section of the shop (**Product data** > **Sections**) | "Product: the product of each page this section is shown on", with **Choose one product instead** | `{afield 3}`, or `{afield 3 item=12}` for the product chosen, with **Back to each page's product** |
-| A product chosen | "Product: Brembo pads. Every page shows this product's values", with **Change product** | `{afield 3 item=12}` |
+| A product chosen | "Product: Brembo pads. Every page shows its values, for example `{afield 27 item=87776}`", a variable of that product, one of its own fields with its real number, with **Change product**. A product not published for visitors adds "It is not published for visitors now, so its fields print nothing until it is." | `{afield 3 item=12}` |
 | Any other text: a category's or a manufacturer's description, a Joomla article | "Product: none yet. Here a field needs a product: choose one", over the products to **Choose** from | `{afield 3 item=12}`, once a product is chosen |
 
-Where the window knows the product, the **Values** column shows its values for each field: for a specification's
-field the values the product carries, for a field the customer chooses the values it offers (its published variants',
-then its options'), each once, in the language being written or the shop's default. A field it has none of reads **no
-value for this product, prints nothing**. Saved values only: a value added on the product's form and not saved yet is
-not there. In a section of the shop, until one product is chosen, the column reads **each page's own product**.
+Where the window knows the product, the **Values** column shows its values for each field, read by the variable's own
+reader (`FieldValues::carried()`), so the column lists exactly what `{afield}` prints: for a field the product's
+combinations are made of the values of its published combinations, whatever the field's kind (a colour marked as a
+specification and used to build Black / S, White / M and Navy / S lists Black, White, Navy); else for a
+specification's field the values the product lists, for a field the customer answers with an option the values of its
+options; each once, in the language being written or the shop's default. A field it has none of reads **no value for
+this product, prints nothing**, and so does every field of a product not published for visitors. Saved values only: a
+value added on the product's form and not saved yet is not there. In a section of the shop, until one product is
+chosen, the column reads **each page's own product**.
 
 A section of the shop also has the **Variables** panel beside its editor, whose **A product...**, **A category...** and
 **A manufacturer...** open this window on that tab (see
@@ -379,7 +413,7 @@ and only when the page draws one of them.
 | `ul.category-cards`, `.category-card`, `.category-card-link` | The categories as cards: as many columns as fit, each at least 12rem wide, one column on a phone; the whole card is its link, the picture, the categories above it, then its name |
 | `.category-image`, `.category-name`, `.category-count` | A category card's picture, name and number of products |
 | `nav.category-trail`, `span.category-path`, `.category-path-part`, `.category-path-sep` | A path, its own (`{acategory 31 show=path}`) or above a card's name: the parts on one line that wraps between them, the separator dimmed |
-| `div.product-parts`, `.product-parts-link`, `.product-parts-image`, `.product-parts-name`, `.product-parts-sku`, `.product-parts-price`, `.product-parts-buy` | A product's parts: the link's parts side by side, wrapping, with the button after them |
+| `div.product-parts`, `.product-parts-link`, `.product-parts-image`, `.product-parts-name`, `.product-parts-sku`, `.product-parts-price`, `.product-parts-buy` | A product's parts: the link's parts side by side, wrapping, with the button after them. Inside the link only the name takes the link's colour, as a card's name does; the SKU and every line of the price keep the text's colour. |
 | `ul.manufacturer-cards`, `.manufacturer-card`, `.manufacturer-card-link`, `.manufacturer-logo`, `.manufacturer-name` | The manufacturers as cards: as many columns as fit, each at least 10rem wide; the logo held to 4rem high |
 
 It sets layout, spacing and a light border only: the colours and the fonts are the template's, read through. Every
