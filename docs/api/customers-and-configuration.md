@@ -39,6 +39,96 @@ remove the Joomla user itself, use Joomla's own route `v1/users`.
 does not exist, the id 0, or a user that another customer record already names. The administrator's customer form
 follows the same rule.
 
+### A customer's credit
+
+The customer screen's **Credit** tab: the balance of the customer's credit account and its entries, and its **Add
+credit** and **Deduct credit**. `:id` is the customer's id (the profile), not the Joomla user's; the account is the
+one of the profile's Joomla user (`id_user`).
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/users/:id/credit` | The account: balance and entries, newest first | Customers: View |
+| `POST v1/alfa/users/:id/credit/add` | **Add credit**: an entry that adds to the balance | Customers: Edit |
+| `POST v1/alfa/users/:id/credit/deduct` | **Deduct credit**: an entry that takes from it. The balance never goes below zero. | Customers: Edit |
+
+A write takes `amount` and `reason`, and goes through the ledger's manual entry, the tab's own
+(`CustomerCreditLedger::manualEntry()`):
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/users/7/credit/add" \
+  -d '{"amount": "30.00", "reason": "Late delivery compensation"}'
+```
+
+The answer is 200 with the account, and the entry just written in `meta.entry`:
+
+```json
+{"data": {"type": "users", "id": "7", "attributes": {
+  "id": 7, "id_user": 248, "currency": "EUR", "balance": "30.00",
+  "entries": [{"id": 51, "created": "2026-12-03 10:12:40", "amount": "30.00", "source_type": "manual",
+               "source_id": null, "note": "Late delivery compensation"}]}},
+ "meta": {"entry": {"id": 51, "amount": "30.00", "balance_after": "30.00"}}}
+```
+
+A deduction of 5.00 then answers the entry with `"amount": "-5.00"` and `"balance_after": "25.00"`. `amount` is in the
+shop's currency, a number or a decimal string with at most that currency's decimals, never rounded; it is always
+positive, the route saying which way. An entry is never changed or deleted: a mistake is put right by an entry the
+other way.
+
+Refused with 422 at its pointer, nothing written: no `amount`, one that is not a number (`/amount`: "send amount, a
+number in the shop's currency."), one of 0 or below ("send a positive amount; the route says which way."), one with more
+decimals than the currency has; no `reason` (`/reason`: "send reason, the text the entry is shown with."). The ledger's
+own refusals answer 409 with its sentence: more than 10,000 in one entry ("Manual credit entries are capped at 10,000
+per entry."), a deduction of more than the account holds. A profile without a Joomla user answers 409 ("This profile
+has no linked account; there is no credit account to adjust."), and so does an entry that could not be written ("The
+credit entry could not be recorded just now; nothing was changed."). A customer that does not exist answers 404.
+
+How the shop pays orders with this credit, and gives it back with a credit note, is in
+[Documents](../services/documents.md#credit); an order is paid from it with
+[POST v1/alfa/orders/:id/credit-payments](./orders.md#pay-from-credit).
+
+### A customer's addresses
+
+The customer screen's **User Info** tab: the customer's saved addresses, and its **Add**, **Edit** and **Delete**.
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/users/:id/addresses` | The addresses, newest first | Customers: View |
+| `POST v1/alfa/users/:id/addresses` | **Add**: a new address | Customers: Edit |
+| `PATCH v1/alfa/users/:id/addresses/:addressId` | **Edit**: a change of an address's fields | Customers: Edit |
+| `DELETE v1/alfa/users/:id/addresses/:addressId` | **Delete**: 204 | Customers: Edit |
+
+An address is its fields by their names, the names of the shop's form fields (**Alfa Commerce**, **Form Fields**). A
+fresh installation has `name`, `email`, `phone`, `country` (the id of a place), `address`, `city` and `postcode`:
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/users/7/addresses" \
+  -d '{"fields": {"name": "Maria Papadopoulou", "email": "maria@example.com", "phone": "2101234567",
+                  "country": 85, "address": "Ermou 12", "city": "Athens", "postcode": "10563"}}'
+```
+
+The answer is 201 with the address (shortened):
+
+```json
+{"data": {"type": "users", "id": "31", "attributes": {
+  "id": 31, "label": "Maria Papadopoulou, maria@example.com, 2101234567", "used_in_orders": false,
+  "fields": {"name": "Maria Papadopoulou", "address": "Ermou 12", "city": "Athens", "postcode": "10563"}}}}
+```
+
+`label` is how the tab names the address (its name and the next two fields that hold something), and `used_in_orders` whether an order names it. The fields are checked by the
+form the tab shows, made for this customer (`UserInfoHelper::adminValues()`): a field a condition hides is left out,
+and a required field missing, or a value its field refuses, answers 422 at `/fields` with the form's sentence. `fields`
+that is not an object answers 422 at `/fields` ("send fields, an object of the address's fields by their names."). The
+same values as an address the customer already has name that address, and the answer is 201 with its id.
+
+A `PATCH` takes the fields to change, merged into the address, and answers 200. An address an order names is never
+changed, since the order keeps the address it was placed with: the edit is saved as a new address, the answer is 201
+with it, and `meta.warnings` says so (`saved_as_new`: "The address is kept as an order names it; the edit was saved as
+address 32."). A `DELETE` of an address an order names answers 409 ("This entry is used in an order and cannot be
+deleted.") and keeps it. An address that is not the customer's answers 404, and so does a customer that does not
+exist.
+
 ## Customer groups
 
 `v1/alfa/usergroups`. A customer group is a Joomla user group with Alfa Commerce's price settings on it. Alfa
@@ -211,6 +301,45 @@ A period whose end is not after its start is refused (400). Deleting the only pr
 names under Products is refused, naming the rule.
 
 Reading a discount that does not exist answers 404.
+
+### Reach
+
+The rule's **Reach**, as the card of its form shows it (see [Reach](../services/discounts.md#reach) and
+[Check again](../services/discounts.md#check-again-the-reach-check)):
+
+| Route | What it does | Permission |
+|---|---|---|
+| `GET v1/alfa/discounts/:id/reach` | The rule's reach now, and its last check | Discounts: View |
+| `POST v1/alfa/discounts/:id/reach` | **Check again**, through the card's own code (`DiscountReach::checkAgain()`) | Discounts: Edit |
+
+```json
+{"data": {"type": "discounts", "id": "9", "attributes": {
+  "id": 9,
+  "reached": {"count": 214, "more": false},
+  "standing": {"published": true, "period": "active"},
+  "check": {"id": 9, "behavior": 1, "outside": 3,
+            "exclusions": {"by_rule": 4, "own": 2},
+            "stacks": [{"id": 12, "name": "Winter sale", "count": 3, "url": "..."}],
+            "compared": 2, "computed_at": "2026-12-03 09:40:11"}}}}
+```
+
+| Key | What it is |
+|---|---|
+| `reached` | The published products the rule reaches now, read live: `count`, up to 2,000, and `more`, true past it |
+| `standing` | `published`, and `period`: `active`, `expired` or `upcoming`. A rule not published or out of its period lowers no price. |
+| `check` | The last check, `null` before the first. A save, a publish, an unpublish or a delete of the rule forgets it. |
+| `check.behavior` | The rule's behaviour when it was checked: 0 **Only this discount** (it is then compared with no rule), 1 **Combined**, 2 **One after another** |
+| `check.outside` | The products of the rule's manufacturers that its categories leave out; `null` when it does not name both |
+| `check.exclusions` | `by_rule`, the products its exceptions or its new products choice leave out; `own`, the products a product's or a variant's own switch leaves out |
+| `check.stacks` | Each rule it combines with on a product: `id`, `name`, `count` (the products), `url` (the rule's form in the administrator) |
+| `check.compared`, `check.computed_at` | How many rules it was compared with, and when the check was made (UTC) |
+
+A `POST` with no body checks the rule as last saved. A small check is done in the request: the answer is 200, the read
+above with the new check. A large one is worked out by the rule's background job (`discount.reach`): the answer is 202,
+with the job's address in `Location` (`v1/alfa/tasks/40`), `Retry-After` in seconds, and
+`"meta": {"reach": {"state": "working", "job_id": 40, "percent": 40}}`. Send the `POST` again after `Retry-After`: each
+ask moves the job on, joins it rather than starting another, and answers 200 once the check is done. A check that cannot
+be done answers 409 ("The reach check could not be done; the log says why."). A rule that does not exist answers 404.
 
 ## Cart rules
 
