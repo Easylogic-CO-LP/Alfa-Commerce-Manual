@@ -206,7 +206,7 @@ variables as written, in the language tables of its record.
 | `{afield 3}` prints nothing in an article | A field outside a product's page needs `item=` |
 | `{afield 3}` prints nothing on a product | The product has no value of field 3, or the number is not the field's (the **Fields** list shows the ID) |
 | A card is missing | The visitor cannot see the product, the text names more than 24 cards, or the page is not a page of the site (a feed, the search index) |
-| The payment block shows twice, or not in the buy box | A section of the shop shows `{apayment}` alone in its text: the block moves there. `{apayment show=label}` and `{apayment 2}` leave it in the buy box |
+| The payment block is not in the buy box | A section of the shop shown on the product holds `{apayment}` with no method's number and no `show=`: the block moves there. `{apayment show=label}` and `{apayment 2}` leave it in the buy box |
 | The editor has no **Product field** button | The editor is not one of a product, a section, a category, a manufacturer or an article, the user may not open the **Fields** list, or the editor's field leaves the button out |
 
 ## Not documented yet

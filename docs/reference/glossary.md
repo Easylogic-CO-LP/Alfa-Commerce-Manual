@@ -133,9 +133,10 @@ automatic **New** label is set in the Options: a product shows it while it count
 or never. See [Labels](../services/labels.md).
 
 **Section.** A block of the product page under the gallery and the buy box, after the description and the
-specifications: a text, the payment methods, the shipping methods, or the values of an informational item field. The
-shop's sections are records (**Product data**, **Sections**), each for every product or for some categories, within
-its publishing dates, for the visitors of its access level; one can be placed elsewhere on the page, under the price
+specifications. A section of the shop is a text with variables, which each product fills with its own data: the
+payment methods (`{apayment}`), the shipping methods (`{ashipping}`), a field's values (`{afield 3}`), or a sentence
+around them. The shop's sections are records (**Product data**, **Sections**), each for every product or for some
+categories (with their subcategories or not, and except in others), within its publishing dates, for the visitors of its access level; one can be placed elsewhere on the page, under the price
 for example, as a small block. A product replaces one, hides one or adds sections of its own on its **Sections** tab.
 See [The product page](../services/product-page.md).
 

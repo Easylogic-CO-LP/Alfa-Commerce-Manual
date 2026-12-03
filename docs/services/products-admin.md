@@ -38,7 +38,9 @@ overridden at `html/layouts/com_alfa/item/labels.php` in the administrator templ
 The filters: the search box ("Search by name, SKU, GTIN or MPN", see
 [Search engine plugins](../plugins/search-plugins.md)), **Status**, **Featured** (**Featured**, **Not featured**),
 **Stock** (**In stock**, **Running low**, **Out of stock**), **Categories**, **Manufacturers**, **Labels** (the products that tick
-any of the labels chosen), **Reached by discount rule** (see [Reach](./discounts.md#reach)), **Limited to shipping methods**
+any of the labels chosen), **Reached by discount rule** (see [Reach](./discounts.md#reach)), **Shown with page section**
+(the products a section of the shop reaches by its categories, the set its **Shown on** count counts, see
+[The product page](./product-page.md#the-sections-screen)), **Limited to shipping methods**
 with **Shipping list** (**Limited to the chosen methods alone**, **Limited, with no published method**,
 **Limited, with no published method besides the chosen ones**; see
 [Payment and shipping methods](./payments-and-shipments.md)) and **Item fields**. The list sorts by **Featured** too.

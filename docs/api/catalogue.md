@@ -578,10 +578,11 @@ product replaces or hides one on its own **Sections** tab (see [Items](#items)).
 
 ```json
 {
-  "translations": {"en_gb": {"title": "Delivery", "body": "<p>Delivered in two working days.</p>"}},
-  "type": "text",
+  "translations": {"en_gb": {"title": "Delivery", "body": "<p>Delivered in two working days.</p><p>{aproduct weight}</p>"}},
   "placement": "price",
   "categories": [3, 8],
+  "with_subcategories": 1,
+  "excluded_categories": [12],
   "access": 1,
   "publish_up": "2026-12-01 09:00:00",
   "publish_down": null,
@@ -589,21 +590,31 @@ product replaces or hides one on its own **Sections** tab (see [Items](#items)).
 }
 ```
 
-**A list row holds:** `id`, `section_key`, `type`, `field_id`, `title`, `placement`, `categories`, `state`,
-`publish_up`, `publish_down`, `access`, `ordering`, `modified`.
+**A list row holds:** `id`, `section_key`, `title`, `placement`, `categories`, `with_subcategories`,
+`excluded_categories`, `state`, `publish_up`, `publish_down`, `access`, `ordering`, `modified`.
 
 **One record holds also:** `body`, and with `include=translations` its `translations` (`title` and `body` by
 language).
 
-`type` is `text` (the default: the section shows its title and body), `payment-methods` or `shipment-methods` (the
-product page's payment or shipping block moves into the section, under the block's own heading when the title is
-empty), or `field` (the values of the informational item field `field_id` names, under the field's name when the title
-is empty). A text section needs a title in the shop's default content language; a write that leaves the title out
-keeps the stored one. `section_key` is the section's key, unique in the shop: made from the title in the shop's default
-language when none is sent, and given `-2`, `-3` and so on when another section holds it. The key is set once: a
-`PATCH` that sends another key is refused with 400, naming the key that stays, and one that sends the same key or none
-keeps it. `categories` are the ids of the categories whose products show it, none for every product; a `PATCH` that
-leaves them out keeps them.
+A section is a text: its `body` holds what it shows, with the shop's variables, `{afield 3}`, `{aproduct weight}`,
+`{ashipping}` and the others, which each product page fills with its product's own data (see
+[Variables in texts](../services/text-variables.md)). A section has no type. It needs a title in the shop's default
+content language, but when its body there is one variable alone (`{ashipping}`, `{afield 3}`), which titles it with its
+own name; a write that leaves the title or the body out is judged with the stored one. A variable the body holds that
+is not recognised does not stop the save: the screen names it after the save, and the page prints it as typed or prints
+nothing for it.
+
+`section_key` is a label of the section, which may change at any time: nothing names the section by it, since the
+product page's link and a template name a section by its id (`#section-12`). It is unique in the shop: a key sent that
+another section holds, or one the page gives its own sections (`description`, `specifications`, `own-` and a number),
+is saved with `-2`, `-3` and so on after it. A write that sends none keeps the stored key, and a new section's is made
+from its title, else from its one variable's name, else `section`.
+
+`categories` are the ids of the categories whose products show it, a product's main category or any other of its own;
+none for every product. `with_subcategories` (1, the default, or 0) says whether they reach the products of every
+category below them too. `excluded_categories` are the categories where it is not shown, with every category below
+them, whatever the product's other categories. A `PATCH` that leaves a list out keeps it. A category newly sent, in
+either list, that is archived or trashed, or inside one that is, is refused.
 
 `placement` is where the product page shows the section: `sections` (with the sections under the product, the default)
 or `title`, `price`, `short-description`, `full-description`, `near-add-to-cart` or `specifications` (the buy box),
@@ -613,8 +624,8 @@ none takes the Global Configuration's default access level. `publish_up` and `pu
 the publish dates of [Items](#items) are, answered in UTC and `null` for no bound; an end at or before the start is
 refused with 400. A `PATCH` that leaves any of them out keeps it.
 
-The list takes `filter[state]` and `filter[type]`; `filter[search]` finds the sections whose title or key holds it. A
-section is deleted only from the trash; the products' own sections that replace it go with it.
+The list takes `filter[state]`; `filter[search]` finds the sections whose title or key holds it. A section is deleted
+only from the trash; the products' own sections that replace it go with it.
 
 ## Item fields
 

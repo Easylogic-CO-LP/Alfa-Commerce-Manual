@@ -307,7 +307,7 @@ a list, and `filter[fields]` of `items` takes a map (below).
 | `catalog/items` | `filter[category]`, `filter[manufacturer]`, `filter[featured]`, `filter[new]`, `filter[label]`, `filter[discount]` |
 | `categories`, `manufacturers` | `filter[state]`, `filter[featured]` |
 | `labels` | `filter[state]`, `filter[filterable]` |
-| `pagesections` | `filter[state]`, `filter[type]` |
+| `pagesections` | `filter[state]` |
 | `currencies`, `taxes`, `discounts`, `places`, `paymentmethods`, `shipmentmethods`, `orderstatuses`, `documenttypes`, `formfieldgroups` | `filter[state]` |
 | `itemfields` | `filter[state]`, `filter[type]`, `filter[informational]` |
 | `formfields` | `filter[state]`, `filter[group_id]` |
@@ -351,7 +351,6 @@ More filters, list by list. Those their administrator screens apply mean what th
 | `catalog/items` | `filter[label]` | `filter[label][]=3&filter[label][]=5`, or one id: the products that tick any of those labels, whether a label is offered as a filter or not |
 | `catalog/items` | `filter[discount]` | `filter[discount][]=14`, or one id: the products whose price for the caller comes from any of those discount rules now, as the price index records it. A product whose own sale stands in for the rules is not listed, nor one a rule reaches by its scope alone. While the caller's own prices are not in the index yet, and while the shop shows its catalogue only, it lists nothing. A rule's `filterable` and the Options' **Discount filter** do not change it: they decide what the shop's own filters offer. |
 | `labels` | `filter[filterable]` | `1`: the labels the storefront filters offer; `0`: the others |
-| `pagesections` | `filter[type]` | `text`, `payment-methods`, `shipment-methods` or `field` |
 
 The date bounds are UTC, as [Reading](#reading) says (`Y-m-d` or `Y-m-d H:i:s`, or with their zone). An end given
 as a day (`Y-m-d`) is that whole day, to its last second, and a start given as a day is its first second. A bound

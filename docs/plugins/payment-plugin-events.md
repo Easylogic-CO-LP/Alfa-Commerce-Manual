@@ -69,10 +69,11 @@ layout of its own. Change nothing on the item.
 **What happens next.** Alfa draws your layout in the place you asked for: as the method's row in the payment methods
 block, beside the title, or next to the add to cart button. While the shop sells nothing online (catalogue only), a
 part next to the add to cart button is not drawn. The block is drawn in the buy box while at least one payment method
-shows on the item; a section of the type **Payment methods** that applies to the item draws it in its own place
-instead. The product page's **Payment and Shipping Methods** choice can leave the buy box without both methods blocks:
+shows on the item; a section of the shop whose text holds `{apayment}` (no method's number, no `show=`) and that
+applies to the item draws it in its own place instead (see
+[The product page](../services/product-page.md#the-sections-screen)). The product page's **Payment and Shipping Methods** choice can leave the buy box without both methods blocks:
 **In a frame** (the default) or **Not shown**, set by a **Single Item** menu item on its **Layouts** tab, else in the
-Options (**Layouts**, **Item**). With **Not shown** the event fires all the same: a section of the type still
+Options (**Layouts**, **Item**). With **Not shown** the event fires all the same: such a section still
 draws the block with your row, and your parts beside the title and next to the add to cart button are drawn.
 
 **If you are missing or you fail.** A method whose plugin is disabled or not installed is not shown on the item page.

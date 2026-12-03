@@ -219,8 +219,9 @@ and `Manual`. They are the same places an item field uses, see
 - `SpecificationsSection`: one row of the Specifications section's table; your layout draws the cells of a table row
   (a `th` with the label, a `td` with the value).
 - `Sections`: a section of its own under the two columns, after the product's own sections. Your layout data carries
-  the section's title under `title`, and may carry its key under `key` (its element id is then `section-<key>`); your
-  layout draws the body. A section without a title or a body is left out.
+  the section's title under `title`, and may carry its key under `key` (its element id is then `section-<key>`); a
+  section an item field's plugin adds is `section-field-<id>` whatever its data says. Your layout draws the body. A
+  section without a title or a body is left out.
 - `Manual`: no template draws it; an override prints it with `Surface::render()`.
 
 In catalogue-only mode the buy form's places, `BuyForm`, `NearAddToCart` and `Manual`, keep only what informational
