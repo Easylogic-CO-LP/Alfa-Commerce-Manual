@@ -272,6 +272,7 @@ The other routes are single purpose:
 | A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md#webhooks-over-the-rest-api) |
 | A list's Batch | [Batch](#batch) |
 | A list's Change status, Feature and Check-in | [Change status, Feature and Check-in](#change-status-feature-and-check-in) |
+| The Options' Permissions tab, read | [Permissions](#permissions) |
 | A checkout field's visibility in a section, as the list's chip sets it | [Change status, Feature and Check-in](#a-checkout-fields-visibility) |
 
 ## The shape of an answer
@@ -472,6 +473,12 @@ has is refused: with 400 by an operation on an order, with 422 in a part of an o
 
 A create needs the texts in the shop's default content language. A key with a language suffix, such as
 `name_el_gr`, is refused with 422.
+
+**An address from the name.** A product, a category or a manufacturer written with its names alone gets its address
+(`alias`) in every language it is named in, made from that language's name and kept unique as the administrator's
+form makes it: a create of the category "Offers 2026" beside one of that name under the same parent is given `offers-2026-2`. An `alias`
+sent is used as sent, made fit for an address; one already stored is kept by a write that sends none. See
+[Aliases](../architecture/multilingual.md#aliases).
 
 **The name in the shop's default content language is needed on a create.** A `PATCH` that names a required
 translated field in no language keeps the stored texts of that field, so `{"state": 0}` alone is accepted. A create
@@ -678,7 +685,12 @@ A refusal of a request that could have saved something ends each sentence with "
 already says nothing was saved or changed stands as it is), so a `POST v1/alfa/items/state` with `"state": 5` answers
 "state: send state, one of 1 (published), 0 (unpublished), 2 (archived), -2 (trashed). Nothing was saved.", led by
 its place in the request. A read's
-refusal (`GET`, `HEAD`) saves nothing, so its sentences stand alone, without that ending.
+refusal (`GET`, `HEAD`) saves nothing, so its sentences stand alone, without that ending. A refusal that waits for
+a confirmation says last how to give it, after "Nothing was saved.": the shipping methods' Unpublish over
+`POST v1/alfa/shipmentmethods/state` that would leave products with no published method ends "... Nothing was saved.
+Send the change again with force=1 to confirm.", Reset to default without `"confirm": true` ends "Send "confirm": true
+to reset them.", and Clear data or Remove with its data without the phrase ends "Send phrase, DELETE EXTENSION DATA,
+to confirm."
 
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
@@ -727,6 +739,14 @@ Every route checks an Alfa Commerce permission, set under **Components**, **Alfa
 permission granted. A user without it gets 403, never an empty list (a task the user may not read answers 404, see
 [Tasks](./documents-and-tasks.md#tasks)).
 
+`GET v1/alfa/permissions` reads the **Permissions** tab of the Options as it stands, for a user with Configure of
+Alfa Commerce (`core.admin`), as the tab is shown: `rules`, the set Alfa Commerce stores (permission, then group id,
+then 1 allowed or 0 denied, a group left out inheriting); `permissions`, every permission of the tab in its order, Alfa
+Commerce's own and then those its plugins add, each with its title and description; and `groups`, every user group
+with its parent, whether it holds Super User rights and the permissions it holds here, its own and inherited together.
+The rules are changed by Joomla's own `PATCH v1/config/com_alfa` with `{"rules": ...}`, which needs `core.admin` and
+replaces the whole rule set: send the `rules` read here with your change made.
+
 The permissions are named after the record and the action, for example "Orders: Edit" (`alfa.orders.edit`). The
 operations on an order need "Orders: Edit". The status change needs "Orders: Change State" and "Orders: View".
 Moving an order to the trash and back (`POST v1/alfa/orders/state`) needs "Orders: Change State", and the lists of an order's
@@ -767,5 +787,5 @@ For plugin authors, see also the cart area in
 - Rate limits.
 - The routes of the administrator's own screens one by one: the dashboard, the setup checklist, Tools and Reset to
   default, the price and stock checks, the media and extensions tools, the bell's notifications, the outgoing
-  notifications' consumers, the package, the permissions and the API routes list. The collection has a request for
+  notifications' consumers, the package and the API routes list. The collection has a request for
   each, whose description says what it takes and answers.

@@ -501,8 +501,11 @@ says how many in `meta.warnings`, `{code, title}`:
 {"meta": {"warnings": [{"code": "no_published_method", "title": "One product now has no published shipping method on its shipping list, so it cannot be shipped. Its list was not changed: it ships again when one of its methods is published, or when it is given another."}]}}
 ```
 
-The back office asks before such a change; over REST nothing asks, and the answer says it. See
-[Payments and shipments](../services/payments-and-shipments.md).
+The back office asks before such a change; a `PATCH` over REST does not ask, and the answer says it. The list's
+**Unpublish**, **Archive** and **Trash** over REST, `POST v1/alfa/shipmentmethods/state`, ask as the back office does:
+a change that would leave products with no published method changes nothing and answers 409 with the count's
+sentence, then "Nothing was saved. Send the change again with force=1 to confirm."; the same request with `?force=1` in
+its address makes it. See [Payments and shipments](../services/payments-and-shipments.md).
 
 **Delete and the products' shipping lists.** A product, or one of its variants, can ship with chosen methods only. A
 `DELETE` of a method no such list names deletes it, once it is in the trash. One that lists name beside other methods
