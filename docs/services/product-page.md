@@ -52,10 +52,11 @@ The sections stand in this order (`PageSections::collect()`, `site/src/Helper/Pa
    **Sections** tab.
 5. The sections plugins contribute, in the order they contribute.
 
-A section without a title, or with nothing in its body once its variables are drawn, is left out. Every section has a
-key, and its element id is `section-<key>`: `description`, `specifications`, the number of one of the shop's sections
-(`section-12` for section 12), `own-<id>` for a product's section of its own, `field-<id>` for a section an item field's
-plugin adds (`section-field-3`), and for another plugin's, the key its layout data gives.
+A section without a title, or with nothing in its body once its variables are drawn, is left out. Each section's
+element id is `section-` followed by its place on the page: `section-description`, `section-specifications`,
+`section-12` for the shop's section 12 (its number, never its **Key**, which may change), `section-own-31` for a
+product's own section 31, `section-field-3` for a section the plugin of item field 3 adds, and for another plugin's,
+the key its layout data gives.
 
 ### The Sections screen
 
@@ -76,14 +77,14 @@ without a title of its own is named by its one variable (a field's name, Weight,
 followed by "(no title of its own)". The list is searched by title or key and filtered by status.
 
 A section's form has the **Title** and the **Key** at the top, then two tabs. The first holds **What it shows**
-(**Placement on the product page**, then the **Body** with the **Variables** panel beside it) with **Status**,
-**Access**, **Categories**, **And their subcategories**, **Except in** and **Shown on** beside it; the **Publishing**
-tab holds **Start publishing** and **Finish publishing**, then who made and last changed the section, when, and its
-ID.
+(**Placement on the product page** with the [Checks](#checks) under it, then the **Body** with the **Variables** panel
+beside it) with **Status**, **Access**, **Categories**, **And their subcategories**, **Except in**, **Shown on** and
+[Try on a product](#try-on-a-product) beside it; the **Publishing** tab holds **Start publishing** and **Finish
+publishing**, then who made and last changed the section, when, and its ID.
 
 | Field | What it does |
 |---|---|
-| **Title** | The section's heading, or its tab, per language. It needs one in the shop's default language, but when the body there is one variable alone, which titles the section with its own name in the page's language: the block's heading (**Shipment Methods**) for `{ashipping}`, the field's name for `{afield 3}`, Weight for `{aproduct weight}`, the method's name for `{ashipping 2}`. A language left empty shows the default language's title. |
+| **Title** | The section's heading, or its tab, per language. It needs one in the shop's default language, but when the body there is one variable alone, which titles the section with its own name in the page's language: the block's heading (**Shipping methods**) for `{ashipping}`, the field's name for `{afield 3}`, Weight for `{aproduct weight}`, the method's name for `{ashipping 2}`. A language left empty shows the default language's title. |
 | **Key** | A label of the section for this screen, which may change at any time: nothing names the section by it. Left empty, it is made from the title in lower-case letters, digits and hyphens, at most 64 characters (**Warranty and returns** gives `warranty-and-returns`). A link to the section and a template name it by its number: `#section-12` for section 12. |
 | **Body** | The section's text, per language, with the editor's buttons and the variables of the panel beside it. For example, "We pack it with care and ship it in 1 to 3 working days." then `{aproduct weight}` on a line of its own shows "Weight: 0.6 kg" on a jumper, and the sentence alone on a product without a weight: a variable with nothing to show prints nothing, its line goes, and a section left with nothing is not shown. |
 | **Variables** | The panel beside the editor (see [The Variables panel](#the-variables-panel)) |
@@ -169,6 +170,96 @@ What a section shows on a product's page:
   where its own **Placement on the product page** puts it: set that to **Not shown automatically** to show it in the
   section only.
 
+#### Checks
+
+Under **Placement on the product page**, the form says what the product pages would leave out of the section as it
+stands, before it is saved. Nothing shows while there is nothing to say. The checks are drawn from the saved text when
+the form opens (or from the text a save that failed kept), and again, with the text each editor holds then, when the
+placement or the categories change. They read the body in every language.
+
+| What it says | What it means |
+|---|---|
+| "The text names every shipping method ({ashipping}), but no shipping method is published with its plugin switched on, so the product pages show nothing there." | The body holds the kind's variable without a method's number (`{ashipping}`, `{ashipping show=label}`), and no method of that kind is published with its plugin installed and switched on. The same sentence names the payment methods for `{apayment}`. |
+| "The text names every shipping method ({ashipping}), but Show on item page is No on each of the 3 published, so the product pages show nothing there." | Methods of the kind are published and usable, but none is set to show on the product page. |
+| "{ashipping 7} names shipping method 7, and no shipping method has that number, so the product pages show nothing there." | The body names a method by a number no method of the kind has. |
+| "{ashipping 4} names Courier, which is not published, ..." | The method named is not published. |
+| "{ashipping 4} names Courier, whose plugin is switched off or not installed, ..." | The method's plugin is disabled or missing. |
+| "{ashipping 4} names Courier, whose Show on item page is No, ..." | The method is published and usable but set not to show on the product page. |
+| "The site template's own product page templates/mytemplate/html/com_alfa/item/default.php does not print these places: Under the price." | An override of the product page in the site template prints nothing at the section's placement, so a section placed there is shown on no product page that template draws (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)). A line under it says: "A section placed there is shown on no product page that template draws. Choose another placement, or have the template's product page print the place: the component's own product page prints every place." |
+
+Each warning about a method ends with a link to that kind's list, **Open the payment methods** or **Open the shipping
+methods**, which opens in a new tab. For example, a section "Delivery" whose body is "We deliver with {ashipping 4}."
+while Courier, method 4, has **Show on item page** at **No**, says "{ashipping 4} names Courier, whose Show on item page
+is No, so the product pages show nothing there. Open the shipping methods". Set Courier's **Show on item page** to
+**Yes**, and the warning is gone the next time the form draws the checks.
+
+The checks are the field `sectionchecks` (`SectionchecksField`, the methods from `SectionMethods::warnings()`, the
+template from `SectionTemplateCheck`), drawn by the layout `pagesection.checks`, overridden at
+`html/layouts/com_alfa/pagesection/checks.php`. The task `pagesection.variables`, which draws the **Variables** panel
+again, answers the checks too.
+
+#### Try on a product
+
+Beside the form, under **Shown on**, the box **Try on a product** answers, before the section is saved, whether one
+product's page shows the section as the form holds it now, to one visitor, and why not. Choose the **Product** (in the
+products window) and the **Visitor**: **Not logged in**, or a user group, which stands for a customer of that group.
+Then **Try it**. Nothing of the trial is saved.
+
+The answer shows, in order:
+
+1. The verdict: "The product's page shows this section.", "The product's page does not show this section.", or "This
+   visitor cannot open the product's page.", and under it the product and the visitor ("Wool jumper, opened by:
+   Wholesale.").
+2. Every reason, each a sentence of its own. First the product, and when the visitor cannot open it nothing else is
+   judged: it does not exist, it is not published, its publishing has not started or has finished, or "The product is
+   only for some customers or user groups (its own, or its main category's), and this visitor is not one of them."
+   Then the section: not published; shown from a date on, or finished on a date; "Its access level, Registered, does
+   not include this visitor."; the product in one of its **Except in** categories ("The product is in Gift cards, where
+   the section is not shown (Except in)."); the product in none of its categories ("The product is in none of the
+   section's categories, nor in a category below them: Clothes.", without "nor in a category below them" when **And
+   their subcategories** is **No**); the product hiding it on its **Sections** tab; no title in the shop's default
+   language while the text is not one variable alone; a text that shows nothing on this product ("each variable in it
+   has nothing to show here"); and the template's product page that does not print its placement, as the checks say it.
+3. The section as it stands on that page: its title, and its body with the shop's variables drawn with the product's
+   data. When the product writes its own text in the section's place on its **Sections** tab, that text is the one
+   tried and shown, and a note says so.
+4. Each payment and shipping method the text names, "Shipping method Courier: shown", or "left out" with every reason:
+   it is not published, its plugin is switched off or not installed, its **Show on item page** is **No**, "It does not
+   deliver the products of Gift cards.", "It is only for the products of Clothes.", "It is only for the products of the
+   manufacturers ...", "It is only for the user groups Wholesale.", "It is only for these customers: ...", "The
+   product's Allowed shipping methods leave it out.", or "No method has this number."; when none of these holds, "The
+   product's buy box does not offer it to this visitor."
+5. What the administrator does not draw: "Product cards and category grids ({aitem}, {acategory}) are drawn on the site
+   only, so they are missing here." and "Joomla's plugin tags in the text, {loadmodule} for example, run on the site
+   only, so they show here as typed.", each when the text holds them.
+
+For example, a section "Wholesale terms" with **Access** Registered and **Categories** Clothes, tried on a mug with
+**Not logged in**, answers "The product's page does not show this section. Mug, opened by: Not logged in.", then "Its
+access level, Registered, does not include this visitor." and "The product is in none of the section's categories, nor
+in a category below them: Clothes."
+
+How the trial judges:
+
+- The page is the storefront's own: the product is read by the site's product model for the visitor (its categories,
+  its own sections, the methods its buy box offers), so the answer is judged by the page's rules. The texts are those
+  of the shop's default language. The section is read as a save reads it, so its dates are compared in UTC and shown
+  in your time zone.
+- **Not logged in** is Joomla's guest: the guest user group of the Users options, with its access levels. A user group
+  stands for an account placed in that group alone: the group and every group above it, and Public with each access
+  level whose rules hold one of them.
+- The visitor is not an account: its user id is 0. A method or a product limited to named customers treats the trial
+  as a guest, whatever group is chosen: such a method is left out with "It is only for these customers: ...", and such
+  a product says the visitor cannot open it.
+- Product cards and Joomla's plugin tags are not drawn in the trial: the administrator draws the shop's variables only.
+- The trial needs the sections' **Edit** or **Create** permission. Without a product it says "Choose the product to try
+  the section on."; with a user group deleted meanwhile, "The chosen user group no longer exists. Choose another
+  visitor."; when it fails, "The section could not be tried on the product. Try again, or save the section and open the
+  product's page.", and the cause is logged under `com_alfa`.
+
+The box is the field `sectiontrial` and the layout `pagesection.try` (the button), the answer the layout
+`pagesection.trial`, overridden at `html/layouts/com_alfa/pagesection/try.php` and `trial.php`; the form posts to the
+task `pagesection.trial` (`SectionTrial`, `SectionTrialVisitor`, `administrator/src/Service/Catalog/`).
+
 ### A product's own sections
 
 The product's **Sections** tab (**Sections of this product's page**) holds rows, added, removed and moved by drag with
@@ -210,7 +301,7 @@ item can set its own:
 - **One under the other** (the default): each section a heading and its body. No script.
 - **Tabs**: a bar of links before the sections, one row that scrolls sideways inside itself on a narrow screen. The
   tabs script (`com_alfa.site.tabs`) makes it a tab list that shows one section at a time, reached with Left, Right,
-  Home and End; a link to `#section-<key>` opens its tab. Without the script the links jump to their sections.
+  Home and End; a link to a section's element id (`#section-12`) opens its tab. Without the script the links jump to their sections.
 - **Accordion**: folding sections (native `details` and `summary`), the first open, several open at once. No script.
 
 The layouts are overridden at `html/layouts/com_alfa/item/sections.php` (the collection) and at
@@ -246,6 +337,41 @@ heading `section-block-title` and the content `section-block-body`. It is a part
 with `Surface::render()`: an override of `item/default.php` that leaves one of those places out shows no section placed
 there.
 
+### When the site template's product page leaves a place out
+
+The component's product page prints every place. An override of it in the site template prints what its author wrote,
+and a section placed where the override prints nothing is drawn nowhere on the pages that template draws; a section
+that holds every shipping method takes them out of the buy box too, so they are then shown nowhere at all.
+
+The section form's [Checks](#checks), [Try on a product](#try-on-a-product) and a notice read each override of the
+product page as text: `templates/<template>/html/com_alfa/item/<layout>.php` and its parts `<layout>_<part>.php` beside
+it, in the default site template, else in the template it inherits from (a layout in both is the child's). A page
+prints:
+
+- the sections under the product where it names the layout `item.sections` or `PageSections::collect`;
+- **In the description, after its text** where it prints the sections, or where it names `ItemSurface::FullDescription`;
+- any other place where it names that place's slot: `ItemSurface::Title`, `ItemSurface::Price`,
+  `ItemSurface::ShortDescription`, `ItemSurface::NearAddToCart` or `ItemSurface::Specifications`.
+
+An override that prints a place some other way is said to leave it out: name the slot as the shipped layout does,
+`Surface::render($this->item, ItemSurface::Price)` for **Under the price**.
+
+The notice **Sections the site template's product pages do not show** (in the Setup group, a warning that opens the
+Sections list, seen by staff who may view the sections) stands while a published section is placed where one of those
+pages prints nothing. It says: "Some published sections are placed where the site template's own product page prints
+nothing, so no visitor sees them there; a section that holds every payment or shipping method also takes them out of
+the buy box, so they are then shown nowhere. Choose another placement for those sections, or have the template's
+product page print the place: the component's own product page prints every place. This notice goes away once no
+published section stands at such a place.", then one line for each page and the places it leaves out.
+
+- **When it appears.** After each save, delete, change of state or of the order of the sections, once the change is
+  written, and at the setup checklist's run every six hours, which sees a template that changed outside the shop.
+- **Why it stays dismissed.** It remembers each page and place it named. Dismissed, it stays dismissed while the same
+  pages leave out the same places; a place newly left out brings it back, unread. A place no longer left out brings it
+  up to date in place, read or dismissed as you left it.
+- **When it is withdrawn.** Once no published section stands at a place a page leaves out: the section moved, taken
+  out of the published ones, or the override changed to print the place.
+
 ### The texts run Joomla's content plugins
 
 The short description, the description and the bodies of the shop's sections and of the product's own sections run Joomla's content plugins as an article's text does, in the context `com_alfa.item`: `{loadmodule}`,
@@ -272,7 +398,7 @@ those of a product's own sections from the default language's text only.
 
 ### The payment and shipping blocks
 
-The buy form draws two framed blocks, **Payment Methods** then **Shipment Methods**, each under its own title, one
+The buy form draws two framed blocks, **Payment methods** then **Shipping methods**, each under its own title, one
 method per row: the part the method's plugin draws for the block, else core's drawing of the method (its image when
 the shop set one, its title, its description). A method shows while its **Show on item page** switch is on, as it is
 by default; a block with no method showing is not drawn. The frame is the layout `item.methods`, overridden at
@@ -394,7 +520,8 @@ its end, or misses one after its start.
 | What you see | The usual cause |
 |---|---|
 | One of the shop's sections does not show on a product | It is unpublished, it names categories the product is not in (or only parents of them, with **And their subcategories** on **No**), the product is in one of its **Except in** categories or below one, it is outside its publishing dates, its **Access** is a level the visitor does not hold, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
-| A section placed elsewhere on the page shows nowhere | A template override of `item/default.php` leaves out the place it is placed at |
+| A section placed elsewhere on the page shows nowhere | A template override of `item/default.php` leaves out the place it is placed at: the section's **Checks** and the notice name the page and the place (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)) |
+| You cannot tell why a section does not show on one product | Open the section and use **Try on a product** with that product and visitor: it names every reason |
 | A section of `{afield 3}` alone does not show | The product carries no value of field 3, or 3 is not the field's number (the **Fields** list shows the ID) |
 | A section shows its variable as typed | It is not one of the shop's variables (`{afeild 3}`, an old `{alfafield colour}`): the save named it in a warning. See [Variables in texts](./text-variables.md) |
 | The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section whose text holds `{apayment}` or `{ashipping}` is shown on the product's page and draws it in its place, or no method of that kind has **Show on item page** on |

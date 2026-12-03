@@ -56,7 +56,7 @@ page** switched on.
 | `getItem()` | The item being shown |
 | `getMethod()` | The method's record: `id`, `name`, `description`, and `params` already decoded to an array |
 
-**What you are expected to do.** The item page shows its payment methods in a framed block, **Payment Methods**, one
+**What you are expected to do.** The item page shows its payment methods in a framed block, **Payment methods**, one
 row per method. A method's row is the part its plugin draws in the place `paymentMethods()`:
 `$event->paymentMethods()->setLayout('<file in tmpl, without .php>')->setData([...])`. When you draw one, it is the
 whole row, and Alfa does not draw the method itself: your layout shows the method as you want it shown, its name
