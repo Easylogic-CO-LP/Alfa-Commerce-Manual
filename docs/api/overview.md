@@ -696,7 +696,8 @@ A refusal carries its reason in words:
 A refusal of a request that could have saved something ends each sentence with "Nothing was saved." (a sentence that
 already says nothing was saved or changed stands as it is), so a `POST v1/alfa/items/state` with `"state": 5` answers
 "state: send state, one of 1 (published), 0 (unpublished), 2 (archived), -2 (trashed). Nothing was saved.", led by
-its place in the request. A read's
+its place in the request. The place leads once: a sentence that already begins with it is not led again, so a note
+that is not text answers "note: send text, or leave it out. Nothing was saved.". A read's
 refusal (`GET`, `HEAD`) saves nothing, so its sentences stand alone, without that ending. A refusal that waits for
 a confirmation says last how to give it, after "Nothing was saved.": the shipping methods' Unpublish over
 `POST v1/alfa/shipmentmethods/state` that would leave products with no published method ends "... Nothing was saved.
