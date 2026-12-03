@@ -107,17 +107,19 @@ deletes it.
 | Folder | What it holds |
 |---|---|
 | Catalogue (storefront) | The read-only view the shop shows a shopper: published items only, with their computed prices. |
-| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, the light list of stock and prices, and a product's copy, price preview, Batch and downloadable files. |
+| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, the light list of stock and prices, and a product's copy, price preview, Batch and downloadable files. Each list's Change status, Feature and Check-in act on records the run made. |
 | Customers | Customer records, a customer's credit account and saved addresses, and the price settings of customer groups. |
 | Commerce configuration | Currencies, taxes, discounts with their reach, cart rules, places, and the payment and shipping methods. |
 | Checkout & registration forms | The form fields and their groups. |
 | Orders | Orders, order statuses, and the operations on an order: the coupon routes, a card dispute, Pay from credit and the plugins' actions among them. |
-| Inventory | Stock locations and stock movements. |
+| Inventory | Stock locations, stock movements and the reservations. |
 | Variants and stock | A product that tracks stock, stock adjustments by SKU and by id applied once under an `Idempotency-Key`, the stock records and the movements of an operation, and a variant made, read, changed and removed on the product `erpVariantItemId` names. |
 | Options, values and a product with its graph | A value of the field `erpFieldId` names made, read, renamed and removed, a product's options and specifications, a product written with its whole graph, and on that product the variants grid's Generate, a field's visibility rule and its actions. |
 | Documents | Invoices, credit notes and delivery notes, Issue Document, Void & Replace and the correction, the document types (edited, deleted, synced) and a numbering series made, changed and deleted. |
 | Tasks | The background work a save leaves, and the Background screen's actions on a task. |
 | Webhooks | A webhook made, read, changed, given a new secret, tested and deleted, and its deliveries read and acted on. |
+| Notifications | The bell's notifications, and the outgoing notifications' consumers and deliveries: read, each button asked of an id no record has, so the run changes nothing. |
+| Shop tools and health | The dashboard, the setup checklist, Tools, the price and stock checks, the media and extensions tools and the carts' purge: read, and each action that would change the shop as a whole sent in a form its route refuses. |
 
 Each of these folders and each request has a description in Postman that says what it does and what it expects.
 
@@ -662,7 +664,7 @@ nothing is changed. It asks "Form Fields: Change State" (`alfa.formfields.edit.s
 | 406 | A core route asked without `Accept: application/vnd.api+json` (or `*/*`). |
 | 404 | No such record, no such route, or a page past the end. Where Alfa Commerce knows what is missing, the 404 says so in its own sentence, as its `title`: a product field, an option, a field or its value, a combination that is no longer current, a download, a product the storefront hides, a dashboard tile, an extension the screen does not list, a webhook's change, a delivery change or a consumer that is gone. A 404 that has only "not found" to say (no record with that id, no task, no document) keeps Joomla's "Resource not found". |
 | 409 | A rule of the shop refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
-| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` other than -2 or 1 or sent with other attributes, a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
+| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` in a `PATCH` (its Trash and Restore are `POST v1/alfa/orders/state`), a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
 | 500 | A fault on the server. The server's log says what. |
 | 503 | The shop is being maintained (Clear everything), a PDF is asked for and the dompdf library, which ships with Alfa Commerce, or a library it needs, is missing or disabled, or the plugin that answers an address under `v1/alfa/ext/` cannot be loaded now (with `Retry-After`). The answer says so in words. |
 
@@ -706,10 +708,11 @@ Two more rules:
   other state answers 409 and nothing is deleted:
 
   ```json
-  {"errors":[{"title":"Only a record in the trash is deleted, as in the administrator: move it to the trash first (PATCH v1/alfa/items/12 with state -2), then delete it. Nothing was deleted.","code":409}]}
+  {"errors":[{"title":"Only a record in the trash is deleted, as in the administrator: move it to the trash first (POST v1/alfa/items/state with {\"cid\": [12], \"state\": -2}), then delete it. Nothing was deleted.","code":409}]}
   ```
 
-  Send a `PATCH` with `"state": -2` first, then the `DELETE`. The refusals listed above are given once the record
+  Move it to the trash first with the list's Trash, `POST v1/alfa/<resource>/state` with `"state": -2` (a `PATCH`
+  with `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed above are given once the record
   is in the trash, except an order's sales documents and missing currency, which are named in any state. An id
   that names no record still answers 404. Stock locations, customers and customer groups have no trash step and are
   deleted in one call.
@@ -726,7 +729,7 @@ permission granted. A user without it gets 403, never an empty list (a task the 
 
 The permissions are named after the record and the action, for example "Orders: Edit" (`alfa.orders.edit`). The
 operations on an order need "Orders: Edit". The status change needs "Orders: Change State" and "Orders: View".
-Moving an order to the trash and back needs "Orders: Edit" and "Orders: Change State", and the lists of an order's
+Moving an order to the trash and back (`POST v1/alfa/orders/state`) needs "Orders: Change State", and the lists of an order's
 payments and parcels need "Orders: View". Voiding a document needs the documents' Change State permission.
 
 The **API routes** page lists every Alfa Commerce endpoint, core's and those its extensions add, with the method,
@@ -762,3 +765,7 @@ For plugin authors, see also the cart area in
 - Joomla's own routes: those the collection uses for setup (`v1/users`, `v1/users/groups`) and those these pages
   name (`v1/media/files`, `v1/config/com_alfa`). See Joomla's documentation.
 - Rate limits.
+- The routes of the administrator's own screens one by one: the dashboard, the setup checklist, Tools and Reset to
+  default, the price and stock checks, the media and extensions tools, the bell's notifications, the outgoing
+  notifications' consumers, the package, the permissions and the API routes list. The collection has a request for
+  each, whose description says what it takes and answers.
