@@ -385,6 +385,13 @@ record's id, so a create that answers 422 still names the record it made:
              "code": 422, "source": {"pointer": "/media/0/url"}}]}
 ```
 
+**An address longer than 2048 characters**, the practical limit of a web address and the length the shop keeps for an
+image's path, its thumbnail and the address it came from, is refused the same way, whether the image is fetched or
+kept by its address (`"type": "url"`): 422 at its pointer, "... was not stored: the address is longer than the 2048
+characters the shop keeps for an image", the address shown by its first 100 characters, and the record saved with
+everything else. On the product's form such an address is refused with a message, "The image at ... was not saved:
+its address is longer than the 2048 characters the shop keeps for an image. Everything else was saved."
+
 An image fetched with the request that a media plugin turns down, or that the shop fails to store, is left out of the
 record without an error. Each image the shop fetched carries `source_url`, the address it came from, in `medias`.
 
