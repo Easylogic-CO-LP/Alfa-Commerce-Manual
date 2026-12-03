@@ -44,6 +44,118 @@ documents of order 123. A page holds at most 100 documents.
 `note`, `print_note`, `voided_at`, `voided_by`, `void_reason`, `created_by`, `series` (the series' `id`, `code`,
 `title`, `prefix` and `branch_code`, in place of the list's `series_code`), and the lists `lines` and `taxes`.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The document's id |
+| `doc_type` | string | The alias of its type, `core.invoice` (see [Document types](#document-types)) |
+| `status` | integer | 1 issued, 2 voided |
+| `is_combined` | integer | One record only. 1 when a sales document also serves as delivery note (the issue form's **Also serves as delivery note (combined)**), 0 when it does not |
+| `number` | integer | The number as counted in its series |
+| `number_formatted` | string | The number as printed, with the series' prefix and padding, `INV-000001` |
+| `issue_date` | date text | One record only. The moment it was issued, UTC |
+| `issue_date_local` | date text | The legal date of issue in the shop's time zone, `Y-m-d` |
+| `id_order` | integer | The order it was issued for |
+| `id_shipment` | integer or null | The order's parcel a delivery note or a combined document is for; null otherwise |
+| `id_corrects` | integer or null | On a credit note, the document it corrects (a credit note always names one); null on every other document |
+| `id_replaces` | integer or null | One record only. The document this one replaced by **Void & Replace**, see [Void and Replace](#void-and-replace) |
+| `buyer_name` | string | The buyer's **Name / Company** |
+| `buyer_vat_number` | string | The buyer's **Tax/VAT number**; `""` for none |
+| `buyer_tax_office`, `buyer_activity` | string | One record only. The buyer's **Tax office** and **Activity**; `""` for none |
+| `buyer_country` | string | One record only. A two-letter country code, or `""`. The shop's own issue leaves it empty; a plugin sets it on the draft before the issue (see [onDocumentBeforeIssue](../events/document-events.md#ondocumentbeforeissue)) |
+| `buyer_email` | string | One record only. The buyer's e-mail; `""` for none |
+| `buyer_address` | object or null | One record only. The buyer's address as a plugin gave it on the draft, with the plugin's keys; null when none was given |
+| `seller_name`, `seller_vat_number`, `seller_tax_office`, `seller_activity` | string | One record only. The issuer, as its series stated it at the issue (see [Document series](#document-series)) |
+| `seller_address` | string or null | One record only. The series' **Seller address** at the issue, sent as the JSON text it is kept in, `"{\"text\":\"1 Example Street\"}"`; null when the series had none |
+| `currency_code` | string | The three-letter code of the document's currency |
+| `currency` | object or null | One record only. The currency the amounts are in (below); null when the document names no currency |
+| `conversion_rate` | decimal text | One record only. The currency's conversion rate at the issue, `"1"` |
+| `total_tax_excl`, `total_tax`, `total_tax_incl` | decimal text in a list row, object in one record | The totals before tax, the tax, and with tax. A list row gives decimal text at the currency's scale, `"24.40"`; one record gives money objects (see **Money** in [Reading](./overview.md#reading)) |
+| `movement_purpose` | string or null | One record only. The purpose of the goods' movement, as the issue form offers it: `1` Sale, `5` Return, `6` Transfer / storage; or null. An automatic delivery note says `1` |
+| `carrier_name`, `vehicle_number` | string or null | One record only. The movement's **Carrier** and **Vehicle** |
+| `movement_start` | date text or null | One record only. When the movement starts, in local time as printed. Only a plugin sets it, on the draft before the issue |
+| `ship_from`, `ship_to` | object or null | One record only. The addresses the goods leave from and go to, as a plugin gave them on the draft; null when none was given |
+| `payment_method_name` | string | One record only. The payment method printed: the order's, unless the draft states another |
+| `authority_state` | integer | Where its transmission to a tax authority stands: 0 not applicable, 1 pending, 2 sent, 3 accepted, 4 rejected. The shop writes 0; the other values are a transmission plugin's |
+| `authority_mark` | string or null | The mark a tax authority gave the document, written by a transmission plugin; null when none |
+| `authority_uid` | string or null | One record only. The tax authority's id of the document, written by a transmission plugin; null when none |
+| `qr_url` | string or null | One record only. The address a transmission plugin gives to check the document, printed as a QR code; null when none |
+| `note` | string or null | One record only. An internal note, never printed |
+| `print_note` | string or null | One record only. The **Printed note** |
+| `voided_at` | date text or null | One record only. When it was voided, UTC; null while it is issued |
+| `voided_by` | integer or null | One record only. The user who voided it |
+| `void_reason` | string or null | One record only. The reason it was voided with |
+| `series_code` | string or null | List only. The code of its series |
+| `series` | object | One record only. Its series (below) |
+| `lines` | list of objects | One record only. Its lines (below) |
+| `taxes` | list of objects | One record only. Its tax summary, one row a rate (below) |
+| `created` | date text | When it was issued, UTC |
+| `created_by` | integer | One record only. The user who issued it; 0 when no user was signed in |
+
+**`currency`**, the currency of every amount of the document. Its scale is the one the document was issued with, kept
+with it: a later change of the currency's decimals does not change how an issued document reads.
+
+| Key | Type | What it is |
+|---|---|---|
+| `id` | integer | The currency's id |
+| `code` | string | Its three-letter code |
+| `symbol` | string | Its symbol |
+| `decimal_places` | integer | The decimals of the document's amounts |
+| `decimal_separator`, `thousand_separator` | string | The separators the formatted amounts use |
+| `format_pattern` | string | Where the number and the symbol go, `{number} {symbol}` |
+
+When the document names no currency, `currency` is null, each money object's `formatted` is "No currency" and its
+`minor_units` is null.
+
+**`series`**, read from the series as it is now:
+
+| Key | Type | What it is |
+|---|---|---|
+| `id` | integer | The series' id |
+| `code`, `title`, `prefix`, `branch_code` | string or null | The series' code, title, number prefix and branch code; null when the series no longer exists |
+
+**A line**, one object of `lines`, in the order the document prints them:
+
+| Key | Type | What it is |
+|---|---|---|
+| `id` | integer | The line's id |
+| `id_document` | integer | The document |
+| `line_type` | string | `item` (a product), `shipping` (a parcel's shipping), `fee` (another charge of the order) or `adjustment` (a cart rule of the order) |
+| `id_order_item` | integer or null | The order line an item line comes from; null on the other lines and on a line of free text |
+| `id_item`, `id_combination` | integer or null | The product and its combination the line moves in stock, fixed at the issue; null when the line carries none, or the product has no combinations |
+| `movement_bound` | decimal text or null | The quantity the line was allowed to move, fixed at the issue, with eight decimals; null when the line moves nothing |
+| `id_source` | integer or null | What a charge line is for: the order's parcel (`shipping`), the order's charge (`fee`) or the order's cart rule (`adjustment`); null on an item line |
+| `sku` | string | The product's code as ordered |
+| `name` | string | The line's name, in the document's language |
+| `description` | string or null | The attributes or terms printed under the name |
+| `quantity` | decimal text | The quantity, with eight decimals, `"1.00000000"` |
+| `unit` | string | The unit printed beside the quantity (`pcs`, `kg`); `""` for none |
+| `unit_price_tax_excl`, `unit_price_tax_incl` | object | The unit price before tax and with tax, as a money object: `amount` is the unit as kept, which may be finer than the currency; `formatted` is the unit as the document prints it; `minor_units` is null when the unit is finer than the currency |
+| `original_unit_price_tax_excl` | object or null | The unit price before the line's discount, before tax; null when none was kept (the shop keeps it for a discounted line) |
+| `custom_unit_price_tax_incl` | object or null | The custom unit price, with tax, the order line was agreed at; null when there was none |
+| `discount_tax_excl` | object | The line's discount, before tax |
+| `tax_rate` | decimal text | The tax rate in percent, `"24"` |
+| `vat_category` | integer or null | The tax authority's VAT category code, for transmission plugins; null when none |
+| `vat_exemption_code` | string or null | The tax authority's exemption reason code, for a rate of 0; null when none |
+| `total_tax_excl`, `tax_amount`, `total_tax_incl` | object | The line's amount before tax, its tax, and its amount with tax, each on the currency's scale |
+| `authority_classification` | string or null | JSON text for a transmission plugin's income classification; the shop writes null |
+| `sort_order` | integer | The line's place on the document |
+| `tax_name` | string | The name of the tax rule applied, kept at the issue; `""` when none was kept |
+
+On a document whose type carries no money (a delivery note), every amount of a line is zero.
+
+**A tax row**, one object of `taxes`: the lines added up by rate and VAT category, ordered by rate. A line whose amounts
+are zero is left out, so a document without money has `[]`.
+
+| Key | Type | What it is |
+|---|---|---|
+| `id` | integer | The row's id |
+| `id_document` | integer | The document |
+| `tax_rate` | decimal text | The rate in percent, `"24"` |
+| `vat_category` | integer or null | The VAT category code of its lines |
+| `exemption_code` | string or null | The exemption reason code of its lines |
+| `base_tax_excl` | object | The amount before tax of its lines |
+| `tax_amount` | object | The tax of its lines: the sum of each line's rounded tax |
+
 **The PDF** needs the dompdf library (`lib_dompdf`), which ships with Alfa Commerce and is installed with it,
 together with the four libraries it needs, so the route works with no extra step. The HTML route does not need it.
 If one of them has been removed or disabled, the route answers 503 with a sentence that names the library and says
@@ -162,8 +274,31 @@ credit document type is set to correct it: ... Delete that credit type first, or
 **A list row holds:** `id`, `alias`, `name`, `family`, `quantity_pool`, `shows_prices`, `movement_mode`,
 `requires_original`, `requires_buyer_tax_id`, `stock_effect`, `icon`, `color`, `ordering`, `state`, `is_core`.
 
-**One record holds also:** `corrects`, `default_layout`, `provider`, `provider_version`, and with
-`include=translations` its `translations`.
+**One record holds also:** `corrects`, `default_layout`, `provider` and `provider_version`. With
+`include=translations`, a list row and one record also hold `translations`.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The type's id |
+| `alias` | string | Its fixed key: `core.invoice`, or `<vendor>.<type>` for a type a plugin adds |
+| `name` | string | Its name, in the request's language (see [Reading](./overview.md#reading)) |
+| `family` | string | `sales`, `credit`, `logistics` or `informational`. A sales or credit type carries money; a logistics or informational type does not |
+| `quantity_pool` | string | How its quantities count against the order: `sales` (one count shared by every sales type, so a unit is never sold on two documents), `credit` (draws on what the sales documents issued), `independent` (a count of its own) or `none` (not counted) |
+| `shows_prices` | integer | 1 when its documents print prices, taxes and totals, 0 when they do not |
+| `movement_mode` | string | The movement block (purpose, carrier, vehicle): `none`, `optional` or `required` |
+| `requires_original` | string | What the type declares about naming the document it corrects: `no`, `optional` or `required` |
+| `corrects` | list of strings | One record only. For a credit type, the aliases of the sales types it corrects: an automatic correction of such a document is issued as this type. `[]` for none |
+| `requires_buyer_tax_id` | integer | 1 when an issue needs the buyer's tax/VAT number, 0 when it does not |
+| `stock_effect` | string | What issuing it does to stock: `none`, `deduct` or `restore` |
+| `default_layout` | string | One record only. The layout its documents print with; `""` for `documents.<alias>.default` |
+| `icon` | string | The icon class shown beside it in the lists |
+| `color` | string | Its colour, `#rrggbb`, or `""` |
+| `ordering` | integer | Its place in the lists |
+| `state` | integer | 1 shown in the pickers, 0 hidden. The documents of a hidden type stay |
+| `is_core` | integer | 1 for a type the shop installs itself: it cannot be deleted, and what it declares is fixed |
+| `provider` | string | One record only. The extension that registered it; `""` for a core type |
+| `provider_version` | string | One record only. The version of that extension that registered it last |
+| `translations` | object | With `include=translations`: its `name` in each language, keyed by language (`en_gb`) |
 
 The invoice of a fresh installation has the alias `core.invoice`.
 
@@ -193,6 +328,30 @@ The answer is 201 with the series and its address in `Location`.
 - **One record holds also:** `current_year`, `positions`, `seller_name`, `seller_vat_number`, `seller_tax_office`,
   `seller_activity`, `seller_address`, `seller_extra`, `created`, `modified`; not `documents_count` and
   `references_count`.
+
+  | Field | Type | What it is |
+  |---|---|---|
+  | `id` | integer | The series' id |
+  | `doc_type` | string | The alias of the type it numbers |
+  | `code` | string | **Series code**, printed on its documents, unique within its type |
+  | `title` | string | **Title**, an internal label, never printed |
+  | `prefix` | string | **Number prefix**, printed before the number, `INV-` |
+  | `padding` | integer | **Zero padding**: the digits of the printed number; 6 prints `000123` |
+  | `next_number` | integer | **Next number**: the number the next document takes |
+  | `year_scoped` | integer | **Restart yearly**: 1 when the count starts again at 1 each year, in the shop's time zone; 0 when it does not |
+  | `current_year` | integer or null | One record only. For a series that restarts yearly, the year `next_number` counts in; null before its first document, and for a series that does not restart |
+  | `branch_code` | string | **Branch code**, for reporting to a tax authority; `""` for none |
+  | `is_default` | integer | **Default for its type**: 1 for the series an automatic issue of its type uses |
+  | `layout` | string | **Rendering layout**; `""` for the layout of its type |
+  | `positions` | object | One record only. **Document texts**, see `positions` below: `{"en-GB": {"<place>": "text", "_show_<section>": "1"}}`, each `_show_` key `"1"` or `"0"` for whether a section of the layout prints; `{}` for none |
+  | `state` | integer | 1 published, 0 unpublished |
+  | `seller_name`, `seller_vat_number`, `seller_tax_office`, `seller_activity` | string | One record only. The issuer its documents print: **Seller name**, **Seller tax/VAT number**, **Seller tax office**, **Seller business activity** |
+  | `seller_address`, `seller_extra` | string or null | One record only. **Seller address** and **Seller extra details** (business registry number, phone, web, IBAN), as plain text |
+  | `documents_count`, `references_count` | integer | List only. See **The list** above |
+  | `last_issued_at` | date text or null | When it last issued a document, UTC; null before the first |
+  | `created` | date text | One record only. When it was made |
+  | `modified` | date text or null | One record only. When it was last changed |
+
 - **A change** is the form's save: what the body leaves out stays. A series a document names keeps its counter and its
   type as stored. A series made the default of its type (`is_default` 1) takes that place from the type's other
   default.
@@ -226,6 +385,15 @@ address (shortened):
 
 `type` is `single` for one small piece of work that belongs to one record, and `job` for long work over many
 records.
+
+`meta.tasks` lists the jobs the request wrote or joined; the answer of an order also lists the singles of that order.
+It lists only the tasks the token's user may read (see the table below), and at most 100 a request. Each entry:
+
+| Key | Type | What it is |
+|---|---|---|
+| `id`, `type`, `handler`, `owner`, `scope`, `state`, `done_units`, `total_units`, `percent` | as a task's | The same as in a task's read (below), at the moment the answer is written |
+| `merged` | boolean | true when the request joined work of the same scope that already waited or ran, instead of writing its own |
+| `links.self` | string | The task's full address |
 
 **On routes of their own:**
 
@@ -262,6 +430,25 @@ every product it lists, on the **Inventory audit** screen), its counts so far: `
 stopped at with why (`item`, `gone`, `reason`), or null. It is `null` for the shop's other work. `last_error` is null
 for a reader without Use Maintenance Tools.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The task's id |
+| `type` | string | `single` or `job`, see above |
+| `handler` | string | What work it is: see [Handlers](#handlers) below |
+| `owner` | string | `com_alfa`, or the plugin as `group.element`, see above |
+| `scope` | string or null | For a job, what it covers: `catalogue.rebuild`, `outbound.deliver:3`, `places.order:de_de`. For a single, what it is about: `order:15`; null when it is about nothing |
+| `state` | string | See [States](#states) below |
+| `done_units`, `total_units` | integer | How far it is: the parts done, and the parts in all |
+| `percent` | integer | 100 when it is done; otherwise `done_units` in hundredths of `total_units`, rounded down, and 0 while `total_units` is 0 |
+| `run_after` | date text | Not before this time, UTC, with milliseconds: when it was written, or when its next try is due |
+| `created_at` | date text | When it was written, UTC, with microseconds |
+| `started_at` | date text or null | When it first ran, UTC, with milliseconds; null before |
+| `finished_at` | date text or null | When it ended, UTC, with milliseconds; null while it has not |
+| `updated_at` | date text | When it last changed, UTC, with milliseconds |
+| `origin` | string | Where the request that wrote it ran: see [Origins](#origins) below |
+| `last_error` | string or null | The first line of its last error, at most 200 characters (cut with `...`), in the reader's language when the error is the work's own; `""` when there is none. Null for a reader without Use Maintenance Tools |
+| `result` | object, list or null | See above |
+
 **Waiting for a job.** Call `process` until the job no longer waits:
 
 ```mermaid
@@ -277,6 +464,35 @@ sequenceDiagram
     A->>C: 200 with the task (no longer pending or running)
 ```
 
+A job still pending or running after its 2 seconds answers 202, here job 40, a catalogue rebuild:
+
+```http
+HTTP/1.1 202 Accepted
+Location: /api/index.php/v1/alfa/tasks/40
+Retry-After: 5
+```
+
+```json
+{
+  "links": {"self": "https://your-shop.example/api/index.php/v1/alfa/tasks/40/process"},
+  "data": {
+    "type": "tasks",
+    "id": "40",
+    "attributes": {
+      "id": 40, "type": "job", "handler": "catalogue.rebuild", "owner": "com_alfa", "scope": "catalogue.rebuild",
+      "state": "pending", "done_units": 1200, "total_units": 5000, "percent": 24,
+      "run_after": "2026-12-03 10:30:02.135", "created_at": "2026-12-03 10:29:58.204117",
+      "started_at": "2026-12-03 10:29:58.311", "finished_at": null, "updated_at": "2026-12-03 10:30:02.135",
+      "origin": "api", "last_error": "", "result": null
+    }
+  }
+}
+```
+
+`Location` is the job's path on the site, with the site's own folder first when Joomla is installed in one
+(`/shop/api/index.php/v1/alfa/tasks/40`). `Retry-After` is always 5. The body is the job as a read gives it. A job that
+is no longer pending or running, a failed one among them, answers 200 with the same body and neither header.
+
 You do not have to call `process`. The shop does its background work by itself, as described in
 [Background work](../architecture/background-work.md). `process` is for a program that wants to wait for the
 result.
@@ -291,10 +507,84 @@ The API has no route that creates a task: tasks are left by the shop's own saves
 background work of its own. A plugin that lets a client ask for its work adds a route of its own for it (see
 [Background work of a plugin](../plugins/background-work-plugins.md)).
 
-## Not documented yet
+### States
 
-- The fields of a document's `lines`, `taxes` and `series` one by one.
-- The values of a task's `state`, `handler` and `origin`. See
-  [Background work](../architecture/background-work.md) for the states.
-- An example of a 202 answer. A job that has finished when `process` is called answers 200; a job still working
-  answers 202 with `Location` (`v1/alfa/tasks/:id`) and `Retry-After: 5`.
+What each `state` means. The rules that move a task from one to the next are in
+[Background work](../architecture/background-work.md#the-states), and those of a job in
+[The life of a job](../architecture/background-work.md#the-life-of-a-job).
+
+| `state` | What it means |
+|---|---|
+| `pending` | Waiting: for its first run, or for its next try |
+| `running` | Being worked on now |
+| `done` | Ended normally |
+| `failed` | Failed, and not tried again by itself: it waits for staff |
+| `held` | A single only: nobody can know whether its work took effect, so it is not tried again by itself. It waits for staff |
+| `resolved` | Closed by staff, with Resend, Run again or Mark resolved; a failed job also when a later job of the same work ended done |
+| `cancelled` | A plugin's work, cancelled before it ended: by the plugin, by staff, or at the plugin's uninstall |
+
+### Origins
+
+| `origin` | Where the request that wrote it ran |
+|---|---|
+| `admin` | The administrator |
+| `site` | The storefront |
+| `api` | The REST API |
+| `cli` | Outside a web request: Joomla's command line, or another program that runs Joomla without one |
+
+### Handlers
+
+`handler` names the work. The shop's own work has `owner` `com_alfa` and one of the names below; what each kind does
+when it fails, and how long it is kept, is in [Background work](../architecture/background-work.md#the-kinds-of-task-and-their-rules)
+for the singles and in its [jobs table](../architecture/background-work.md#when-it-is-used) for the jobs.
+
+The singles:
+
+| `handler` | What it does |
+|---|---|
+| `notice` | Writes a notification raised during a save |
+| `order.stock` | Applies the stock movement a status change asks for |
+| `order.document_stock` | Stands for a document whose stock movement a stock plugin refused; **Run again** tries the movement again |
+| `order.entitlements` | Gives or takes away the order's download access |
+| `order.documents` | Issues the documents a status change or a payment issues |
+| `order.status_email` | Sends the e-mail of the status the order entered |
+| `order.placement_email` | Sends the order confirmation e-mail |
+| `order.status_event` | Calls each listener of `onOrderStatusChange`, one at a time |
+| `order.dispute_email` | Sends staff the e-mail of a card dispute |
+| `order.dispute_event` | Calls each listener of `onAlfaDisputeChanged`, one at a time |
+| `payment.automation` | Moves the order to the status its payment's state asks for |
+| `shipment.automation` | Moves the order to the status its shipment's state asks for |
+| `payment.refund_flip` | Marks a payment refunded once its settled refunds cover it |
+| `work.settled` | Tells a plugin how its task or job ended (`onAlfaWorkSettled`) |
+
+The jobs:
+
+| `handler` | What it does |
+|---|---|
+| `price.set.prepare` | Prepares the list prices of a pricing context |
+| `price.index.tidy` | Removes the price index's replaced and ended prices |
+| `catalogue.rebuild` | Rebuilds the catalogue entries of the items that are owed |
+| `search.rebuild` | Rebuilds the index of the search engine set in Options |
+| `search.words` | Writes the words the shop's own search index owes |
+| `stock.effects.drain` | Applies the stock movements still owed |
+| `stock.repair` | Repairs the stock figures of the products an **Inventory audit** section lists |
+| `media.thumbnails.recreate` | Makes the gallery's thumbnails again |
+| `media.fetch` | Fetches the images a REST API write gave by their address |
+| `tasks.prune` | Deletes the finished tasks and jobs that are old enough |
+| `order.dispute.remind` | Reminds staff three days before a card dispute's evidence is due |
+| `outbound.deliver` | Tells one consumer the changes it is owed, its scope `outbound.deliver:<consumer id>` (see [Outgoing notifications](./notifications.md)) |
+| `discount.reach` | Counts the products a discount rule reaches |
+| `cart.retention` | Deletes the carts past their retention |
+| `places.names` | Writes the names of the countries and regions in one content language |
+| `places.regions` | Brings a new version of the countries and regions list to the regions of one country |
+| `places.order` | Makes the order of the countries and regions in one content language, its scope `places.order:<language>` (`places.order:de_de`); asked when a language's order was never made |
+| `price.audit` | Checks the prices |
+| `stock.audit` | Audits the inventory |
+| `setup.checklist` | Checks the store setup |
+| `order.reconciliation` | Checks the orders against their documents and payments |
+| `dashboard.figures` | Computes the Dashboard's figures |
+
+**A plugin's work** has the plugin as its `owner`, `group.element` (`alfa.example`), and as its `handler` the name the
+plugin declares in `onAlfaDeclareWork`: lower-case words of letters, digits and `_`, each beginning with a letter,
+joined by dots, at most 64 characters, one kind of work a name within the plugin (`invoice.submit`). See
+[Declaring the work](../plugins/background-work-plugins.md#declaring-the-work).

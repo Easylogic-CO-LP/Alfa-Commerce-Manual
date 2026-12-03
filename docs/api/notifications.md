@@ -418,6 +418,31 @@ given up, and `last_attempt_at`, `last_ok`, `last_result` and `last_duration_ms`
 takes `filter[search]` (a word of the name or the address), `filter[state]` (1 or 0; another value answers 400),
 `list[ordering]` (`name` or `id`) and `list[direction]`.
 
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The webhook's id, which is also its id as a consumer on the [Outgoing notifications routes](#the-outgoing-notifications-screen-over-the-rest-api) |
+| `name` | string | **Name** |
+| `url` | string | **Address**, the https address the changes are posted to |
+| `topics` | list of strings | **Topics**, of `stock`, `price`, `order.created`, `order.status` and `order.dispute`, always in this order |
+| `state` | integer | 1 **Enabled**, 0 **Paused**: nothing new is queued for it, and nothing waiting is sent or lost |
+| `batch_size` | integer | One record only. **Changes per request**, 1 to 100 |
+| `has_secret` | boolean | One record only. Whether a signing secret is set |
+| `secret` | string | Only in the answer of a create and of a new secret, see above |
+| `overlap_until` | date text or null | One record only. When the replaced secret stops signing beside the new one, UTC; null when none signs |
+| `fault_status` | integer or null | One record only. The redirect status (3xx) its address answered; null when none |
+| `fault_location` | string or null | One record only. The `Location` that redirect named; null when none |
+| `waiting` | integer | The changes waiting for it |
+| `dead` | integer | The changes given up |
+| `last_attempt_at` | date text or null | Its last request or test, UTC; null before the first |
+| `last_ok` | boolean or null | true when that request was taken, false when it was not; null before the first |
+| `last_result` | string | What the address answered (`HTTP 200`), or why nothing could be sent; `""` before the first |
+| `last_duration_ms` | integer or null | One record only. The milliseconds the last request or test took; null before the first, or when nothing was sent |
+| `created`, `modified` | date text | One record only. When it was made and last changed, UTC |
+| `created_by`, `modified_by` | integer | One record only. The users who made it and last changed it |
+
+`overlap_until` and `last_attempt_at` carry microseconds (`2026-12-03 10:30:00.512093`); `created` and `modified`
+do not.
+
 A `PATCH` changes what it sends; topics left out are kept. `state` changes only for a caller that also has Webhooks:
 Change State; for another it is kept as stored, as the screen's form keeps it.
 
@@ -464,25 +489,41 @@ test the address takes clears a redirect fault.
 `GET v1/alfa/webhooks/:id/deliveries` lists each change the webhook is or was owed, newest first. It takes
 `filter[work]` (`running`, `waiting`, `attention` or `finished`; another answers 400), `filter[search]` (`#id`,
 `product:<id>`, `order:<id>` or a word), `filter[date_start]` and `filter[date_end]` (UTC, over when the change was made),
-`page[offset]` and `page[limit]`. A change:
+`page[offset]` and `page[limit]`, and `list[ordering]` and `list[direction]` as the
+[list of every change](#every-change) takes them. A change:
 
 ```json
 {"type": "webhookdeliveries", "id": "9071", "attributes": {
-  "id": 9071, "webhook_id": 3, "topic": "order.status", "subject_id": 1234, "combination_id": null,
-  "payload": "1:2", "state": "dead", "work": "attention", "attempts": 7,
-  "next_attempt_at": null, "last_error": "HTTP 503", "last_attempt_at": "2026-12-02 08:10:44", "last_duration_ms": 812,
-  "created": "2026-12-01 06:22:10", "sent_at": null, "dead_at": "2026-12-02 08:10:44",
-  "sent": {...}, "retriable": true}}
+  "id": 9071, "consumer_id": 3, "consumer_kind": "webhook", "topic": "order.status", "subject_id": 1234,
+  "combination_id": null, "payload": "1:2", "state": "dead", "work": "attention", "attempts": 7,
+  "next_attempt_at": null, "last_error": "HTTP 503", "last_attempt_at": "2026-12-02 08:10:44.512093",
+  "last_duration_ms": 812, "created": "2026-12-01 06:22:10.084311", "sent_at": null,
+  "dead_at": "2026-12-02 08:10:44.512093", "sent": {...}, "retriable": true}}
 ```
 
-| Key | What it is |
-|---|---|
-| `topic`, `subject_id`, `combination_id` | What changed: the product (`stock`, `price`) or the order (the order topics), and the product's combination or `null` |
-| `payload` | For `order.status`, the status left and the status entered, `from:to`; for `order.dispute`, the dispute and its state |
-| `state` | `pending`, `sent`, `dead` (given up), `discarded` or `no_consumer` |
-| `work` | `running`, `waiting`, `attention` or `finished`, as `filter[work]` |
-| `sent` | The change as it was sent on its last hand-over (the screen's **What was sent**); `null` before the first |
-| `retriable` | Whether **Try again now** applies: given up, or waiting out a wait after a failed attempt |
+A list row and one change hold the same fields. Its times are UTC, with microseconds.
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The change's id, the `#` the screen shows |
+| `consumer_id` | integer | The consumer it is owed to; for a webhook, the webhook's id |
+| `consumer_kind` | string | `webhook`, or `plugin` for a plugin that tells its system (see [Telling through a plugin](#telling-through-a-plugin)) |
+| `topic` | string | `stock`, `price`, `order.created`, `order.status` or `order.dispute` |
+| `subject_id` | integer | What changed: the product (`stock`, `price`) or the order (the order topics) |
+| `combination_id` | integer or null | The product's combination, or `null` for a product without combinations and for an order |
+| `payload` | string or null | For `order.status`, the status left and the status entered, `from:to`; for `order.created`, the id of the status the order was placed in; for `order.dispute`, the dispute and its state, `id:state`; `null` for `stock` and `price` |
+| `state` | string | `pending` (waiting), `sent` (taken), `dead` (given up), `discarded` (not sent: by staff's Discard, as overtaken, or for a topic its consumer no longer takes) or `no_consumer` (**Not taken by the extension**, see [Telling through a plugin](#telling-through-a-plugin)) |
+| `work` | string | `running`, `waiting`, `attention` or `finished`, as `filter[work]`: `running` is a waiting change while its consumer's delivery job runs, `waiting` any other waiting change, `attention` a change given up, `finished` the rest |
+| `attempts` | integer | The attempts that failed |
+| `next_attempt_at` | date text or null | Not before this time; `null` when it is due now |
+| `last_error` | string or null | Why the last attempt failed, or why the change was discarded or not taken; `null` when there is nothing to say |
+| `last_attempt_at` | date text or null | When it was last handed over; `null` before the first time |
+| `last_duration_ms` | integer or null | The milliseconds that hand-over took: the request of its whole batch |
+| `created` | date text | When the change was made |
+| `sent_at` | date text or null | When it was taken, or settled as not taken; `null` before |
+| `dead_at` | date text or null | When it was given up or discarded; a change given up and then discarded by staff keeps the time it was given up |
+| `sent` | object or null | The change as it was sent on its last hand-over (the screen's **What was sent**); `null` before the first |
+| `retriable` | boolean | Whether **Try again now** applies: given up, or waiting out a wait after a failed attempt |
 
 `GET .../deliveries/:deliveryId` reads one; a change the webhook was not owed answers 404 ("This webhook was owed no
 change #9071.").
@@ -563,3 +604,129 @@ A plugin that writes prices on its system's behalf asks first whether a price ch
 `OutboundConsumers::ofPlugin(PluginId::from('alfa', 'yourplugin'))`, null while the plugin has no consumer row (or
 `$event->getConsumerId()` inside a delivery). While one waits, it refuses its system's write for that product, so its
 system first learns the shop's price.
+
+## The Outgoing notifications screen over the REST API
+
+The **Outgoing notifications** screen (see [Retries and changes given up](#retries-and-changes-given-up)) over the
+API: its card of who is told, with **Retry**, **Discard**, **Pause** and **Resume**, and its list of every change owed
+or delivered, with **Try again now** and **Delete**. Each route runs the screen's own code, and each asks what the
+screen asks, the Alfa Commerce permission **Use Maintenance Tools**; a token's user without it is answered 403. The
+`POST` routes take no body.
+
+| Route | What it does | On the screen |
+|---|---|---|
+| `GET v1/alfa/outbound/consumers` | Every consumer: the webhooks, and the plugins that tell their systems | The card |
+| `GET v1/alfa/outbound/consumers/:id` | One consumer | A row of the card |
+| `POST v1/alfa/outbound/consumers/:id/retry` | Puts the consumer's changes given up back in the queue | **Retry** |
+| `POST v1/alfa/outbound/consumers/:id/discard` | Leaves the consumer's changes given up unsent | **Discard** |
+| `POST v1/alfa/outbound/consumers/:id/pause` | Stops telling the consumer | **Pause** |
+| `POST v1/alfa/outbound/consumers/:id/resume` | Starts telling it again | **Resume** |
+| `GET v1/alfa/outbound/deliveries` | Every change owed or delivered, to every consumer | The list |
+| `GET v1/alfa/outbound/deliveries/:id` | One change | A row of the list |
+| `POST v1/alfa/outbound/deliveries/:id/retry` | Tries one change again now | **Try again now** |
+| `DELETE v1/alfa/outbound/deliveries/:id` | Removes one finished change: 204 | **Delete** |
+
+A webhook is a consumer too, with the same id, so these routes reach its changes as its own routes
+([Deliveries](#deliveries)) do. A plugin's consumer is reached only here.
+
+### Consumers
+
+`GET v1/alfa/outbound/consumers` lists every consumer in one answer, by name and then by id; the list is not paged
+and takes no filter. Shortened:
+
+```json
+{"data": [
+  {"type": "outboundconsumers", "id": "3", "attributes": {
+    "id": 3, "kind": "webhook", "plugin": null, "host": "wms.example.com", "name": "Warehouse system",
+    "topics": ["stock", "order.created"], "state": 1, "waiting": 0, "dead": 2,
+    "last_attempt_at": "2026-12-02 08:10:44.512093", "last_ok": false, "last_result": "HTTP 503",
+    "last_duration_ms": 812, "fault_status": null, "fault_location": null}},
+  {"type": "outboundconsumers", "id": "5", "attributes": {
+    "id": 5, "kind": "plugin", "plugin": "alfa.example", "host": null, "...": "..."}}
+]}
+```
+
+`GET v1/alfa/outbound/consumers/:id` reads one, with the same fields. A list row and one consumer hold:
+
+| Field | Type | What it is |
+|---|---|---|
+| `id` | integer | The consumer's id; a webhook's is the webhook's id |
+| `kind` | string | `webhook` (the shop posts the changes to an address) or `plugin` (an Alfa Commerce plugin tells its system, see [Telling through a plugin](#telling-through-a-plugin)) |
+| `plugin` | string or null | For a plugin, the plugin as `group.element` (`alfa.example`); null for a webhook |
+| `host` | string or null | For a webhook, the host of its address; null for a plugin |
+| `name` | string | A webhook's **Name**; for a plugin, its name as Joomla keeps it for the installed plugin, not translated |
+| `topics` | list of strings | The topics it is told of, in the shop's order: `stock`, `price`, `order.created`, `order.status`, `order.dispute` |
+| `state` | integer | 1 delivering, 0 paused (nothing new is queued for it, nothing waiting is sent or lost). A webhook's is its status, **Enabled** or **Paused** |
+| `waiting` | integer | Its changes waiting |
+| `dead` | integer | Its changes given up |
+| `last_attempt_at` | date text or null | Its last delivery or test, UTC, with microseconds; null before the first |
+| `last_ok` | boolean or null | true when that was taken, false when it was not; null before the first |
+| `last_result` | string or null | What it answered, or why it failed; null before the first |
+| `last_duration_ms` | integer or null | The milliseconds the last request, hand-over or test took; null before the first, or when nothing was sent |
+| `fault_status` | integer or null | A webhook's **Address fault**: the redirect status (3xx) its address answered; null when none |
+| `fault_location` | string or null | The `Location` that redirect named; null when none |
+
+A consumer that does not exist answers 404 on every consumer route ("That consumer no longer exists.").
+
+**Retry.** `POST v1/alfa/outbound/consumers/:id/retry` puts the consumer's changes given up back in the queue, as new,
+the oldest first and at most 500 a request. A stock or price change whose unit has a newer change waiting, and an
+order's change when a later change of the same order was delivered, is discarded as overtaken instead. The answer is
+200 with the consumer and `meta.retry`: `back` (the changes put back), `overtaken` (the changes discarded as
+overtaken), `more` (true when changes given up remain: send it again for the next ones) and `title`, the screen's
+sentence:
+
+```json
+{"meta": {"retry": {"back": 2, "overtaken": 1, "more": false,
+  "title": "2 changes put back in the queue. 1 change was discarded as overtaken: a newer change of the same unit waits, or a later change of the order was already delivered."}}}
+```
+
+When more remain, `title` ends "More changes given up remain: one request puts back at most 500, so send it again for
+the next ones."
+
+**Discard.** `POST v1/alfa/outbound/consumers/:id/discard` leaves every change given up of the consumer unsent, in one
+request; they are no longer counted, and stay in the list as `discarded` until the retention removes them. The answer
+is 200 with the consumer and `meta.discard`: `discarded`, how many, and `title` ("3 changes discarded.").
+
+**Pause and Resume.** `POST v1/alfa/outbound/consumers/:id/pause` and `.../resume` set the consumer's `state` to 0 or 1.
+Paused, nothing new is queued for it, and nothing waiting is sent or lost. The answer is 200 with the consumer and
+`meta.message`, the screen's sentence: "Paused: nothing new is told to it until it is resumed." or "Resumed: what
+waits is sent in the background." For a webhook this is its status, the same as a `PATCH` of its `state`; these routes
+ask Use Maintenance Tools, as the screen does, and not the Webhooks permissions.
+
+### Every change
+
+`GET v1/alfa/outbound/deliveries` lists the changes of every consumer: by default the waiting first, then the given up,
+then the finished, the newest first within each. Each row holds the fields of a webhook's change (see
+[Deliveries](#deliveries)), as `outbounddeliveries`. The list takes:
+
+| Parameter | What it does |
+|---|---|
+| `filter[consumer]` | One consumer's changes, by its id. A value that is not an id answers 400 ("filter[consumer] must be a consumer's id.") |
+| `filter[kind]` | `webhook` or `plugin`: the changes of that kind of consumer. Another value answers 400 ("filter[kind] must be webhook or plugin.") |
+| `filter[work]` | `running`, `waiting`, `attention` or `finished`. `running` and `waiting` both list every waiting change, whether or not its job runs now. Another value answers 400 ("filter[work] must be one of running, waiting, attention, finished.") |
+| `filter[search]` | `#9071` or `9071` for one change, `product:<id>` or `order:<id>` for the changes of a product or of an order, or a word of the consumer's name, the topic or the last error |
+| `filter[date_start]`, `filter[date_end]` | UTC, over when the change was made |
+| `list[ordering]` | `rank` (the order above, when left out), `id`, `created` or `finished` (when it was taken or given up). Another value answers 400 ("list[ordering] must be one of id, created, rank, finished.") |
+| `list[direction]` | `asc` (when left out) or `desc`. Another value answers 400 ("list[direction] must be asc or desc.") |
+| `page[offset]`, `page[limit]` | 20 a page when left out, 100 at most, with the `page_limit` warning above it |
+
+`GET v1/alfa/outbound/deliveries/:id` reads one change. A change that does not exist answers 404 on every change route
+("That change no longer exists.").
+
+**Try again now.** `POST v1/alfa/outbound/deliveries/:id/retry` puts a change given up back in the queue, or discards it
+as overtaken by the rules of Retry; a change waiting out a wait is made due, and goes with the next delivery, with the
+later changes of its order that wait with it. The answer is 200 with the change and
+`meta.outcome`: `code` and `title`.
+
+| `code` | `title` |
+|---|---|
+| `back` | "Change #9071 put back in the queue." |
+| `overtaken` | "Change #9071 was discarded as overtaken: a newer change of the same unit waits, or a later change of the order was already delivered." |
+| `due` | "Change #9071 is due now: it goes with the next delivery." |
+
+A change in any other state answers 409 ("Change #9071 is not waiting: it was sent or discarded, or it is due
+already.").
+
+**Delete.** `DELETE v1/alfa/outbound/deliveries/:id` removes one finished change, sent, discarded or not taken by the
+extension: 204, no body. A change not finished answers 409 ("Change #9071 is not finished: only a change sent or
+discarded is deleted. It was kept.").
