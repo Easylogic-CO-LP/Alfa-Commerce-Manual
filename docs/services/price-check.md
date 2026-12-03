@@ -17,7 +17,8 @@ about, where it is put right. The check itself changes nothing. How a price is w
 ## What it does
 
 The page is `index.php?option=com_alfa&view=priceaudit`, titled **Price check**, for a user with the component's
-`core.admin` permission (Super Users); anyone else is refused. It shows the result the check's background job last kept,
+**Configure ACL & Options** permission (`core.admin`), which Super Users hold and **Options** > **Permissions** can give
+another group; anyone else is refused. It shows the result the check's background job last kept,
 and computes nothing while it is served.
 
 From the top:
@@ -152,7 +153,7 @@ may be out of date." until the next run, scheduled or asked for with **Check aga
 
 The tile **Prices** on the Dashboard's **Worth a look** and the bell's notice follow one rule: they show only when the
 kept result has findings, or when the last run failed. A check never run, a run with no earlier result, and a result
-with nothing found show neither. Both are for Super Users.
+with nothing found show neither. Both are for whoever holds **Configure ACL & Options** (`core.admin`) on Alfa Commerce.
 
 - The tile is red when the last run failed, else amber. Its figure is the number of findings; its lines are the kinds of
   finding, the largest first, each a link to its section of the page ("3 sales above the price", "the price index is not

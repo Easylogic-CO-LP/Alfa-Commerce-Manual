@@ -22,7 +22,7 @@ The classes are in `administrator/src/Service/Stored/`: `StoredResult` (the stor
 
 | Result | Its job, as the Background screen names it | Runs by itself | Kept under | What reads it |
 |---|---|---|---|---|
-| The price check | `price.audit`, "Check the prices" | Once a day | `price_audit` | The **Price check** page (the Taxes toolbar, and a card on Tools' Maintenance tab for a Super User), the Prices tile and the bell notice `price-audit`. See [Pricing](../services/pricing.md). |
+| The price check | `price.audit`, "Check the prices" | Once a day | `price_audit` | The **Price check** page (the Taxes toolbar, and a card on Tools' Maintenance tab for whoever holds `core.admin` on Alfa Commerce), the Prices tile and the bell notice `price-audit`. See [Pricing](../services/pricing.md). |
 | The inventory audit | `stock.audit`, "Audit the inventory" | Once a day | `stock_audit` | The **Inventory audit** page, the Stock tile and the bell notice `stock-audit`. See [Stock](../services/stock.md#the-stock-audit). |
 | The setup checklist | `setup.checklist`, "Check the store setup" | Every 6 hours | `setup_checklist` | The Dashboard's setup card and the tick in its title, the notification `alfa.setup`, and every Alfa Commerce administrator page, which reads its summary once. See [Your first shop](../getting-started/store-setup.md). |
 | The orders' reconciliation | `order.reconciliation`, "Check the orders against their documents and payments" | Once a day | `order_reconciliation` | The orders list's **Reconciliation** and **Overpaid** filters (and the REST API's orders list under those filters), the Reconciliation tile and the bell notice `order-reconciliation`. The rows of the list show each order as it stands, read live. |
@@ -82,8 +82,8 @@ Each page and each tile that shows a result offers **Check again**. It is a form
 
 | Where | The task | Who may press it |
 |---|---|---|
-| The price check page | `priceaudit.recheck` | A Super User |
-| The Inventory audit page | `inventoryaudit.recheck` | A Super User |
+| The price check page | `priceaudit.recheck` | Whoever holds **Configure ACL & Options** (`core.admin`) on Alfa Commerce, Super Users and any group given it |
+| The Inventory audit page | `inventoryaudit.recheck` | The same |
 | The orders list, while the Reconciliation or Overpaid filter is set | `orders.recheckReconciliation` | Whoever may view orders |
 | A tile of the Dashboard | `dashboard.recheck`, naming the tile | Whoever sees the tile |
 | The Dashboard's setup card | `setup.card`, which also draws the card again | Whoever sees the Dashboard |

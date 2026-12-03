@@ -127,6 +127,7 @@ Alfa creates these jobs. The name in quotes is the one the Background screen sho
 | `discount.reach`, "Check a discount rule's reach" | Counts the products a discount rule reaches | When the Reach card's estimate is more work than the form's request may do |
 | `places.names`, "Download the names of the countries and regions in a language" | Writes the names of the countries and regions in one content language other than English, from that language's file on `cdn.alfacommerce.gr`, never over a name the shop changed. A download that fails changes nothing: the language keeps its names, and the job is tried again an hour later, a day later after that, and once a day after the runner gives up, until the names come. | One job a language, about "The names of the countries and regions in ...", the language named by its title: at the installation and at an update that brings another version of the list, when a content language is added, and after a country's regions are loaded |
 | `places.regions`, "Bring a new version of the countries and regions list to the regions of a country" | Loads a country's regions again from its file on `cdn.alfacommerce.gr`: the regions the new version adds come unpublished, the names and codes the shop changed stay, nothing is deleted. A download that fails changes nothing and is tried again an hour later, then at longer waits, and once a day after the runner gives up, until the file comes. | One job a country whose regions the shop loaded, about "The regions of ...", the country named in the screen's language: at the update that brings another version of the list |
+| `places.order`, "Order of the countries and regions in a language" | Makes the order the **Countries/Regions** list pages through in one content language: every country by its name in that language, each followed by the places inside it. Until it is made, the list shows the places in the order of their ids | One job a content language, when its order was never made: a new shop, the update that brings it, a content language added |
 | `cart.retention`, "Delete the carts past their retention" | Deletes every cart nobody has touched for longer than its retention: 7 days for an empty cart, 90 days for a cart with items | Once a day, and **Purge expired carts** on the Carts list |
 | `price.audit`, `stock.audit`, `setup.checklist`, `order.reconciliation`, `dashboard.figures` | Work out the price check, the inventory audit, the setup checklist, the orders' reconciliation and the Dashboard's figures, and keep them | By their schedules and after the changes they read: see [Stored results](./stored-results.md) |
 
@@ -473,7 +474,9 @@ stays until staff act, or until a later job for the same thing ends done, which 
 **The Background screen.** Its list shows what each job covers, how far it is, when it started and finished, its
 last error and what it reported (see [The Background screen](#the-background-screen)).
 
-**The REST API.** Three routes, under `/api/index.php/v1/alfa/tasks`:
+**The REST API.** The tasks have nine routes under `/api/index.php/v1/alfa/tasks`. The three that read and work them
+are below; the others, which resend, run again, resolve, retry, cancel and delete a task as the Background screen does,
+are in [Tasks](../api/documents-and-tasks.md#tasks).
 
 | Request | Who may call it | Answer |
 |---|---|---|
@@ -495,7 +498,7 @@ The fields of one task in an answer:
 | `run_after`, `created_at`, `started_at`, `finished_at`, `updated_at` | Times, in UTC |
 | `origin` | Where it was created: `admin`, `site`, `api` or `cli` |
 | `last_error` | The last error, shortened to 200 characters. Shown only to a caller with the Tools permission, otherwise `null`. |
-| `result` | For a `media.fetch` job, what became of each image the write gave by its address (see [Catalogue](../api/catalogue.md#images-given-by-their-address)). For a plugin's done task or job, what it reported. `null` for every other kind. |
+| `result` | For a `media.fetch` job, what became of each image the write gave by its address (see [Catalogue](../api/catalogue.md#images-given-by-their-address)). For a `stock.repair` job, the repair's counts and the product it stopped at, while it runs and once it is done. For a plugin's done task or job, what it reported. `null` for every other kind. |
 
 The answer of an API request that saves something also lists, under `meta.tasks`, the jobs that request started or
 joined. An order's answer lists the order's tasks too, each in the state it is in at that moment.
@@ -652,7 +655,8 @@ when nobody visits, add the console command to cron; Joomla's Scheduled Tasks ar
 
 **The web cron key.** Staff with the Tools permission make it on the **Background** tab of Tools, in the card **How the
 background work runs**, with **Generate a new web-cron address**. The full address is shown once. Alfa keeps only a
-fingerprint of the key, never the key. Making a new key stops the old address, and asks first when a key exists. The
+fingerprint of the key, never the key. Making a new key stops the old address; the card asks first when a key exists, and the REST route
+`POST v1/alfa/runner/cron-key` replaces it at once (see [Shop tools and health](../api/shop-tools.md)). The
 key is part of the address, so the web server's access log records it. The same card shows the engine's last turn and
 the cron command.
 

@@ -173,6 +173,14 @@ has regions for the country, its own **Load regions**. The row's parts
 are the layout `places.country`, and the tip the layout `places.tip`, which an administrator template overrides in
 `html/layouts/com_alfa/places/`.
 
+The list is in the order of the tree: each country by its name in the language of the screen, followed by the places
+inside it at every depth, the places of one parent by their ordering, then their name. The order is kept for each
+content language (`PlaceOrder`, in `#__alfa_places_tree`), so a page of thousands of places is read in one ordered
+read. A content language whose order was never made (a new shop, the update that brings it, a content language
+added) has it made by the background job `places.order` (see
+[Background work](../architecture/background-work.md)); until then the list shows the places in the order of their
+ids. Over the REST API, the list is in the order of the ids unless the request asks for another.
+
 The search finds a place by a part of its name, in the language of the screen, or by its code, at any depth:
 
 - a whole code finds its place: a country by its two or three letters, a region by its ISO 3166-2 code;

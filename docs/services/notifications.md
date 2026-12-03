@@ -256,8 +256,8 @@ failure, does, unread, also when the last notice was dismissed.
 
 | Notification | Key | Who sees it | Weight | When, and where it leads |
 |---|---|---|---|---|
-| "The prices need a look" | `price-audit` | Super Users (`core.admin` on Alfa Commerce) | Warning | The price check found something, or its last run failed. Opens the price check. |
-| "The stock figures need a look" | `stock-audit` | Super Users | Warning | The inventory audit found something, or its last run failed. Opens the Inventory audit. |
+| "The prices need a look" | `price-audit` | Whoever holds `core.admin` on Alfa Commerce (Super Users, and a group given **Configure ACL & Options**) | Warning | The price check found something, or its last run failed. Opens the price check. |
+| "The stock figures need a look" | `stock-audit` | Whoever holds `core.admin` on Alfa Commerce | Warning | The inventory audit found something, or its last run failed. Opens the Inventory audit. |
 | "Orders need a look against their documents and payments" | `order-reconciliation` | Staff who may view orders | Danger while orders need reconciliation, else warning (orders overpaid) | The reconciliation check found orders, or its last run failed. Opens the orders list with the filter of the first kind found. |
 | "Store setup incomplete: 2 required step(s) remaining" | the setup checklist's | Everyone; the link to the Dashboard for staff with the Tools permission | Warning, cannot be dismissed | A required step of the setup checklist is not done. It comes back unread only when the number of steps changes, and is deleted when none remains. See [Your first shop](../getting-started/store-setup.md). |
 | "Background work needs attention" | `alfa.tasks.attention` | Staff with the Tools permission | Danger while a failed or held task is an order's or a dispute's e-mail, the announcement of an order's status or of a dispute to plugins, or a plugin's urgent task, or while a failed job is a plugin's urgent one; else warning. Cannot be dismissed. | Background work failed or is held and waits for staff. Opens the Background screen. See [Background work](../architecture/background-work.md). |

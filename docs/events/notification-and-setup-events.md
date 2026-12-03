@@ -330,8 +330,8 @@ Core declares its tiles through the same event, a hundred places apart:
 | 700 | `core.com_alfa:reconciliation` | Reconciliation | The orders' reconciliation check | Who may view orders |
 | 800 | `core.com_alfa:bestseller` | Bestseller running out | The Dashboard's figures | Who may view orders and items |
 | 900 | `core.com_alfa:outofstock` | Out of stock | The Dashboard's figures | Who may view orders and items |
-| 1000 | `core.com_alfa:prices` | Prices | The price check | Super Users |
-| 1100 | `core.com_alfa:stock` | Stock | The inventory audit | Super Users |
+| 1000 | `core.com_alfa:prices` | Prices | The price check | Who holds `core.admin` on Alfa Commerce |
+| 1100 | `core.com_alfa:stock` | Stock | The inventory audit | Who holds `core.admin` on Alfa Commerce |
 
 A tile that reads the figures shows the finding the figures keep for the viewer's reporting period (7, 30 or 90 days),
 or for no period. The best seller running out is looked for among every product sold in the period, and the promotion
