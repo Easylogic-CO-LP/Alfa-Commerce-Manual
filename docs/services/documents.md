@@ -262,6 +262,11 @@ A credit note is issued with `issue()`: a draft whose `doc_type` is a credit typ
 On the order screen, Alfa sizes a credit with `CreditCalculator` while the order is locked, so that two credits
 drafted at the same moment cannot both take the same amount. That workflow is core's own.
 
+A credit paid into the customer's credit needs the order's customer account. An order whose customer's account was
+deleted names no account any more, so its credit notes are refused that destination, as a guest order's are; the
+deleted customer's credit account is kept for the books and takes no new entries (see
+[When a customer's account is deleted](./customer-account.md#when-a-customers-account-is-deleted)).
+
 ## Discounts, line by line
 
 An item or order rule of an order is stored with its share of each line it lowered (`#__alfa_order_item_cart_rule`),
