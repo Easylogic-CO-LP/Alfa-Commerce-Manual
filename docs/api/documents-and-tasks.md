@@ -262,7 +262,7 @@ permissions:
 | Method and address | What it does |
 |---|---|
 | `GET v1/alfa/documenttypes`, `GET v1/alfa/documenttypes/:id` | Lists the types, or reads one |
-| `PATCH v1/alfa/documenttypes/:id` | Changes what the type's form changes: its names per language (`translations`), `color`, `icon`, `ordering` and `state` (published or not). What the body leaves out stays. What the provider declares (`alias`, `family`, `quantity_pool`, `shows_prices`, `movement_mode`, `requires_original`, `requires_buyer_tax_id`, `stock_effect`, `default_layout`, `is_core`, `params`) is not written, nor which sales types a credit type corrects. Edit permission. |
+| `PATCH v1/alfa/documenttypes/:id` | Changes what the type's form changes: its names per language (`translations`), `color`, `icon`, `ordering` and `state` (published or not). What the body leaves out stays. What the provider declares (`alias`, `family`, `quantity_pool`, `shows_prices`, `movement_mode`, `requires_buyer_tax_id`, `stock_effect`, `default_layout`, `is_core`, `params`) is not written, nor `requires_original`, which the family decides, nor which sales types a credit type corrects. Edit permission. |
 | `DELETE v1/alfa/documenttypes/:id` | Deletes the type with its names in every language, in one transaction, in one call (types have no trash): 204. Delete permission. |
 | `POST v1/alfa/documenttypes/sync` | The list's **Sync providers**, no body: the types every installed provider declares are registered, or brought to the provider's version. 200 with `meta.sync`: `registered` (the providers registered), `errors` (by provider, each that could not be read, with why) and `title`, the screen's sentence. Edit permission. |
 
@@ -286,7 +286,7 @@ credit document type is set to correct it: ... Delete that credit type first, or
 | `quantity_pool` | string | How its quantities count against the order: `sales` (one count shared by every sales type, so a unit is never sold on two documents), `credit` (draws on what the sales documents issued), `independent` (a count of its own) or `none` (not counted) |
 | `shows_prices` | integer | 1 when its documents print prices, taxes and totals, 0 when they do not |
 | `movement_mode` | string | The movement block (purpose, carrier, vehicle): `none`, `optional` or `required` |
-| `requires_original` | string | What the type declares about naming the document it corrects: `no`, `optional` or `required` |
+| `requires_original` | string | Whether its documents name the document they correct, which the type's family decides and nothing stores: `required` for a credit type, `no` for a type of any other family |
 | `corrects` | list of strings | One record only. For a credit type, the aliases of the sales types it corrects: an automatic correction of such a document is issued as this type. `[]` for none |
 | `requires_buyer_tax_id` | integer | 1 when an issue needs the buyer's tax/VAT number, 0 when it does not |
 | `stock_effect` | string | What issuing it does to stock: `none`, `deduct` or `restore` |

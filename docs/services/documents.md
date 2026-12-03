@@ -136,7 +136,7 @@ in the comment above `issue()`.
 | `id_replaces` set by anyone but `replace()` | Before the save |
 | A stock step that is not possible: for example a deduction that would take stock set aside for other orders | Before the save |
 | An order that names no currency | Inside the save |
-| A draft that breaks a rule: a credit without `id_corrects`, `id_corrects` on a type that is not a credit, a type that requires the buyer's name or tax number and has none, a delivery note without the purpose of the movement, a line without a name, without a quantity above 0 or without unit prices, a shipping, fee or adjustment line of a sales document or a credit without the charge it bills (`id_source`) | Inside the save |
+| A draft that breaks a rule: a document of a credit type without `id_corrects`, `id_corrects` on a type of another family (the family decides, `DocumentHelper::requiresOriginal()`), a type that requires the buyer's name or tax number and has none, a delivery note without the purpose of the movement, a line without a name, without a quantity above 0 or without unit prices, a shipping, fee or adjustment line of a sales document or a credit without the charge it bills (`id_source`) | Inside the save |
 | More than the order holds, or for a credit more than the corrected document can still give back | Inside the save |
 | A type with no series given and no default series, a series that is unpublished, or a series of another type | Inside the save |
 | A call inside an open transaction with a draft that `beforeIssue()` did not answer, or a draft changed after it was answered | After the permission, before anything else |

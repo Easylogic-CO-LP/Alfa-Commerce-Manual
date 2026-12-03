@@ -337,7 +337,7 @@ The methods of the definition (`DocumentTypeBuilder`), each returning the defini
 | `pool(string $pool)` | Required. How its quantities count against the order: `DocumentHelper::POOL_SALES`, `POOL_CREDIT`, `POOL_INDEPENDENT` or `POOL_NONE`. |
 | `showsPrices(bool $show = true)` | Whether prices and totals are printed. Printed when never called. |
 | `movement(string $mode)` | Whether it carries delivery details: `none`, `optional` or `required` |
-| `requiresOriginal(string $strictness = 'required')` | Whether it must name the document it corrects: `no`, `optional` or `required` |
+| `requiresOriginal(string $strictness = 'required')` | Needs no call: the family decides whether its documents name the document they correct. A credit type's do (`required`), since what a credit corrects caps what it may credit; a type of any other family names none (`no`). A call may only state that same value. |
 | `corrects(string ...$salesTypes)` | For a credit type: the sales types it corrects. Register those first. |
 | `requiresBuyerTaxId(bool $required = true)` | Whether the buyer's tax number is required |
 | `stockEffect(string $effect)` | What issuing it does to stock: `none`, `deduct` or `restore` |
@@ -375,6 +375,7 @@ The registry refuses a definition by throwing, and nothing of that type is writt
 | An alias another plugin already registered | A type belongs to the plugin that first registered it |
 | Another family or pool for a type that already has documents | The meaning of issued documents may never change. Register a new alias. |
 | A credit type that corrects a type that is not a registered sales type | Only sales documents are corrected |
+| A `requiresOriginal()` value its family contradicts: `optional`, `no` on a credit type, or `required` on a type of another family | The family decides it. The message names the value given, the type, and the value to declare instead, or to leave out |
 
 An error that leaves your `register()` stops your provider only. The types it registered before the error stay, the
 other providers still run, and staff see your error as a warning.
