@@ -24,7 +24,7 @@ Alfa Commerce draws the variables itself, in core: the service `TextVariables`
 | Variable | What it shows |
 |---|---|
 | `{afield 3}` | The name of item field 3 and the values the product has for it, as the product's page names them: "Material: Wool, Cashmere". `show=value` shows the values only, `show=label` the name only. A field the customer chooses (a variant's colour) shows the values the product offers: those of its published variants and of its options. |
-| `{aproduct weight}` | A detail of the product that is not a field, with its name: `name`, `sku`, `gtin`, `mpn`, `weight` (in kg), `width`, `height`, `depth` (in cm), `dimensions` (width by height by depth) or `manufacturer`. `show=value` and `show=label` as for a field. A weight or a size of 0 is none. |
+| `{aproduct weight}` | A detail of the product that is not a field, with its name: `name`, `sku`, `gtin`, `mpn`, `weight` (in kg), `width`, `height`, `depth` (in cm), `dimensions` (width x height x depth, the sizes it has) or `manufacturer`. `show=value` and `show=label` as for a field. A weight or a size of 0 is none. |
 | `{apayment}`, `{ashipping}` | The payment or the shipping methods that apply to the product, one per row, as its buy box draws them. `show=label` shows their names only, joined. |
 | `{apayment 2}`, `{ashipping 2}` | Method 2 only: its row, or with `show=label` its name, with `show=content` the description the shop wrote for it |
 | `{aitem 12}` | Product 12's card, as the shop's lists draw it, with its price and its add to cart. `variant=17` opens the card on variant 17 (its picture, price and stock). `{aitem sku=AB-12}` names the product or the variant whose SKU is AB-12. |
@@ -77,8 +77,8 @@ saves all the same (see [The product page](./product-page.md#the-sections-screen
 administrator they are taken out. A card, a grid of cards, a block of methods and one method's row take the place of
 the paragraph they stand alone in, since each is a block. The cards are the listing's own (`items/default_item.php`,
 or the site template's override of it), drawn from the product's own settings, its default category's and the
-Options, never a menu item's. The page gets the cards' styles, and the buy form's scripts while the shop sells online,
-only when it draws a card.
+Options, never a menu item's. The page they are drawn on gets the cards' styles, and the buy form's scripts while the
+shop sells online.
 
 On a product's page, `{apayment}` or `{ashipping}` with no method's number and no `show=` is the buy box's own block,
 the parts the methods' plugins draw included. A section of the shop that shows it takes that block out of the buy box
@@ -113,7 +113,7 @@ flowchart TD
 A text without a variable costs one search for each name. What a text names is read once per kind, never once per
 variable: the page's product from what its page already read, the other products, the cards and the categories of the
 text together. When the data cannot be read, the variables of the text are taken out and the reason is written to the
-catalogue log (`administrator/logs/com_alfa_catalog.php`), so a variable never shows as typed.
+catalogue log (`com_alfa_catalog.php` in Joomla's log folder), so a variable never shows as typed.
 
 ## What you must provide
 

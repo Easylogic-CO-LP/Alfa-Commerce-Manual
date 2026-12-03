@@ -108,7 +108,7 @@ The save refuses, and saves nothing:
 
 - a section without a title in the shop's default language, unless its body there is one variable alone: "The section
   needs a title in ..., the shop's default language: the product page does not show a section without one. Only a
-  section whose content there is one variable alone, {ashipping} or {afield 3}, takes the variable's name as its
+  section whose content there is one variable alone, `{ashipping}` or `{afield 3}`, takes the variable's name as its
   title. Nothing was saved." A write that leaves the title or the body out, such as a REST `PATCH` of another field,
   is judged with the stored one;
 - a placement other than the seven (a REST write): "The placement ... is not one of the places of the product page a
@@ -319,7 +319,7 @@ The places are the `FieldPlacement` enum (`administrator/src/Event/ItemFields/Fi
   Specifications section (the layout `item.fields_readonly`). Its form shows a note in place of the setting: "Shown in
   the buy box, where the customer chooses, and in catalogue-only mode its values are listed in the Specifications
   section. To show values anywhere else on the page, use an informational field: put it in a product's text with the
-  editor button Product field, or add a section of the field's variable, {afield 12}, in Product data > Sections."
+  editor button Product field, or add a section of the field's variable, `{afield 12}`, in Product data > Sections."
 - A card of a listing knows no placement: an informational field is in the card's specifications, a field the
   customer chooses in the card's buy form, and in catalogue-only mode its values are listed read only there.
 - To show an informational field's values anywhere else as well, put it in a product's text with the editor button

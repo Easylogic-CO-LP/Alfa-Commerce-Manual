@@ -178,8 +178,9 @@ parcel's plugin offers. For a customer: the credit and the addresses. For a sale
 the outgoing notifications: the webhooks, their secret, a test and their deliveries.
 
 **Batch.** A list that has a **Batch** button on its screen (products, categories, checkout fields) runs it over the
-API too, as one request: `POST v1/alfa/<resource>/batch` with the dialog's post as JSON, `{"cid": [12, 14], "batch":
-{...}}`, the records ticked and the dialog's fields by their names, every record and value named by its id. It is one
+API too, as one request: `POST v1/alfa/<resource>/batch` with the dialog's post as JSON,
+`{"cid": [12, 14], "batch": {"category_id": [3]}}` (products 12 and 14 put in category 3), the records ticked and
+the dialog's fields by their names, every record and value named by its id. It is one
 mechanism for every list. The API's batch task (`RunsListBatch::batch()`) runs the administrator model's own
 `batch()`, the code the button runs, with its batch commands; and the webservices plugin adds the `/batch` route only
 to a resource whose model declares batch commands (`AlfaAdminModel::$batch_commands`, read by
