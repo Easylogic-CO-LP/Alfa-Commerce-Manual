@@ -253,9 +253,13 @@ list answers from finished, null when none has; both times are UTC.
 `state` is the order's trash flag, not its status. The Orders list's **Trash** and **Restore** change it, over the API
 their route: `POST v1/alfa/orders/state` with `{"cid": [2], "state": -2}` moves order 2 to the trash, and `"state": 1`
 takes it out (see [Change status, Feature and Check-in](./overview.md#change-status-feature-and-check-in)). It needs
-Orders: Change State, as the list's buttons do. A `PATCH` that sends `state` is refused with 422: "state cannot be
-changed via PATCH; use POST v1/alfa/orders/state with {"cid": [<order id>], "state": -2} to move the order to the trash,
-or 1 to take it out, as the Orders list's Trash and Restore do. Nothing was saved." An order another user has open in
+Orders: Change State, as the list's buttons do. A `PATCH` that sends `state` is refused with 422:
+
+```json
+{"errors":[{"title":"state cannot be changed via PATCH; use POST v1/alfa/orders/state with {\"cid\": [<order id>], \"state\": -2} to move the order to the trash, or 1 to take it out, as the Orders list's Trash and Restore do. Nothing was saved.","code":422}]}
+```
+
+An order another user has open in
 the administrator keeps its state. A trashed order whose status keeps stock reserved stays in the trash when the item
 of one of its lines stopped tracking stock meanwhile, and the answer names it. An order with a card dispute the bank
 has not decided stays out of the trash. A change that leaves every order it names as it was answers 409 with the
