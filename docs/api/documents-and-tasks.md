@@ -65,7 +65,7 @@ documents of order 123. A page holds at most 100 documents.
 | `buyer_email` | string | One record only. The buyer's e-mail; `""` for none |
 | `buyer_address` | object or null | One record only. The buyer's address as a plugin gave it on the draft, with the plugin's keys; null when none was given |
 | `seller_name`, `seller_vat_number`, `seller_tax_office`, `seller_activity` | string | One record only. The issuer, as its series stated it at the issue (see [Document series](#document-series)) |
-| `seller_address` | string or null | One record only. The series' **Seller address** at the issue, sent as the JSON text it is kept in, `"{\"text\":\"1 Example Street\"}"`; null when the series had none |
+| `seller_address` | object or null | One record only. The series' **Seller address** at the issue, as an object, `{"text": "1 Example Street"}`, as `buyer_address` is; null when the series had none |
 | `currency_code` | string | The three-letter code of the document's currency |
 | `currency` | object or null | One record only. The currency the amounts are in (below); null when the document names no currency |
 | `conversion_rate` | decimal text | One record only. The currency's conversion rate at the issue, `"1"` |
