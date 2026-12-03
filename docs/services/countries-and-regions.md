@@ -29,6 +29,54 @@ only when it is exactly the file the release names; a download that fails, or br
 Every download is written in the background work's log (`com_alfa_tasks.php` in Joomla's log folder). A storefront
 request never asks `cdn.alfacommerce.gr`: the shop's places and their names are in its own database.
 
+### The tree
+
+Every place sits inside one other place, its parent, or is a country, with no parent. A place can sit inside a country
+or inside any place of a country, so the tree takes the levels a shop needs: a country, its regions, the regions
+inside a region, the towns of a region. Staff add a place at any level with **New** and its **Parent Place**, and the
+list's regions come in at the level the list gives them, inside their country or inside their larger region.
+
+The shop reads a country and up to seven levels of places inside it. A place deeper than that is kept, but the checkout
+does not offer it and the list's filter **Inside the country** does not reach it; a price, a tax, a discount or a
+method matched to a buyer's place reads the place and the places above it, eight at most, nearest first.
+
+A place takes its currency from above when it has none of its own: a place left on **From the parent place** takes
+the currency of the nearest place above it that has one, among the eight it reads (see **Default Currency** in
+[The Countries/Regions screen](#the-countriesregions-screen)).
+
+### The files of the list
+
+The package's part of the list is in `administrator/components/com_alfa/files/places/`:
+
+| File | What it holds |
+|---|---|
+| `manifest.json` | What the shop reads first: `version`, the list's version (`2026.11.1`); `package`, each file of the package with its size in bytes and its SHA-256; `cdn`, the address of this version's files, `https://cdn.alfacommerce.gr/com_alfa/places/2026.11.1/`; `regions`, for each country that has regions, by its key, its file (`file`), the file's size and SHA-256 as served (`bytes`, `sha256`) and once decompressed (`json`, `json_sha256`), and how many places it holds (`places`); `names`, for each language the list has names in, by its Joomla tag, its file, sizes and fingerprints in the same way, and how many names it holds (`names`); `bases`, for a language alone (`de`), the tag whose file it reads (`de-DE`) |
+| `places.json` | `countries`, every country of the list: `key`, its key in the list (its two letters), which never changes; `code2`, `code3` and `numeric`, its ISO 3166-1 codes; `currency`, its default currency's three letters, empty for none; `since`, the version that first carried it; `name`, its name in English. `retired`, each key the list no longer has, with the version that dropped it (`retired`) |
+
+On `cdn.alfacommerce.gr`, under the version's address, one file a country and one file a language, each compressed with
+gzip:
+
+| File | What it holds |
+|---|---|
+| `regions/<country>.json.gz`, for example `regions/GR.json.gz` | `country`, the country's key, and `places`, its places, each parent before the places inside it: `key`, its key in the list; `parent`, the key of the place it sits in, the country's or a larger region's; `level`, its level inside the country; `code`, its ISO 3166-2 code; `since`; `name`, in English |
+| `names/<tag>.json.gz`, for example `names/el-GR.json.gz` | `language`, the Joomla tag, and `names`, the name of every country and region of the list in that language, by key |
+
+Every file also carries `schema`, the shape of the files (1), and `version`. A file is taken only when it is exactly
+what the manifest names:
+
+- a file of the package by its size and SHA-256, else nothing of the list is read and the message asks to install
+  Alfa Commerce again;
+- a file of the CDN by its size and SHA-256 as served, or, when it came decompressed, by its decompressed size and
+  SHA-256; then by its version, and by the country or the language it holds;
+- only from an address that begins with `https://cdn.alfacommerce.gr/`, in the shape `regions/...` or `names/...`.
+
+A download waits 15 seconds at most. A 4xx answer says the file is not on `cdn.alfacommerce.gr`; any other answer but
+200, or none, says it could not be reached.
+
+A content language reads the file of its own tag, else the file `bases` names for its language alone (`de-BE` reads
+`de-DE`). English, and a language the list has no file for, keep the English names of the package and of the regions
+files.
+
 ### What an installation and an update do
 
 Every installation and every update apply the countries the package carries, in one transaction; a failure leaves
@@ -236,7 +284,3 @@ place carries `source_key` and `source_retired`, read only. See
 | A region is not offered at checkout | It, or a place above it, is not published |
 | The update page names codes held more than once | Two places of the shop have the code of one country of the list: keep one with that code, and the next installation links it |
 | A place shows **Own** | It is not linked to the list: the shop made it, or an update could not link it by its codes |
-
-## Not documented yet
-
-- The files of the list on `cdn.alfacommerce.gr`, one by one.
