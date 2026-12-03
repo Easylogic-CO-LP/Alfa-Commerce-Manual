@@ -72,7 +72,9 @@ the requests, the declarations, `Enqueued`, `WorkStatus`, `WorkState`, `TaskPart
 
 Alfa Commerce reads `onAlfaDeclareWork` when the plugin is installed, updated, saved or enabled, and keeps a copy, so
 that the engine, the Background screen and the retention never start the plugin to know its work. A name is lower-case words of
-letters, digits and `_` joined by dots, at most 64 characters, one kind a name.
+letters, digits and `_` joined by dots, each word beginning with a letter, at most 64 characters, one kind a name
+(`invoice.submit`, `catalog.sync_2`). The copy also notes whether the plugin has a public `onAlfaWorkSettled()` (see
+[Told when it ends](#told-when-it-ends)), so a method added later counts once the declarations are read again.
 
 ```php
 public function onAlfaDeclareWork(DeclareWorkEvent $work): void
@@ -112,6 +114,10 @@ when its name has the wrong shape, a name is declared twice (a name has one kind
 other than one span in range, or the plugin has no public `onAlfaRunTask()` for a task or `onAlfaRunJob()` for a job.
 The plugin's other declarations still count. When `onAlfaDeclareWork` throws, the plugin's previous copy is kept as it
 was.
+
+A request for a name the copy does not hold, or holds as disabled, reads the plugin's declarations again, once in that
+request, before it is refused: a name you have just added to `onAlfaDeclareWork` works at once, without saving the
+plugin.
 
 ## Asking for it
 
@@ -211,10 +217,17 @@ private function submitInvoice(RunTaskEvent $task): void
 ```
 
 - `getWorkName()` is the task's declared name (`getName()` is the event's name, `onAlfaRunTask`, as on every Joomla
-  event); `getData()`, `getSubjectType()` and `getSubjectId()` read what the request gave.
-- `part($name)` is one named part (a recipient, a call to another system). Ask `isDone()` first, then record `done()`,
-  `failed($why)` or `unknown($why)` as soon as the outcome is known. A part done is never done again: a retry and
-  staff's Run again skip it. `unknown()` holds the task for staff at once.
+  event); `getId()` is the task's id, the one `find()` and the Background screen know; `getData()`, `getSubjectType()`
+  and `getSubjectId()` read what the request gave.
+- `part($name)` is one named part (a recipient, a call to another system). Ask `isDone()` first, then record the outcome
+  as soon as it is known:
+
+  | Call | Meaning |
+  |---|---|
+  | `isDone()` | The part was done by an earlier try, or by the run this one repeats: skip it |
+  | `done()` | It took effect: recorded now, never attempted again, by a retry or by staff's Run again |
+  | `failed($why)` | It did not take effect: recorded now, attempted again on the next try |
+  | `unknown($why)` | Nobody knows whether it took effect (a call with no answer): recorded now, and the run ends there, since the method throws. The task is held for staff and never run again by itself. A run that catches that exception and goes on is held all the same. |
 - `result([...])` is what the finished task reports: JSON-safe, at most 16 KiB, kept with its row and read with
   `find()` and over the REST API. The Background screen lists every task, in the state it is in.
 - Returning ends the task done.
@@ -232,6 +245,7 @@ $job->walked(\count($rows))->finished(['done' => $count]);
 | Call | Meaning |
 |---|---|
 | `getWorkName()` | The job's declared name. `getName()` is the event's name, `onAlfaRunJob`, as on every Joomla event. |
+| `getId()` | The job's id, the one `find()` and the Background screen know |
 | `getScope()`, `getData()` | What the request gave |
 | `getCheckpoint()` | The bookmark the last step gave to `next()`; `[]` on the first step and when the job runs again from the start |
 | `getUnits()` | Walk at most this many units now: the engine sizes the steps from the time they take, aiming at about 100 milliseconds |
@@ -339,7 +353,9 @@ none.
 | removed on the Extensions tab of Tools, "Remove extension and its data" | deleted | every row of the plugin deleted, after its own Clear Data |
 
 A plugin switched on or off without Joomla's extension events (a change in the database, a restored backup) is
-followed within the hour. **Clear everything** lists, on its confirmation page, each plugin's tasks and jobs that wait,
+followed within the hour, when the engine compares its copy with Joomla's list of extensions; a plugin disabled that
+way is also followed at once by the first run that finds it cannot load it, and that run waits, with no try counted. A
+plugin that is enabled but cannot be loaded for another reason counts as a failed try, and the work is tried again. **Clear everything** lists, on its confirmation page, each plugin's tasks and jobs that wait,
 failed or are held, keeps those counts in its record, removes them with the shop's data, and reads the enabled plugins'
 declarations again, so their schedules resume.
 
