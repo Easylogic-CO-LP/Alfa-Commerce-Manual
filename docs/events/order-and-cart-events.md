@@ -478,6 +478,8 @@ done. Nothing else depends on your answer.
 | Your listener throws an error | Records the step as failed with the error, writes it to the log (category `com_alfa.orders`), and still calls the listeners after you. The status change stands. | The task "Plugin reactions to a status change" as **Failed** on the **Background** screen, and "Plugin reaction failed" on the order's History tab |
 | The request stopped in the middle of the listeners | Holds the task | The task as **Outcome unknown**, and "Plugin reaction held" on the order's History tab |
 | No plugin listens | Writes no task and calls nobody | Nothing |
+| The order was deleted before the task ran | Calls no listener and ends the task done, as every waiting task of a deleted order ends (see [A task of a deleted order](../architecture/background-work.md#the-kinds-of-task-and-their-rules)) | "not run, the order no longer exists" in the task's history on the **Background** screen |
+| The order was deleted after the task started | Fails the run before any listener is called; **Run again** then ends it done by the rule above | The task as **Failed** on the **Background** screen |
 
 Alfa never runs this task again by itself, because it cannot know what a half-finished listener already did. Staff
 decide: on the **Background** screen they press **Run again**, or **Mark resolved**. Run again calls only the listeners that
@@ -500,11 +502,11 @@ the `alfa` group first. The task that calls it is written only when the event ha
 on its own, as one recorded step of the task (`administrator/src/Service/Order/Task/OrderDisputeEvent.php`), and a
 failed one is called again by **Run again** on the **Background** screen.
 
-**When it is not called.** A task of this event still waiting when its order is deleted ends done, as the order's other
-waiting tasks do, and calls no listener: its history on the **Background** screen reads "not run, the order no longer
-exists". So a listener always has the dispute's record. A dispute missing while its order still exists fails the task
-("Dispute #7 of order #42 does not exist."), and staff see it on the **Background** screen before any listener is
-told.
+**When it is not called.** Every waiting task of a deleted order ends done without its work, this one included: it
+calls no listener, and its history on the **Background** screen reads "not run, the order no longer exists" (see
+[A task of a deleted order](../architecture/background-work.md#the-kinds-of-task-and-their-rules)). So a listener
+always has the dispute's record. A dispute missing while its order still exists fails the task ("Dispute #7 of order
+#42 does not exist."), and staff see it on the **Background** screen before any listener is told.
 
 **What you are given.** `DisputeChangedEvent` (`administrator/src/Event/Payments/DisputeChangedEvent.php`).
 

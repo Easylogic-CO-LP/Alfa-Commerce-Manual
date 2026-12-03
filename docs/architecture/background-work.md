@@ -277,6 +277,16 @@ field `handler`.
 | An extension told how its task or job ended (`work.settled`) | Calls the plugin's `onAlfaWorkSettled` with the task or job as it ended | Yes, with the waits above | Run again | **Run again**, Mark resolved | 30 days |
 | A plugin's own task (the name it declares, under its own label) | What the plugin's `onAlfaRunTask` does | When the plugin says so (`WorkFailure::retry()`), and for an unexpected error when it declares the task `repeatable()` | Run again when `repeatable()`, otherwise held | **Run again**, Mark resolved | 30 days |
 
+**A task of a deleted order.** The twelve kinds that belong to an order, every kind above but `notice`,
+`work.settled` and a plugin's own task, follow one rule. When a run starts and the task's order no longer exists, the
+task does none of its work and ends done, and its own history reads "not run, the order no longer exists": no e-mail
+is sent, no listener is called, no stock moves. An order deleted after the run started is met as a failure of the
+work (the status e-mail, the confirmation e-mail and the plugins' reaction to a status change fail that run), and the
+next run, by itself or by staff's **Run again**, ends done by the rule. `payment.refund_flip` also ends done when its payment was removed. A dispute missing
+while its order still exists fails `order.dispute_email` and `order.dispute_event`, for staff to see. A plugin's own
+task about an order is not under this rule: `onAlfaRunTask` is called, and the plugin reads whether the order still
+exists.
+
 Why two kinds are never repeated by Alfa itself:
 
 - **An e-mail whose outcome is unknown** may already be in the customer's inbox. Sending it again could deliver it
