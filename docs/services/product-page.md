@@ -392,7 +392,7 @@ adds its markup. What a block, a field or a plugin draws in a section is markup 
 A category's description on its page (context `com_alfa.category`, when the page shows it) and a manufacturer's on its
 page (`com_alfa.manufacturer`) run them too.
 
-Everywhere else such a text is shown with its shortcodes and plugin tokens taken out, so a token never shows as typed:
+Everywhere else such a text is shown with its shortcodes, Joomla's own tags and the codes extensions declare taken out:
 the search index and every search result's line, the category cards of the catalogue module, the manufacturers list,
 and a page's meta description, which is made from the text as written (`AlfaHelper::metaDescription()`). See
 [Where a text is shown without them](./shortcodes.md#where-a-text-is-shown-without-them).

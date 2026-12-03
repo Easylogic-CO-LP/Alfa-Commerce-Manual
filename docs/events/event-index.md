@@ -183,6 +183,7 @@ so that a developer sees it.
 | `onAlfaCatalogEntityChanged` | `CatalogEntityChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | Right after the record is written. It does not wait for a bigger save around it. | `administrator/src/Service/Catalog/EntityChangeNotifier.php:76` | [Search engine plugins](../plugins/search-plugins.md#onalfacatalogentitychanged) |
 | `onCatalogVisibilityChanged` | `VisibilityChangedEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | Right after the record is written. It does not wait for a bigger save around it. | `administrator/src/Service/Catalog/VisibilityNotifier.php:116` | [Search engine plugins](../plugins/search-plugins.md#oncatalogvisibilitychanged) |
 | `onCollectCatalogProjections` | `CollectCatalogProjectionsEvent` in `Catalog/` | Announced, after `alfa-search` and `alfa` are loaded | No | On request | `administrator/src/Service/Projection/ProjectionManager.php:139` | [Search engine plugins](../plugins/search-plugins.md#oncollectcatalogprojections) |
+| `onAlfaTextCodes` | `TextCodesEvent` in `Catalog/` | Announced to the plugins already loaded, each listener isolated | No | On request: once a request, when a shop text holding a brace is first shown without the content plugins | `site/src/Helper/PluginTokens.php:71` | [Item and catalogue events](./item-and-catalogue-events.md#onalfatextcodes) |
 
 ## Search
 

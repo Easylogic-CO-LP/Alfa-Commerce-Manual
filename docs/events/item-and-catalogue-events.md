@@ -28,6 +28,7 @@ the event classes line by line.
 | `onAlfaRelatedResolve` | "This item's page is about to show its related products. Add, remove or reorder them." | Nothing is saved. A page is being drawn. |
 | `onAlfaRelatedLinksChanged` | "The related products of these items changed." | After |
 | `onAlfaCatalogEntityChanged`, `onCatalogVisibilityChanged`, `onCollectCatalogProjections` | For a plugin that keeps its own copy of catalogue data | See "Keeping your own copy of the catalogue" |
+| `onAlfaTextCodes` | "Which codes in braces does your extension draw in the shop's texts?" | Nothing is saved. A text is being shown. |
 
 All of them are **announced to everyone** (broadcast events): list them in `getSubscribedEvents()`. A `system` plugin
 that lists them hears them too. In all of them an error in your listener is written to Joomla's log (category
@@ -514,6 +515,57 @@ A product's variants written through `CombinationService` (the variant window an
 
 The events about an item's stock have a page of their own: [Stock events](./stock-events.md).
 
+## Your own codes in the shop's texts
+
+### onAlfaTextCodes
+
+**What it does.** A product's, a category's or a manufacturer's text runs Joomla's content plugins only on its own
+page. Everywhere else it is shown (the lists, the catalogue module, the search results, the search index, a page's
+meta description) the shop takes out the codes someone reads instead of showing them as typed: its own shortcodes,
+Joomla's own tags and the codes extensions declare on this event. Any other word in braces stays as typed. A plugin
+that draws codes of its own in these texts declares their names here, so they are taken out too (see
+[Where a text is shown without them](../services/shortcodes.md#where-a-text-is-shown-without-them)).
+
+**When it fires.** Once a request, the first time a shop text that holds a brace is shown without the content plugins.
+The answer is kept for the rest of the request.
+
+**Who receives it.** The plugins already loaded in the request: no plugin group is loaded for it. A `system` plugin,
+which Joomla loads on every request, is always heard; a plugin of another group only when its group was loaded before.
+Delivered isolated: a listener that throws is logged (category `com_alfa.plugins`), the next one still runs, and the
+names it did not declare stay as typed.
+
+**What you are given.** `TextCodesEvent` (`administrator/src/Event/Catalog/TextCodesEvent.php`).
+
+| Method | Meaning |
+|---|---|
+| `codes(string $contributor, array $names)` | Declare the names of your codes. `$contributor` is your plugin as `group.element`; a string of another form throws `InvalidArgumentException`. A name is lower case letters, digits or underscores, starting with a letter, two characters at least; any other is ignored. Returns the event, so calls chain. |
+| `names()` | Every name declared so far, each once, in the order first declared |
+
+```php
+namespace Acme\Plugin\System\Shopcodes\Extension;
+
+use Alfa\Component\Alfa\Administrator\Event\Catalog\TextCodesEvent;
+use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\Event\SubscriberInterface;
+
+final class Shopcodes extends CMSPlugin implements SubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return ['onAlfaTextCodes' => 'onAlfaTextCodes'];
+    }
+
+    public function onAlfaTextCodes(TextCodesEvent $event): void
+    {
+        $event->codes('system.shopcodes', ['acoupon', 'abanner']);
+    }
+}
+```
+
+**What happens next.** With that declaration a category's description `Winter {acoupon 12} sale`, shown in a list,
+reads `Winter  sale`; `{abanner}`, `{abanner top}`, `{abanner=wide}` and the closing `{/abanner}` are taken out too, in
+any case. Without it they stay as typed, as every word in braces nobody declared does.
+
 ## Labels, sections and featured records
 
 The labels and the shop's sections raise no event of their own. Their screens, **Labels** and **Sections**, are admin
@@ -535,6 +587,7 @@ in a record's form travels with that form's save and its events.
 | `onItemAfterSave` did not run and staff saw no error | Your listener threw an error. Look in the log, category `com_alfa.plugins`. |
 | `onAlfaPricesChanged` did not run after a save | No stored price changed, or the save was undone, or the stored prices were left to the background catalogue job and are announced when it runs. |
 | `onAlfaPricesChanged` runs without end | Your listener writes prices on every event. |
+| Your code still shows as typed in a list or a search result | Your plugin did not declare its name on `onAlfaTextCodes`, it is not a `system` plugin and its group was not loaded yet, or the name is not lower case letters, digits or underscores starting with a letter |
 | A link your `onAlfaRelatedResolve` added does not show | The visitor may not see that product, its combination is not published, a value is not offered, the unit is out of stock while the shop hides such products, or the product is already linked. |
 
 ## Not documented yet

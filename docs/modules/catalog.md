@@ -80,7 +80,7 @@ A categories tab:
 | **Order** | **As in the Categories list**, or **Name** | As in the Categories list |
 | **How many** | How many categories to show; 0 shows them all. In a tree it counts the first level only; the levels below show all of theirs | 0 |
 | **Number of products** | With each category, how many products it holds, its subcategories included; a product in several subcategories counts once | No |
-| **Description** | On a card (grid and slider), the start of the category's description: plain text with the content plugins' tokens taken out, up to 160 characters, cut at a word | No |
+| **Description** | On a card (grid and slider), the start of the category's description: plain text with the codes taken out (see below), up to 160 characters, cut at a word | No |
 | **Levels (list)** | For a list of the categories inside a category: how many levels the tree shows, from 1 to 10 | 1 |
 | **Open (list)** | For the same list: which categories show the ones inside them, **The visitor's category** (only the ones leading to it) or **All** | The visitor's category |
 
@@ -308,8 +308,9 @@ custom properties, which a template can set:
 | `--mod-alfa-catalog-logo-height` | `4rem`: the tallest a manufacturer's logo is drawn on its card |
 | `--mod-alfa-catalog-transition` | `0.2s ease` |
 
-The module runs no content plugin on what it shows. A category card's description is plain text with the plugin
-tokens taken out, so a `{loadmodule}` written in a description never shows as typed.
+The module runs no content plugin on what it shows. A category card's description is plain text with the codes taken
+out as [Where a text is shown without them](../services/shortcodes.md#where-a-text-is-shown-without-them) says, so a
+`{loadmodule}` written in a description never shows as typed.
 
 ## What can go wrong
 

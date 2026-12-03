@@ -85,17 +85,19 @@ the parts the methods' plugins draw included. A section of the shop that shows i
 
 ### Where a text is shown without them
 
-Wherever a product's, a category's or a manufacturer's text is shown outside its own page, the shortcodes and the codes
-of every content plugin are taken out instead of being shown as typed: the search index and every search result's
+Wherever a product's, a category's or a manufacturer's text is shown outside its own page, the codes someone reads are
+taken out instead of being shown as typed: the search index and every search result's
 line, the category cards of the catalogue module, the manufacturers list, and a page's meta description, which is made
 from the text as written (`AlfaHelper::metaDescription()`).
 
-A code taken out is a name in lower case in braces, a letter followed by at least one more letter, digit or
-underscore, alone or followed by a space or an equals sign and what it says, or its closing form: `{afield 3}`,
-`{apayment}`, `{loadmodule mod_custom,Title}`, `{loadposition banner}`, `{/loadposition}` and `{emailcloak=off}`, an
-extension's own codes too. Text in braces that starts with a capital or a sign, such as `sizes {S M}` or `{ 3 }`, is
-the shop's own words and stays. One function does it, `AlfaHelper::withoutPluginTokens()`
-(`site/src/Helper/AlfaHelper.php`).
+Exactly these are taken out, in any case: the shortcodes (`afield`, `aproduct`, `apayment`, `ashipping`), Joomla's own
+tags (`field`, `fieldgroup`, `loadmodule`, `loadmoduleid`, `loadposition`, `emailcloak`) and the codes extensions
+declare on `onAlfaTextCodes` (see [Item and catalogue events](../events/item-and-catalogue-events.md#onalfatextcodes)).
+Each is taken out alone or followed by a space (a non-breaking one too) or an equals sign and what it says, and in its
+closing form: `{afield 3}`, `{apayment}`, `{loadmodule mod_custom,Title}`, `{loadposition banner}`, `{/loadposition}`,
+`{emailcloak=off}`. Any other text in braces stays as typed: `sizes {S M}`, `{ 3 }`, and the codes of an extension
+that declares none. The names are asked once a request. One function does it, `AlfaHelper::withoutPluginTokens()`,
+which hands the text to `PluginTokens::strip()` (`site/src/Helper/PluginTokens.php`).
 
 ## When it is used
 
