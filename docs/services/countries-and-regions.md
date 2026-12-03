@@ -32,16 +32,27 @@ request never asks `cdn.alfacommerce.gr`: the shop's places and their names are 
 ### The tree
 
 Every place sits inside one other place, its parent, or is a country, with no parent. A place can sit inside a country
-or inside any place of a country, so the tree takes the levels a shop needs: a country, its regions, the regions
-inside a region, the towns of a region. Staff add a place at any level with **New** and its **Parent Place**, and the
-list's regions come in at the level the list gives them, inside their country or inside their larger region.
+or inside a place of a country, so the tree takes the levels a shop needs: a country, its regions, the regions inside
+a region, the towns of a region. Staff add a place with **New**, choosing its **Parent Place**, and the list's regions
+come in at the level the list gives them, inside their country or inside their larger region.
 
-The shop reads a country and up to seven levels of places inside it. A place deeper than that is kept, but the checkout
-does not offer it and the list's filter **Inside the country** does not reach it; a price, a tax, a discount or a
-method matched to a buyer's place reads the place and the places above it, eight at most, nearest first.
+The shop reads the tree to a fixed depth, `PlaceTree::DEPTH`, 8: a country is level 1, and the places inside it are
+levels 2 to 9.
+
+| What | How deep it reads |
+|---|---|
+| The places the checkout offers (`PlaceTree::offered()`) | A published country and 7 levels inside it, levels 1 to 8 |
+| A place's own chain, the place and the places above it (`PlaceTree::placesFor()`) | 8 places at most, nearest first. A place at levels 1 to 8 reaches its country, one at level 9 or below does not; this chain is what its country and its codes, its currency, a price, a tax, a discount and a method matched to the buyer's place read |
+| The **Countries/Regions** list in its own order, its filter **Inside the country**, and the count of a country's regions | A country and 8 levels inside it, levels 1 to 9 |
+| Loading a country's regions, which finds the places already in the shop to keep them | 8 levels inside the country, levels 2 to 9 |
+
+A place deeper than these is kept, with its names and its addresses, and nothing refuses it as a parent. The checkout
+does not offer a place below level 8. A place at level 9 is still listed, filtered and counted. A place below level 9
+is not shown in the list's own order (it shows when the list is sorted by another column, such as the ID), the filter
+does not reach it, and the count leaves it out.
 
 A place takes its currency from above when it has none of its own: a place left on **From the parent place** takes
-the currency of the nearest place above it that has one, among the eight it reads (see **Default Currency** in
+the currency of the nearest place above it that has one, among the 8 places of its chain (see **Default Currency** in
 [The Countries/Regions screen](#the-countriesregions-screen)).
 
 ### The files of the list
@@ -167,21 +178,21 @@ place inside another carries a dash for each level above it. **Currency** is the
 another left on **From the parent place**, the currency it takes from above, in grey: "Euro, from the parent place". **ISO code** holds a country's two letters, or a region's
 ISO 3166-2 code. A badge after the name says where a place stands with the list: **Retired** (its title says since
 when the list no longer has it) or **Own**, a place that is not linked to the list. A place of the list carries no
-such badge. A country's row also shows how many places the shop has inside it, at every level, once it has any
+such badge. A country's row also shows how many places the shop has inside it, at levels 2 to 9, once it has any
 ("1 region", "12 regions"), as a link (**Show its regions**) to the list filtered to that country, and, when the list
 has regions for the country, its own **Load regions**. The row's parts
 are the layout `places.country`, and the tip the layout `places.tip`, which an administrator template overrides in
 `html/layouts/com_alfa/places/`.
 
 The list is in the order of the tree: each country by its name in the language of the screen, followed by the places
-inside it at every depth, the places of one parent by their ordering, then their name. The order is kept for each
+inside it down to level 9, the places of one parent by their ordering, then their name. The order is kept for each
 content language (`PlaceOrder`, in `#__alfa_places_tree`), so a page of thousands of places is read in one ordered
 read. A content language whose order was never made (a new shop, the update that brings it, a content language
 added) has it made by the background job `places.order` (see
 [Background work](../architecture/background-work.md)); until then the list shows the places in the order of their
 ids. Over the REST API, the list is in the order of the ids unless the request asks for another.
 
-The search finds a place by a part of its name, in the language of the screen, or by its code, at any depth:
+The search finds a place by a part of its name, in the language of the screen, or by its code, among the places the list shows (see [The tree](#the-tree)):
 
 - a whole code finds its place: a country by its two or three letters, a region by its ISO 3166-2 code;
 - a country's two letters followed by a hyphen, and the first characters of a code after it if you like, find the
@@ -190,7 +201,7 @@ The search finds a place by a part of its name, in the language of the screen, o
 - `id:12` finds one place.
 
 The filter **Inside the country** (**- Select a country -**, every country of the shop whatever its state) keeps every
-place inside the country chosen, at every level, and not the country itself. **Origin** keeps **From the list**,
+place inside the country chosen, at levels 2 to 9, and not the country itself. **Origin** keeps **From the list**,
 **Made in the shop** or **Retired from the list**.
 
 The form of a place is titled **Country/Region** (**New** opens it empty). Its first tab is named for what is open:
