@@ -118,7 +118,7 @@ every language the site speaks.
 
 ## Shipping: a free method by arrangement
 
-The request carries no shipping cost. Create a shipping method in **Shipment Methods** with the Standard plugin, name
+The request carries no shipping cost. Create a shipping method in **Shipping Methods** with the Standard plugin, name
 it **By arrangement** and set no cost on it: it charges nothing, so the request's total stays zero. The delivery and
 its cost, if any, are part of the offer you write. A product whose **Shipping methods** (its **Logistics** tab) are
 **Only these** must name it too: a cart is offered only the methods every product in it allows.

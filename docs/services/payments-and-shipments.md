@@ -345,7 +345,7 @@ line run are told the sentences alone, with no link and no button.
 
 **Unpublish.** Unpublishing, archiving or trashing a method changes no product's list, and it is warned of before it
 is made. The products whose lists would keep no published method are counted first, on the whole selection: when there
-are some, the **Shipment Methods** list changes nothing yet and says, as a warning, "Nothing was changed yet: taking
+are some, the **Shipping Methods** list changes nothing yet and says, as a warning, "Nothing was changed yet: taking
 what you chose out of the published shipping methods would leave 3 products with no published shipping method on their
 shipping lists, so they could not be shipped until one of their methods is published again or they are given another.
 Their lists stay as they are.", with **Show these products** and the button that sends the same change again,

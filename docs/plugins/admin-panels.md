@@ -247,7 +247,7 @@ Alfa's menu has a group at the top with no heading, then its headings in this or
 | Inventory | `COM_ALFA_MENU_INVENTORY` | 300 | Stock Locations (100), Stock Movements (200) |
 | Customers | `COM_ALFA_MENU_CUSTOMERS` | 350 | Users (100), Usergroups (200) |
 | Market | `COM_ALFA_MENU_MARKET` | 500 | Countries/Regions (100), Currencies (200), Taxes (300) |
-| Configuration | `COM_ALFA_MENU_CONFIG` | 600 | Payment Methods (100), Shipment Methods (200), Form Fields (300), Order Statuses (400) |
+| Configuration | `COM_ALFA_MENU_CONFIG` | 600 | Payment Methods (100), Shipping Methods (200), Form Fields (300), Order Statuses (400) |
 | System | `COM_ALFA_MENU_SYSTEM` | 900 | Notifications (300), Webhooks (350), Background (375), Tools (400) |
 
 To put your entry under one of Alfa's headings, pass that heading's key; leave the heading out to join the group at

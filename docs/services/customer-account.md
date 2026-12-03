@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: The customer's account
-description: "My orders, the order page, a guest's one order, cancelling, documents and ordering again: what each shows, who may open it, the settings, and what a template or an extension can change."
+description: "My orders, the order page, a guest's one order, cancelling, documents and ordering again: what each shows, who may open it, the settings, what a template or an extension can change, and what deleting a customer's account forgets and keeps."
 ---
 
 # The customer's account
@@ -173,6 +173,44 @@ logged in.
 In code, `Reorder::order(int $orderId): array` does it for the visitor's own cart and returns each line's outcome;
 `Reorder::sentences()` words them. Whose order it is, the caller asks first. It adds through
 `CartService::addCommand()` (see [Cart and checkout](./cart-and-checkout.md#cartservice)).
+
+## When a customer's account is deleted
+
+A customer's account is a Joomla user. When it is deleted, from Joomla's **Users** screen, over Joomla's REST route
+`DELETE v1/users/:id` or by a privacy request, the plugin **System - Alfa Commerce Sync** hands the account to one
+path, `AccountDeletion::forget()` (`administrator/src/Service/Customer/AccountDeletion.php`). It forgets the
+customer's own data and keeps what the shop's books need, in one transaction.
+
+**What goes:**
+
+- the customer's row (`#__alfa_users`), the one `v1/alfa/users` reads;
+- the saved addresses, except those an order names;
+- the carts, with their lines;
+- the record of the one-time action keys the account has used (`#__alfa_action_once`);
+- the account's place among the staff who receive an order status's e-mail (`#__alfa_orderstatus_recipients`).
+
+**What stays:**
+
+- **The orders.** Each keeps its customer as it recorded them, the name and the e-mail address. Its link to the
+  account, `id_user`, is cleared, so it reads as the order of a deleted account and can never point at another
+  account.
+- **An address an order names.** It stays as that order's record and is no longer the customer's.
+- **The credit account and its entries**, under the same number, the deleted user's id, with its balance. The account
+  keeps the holder's name and e-mail address as the Joomla account held them, and when the account was deleted (UTC).
+  It takes no new entry: the ledger refuses every entry on it, whatever asks for it. **Add credit**, **Deduct
+  credit** and **Pay from credit** on one of its orders say that the account was deleted and that its credit account
+  is kept for the books and takes no new entries. On the order screen, the credit movements of such an account read "Credit account
+  of Maria Papadopoulou (maria@example.com), whose account was deleted: it is kept for the books with a balance of
+  25,00 € and takes no new entries.", marked **Account deleted**. Over the REST API it reads at
+  `GET v1/alfa/credit-accounts/:id`, `:id` being the deleted user's id (see
+  [A customer's credit](../api/customers-and-configuration.md#a-customers-credit)). A credit account whose holder was
+  deleted before the account could keep these reads as a deleted account's too, with no name and no e-mail address.
+- **The rules, methods and price rows that name the account.** They keep naming it as staff set them, so they reach
+  nobody, and staff are told which ones in the bell (see [Notifications](./notifications.md)).
+
+When a statement of the transaction fails, nothing of it is changed, and the failure is written in the plugin's log,
+`alfa_sync.php` in Joomla's log folder.
+The Joomla account is deleted all the same: Joomla asks no extension before it deletes one.
 
 ## Templates
 

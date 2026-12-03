@@ -93,14 +93,14 @@ sends the token itself, as the header `X-Joomla-Token`, on every request.
   requests keep the ids of the records they create in collection variables of their own, and later folders read
   what earlier ones made.
 
-Run the collection against a test or demo shop only, never a live one. It creates records and removes them, places
-an order, issues its invoice on the shop's default invoice series (the shop needs one) and voids it. What the shop's
+Run the collection against a test or demo shop only, never a live one. It creates records and removes them, places an
+order, issues its invoice on the shop's default invoice series (the shop needs one) and voids it. What the shop's
 rules keep stays on record after a run: that order, cancelled, with its voided invoices and the card dispute recorded
 on its payment (won), its item, archived, and, in the trash, the category and the payment and shipping methods the
-order used. The two folders of an ERP's writes leave their products too, each with the stock it was given (a product
-holding stock is not deleted), the variant made on the product you name, and the value `g-<run>` of the field
-`erpVariantFieldId` names. The Webhooks folder sends its paused webhook one test, at an address on example.com, and
-deletes it.
+order used, and the credit account of the run's Joomla user, kept for the books once that user is deleted. The two
+folders of an ERP's writes leave their products too, each with the stock it was given (a product holding stock is not
+deleted), the variant made on the product you name, and the value `g-<run>` of the field `erpVariantFieldId` names.
+The Webhooks folder sends its paused webhook one test, at an address on example.com, and deletes it.
 
 ### How the folders are organised
 
@@ -612,7 +612,7 @@ The lists and what each offers:
 | `webhooks` | 1 (**Enable**) and 0 (**Pause**) | No | No |
 
 `users` and `usergroups` have none of them, and another resource answers 404. The permission of a payment or shipping
-method's list is "Payment Methods: Change State" or "Shipment Methods: Change State", a form field group's the form
+method's list is "Payment Methods: Change State" or "Shipping Methods: Change State", a form field group's the form
 fields', and a document type's or a series' "Sales Documents: Change State".
 
 ```bash
@@ -732,6 +732,24 @@ Two more rules:
   now stands, `state` 2 (archived), and `meta.note` saying that it was archived instead of deleted. The item stays,
   for the orders that hold it. An item without order history is deleted and answered 204.
 
+## Rate limits
+
+Alfa Commerce sets no rate limit. No route counts how many requests a token or an address sends over time, and no
+route answers 429 (Too Many Requests): each request is served when it comes, with the permissions of its token.
+Joomla's Web Services, which receive the request before Alfa Commerce does, count none either.
+
+What is bounded is how much one request does:
+
+| What | The bound | A request past it |
+|---|---|---|
+| A page of a list read by `page[offset]` | 100 records | Served with 100, and `meta.warnings` says so (`page_limit`) |
+| A page of `stockprices`, of the flat list of variants (`v1/alfa/combinations`) and of the stock records (`v1/alfa/inventory/stock`), read by `page[after]` | 1 to 1,000 records | 400 |
+| The records one Batch, Change status, Feature or Check-in names | 1,000 | 422 at `/cid`, nothing changed |
+| The units of one `PATCH v1/alfa/items/units` | 1 to 100 | 422, nothing written |
+| The matches one search of `v1/alfa/catalog/items` reads | 1,000 | The list is made from the first 1,000, and `meta.warnings` says so (`search_limit`) |
+| The work one `POST v1/alfa/tasks/:id/process` does on a job | 2 seconds | 202, with `Location` and `Retry-After: 5` |
+| The body of a route a plugin adds under `v1/alfa/ext/` | 1,048,576 bytes, or what the route declares, at most 8,388,608 | 413 (see [Adding routes to the REST API](../plugins/api-route-plugins.md#the-rules-of-a-route)) |
+
 ## Permissions
 
 Every route checks an Alfa Commerce permission, set under **Components**, **Alfa Commerce**, **Options**,
@@ -759,6 +777,25 @@ enabled token, and each extension endpoint's format and largest body. It opens f
 (which shows the counts), and from the Webhooks list's toolbar, for staff with the permission **Use Maintenance
 Tools**. See [The REST API's endpoints](../architecture/integrity-and-security.md#the-rest-apis-endpoints).
 
+## Joomla's own routes
+
+A few tasks are Joomla's, not Alfa Commerce's: its users and their groups, the files of its Media folders and a
+component's Options. Joomla's Web Services plugins add their routes at the same address, `api/index.php/v1/...`,
+and the same token is sent. Each asks Joomla's own permission, not one of Alfa Commerce's. The ones these pages and
+the Postman collection use:
+
+| Route | Added by | What it is used for here |
+|---|---|---|
+| `POST v1/users` | "Web Services - Users" | Makes a Joomla user. Alfa Commerce gives every new Joomla user its customer row by itself, so the user then reads at `v1/alfa/users`. The collection's Customers folder makes a registered user of the run's own with it. |
+| `DELETE v1/users/:id` | "Web Services - Users" | Deletes a Joomla user. Alfa Commerce then forgets the customer's own data (the customer row, the saved addresses no order names, the carts) and keeps what its books need: the orders, with their customer and no account link, and the credit account, read at `v1/alfa/credit-accounts/:id` (see [When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)). The collection removes the run's user with it. |
+| `POST v1/users/groups` | "Web Services - Users" | Makes a Joomla user group. Alfa Commerce gives every new group its customer group row (its price settings) by itself, read at `v1/alfa/usergroups`. The collection makes a group of the run's own under Registered with it. |
+| `DELETE v1/users/groups/:id` | "Web Services - Users" | Deletes a Joomla user group, refused while a discount, a tax, a payment or shipping method or price rows still name it alone (see [Customer groups](./customers-and-configuration.md#customer-groups)). The collection removes the run's group with it. |
+| `POST v1/media/files` | "Web Services - Media" | Uploads a file into Joomla's Media folders, before a record's `media` names its path (see [Pictures and files of a record](#writing)). The body is `path`, the folder's adapter and the file's place in it (`local-images:/drill.jpg` puts the file at `images/drill.jpg`), and `content`, the file's bytes in base64. It asks the Media component's Access Administration Interface (`core.manage`) and Create (`core.create`). |
+| `GET v1/config/com_alfa` | "Web Services - Config" | Reads Alfa Commerce's **Options** as stored. It asks Configure ACL & Options (`core.admin`) or Configure Options (`core.options`) of Alfa Commerce, and so does the `PATCH`. |
+| `PATCH v1/config/com_alfa` | "Web Services - Config" | Changes Alfa Commerce's **Options**: the keys sent replace the stored ones, the others are kept, and the Options form checks them. `{"rules": ...}` writes the **Permissions** tab, which needs Configure (`core.admin`) of Alfa Commerce and replaces the whole rule set (see [Permissions](#permissions)). |
+
+These plugins ship with Joomla. A route of a plugin that is disabled answers 404.
+
 ## Known limitations
 
 What Alfa Commerce does today that a program or a shop must allow for.
@@ -782,9 +819,6 @@ For plugin authors, see also the cart area in
 
 - Every field of every record with its type. The resource pages name the fields a read returns; the meaning of
   each is in the administrator form of the same record.
-- Joomla's own routes: those the collection uses for setup (`v1/users`, `v1/users/groups`) and those these pages
-  name (`v1/media/files`, `v1/config/com_alfa`). See Joomla's documentation.
-- Rate limits.
 - The routes of the administrator's own screens one by one: the dashboard, the setup checklist, Tools and Reset to
   default, the price and stock checks, the media and extensions tools, the bell's notifications, the outgoing
   notifications' consumers, the package and the API routes list. The collection has a request for
