@@ -38,7 +38,7 @@ There are two kinds of receiver, called **consumers**:
    tick the topics it is told of; each says when it is told.
 3. Save. The shop makes the webhook's **Signing secret** (64 hexadecimal digits) and shows it once, in the message
    above the screen. Copy it and give it to the receiving system at once: it is never shown again, and no screen, list
-   or API route returns it.
+   or read of the API returns it.
 4. Press **Send test** on the webhook's row in the Webhooks list. The shop posts one change of topic `ping`, signed like
    every request, and says what the receiving system answered: "The test was taken" with a 2xx, otherwise "The test was
    not taken" with the status and the start of the answer, or why nothing could be sent. Whatever stops a test is said
@@ -104,8 +104,10 @@ message also says what was chosen and until when:
 While an old secret still signs, **Stop the old secret now** under it on the Security tab stops it at once, without
 making another secret: for a planned change that turns out to be a leak.
 
-A secret is made, replaced and stopped on the Webhooks screen only: webhooks have no REST route, and no route makes,
-replaces or returns a webhook's secret.
+Over the REST API, webhooks are a resource of their own (`v1/alfa/webhooks`, under the Webhooks screen's
+permissions), with what the screen's buttons do: **New secret**, **Stop the old secret now**, **Send test**, and a
+webhook's deliveries with **Try again now**, **Retry** and **Discard**. The answer of a create, and of a new secret,
+carries the secret, that one time; no read returns it.
 
 ## The request
 

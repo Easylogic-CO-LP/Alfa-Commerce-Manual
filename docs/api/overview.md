@@ -28,8 +28,11 @@ The shop can also tell another system of its changes as they happen, without bei
 
 ## The Postman collection
 
-Every route but the six routes of a card dispute is in a Postman collection, with a test on each request. Use it to
-try the API by hand, or to check a shop's API route by route.
+The routes of the shop's records, of an order's lines, payments, refunds, coupons, parcels and status, of the
+variants, options and stock, and of the documents and the background work are in a Postman collection, with a test on
+each request. Use it to try the API by hand, or to check a shop's API route by route. What 2.3.0 adds for the buttons
+of the administrator screens (see [What the API can do](#what-the-api-can-do)), the webhooks, and the routes of a card
+dispute are not in it yet.
 
 ### Two ways to get it
 
@@ -161,13 +164,35 @@ The API is served by the administrator's models and by the services, the code be
 the rules of a save are the same. See
 [The services](../services/overview.md).
 
+## What the API can do
+
+The API follows one rule: what staff do on the administrator screens, a program can do over the API, through the
+same models and services, with the same permissions and the same refusals. Two things are left out on purpose: carts,
+which belong to a shopper's visit to the storefront, and **Clear everything** (Tools), which empties the shop.
+
+So beside reading and writing records, the API runs what the screens' buttons run. For a product: Save as Copy,
+generating its variants, its downloadable files, a field's visibility on it and the actions a field's plugin offers,
+and a preview of its prices. For a discount: the products it reaches, and its reach checked. For an order: its lines, payments, refunds, parcels, coupons, status,
+a payment from the customer's credit, its sales documents and their correction, and the actions a payment's or a
+parcel's plugin offers. For a customer: the credit and the addresses. For a sales document: void and replace. For
+the outgoing notifications: the webhooks, their secret, a test and their deliveries.
+
+**Batch.** A list that has a **Batch** button on its screen (products, categories, checkout fields) runs it over the
+API too, as one request: `POST v1/alfa/<resource>/batch` with the dialog's post as JSON, `{"cid": [12, 14], "batch":
+{...}}`, the records ticked and the dialog's fields by their names, every record and value named by its id. It is one
+mechanism for every list. The API's batch task (`RunsListBatch::batch()`) runs the administrator model's own
+`batch()`, the code the button runs, with its batch commands; and the webservices plugin adds the `/batch` route only
+to a resource whose model declares batch commands (`AlfaAdminModel::$batch_commands`, read by
+`AlfaAdminModel::hasBatch()` through `ApiBatch::modelName()`). A list that gains a **Batch** button gains the route with
+it. A batch asks the resource's **Edit** permission, names at most 1000 records, and answers 200 with `meta.batch`
+(the records, the fields run and what the commands said), 422 for a value the model refuses, at its pointer, with
+nothing written, or 409 with the sentence when the commands refuse the batch whole.
+
 ## The routes at a glance
 
-Alfa Commerce registers 154 routes (`plugins/webservices/alfa/src/Extension/Alfa.php`), each an address with the
-methods it answers, as the API routes page lists them, and after them the routes its plugins add under `v1/alfa/ext/`
-(see [Adding routes to the REST API](../plugins/api-route-plugins.md)).
-
-Twenty resources have the five standard routes: list, read one, create, change, delete.
+Each resource below has the five standard routes: list, read one, create, change, delete. The routes are registered in
+`plugins/webservices/alfa/src/Extension/Alfa.php`, and after them the routes plugins add under `v1/alfa/ext/` (see
+[Adding routes to the REST API](../plugins/api-route-plugins.md)).
 
 | Resource | Address under `v1/alfa/` | Page |
 |---|---|---|
@@ -191,6 +216,7 @@ Twenty resources have the five standard routes: list, read one, create, change, 
 | Stock locations | `locations` | [Customers and configuration](./customers-and-configuration.md) |
 | Orders | `orders` | [Orders](./orders.md) |
 | Order statuses | `orderstatuses` | [Orders](./orders.md) |
+| Webhooks | `webhooks` | [Outgoing notifications](./notifications.md) |
 
 The five standard routes of a resource, with `items` as the example:
 
@@ -202,24 +228,26 @@ The five standard routes of a resource, with `items` as the example:
 | `PATCH v1/alfa/items/:id` | Changes a record |
 | `DELETE v1/alfa/items/:id` | Deletes a record |
 
-Fifty-four more routes are single purpose; three of them answer both `PATCH` and `DELETE` on one address:
+The other routes are single purpose:
 
-| Group | Routes | Page |
-|---|---|---|
-| The storefront's view of an item | 2, read only | [Catalogue](./catalogue.md#the-storefronts-view) |
-| An order's payments and parcels | 2, read only | [Orders](./orders.md#reading-an-orders-payments-and-parcels) |
-| Operations on an order | 20 | [Orders](./orders.md#operations-on-an-order) |
-| The prices and stock of many units | 1 | [Catalogue](./catalogue.md#many-units-in-one-request) |
-| The light list of stock and prices | 1, read only | [Catalogue](./catalogue.md#the-light-list-of-stock-and-prices) |
-| A product's variants | 5 | [Variants and stock](./variants.md#variants) |
-| An item field's values | 4 | [Variants and stock](./variants.md#item-field-values) |
-| A product's options and specifications | 6 | [Variants and stock](./variants.md#options-and-specifications) |
-| Stock adjustments | 1 | [Variants and stock](./variants.md#stock-adjustments) |
-| Stock records | 1, read only | [Variants and stock](./variants.md#stock-records) |
-| Stock movements | 1, read only | [Customers and configuration](./customers-and-configuration.md#stock-movements) |
-| Sales documents | 5 | [Documents and tasks](./documents-and-tasks.md) |
-| Document types | 2, read only | [Documents and tasks](./documents-and-tasks.md#document-types) |
-| Tasks | 3 | [Documents and tasks](./documents-and-tasks.md#tasks) |
+| Group | Page |
+|---|---|
+| The storefront's view of an item (read only) | [Catalogue](./catalogue.md#the-storefronts-view) |
+| An order's payments and parcels (read only) | [Orders](./orders.md#reading-an-orders-payments-and-parcels) |
+| Operations on an order | [Orders](./orders.md#operations-on-an-order) |
+| The prices and stock of many units | [Catalogue](./catalogue.md#many-units-in-one-request) |
+| The light list of stock and prices (read only) | [Catalogue](./catalogue.md#the-light-list-of-stock-and-prices) |
+| A product's variants | [Variants and stock](./variants.md#variants) |
+| An item field's values | [Variants and stock](./variants.md#item-field-values) |
+| A product's options and specifications | [Variants and stock](./variants.md#options-and-specifications) |
+| Stock adjustments | [Variants and stock](./variants.md#stock-adjustments) |
+| Stock records (read only) | [Variants and stock](./variants.md#stock-records) |
+| Stock movements (read only) | [Customers and configuration](./customers-and-configuration.md#stock-movements) |
+| Sales documents | [Documents and tasks](./documents-and-tasks.md) |
+| Document types (read only) | [Documents and tasks](./documents-and-tasks.md#document-types) |
+| Tasks | [Documents and tasks](./documents-and-tasks.md#tasks) |
+| A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md) |
+| The buttons of the screens and a list's batch | [What the API can do](#what-the-api-can-do) |
 
 ## The shape of an answer
 
@@ -581,3 +609,7 @@ For plugin authors, see also the cart area in
 - Joomla's own routes: those the collection uses for setup (`v1/users`, `v1/users/groups`) and those these pages
   name (`v1/media/files`, `v1/config/com_alfa`). See Joomla's documentation.
 - Rate limits.
+- The routes 2.3.0 adds for the buttons of the screens, field by field: a product's copy, generated variants,
+  downloads, field visibility and actions, price preview, a discount's reach, an order's credit payment, documents,
+  correction and plugin actions, a customer's credit and addresses, a document's replacement, and the webhooks. Until
+  their pages are written, the docblocks of their controllers in `api/src/Controller/` describe each.
