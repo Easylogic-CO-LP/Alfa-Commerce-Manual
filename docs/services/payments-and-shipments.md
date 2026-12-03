@@ -116,6 +116,7 @@ order's lock, and again just before the provider is asked:
 | The order | Otherwise the buyer reads |
 |---|---|
 | is there and not in the trash | "This payment link is not valid." |
+| is in a shop that sells online (**Options**, **Cart**, **Online sales** is not **Catalogue only**) | "This shop shows its catalogue only. Products cannot be ordered online." (403) |
 | still owes money | "This order has nothing left to pay." |
 | is neither in the cancelled nor in the completed family of statuses | "This order can no longer be paid." |
 | holds no payment authorised at a provider | "A payment of this order is still being processed. Please check again later." |
@@ -149,6 +150,7 @@ request without the form token sends nothing. What the operator reads:
 | Mail switched off for the site | "The payment link was not sent: sending mail is switched off for the site (Global Configuration, Send Mail: No)." |
 | The order names no customer address | "The payment link was not sent: the order has no customer e-mail address." |
 | The mail could not be sent | "The payment link was not sent:" and the mailer's error |
+| The shop shows its catalogue only | "The payment link was not sent: the shop shows its catalogue only (Options, Cart, Online sales), so no order can be paid online." |
 | The order may no longer be paid | "The payment link was not sent:" and the reason (the order owes nothing, its status is cancelled or completed, a payment is authorised, a refund is not settled (said for an undecided dispute too), its payment method cannot be paid again online, it is in the trash) |
 
 A sent link, and one handed over with no answer, is written to Joomla's User Actions Log under Alfa Commerce: who sent

@@ -1311,7 +1311,7 @@ The savings (`savings`), all without tax:
 | `basis` | string | Always `tax_excluded` |
 | `total_amount`, `total_formatted` | decimal text, string | What the discounts save for the quantity: `base_total` less `subtotal`; `"0.00"` without a discount |
 | `price_amount`, `price_formatted` | decimal text, string | The same for one piece |
-| `percent` | decimal text | What the shopper saves, in percent, from the price with tax before discounts to `total`, at most two decimals (`"10"`, `"52.49"`) |
+| `percent` | decimal text | The rate the discounts took, in percent, at most two decimals, measured on the exact price with tax before any discount and after every discount, before either is rounded: one 10 percent rule reads `"10"`, rules combined in one pool the sum of their rates, rules one after another what they come to together (`"19"` for 10 percent then 10 percent), a fixed amount its exact share of the price |
 | `has_discount` | boolean | Whether a discount rule applies |
 
 The discounts (`discounts`):

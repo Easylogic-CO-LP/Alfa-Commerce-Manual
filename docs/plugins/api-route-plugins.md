@@ -560,8 +560,10 @@ curl -H "X-Joomla-Token: <the account's token>" https://shop.example/api/index.p
 {"hello":"My shop","account":"example-connection"}
 ```
 
-The route answers in its one format, `application/json`, so the request needs no `Accept` header. A JSON:API route
-(the default format) answers `curl -H "Accept: application/vnd.api+json" ...` with a JSON:API document. Without the
+The route answers in its one format, `application/json`, so the request needs no `Accept` header. It also takes
+`Accept: application/vnd.api+json`, the header an integrator sends to the whole API, and answers the same JSON, its
+errors too; a type it takes neither way answers 406. A JSON:API route (the default format) answers
+`curl -H "Accept: application/vnd.api+json" ...` with a JSON:API document. Without the
 token the answer is 401; with an account that lacks `alfa.example.hello`, 403.
 
 ## The rules of a route
@@ -581,7 +583,7 @@ routes** page lists the refused ones with their rule, and listing them writes ea
 | Controller | `<element>.<task>`: the task (`hello`, `displayList` and the others) is what `getTask()` gives the plugin. |
 | `component` | Required: `com_alfa`. |
 | `alfa_permission` | Required: `alfa.<element>.<word>`, a permission the plugin declares with `onAlfaGetAccessActions`. |
-| `format` | Optional, a list of one media type: `application/vnd.api+json` (the default, a JSON:API answer), `application/json` (plain JSON in the plugin's own shape) or any other `type/subtype` (bytes of that type). |
+| `format` | Optional, a list of one media type: `application/vnd.api+json` (the default, a JSON:API answer), `application/json` (plain JSON in the plugin's own shape) or any other `type/subtype` (bytes of that type). The route takes `Accept: application/vnd.api+json` too, whatever it declares, and answers in its own format. |
 | `alfa_max_body` | Optional: the largest body the route takes, from 1 to 8,388,608 bytes; 1,048,576 when not given. |
 | `public` | Only `false`. Every route takes the Joomla API token. |
 | Other keys | None. |
@@ -666,7 +668,7 @@ background work (below).
 | No installed, enabled plugin of that element, one whose Access is not Public, one whose element is a name of Alfa Commerce's own, or no route that matches | 404 | Joomla |
 | The plugin has no `onAlfaBeforeApiRoute()` method, so it adds no routes | 404 | Joomla |
 | The plugin has no `onAlfaApiRequest()` method | 404, and a warning naming the route in `com_alfa_api.php` | Alfa Commerce |
-| No `Accept` header | Answered in the route's one format. A core address still answers 406: send `Accept: application/vnd.api+json` or `*/*` | Alfa Commerce |
+| No `Accept` header, `*/*`, the route's own type or `application/vnd.api+json` | Answered in the route's one format, its errors too. Any other type answers 406. A core address without an `Accept` header still answers 406: send `Accept: application/vnd.api+json` or `*/*` | Alfa Commerce |
 | No token, a wrong token, an account outside the token plugin's groups or without Web Services Login | 401, in every format | Joomla |
 | The account lacks the route's permission | 403 | Alfa Commerce |
 | A body larger than the route takes | 413 | Alfa Commerce |

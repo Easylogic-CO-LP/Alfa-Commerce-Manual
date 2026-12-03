@@ -691,7 +691,7 @@ The answer is 200, shortened:
 | `total_price_tax_excl`, `total_price_tax_incl`, `custom_total_tax_excl`, `custom_total_tax_incl`, `payable_unit`, `stated_unit_tax_excl`, `stated_unit_tax_incl`, `unit_price_tax_excl`, `unit_price_tax_incl` | decimal text or null | Whenever something changes. Money and units at eight places (`"19.90000000"`); null where the line has no such figure |
 | `custom_unit_price_tax_incl` | decimal text or null | When the body sends `custom_unit_price_tax_incl`, and on a new line: your own unit price, null for none |
 | `base_total_tax_excl`, `base_total_tax_incl`, `reference_total_tax_excl`, `reference_total_tax_incl`, `discount_amount_tax_excl`, `discount_amount_tax_incl`, `original_product_price` | decimal text or null | Whenever something changes, at eight places, except one case: your own price set on a line whose product can no longer be priced as it was sold, when the line's stored `base_total_tax_excl` is null |
-| `discount_percent` | decimal text | As the columns above. The discount in percent, with no padding zero (`"10"`) |
+| `discount_percent` | decimal text | As the columns above. The discount in percent, with no padding zero (`"10"`); for a line placed from the cart, the rate the cart showed beside the saving |
 | `tax_rate`, `tax_name` | decimal text, string | When the line is priced again: a new line, or `custom_unit_price_tax_incl` sent on a line whose product can still be priced as it was sold. The rate with no padding zero (`"24"`) and the applied tax's name, `""` for none |
 | `id_combination`, `name`, `sku`, `gtin`, `mpn`, `weight` | integer or null, string, string, string, string, decimal text | When the line is priced again and its combination changes, and on every new line: the combination (null for a product with none), the name in every language as JSON text, the codes (`""` for none) and the weight in kilos with no padding zero |
 | `id_item`, `id_order` | integer | On a new line only: the product and the order |
@@ -808,7 +808,7 @@ delivered. `meta.message` is the screen's sentence.
 | Answer | When |
 |---|---|
 | 404 | The order does not exist |
-| 409 | The order is not one its customer may pay again: "The payment link was not sent:" and the reason (the order owes nothing, its status is cancelled or completed, a payment is authorised and not captured, a refund or a card dispute is not settled, its payment method cannot be paid again online, it is in the trash) |
+| 409 | The order is not one its customer may pay again: "The payment link was not sent:" and the reason (the shop shows its catalogue only, the order owes nothing, its status is cancelled or completed, a payment is authorised and not captured, a refund or a card dispute is not settled, its payment method cannot be paid again online, it is in the trash) |
 | 409 | Sending mail is switched off for the site, or the order has no customer e-mail address, with the screen's sentence |
 | 502 | The mail could not be sent: "The payment link was not sent:" and the mailer's error |
 

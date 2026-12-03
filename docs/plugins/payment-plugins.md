@@ -191,7 +191,8 @@ public function supportsPayAgain(): bool
 }
 ```
 
-Core offers Pay now, and lets staff send the payment link, only while the order is there and not in the trash, still
+Core offers Pay now, and lets staff send the payment link, only while the shop sells online (not **Catalogue only**),
+the order is there and not in the trash, still
 owes money (`amountToCollect()`), is neither in the cancelled nor in the completed family of statuses, holds no
 payment authorised at a provider, no refund that is not settled and no dispute the bank has not decided, its payment
 method is published, and its gateway is available and answers `supportsPayAgain()` with `true`. This is checked again

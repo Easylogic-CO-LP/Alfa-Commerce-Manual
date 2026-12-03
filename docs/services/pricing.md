@@ -193,6 +193,12 @@ A stage is "before tax" or "after tax" (the discount's **Apply before tax**, **B
 Two 10 percent discounts on 100.00 show the difference. Combined, they are one 20 percent, and 80.00 is left. One after
 another, the first takes 10.00 and the second takes 10 percent of 90.00, and 81.00 is left.
 
+The percent shown beside a saving (on a card, the product page, the cart, the cart module, the catalogue module and an
+order line placed from the cart) is the rate the discounts took, measured on the exact price with tax before any
+discount and after every discount, before either is rounded (`PriceResult::getSavingsPercent()`). A single 10 percent
+rule reads 10%, the two combined above read 20%, the two one after another 19%, and a fixed amount its exact share of
+the price: 2.00 off 25.338 reads 7.89%. A sale reads its share of the price it replaces.
+
 Limits that always hold:
 
 - A percentage is never above 100 and never below 0. A negative discount never becomes a surcharge.
@@ -469,7 +475,7 @@ Other readers:
 | Method | Meaning |
 |---|---|
 | `hasDiscount(): bool` | Whether a discount took money from the line |
-| `getSavingsPercent(): float` | The saving as a percentage, two decimals |
+| `getSavingsPercent(): float` | The rate the discounts took, two decimals, measured on the exact amounts before rounding (see [When several discounts or taxes apply](#when-several-discounts-or-taxes-apply-the-behaviour)) |
 | `getSavingsPercentBreakdown(): array` | The same by stage: `before_tax`, `after_tax`, `total` |
 | `getQuantity(): int`, `getCurrency(): Currency` | The quantity and the currency of the line |
 | `getDiscounts(): DiscountSummary`, `getTaxes(): TaxSummary`, `getBreakdown(): PriceBreakdown` | The rules that applied and the steps of the calculation |
@@ -844,7 +850,8 @@ One stored row is the price of:
 | The period | `valid_from` | When the row starts to apply. `valid_until` is its end, empty for "no end". |
 
 Each row stores the same figures the price settings name: `base_price`, `discount_amount`,
-`base_price_with_discounts`, `tax_amount`, `base_price_with_tax`, `final_price` and `discount_percent`. They are the
+`base_price_with_discounts`, `tax_amount`, `base_price_with_tax`, `final_price` and `discount_percent`
+(`getSavingsPercent()`, the rate the card shows). They are the
 price of one piece at the quantity the item opens with, its minimum quantity, as its card prints it. A unit with no
 valid price (no price row applies) has empty figures; an explicit price of 0 is the figure 0. The "save at least"
 filter and the sort by saving compare the saving each shopper's card shows first (`PriceSettings::netSaving()`): the

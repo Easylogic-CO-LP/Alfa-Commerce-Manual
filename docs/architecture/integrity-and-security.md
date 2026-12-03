@@ -262,7 +262,7 @@ their priority, the highest first. How a plugin adds a tool is on
 There is no "About" tab on Tools. **About** is a tab of Alfa's Options (`administrator/src/Field/AboutField.php`).
 It shows who made Alfa Commerce, which release is installed, what it runs on and which Alfa extensions are present.
 
-**Reset to default** gives Alfa's Options back the values an installation writes, rebuilds the price display of every
+**Reset to default** gives Alfa's Options back the values an installation writes, the defaults of the Options form (`administrator/config.xml`), rebuilds the price display of every
 customer group from them, and keeps the shop's own choices: the download store's place, the delivery destination's
 mapping, the default currency, and which menu items the setup created. It leaves nothing to run by hand: a reset of
 what makes a product new is followed as an Options save is (see [Pricing](../services/pricing.md#when-it-is-rebuilt)),

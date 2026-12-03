@@ -103,8 +103,11 @@ later from the tour menu.
 **Options**, **Cart**, **Online sales**: **Catalogue only** shows the products with their details, images and stock,
 and every product field as a plain list of its options, with nothing to choose, no prices and no add to cart. The cart
 page shows a sentence instead of the cart, the cart module shows nothing, and the cart and the checkout refuse every
-change and every order. Orders you take in the administrator or over the REST API, and orders already placed, are not
-affected. The catalogue API publishes prices as null. Switching online sales on or off, by the Options, Reset to
+change and every order. Orders you take in the administrator or over the REST API, and orders already placed, are
+kept, but no order is paid online: **Pay now** is offered nowhere (the order's confirmation page, its page in the
+customer's account, the order e-mail), staff's **Send payment link** is refused with "The payment link was not sent:
+the shop shows its catalogue only (Options, Cart, Online sales), so no order can be paid online.", and a Pay now link
+sent earlier answers 403, "This shop shows its catalogue only. Products cannot be ordered online." The catalogue API publishes prices as null. Switching online sales on or off, by the Options, Reset to
 default or Clear everything, drops the pages Joomla's page cache stored, so visitors see the shop as it is now. It
 does not reach another extension's page cache, a server's or a CDN's cache, or the pages browsers keep under Joomla's
 Use Browser Caching: each is purged by its own means.

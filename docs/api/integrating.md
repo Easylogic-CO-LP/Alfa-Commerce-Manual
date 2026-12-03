@@ -54,7 +54,9 @@ Accept: application/vnd.api+json
 - the token, as `X-Joomla-Token: YOUR_TOKEN` or as `Authorization: Bearer YOUR_TOKEN` (Joomla reads `Authorization`
   first);
 - `Accept: application/vnd.api+json`, or `*/*`: a request without an `Accept` header, or with one that does not take
-  `application/vnd.api+json` (`application/json` alone), is answered 406;
+  `application/vnd.api+json` (`application/json` alone), is answered 406. Every address takes this header, a route an
+  extension adds under `v1/alfa/ext/` too, which answers in its own format (see
+  [Adding routes to the REST API](../plugins/api-route-plugins.md));
 - on a write, the body as JSON.
 
 ## Receiving the shop's changes
