@@ -292,6 +292,8 @@ Commerce. It listens only to Joomla's own events and does the work that has to h
 | An API request has been answered | Runs waiting background work for a moment. |
 | Joomla's page cache asks | Keeps the cart page, and every page of a visitor who has a cart, typed checkout details, or a currency or a place of their own in the session, out of the cache. The pages that show a visitor's own data also keep themselves out of the cache without this plugin; what only this plugin does is keep such a visitor from being given a page stored for another visitor. |
 | An administrator page starts | Loads the texts of Alfa's guided tours, and on Joomla's own screens the script an Alfa tour needs to step through them. |
+| A text runs Joomla's content plugins (`onContentPrepare`), anywhere on the site | Draws the shop's variables in it, `{afield 3}`, `{aitem 12}` and the others, with the product's own data. See [Variables in texts](../services/text-variables.md). |
+| An editor of the administrator is set up (`onEditorButtonsSetup`) | Adds the buttons **Product field** and **Alfa product**, which put a variable where the cursor is. |
 | A site menu item is saved or deleted, a payment or shipping plugin is saved from its form, Alfa's Options are saved, or a staff member completes, skips or puts off one of Alfa's guided tours | Has the setup checklist checked again. Also when a payment or shipping plugin is enabled or disabled from the Plugins list. A save of the Options that changes what the shop's search covers (the search settings of the Options) asks the shop's search index for a new build. |
 | Clear everything is running (maintenance) | Leaves the Alfa modules out of pages, refuses a save of Alfa's Options, and tells staff on other screens. |
 | An Alfa plugin or package is about to be uninstalled | Says that its data stays. See [the installer gate](./overview.md#the-installer-gate). |
@@ -307,10 +309,12 @@ the storefront and the administrator pages outside Alfa Commerce no longer start
 only from Alfa Commerce's own administrator pages, the Background screen, the cron command and the web-cron address,
 and a language pack installed meanwhile takes effect only after **Language tables** is run on the Maintenance tab of
 Tools. Staff
-who may manage plugins get a link to the plugin.
+who may manage plugins get a link to the plugin. The warning does not name it, but the shop's variables stop too: every
+text shows them as typed, and the editors have no **Product field** or **Alfa product** button.
 
 The plugin must also run for visitors who are not logged in. Enabled with an Access that they do not hold (a level
-other than Public or Guest), Joomla does not run it for them, and its page cache rule does not apply to them. See
+other than Public or Guest), Joomla does not run it for them, its page cache rule does not apply to them, and they read
+the shop's variables as typed. See
 [Caches](../architecture/caches.md#the-page-cache-rule).
 
 The warnings:

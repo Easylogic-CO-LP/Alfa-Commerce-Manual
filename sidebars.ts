@@ -125,6 +125,7 @@ const sidebars: SidebarsConfig = {
             'services/products',
             'services/labels',
             'services/product-page',
+            'services/text-variables',
             'services/listing',
           ],
         },

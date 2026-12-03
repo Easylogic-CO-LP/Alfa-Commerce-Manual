@@ -468,8 +468,9 @@ receives):
 - as **Options**, **Search** declares: its alias and the aliases of its values, brand and categories, its brand, its
   categories, its short description, its full description, and its meta title and meta description.
 
-Descriptions are cleaned text, at most 4000 characters a text: markup is removed, and so are the tokens of content
-plugins (such as `{alfafield colour}` or `{loadmodule ...}`), so a search for "alfafield" finds no product by them.
+Descriptions are cleaned text, at most 4000 characters a text: markup is removed, and so are the shop's variables and
+the tokens of Joomla's content plugins (such as `{afield 3}` or `{loadmodule ...}`), so a search for "afield" finds no
+product by them.
 Every product is kept, whatever its state: the storefront reads only the published ones, and the Items list reads them
 all. Publishing, unpublishing, archiving or trashing a product changes none of its words; a deleted product loses
 them.

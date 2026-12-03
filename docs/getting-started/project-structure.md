@@ -60,13 +60,10 @@ Alfa-Commerce/
 │   ├── alfa-shipments/standard/     # The reference shipping plugin
 │   ├── alfa-form-fields/            # text, textarea, tel, choice, country (Text, Textarea, Phone, Choice, Country)
 │   ├── alfa-item-fields/choice/     # The reference item field (Choice)
-│   ├── content/alfafields/          # {alfafield key}: a product's specification values inside a text
-│   ├── content/alfaitems/           # {alfaitem 12}, {alfacategory 5}: product cards inside a text
-│   ├── editors-xtd/alfafields/      # The editor button Product field, which writes {alfafield key}
-│   ├── editors-xtd/alfaitems/       # The editor button Alfa product, which writes {alfaitem} and {alfacategory}
 │   ├── webservices/alfa/            # Registers the REST API's routes
 │   ├── console/alfa/                # Console commands (alfa:tasks:run, alfa:tasks:prune, alfa:inventory:audit)
-│   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts)
+│   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts); draws the
+│                                    # variables of a text and adds the editor buttons
 │
 ├── modules/
 │   ├── mod_alfa_cart/          # Cart
@@ -127,8 +124,6 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | Shipping plugins | `Alfa\Plugin\AlfaShipments\{PluginName}\Extension` |
 | Form field plugins | `Alfa\Plugin\AlfaFormFields\{PluginName}\Extension` |
 | Item field plugins | `Alfa\Plugin\AlfaItemFields\{PluginName}\Extension` |
-| Content plugin | `Alfa\Plugin\Content\Alfafields` |
-| Editor button plugin | `Alfa\Plugin\EditorsXtd\Alfafields` |
 | System plugin | `Alfa\Plugin\System\Alfasync` |
 | Web services plugin | `Alfa\Plugin\WebServices\Alfa` |
 | Console plugin | `Alfa\Plugin\Console\Alfa` |
@@ -156,7 +151,7 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | `administrator/src/Event/` | Every event class, in 25 folders by area |
 | `administrator/src/View/` | One folder per administrator screen: a list and its record, such as `Labels` and `Label` or `Pagesections` and `Pagesection`, and the screens of their own, such as `Priceaudit` (the price check), `Inventoryaudit` (the inventory audit), `Tasks` (the **Background** screen), `Outbound` (the outgoing notifications), `Webhookdeliveries` (a webhook's deliveries) and `Apiroutes` (the API routes) |
 | `administrator/src/Service/Order/` | Orders: `OrderCreator`, `Transition`, `PaymentLedger`, `ShipmentLedger` |
-| `administrator/src/Service/Catalog/` | The catalogue: who may see what, saving a product (`ItemWriteService`), its labels, sections and shipping methods, and the figures of the Items list's Price column (`ItemListPrices`) |
+| `administrator/src/Service/Catalog/` | The catalogue: who may see what, saving a product (`ItemWriteService`), its labels, sections and shipping methods, the figures of the Items list's Price column (`ItemListPrices`), and how a variable in a text is written and read (`TextTokens`) |
 | `administrator/src/Service/Pricing/` | A discount's reach and its products and exclusions (`DiscountReach`, `DiscountUnits`, `DiscountExclusions`), and the price check (`PriceAudit`) |
 | `administrator/src/Service/Search/` | Search and its engines, and the shop's own search index (`WordIndex`, `WordMatcher`, `WordIndexProvider`, `WordIndexProjection`) |
 | `administrator/src/Service/Stored/` | Stored results: what a shop-wide check last found, kept by its background job (`StoredResult`, `StoredResultJob`) |
@@ -166,7 +161,8 @@ Alfa Commerce follows PSR-4 autoloading with Joomla's namespace conventions:
 | `administrator/src/Service/Place/` | Countries and regions: the list the package carries and its files on `cdn.alfacommerce.gr` (`PlaceDataset`), the list applied to the shop's places and a country's regions loaded (`PlaceImport`), and the places customers' addresses hold (`AddressPlaces`). See [Countries and regions](../services/countries-and-regions.md). |
 | `administrator/files/places/` | The list of countries the package carries, with their English names, and the manifest that names every file of the list, here and on `cdn.alfacommerce.gr` |
 | `site/src/Service/Place/PlaceTree.php` | The tree of places as the shop reads it: a place's chain, its country, its name in each language |
-| `site/src/Service/Catalog/` | The storefront's related products, labels (`Labels`), a field's values inside a text (`SpecificationValues`) and the product cards a text names (`ProductCards`) |
+| `site/src/Service/Catalog/` | The storefront's related products, labels (`Labels`), and what a text's variables show: a field's values (`FieldValues`), a product's details (`ProductDetails`), the payment and shipping methods (`ProductMethods`) and the product cards (`ProductCards`) |
+| `site/src/Service/Content/TextVariables.php` | Draws the variables of a text with the layouts `site/layouts/tokens/` (see [Variables in texts](../services/text-variables.md)) |
 | `administrator/layouts/`, `site/layouts/` | The component's layouts. Each is rendered as Joomla renders a component's layouts, by its component (`com_alfa`) and its client, so a template overrides it at `html/layouts/com_alfa/<folder>/<name>.php`: the administrator template one of `administrator/layouts` (the Dashboard's cards, the inline editors, the price figures and the action buttons a plugin falls back to among them), the site template one of `site/layouts`, wherever it is drawn (in another component's page or a module too). The order e-mails' layouts are read from the default administrator template: see [Order e-mails](../architecture/order-emails.md#overriding-from-a-template). |
 | `administrator/sql/install.mysql.utf8.sql` | The complete database schema |
 | `plugins/webservices/alfa/src/Extension/Alfa.php` | The REST API's routes |
