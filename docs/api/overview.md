@@ -188,11 +188,18 @@ the dialog's fields by their names, every record and value named by its id. It i
 mechanism for every list. The API's batch task (`RunsListBatch::batch()`) runs the administrator model's own
 `batch()`, the code the button runs, with its batch commands; and the webservices plugin adds the `/batch` route only
 to a resource whose model declares batch commands (`AlfaAdminModel::$batch_commands`, read by
-`AlfaAdminModel::hasBatch()` through `ApiBatch::modelName()`). A list that gains a **Batch** button gains the route with
+`AlfaAdminModel::hasBatch()` through `ApiListActions`). A list that gains a **Batch** button gains the route with
 it. A batch asks the resource's **Edit** permission, names at most 1000 records, and answers 200 with `meta.batch`
 (the records, the fields run and what the commands said), 422 for a value the model refuses, at its pointer, with
 nothing written, or 409 with the sentence when the commands refuse the batch whole. The fields of each dialog are in
 [Batch](#batch).
+
+**Change status, Feature and Check-in.** A list's **Publish**, **Unpublish**, **Archive** and **Trash** (its Change
+status), its **Feature** and **Unfeature**, and its **Check-in** run over the API the same way, by the records ticked:
+`POST v1/alfa/<resource>/state`, `/featured` and `/checkin`. One class, `ApiListActions`, reads from the resource's
+record model which of these buttons its list has, and the webservices plugin registers the routes of those alone, so a
+list that gains a button gains its route. Each runs the model method the button runs, with the permission the button
+asks. See [Change status, Feature and Check-in](#change-status-feature-and-check-in).
 
 ## The routes at a glance
 
@@ -262,6 +269,8 @@ The other routes are single purpose:
 | A document's Void and Replace | [Documents and tasks](./documents-and-tasks.md#void-and-replace) |
 | A webhook's secret, test and deliveries | [Outgoing notifications](./notifications.md#webhooks-over-the-rest-api) |
 | A list's Batch | [Batch](#batch) |
+| A list's Change status, Feature and Check-in | [Change status, Feature and Check-in](#change-status-feature-and-check-in) |
+| A checkout field's visibility in a section, as the list's chip sets it | [Change status, Feature and Check-in](#a-checkout-fields-visibility) |
 
 ## The shape of an answer
 
@@ -571,19 +580,87 @@ Refused with 422 at its pointer, nothing written:
 A key the dialog does not have is named in `meta.warnings` (`not_a_field`) and left out. A batch the commands refuse
 whole answers 409 with their sentence.
 
+### Change status, Feature and Check-in
+
+A list's status buttons run over the API by the records ticked, every record named by its id, each through the model
+method the button runs, with the permission the button asks:
+
+| Route | The list's buttons | Body | Permission |
+|---|---|---|---|
+| `POST v1/alfa/<resource>/state` | **Publish** 1, **Unpublish** 0, **Archive** 2, **Trash** -2, as the list offers them (`AdminModel::publish()`) | `{"cid": [12, 14], "state": 0}` | The list's Change State, for example "Items: Change State" (`alfa.items.edit.state`) |
+| `POST v1/alfa/<resource>/featured` | **Feature** 1, **Unfeature** 0 (the model's `featured()`) | `{"cid": [12, 14], "featured": 1}` | The list's Change State |
+| `POST v1/alfa/<resource>/checkin` | **Check-in**: the edit locks left on the records released (`AlfaAdminModel::checkin()`); a record locked by someone else only for a user who may use Global Check-in, as on the list | `{"cid": [12, 14]}` | The list's Edit, for example "Items: Edit" (`alfa.items.edit`) |
+
+The lists and what each offers:
+
+| Resource | `state` takes | `/featured` | `/checkin` |
+|---|---|---|---|
+| `items`, `categories`, `manufacturers` | 1, 0, 2, -2 | Yes | Yes |
+| `labels`, `pagesections`, `itemfields`, `currencies`, `taxes`, `discounts`, `places`, `paymentmethods`, `shipmentmethods`, `formfields`, `orderstatuses` | 1, 0, 2, -2 | No | Yes |
+| `cartrules`, `formfieldgroups` | 1, 0, -2 | No | Yes |
+| `orders` | -2 (**Trash**) and 1 (**Restore**) | No | Yes |
+| `locations`, `documenttypes`, `documentseries` | 1, 0 | No | No |
+| `webhooks` | 1 (**Enable**) and 0 (**Pause**) | No | No |
+
+`users` and `usergroups` have none of them, and another resource answers 404. The permission of a payment or shipping
+method's list is "Payment Methods: Change State" or "Shipment Methods: Change State", a form field group's the form
+fields', and a document type's or a series' "Sales Documents: Change State".
+
+```bash
+curl -X POST -H "X-Joomla-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
+  "https://your-shop.example/api/index.php/v1/alfa/items/state" \
+  -d '{"cid": [12, 14], "state": 0}'
+```
+
+The answer is 200 with no data and `meta.state` (or `meta.featured`): the records named, the value, the records
+changed now, the records the change kept as they were (another user has one open, a rule of the model keeps it) and
+what the model said, as the list shows it after the button:
+
+```json
+{"meta": {"state": {"cid": [12, 14], "state": 0, "changed": [12], "kept": [14],
+                    "messages": [{"type": "warning", "title": "..."}]}}}
+```
+
+A check-in answers 200 with `meta.checkin`, the records named and how many of them were locked and are released now,
+and `meta.message`, the list's sentence.
+
+Refused with 422 at its pointer, nothing changed:
+
+| Pointer | When |
+|---|---|
+| `/state` | A value the list does not set: "send state, one of 1 (published), 0 (unpublished), 2 (archived), -2 (trashed)." with the list's own values |
+| `/featured` | Not 1 or 0: "send featured, 1 (featured) or 0 (not featured)." |
+| `/cid` | Missing or not a list ("send cid, the list of the records to change, [12, 14]."), or more than 1000 records |
+| `/cid/0` | Not an id ("send an id, a whole number above 0."), or no record of the list ("there is no record 99 to name here.") |
+
+A change the model refuses whole, or one that leaves every record it names as it was, answers 409 with the model's
+sentence, else "Nothing was changed."; a check-in of a record locked by someone else answers 409 with the list's
+sentence. A key the body has and the route does not take is named in `meta.warnings` and left out.
+
+#### A checkout field's visibility
+
+`POST v1/alfa/formfields/:id/visibility` is the Form Fields list's visibility chip: where the field shows in one
+section, through the model the chip runs (`FormfieldModel::setVisibility()`). The body names the section
+(`registration`, `shipping` for the checkout's delivery details, `billing` for its invoice details) and the level (0
+hidden, 1 optional, 2 required): `{"section": "shipping", "level": 2}`. A system field is never set below what its role
+needs, so the level stored can be higher than the one sent. The answer is the field as a read gives it, with
+`meta.visibility` (the section and the level stored) and `meta.message`, the list's sentence. A section or a level the
+chips do not offer answers 422 at its pointer; a field that is not there 404; a field another user has open 409;
+nothing is changed. It asks "Form Fields: Change State" (`alfa.formfields.edit.state`), as the chip does.
+
 ## Status codes
 
 | Status | Meaning |
 |---|---|
 | 200 | Done. |
-| 201 | Created: the answer to a create. The body is the new record, and the header `Location` holds its address. The operations on an order keep 200. |
-| 202 | A task is still working. See [Tasks](./documents-and-tasks.md#tasks). |
+| 201 | Created: the answer to a create, and to Save as Copy, a variant, a value, an option, a download and the other records a route makes. The body is the new record, and the header `Location` holds its address, in the form the request was made in: `https://your-shop.example/api/index.php/v1/alfa/items/57` for a request to `api/index.php/v1/...`, the same without `index.php` behind a rewrite that leaves it out. A request that made a task of its own (an order's status e-mail, a task's Resend or Run again) also answers 201, `Location` naming the task, `v1/alfa/tasks/41`. The operations on an order keep 200. |
+| 202 | Accepted: the request queued work that follows on its own (a discount's reach check, a stock or price check, the dashboard's **Check again**, a tool's run), or a task is still working when asked to process. `Location` names the task (`v1/alfa/tasks/40`), and `Retry-After`, when sent, says in how many seconds to ask it. See [Tasks](./documents-and-tasks.md#tasks). |
 | 204 | Deleted. No body. |
 | 400 | The input cannot be used: a required field is missing, an amount is finer than the currency, a list is sent where one value is expected, a filter's value the list does not take (`filter[featured]`, `filter[changed_since]`, `filter[sku]`), a field outside its choices (an item field's unknown `placement`, for example), or a save the record's own rules refuse (a period that ends before it starts, a sale above its price), in Joomla's words "Save failed with the following error: ...". |
 | 401 | No token, a token that is not valid, or an account without Web Services Login or outside the token plugin's Allowed User Groups. |
 | 403 | The token's user lacks the permission. |
 | 406 | A core route asked without `Accept: application/vnd.api+json` (or `*/*`). |
-| 404 | No such record, no such route, or a page past the end. |
+| 404 | No such record, no such route, or a page past the end. Where Alfa Commerce knows what is missing, the 404 says so in its own sentence, as its `title`: a product field, an option, a field or its value, a combination that is no longer current, a download, a product the storefront hides, a dashboard tile, an extension the screen does not list, a webhook's change, a delivery change or a consumer that is gone. A 404 that has only "not found" to say (no record with that id, no task, no document) keeps Joomla's "Resource not found". |
 | 409 | A rule of the shop refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
 | 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` other than -2 or 1 or sent with other attributes, a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
 | 500 | A fault on the server. The server's log says what. |
@@ -594,6 +671,12 @@ A refusal carries its reason in words:
 ```json
 {"errors":[{"title":"payment 1 is completed, not pending","code":409}]}
 ```
+
+A refusal of a request that could have saved something ends each sentence with "Nothing was saved." (a sentence that
+already says nothing was saved or changed stands as it is), so a `POST v1/alfa/items/state` with `"state": 5` answers
+"state: send state, one of 1 (published), 0 (unpublished), 2 (archived), -2 (trashed). Nothing was saved.", led by
+its place in the request. A read's
+refusal (`GET`, `HEAD`) saves nothing, so its sentences stand alone, without that ending.
 
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 

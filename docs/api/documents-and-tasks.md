@@ -128,7 +128,9 @@ curl -H "X-Joomla-Token: YOUR_TOKEN" \
 
 The document is voided with `reason` and the replacement issued, only when the fingerprint is the preview's. The answer
 is 200 with the replacement, a new document with a number of its own. The document replaced now has `status` 2 and
-`reason` as its `void_reason`. A read of the replacement does not name the document it replaces. The replacement of
+`reason` as its `void_reason`. A read of one document (`GET v1/alfa/documents/:id`) names the document it replaced in
+`id_replaces`, as the record holds it: the replacement's `id_replaces` is the voided document's id, and any other
+document's is `null`, the voided one's included. The list does not carry it. The replacement of
 a credit note that went to the customer's credit account goes there too, the account asked before it is numbered; the
 answer then adds `meta.credit_pay_in`, as [Issue Document](./orders.md#issue-document) gives it.
 
@@ -295,4 +297,4 @@ background work of its own. A plugin that lets a client ask for its work adds a 
 - The values of a task's `state`, `handler` and `origin`. See
   [Background work](../architecture/background-work.md) for the states.
 - An example of a 202 answer. A job that has finished when `process` is called answers 200; a job still working
-  answers 202 with `Location` and `Retry-After`.
+  answers 202 with `Location` (`v1/alfa/tasks/:id`) and `Retry-After: 5`.
