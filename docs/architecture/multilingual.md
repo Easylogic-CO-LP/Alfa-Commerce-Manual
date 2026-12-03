@@ -177,7 +177,17 @@ other: each language has its own alias in its language table, and the main table
 The alias rule:
 
 - **An empty alias is generated.** Alfa builds it from the name in the same language and makes it unique in that
-  language by adding `-2`, `-3` and so on.
+  language by adding `-2`, `-3` and so on, the first that is free. The counter always goes after the whole alias, so a
+  number the name ends in is its own and is never counted on: a second category "Offers 2026" gets `offers-2026-2`,
+  never `offers-2027`. An alias holds at most 255 characters: a longer one is cut, and one at the limit is cut to make
+  room for its counter (a second 255-character alias is its first 253 characters, then `-2`), on whole letters and
+  never ending in a hyphen. One rule gives the next free name everywhere a name must be free, `FreeName::after()`
+  (`administrator/src/Helper/FreeName.php`): aliases, page section keys, checkout field names and uploaded picture
+  names, each with its own limit.
+- **A name saved without its alias gets one.** A save that sends a name and no alias for a language where the record
+  has none stored, as a REST create or `PATCH` with names alone does, makes the alias from that name, as the form does
+  for an alias left empty. A product, a category or a manufacturer created over the API with its names alone has its
+  address in every language it is named in. An alias already stored is kept.
 - **A typed alias is never renamed.** Alfa only makes it fit for an address, as Joomla does (`OutputFilter`: lower
   case, a hyphen for a space), and never adds a number to it.
 - **A save that would give two records one address is refused.** Before anything is written, the model asks

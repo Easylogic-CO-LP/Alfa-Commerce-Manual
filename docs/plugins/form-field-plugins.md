@@ -258,8 +258,11 @@ A field name is lowercase letters, digits, underscores and hyphens, at most 64 c
 column. Any other run of characters becomes one hyphen, with none at either end, and letters of other alphabets are
 spelled in Latin letters of the site's default language, so `VAT number` is saved as `vat-number` and `vat_number`
 stays `vat_number`. A name that leaves nothing for the column, or is longer than 64 characters, is refused before
-anything is saved. When the name is left empty, it is made from the field's title by the same rule. Saving a field
-again keeps its column.
+anything is saved. When the name is left empty, it is made from the field's title by the same rule. A name whose
+column already exists (another field's, or one kept for old orders after its field was deleted) is saved with `-2`,
+`-3` after it, the first that is free, after the whole name, so a number the name ends in is its own: a second field
+titled `Field 2026` gets the column `field-2026-2`, cut if need be to stay within 64 characters. Saving a field again
+keeps its column.
 
 | When staff | Alfa |
 |---|---|

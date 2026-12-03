@@ -190,11 +190,23 @@ Alfa Commerce passes no format, quality or size for the main image. Your plugin 
 
 1. Read `getSource()`.
 2. Write your file into the folder of `getDest()`. You may change the extension, for example to `.webp`. Keep the
-   rest of the file name: Alfa chose a name that no other file and no other image uses, in any extension.
+   rest of the file name: Alfa chose a name that no other file and no other image uses, in any extension, and one
+   that fits with any image extension (below).
 3. Call `setFinalPath()` with the full path of the file you wrote.
 4. Call `setProcessed(true)`.
 
 Call `setProcessed(true)` only after your file exists.
+
+**How the file name is chosen.** The name is made from the name sent, in Latin letters fit for an address
+(`MediaHelper`). A name another file or image holds with any extension gets a counter before the extension, the first
+that is free, after the whole name, so a number the name ends in is its own: a second `photo-2026.jpg` is
+`photo-2026-2.jpg`, never `photo-2027.jpg` (`FreeName::after()`, the rule of aliases and keys). The name is cut, on
+whole letters and never ending in a hyphen, so that it stays within the 255 bytes a file system allows with the longest
+image extension a plugin may write, and so that the folder, a slash and the file name stay within the 250 characters
+the shop keeps for an image's path. A long name therefore never fails a product's save. An images folder in the
+Options so long that no name fits is refused before anything is saved: "No image was saved: the images folder in
+Options, Images (/images/...) is too long. The shop keeps an image's folder and file name in at most 250 characters, so
+no file name fits. Choose a shorter folder."
 
 **What happens next.** When a listener set `processed`, Alfa does not copy the original. It stores the path from
 `getFinalPath()` on the image's row and reads the main colour from that file. When no listener did, Alfa copies the

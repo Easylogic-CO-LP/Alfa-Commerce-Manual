@@ -293,6 +293,12 @@ What else an update does:
   the installation adds where a column has none, so a delete of a place finds the addresses that use it at once. A
   column the installation could not key is named in a warning and in the maintenance log; the next installation adds
   the key.
+- **Web addresses.** Each product, category and manufacturer with a name and no alias in a language, as a record
+  created over the REST API with its names alone was stored before 2.3.0, is given one made from its name in that
+  language, unique as a save makes it. A stored alias is never changed, and a second run finds nothing to do. The
+  update page says how many it filled, for example "Alfa Commerce 2.3.0: 12 products and 3 categories had no web
+  address; each now has one made from its name.", and nothing when there were none. A failure is a warning, never a
+  failed update: saving such a record with its name then gives it its address.
 - **Notifications.** A notification that no code of Alfa Commerce raises or clears is deleted, read or not.
 - **E-mail layouts.** Alfa Commerce reads e-mail layout overrides from the default administrator template only (see
   [Order e-mails](../architecture/order-emails.md#overriding-from-a-template)). The update names every layout file it
