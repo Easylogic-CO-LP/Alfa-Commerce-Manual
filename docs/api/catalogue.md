@@ -761,8 +761,9 @@ nothing for it.
 `section_key` is a label of the section, which may change at any time: nothing names the section by it, since the
 product page's link and a template name a section by its id (`#section-12`). It is unique in the shop: a key sent that
 another section holds, or one the page gives its own sections (`description`, `specifications`, `own-` and a number),
-is saved with `-2`, `-3` and so on after it. A write that sends none keeps the stored key, and a new section's is made
-from its title, else from its one variable's name, else `section`.
+is saved with `-2`, `-3` and so on after it, the first that is free. The counter always goes after the key: a number
+the key ends in is the key's own, so a second `offers-2026` is saved as `offers-2026-2`. A write that sends none keeps
+the stored key, and a new section's is made from its title, else from its one variable's name, else `section`.
 
 `categories` are the ids of the categories whose products show it, a product's main category or any other of its own;
 none for every product. `with_subcategories` (1, the default, or 0) says whether they reach the products of every

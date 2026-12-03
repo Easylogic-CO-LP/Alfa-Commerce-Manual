@@ -100,8 +100,11 @@ publishing**, then who made and last changed the section, when, and its ID.
 The key of a new section is made, while the **Key** box is empty, from the title in the shop's default language (the
 edit screen fills the box as you type the title, until you type a key of your own), else from a title in another
 language, transliterated in its language; else from the name of its one variable; else `section`. A key another
-section holds is saved with `-2`, `-3` after it, and the save says so: "The key ... is another section's, or one the
-product page gives its own sections: the section was saved with the key ...". The keys `description` and
+section holds is saved with `-2`, `-3` after it, the first that is free, and the save says so: "The key ... is
+another section's, or one the product page gives its own sections: the section was saved with the key ...". The
+counter always goes after the key, so a number the key ends in, a year or a code, is the key's own and is never counted
+on: a second section titled "Offers 2026" is saved as `offers-2026-2`, never `offers-2027`, and a key `own-5` typed
+for a section is saved as `own-5-2`. A key at its full 64 characters is cut to make room for the counter. The keys `description` and
 `specifications`, and `own-` followed by a number, are the page's own: a section never takes one. A save that sends no
 key keeps the stored one.
 
