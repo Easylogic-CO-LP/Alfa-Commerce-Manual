@@ -1378,7 +1378,7 @@ refused. With no status holding it, customers cannot cancel their orders.
 | `name` | string | The name staff read, in the request's language |
 | `name_customer` | string or null | One record only. The name the customer reads, in the request's language; where it is empty, customers read `name` |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the status's badge, as CSS colours; the form starts on `"rgba(0, 0, 0, 1)"` and `"rgba(214, 214, 214, 1)"` |
-| `stock_operation` | integer | **Stock Operation**: 0 **Remove from stock** (the order's goods are taken from stock), 1 **Keep in stock** (they stay on the shelf, set aside for the order). A cancellation status holds nothing back whatever it says. See [StockPolicy](../services/orders.md#stockpolicy). |
+| `stock_operation` | integer | **Stock Operation**: 0 **Remove from stock** (the order's goods are taken from stock), 1 **Keep in stock** (they stay on the shelf, set aside for the order); 0 when a create leaves it out. A cancellation status holds nothing back whatever it says. See [StockPolicy](../services/orders.md#stockpolicy). |
 | `is_initial` | integer | **Initial status**, 1 or 0: the status new orders start in. One status holds it: writing 1 takes it from the one that had it. |
 | `is_cancelled` | integer | **Cancellation status**, 1 or 0: one of the statuses of a cancelled order (Cancelled, Refunded, and the like), read by the release of the order's stock and by the refund rules |
 | `is_completed` | integer | **Completed status**, 1 or 0: one of the statuses of an order that ended well (Delivered, and the like) |

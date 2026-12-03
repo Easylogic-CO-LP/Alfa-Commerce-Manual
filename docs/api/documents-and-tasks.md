@@ -308,9 +308,10 @@ A series numbers the documents of one type: its code, its next number and how it
 each year, and the issuer its documents print. `v1/alfa/documentseries` has the five standard routes, through the
 **Document series** screen's list and the series form's model, under the documents' permissions.
 
-A new series needs `doc_type` (a type's alias), `code` (printed on its documents, at most 20 characters) and
-`seller_name` (the issuer its documents print), as the form requires; one without them is refused with 400. The rest
-take the form's defaults: `padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A retail receipt
+A new series needs `code` (printed on its documents, at most 20 characters) and `seller_name` (the issuer its
+documents print), as the form requires; one without them is refused with 400, `Field required: Series code` or
+`Field required: Seller name`. The rest take the form's defaults: `doc_type` `core.invoice` (a type's alias),
+`padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A retail receipt
 series, unpublished:
 
 ```json

@@ -500,6 +500,21 @@ without the name, and a `PATCH` that sends the name empty, are refused:
 {"errors":[{"title":"Field required: Name"}]}
 ```
 
+**A create starts from the edit screen's defaults.** Each field a create leaves out takes the value the record's edit
+screen starts with, the default its form gives the field, and goes through the same checks as the screen's save: a
+discount created without `behavior` and `apply_before_tax` gets 0 **Only this discount** and 1 **Before Tax**, a
+product without `stock_action` gets -1 **From configuration**, an order status without `stock_operation` gets 0
+**Remove from stock**, a checkout field or a field group without `state` is published. A field the screen does not
+let the account change (hidden, read only or disabled, `state` for an account without Change State among them), and
+a setting kept inside a group such as `params`, get the database's own value instead. A field the record cannot do
+without, whose form gives no default, is refused with 400, naming it:
+
+```json
+{"errors":[{"title":"Field required: Value"}]}
+```
+
+A `PATCH` keeps what is stored.
+
 **Lists of related records are kept unless you send them.** Leave out `categories`, `manufacturers`, `places`,
 `users`, `usergroups`, `taxes`, `items`, `excluded_items`, `excluded_categories`, `prices`, `related`, `sections`,
 `groups`, `allowedUsers` or `allowedUserGroups` and they stay as they were. Send `[]` to empty one. An item field's
@@ -704,6 +719,11 @@ a confirmation says last how to give it, after "Nothing was saved.": the shippin
 Send the change again with force=1 to confirm.", Reset to default without `"confirm": true` ends "Send "confirm": true
 to reset them.", and Clear data or Remove with its data without the phrase ends "Send phrase, DELETE EXTENSION DATA,
 to confirm."
+
+Where the record's own rules refuse a write as its screen does, with a message at the top of the screen, the answer
+carries that message: a save answers 400 "Save failed with the following error: " and the message (a currency whose
+`format_pattern` lacks `{number}` reads `Format pattern is required to contain '{number}'.`), and a delete, a list's
+Batch and its Check-in answer 409 with it, a delete's ending "Nothing was deleted.". This holds for every resource.
 
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 

@@ -127,7 +127,7 @@ product was made, UTC.
 | `stock` | number or null | The stock on hand: the product's own stock records, or the sum over its variants that are not archived while it has some; see **Stock** above for 0 and null |
 | `available_quantity` | number or null | What can be sold: the product's own stock records at the locations that sell, or the sum over its published variants that track stock while it has variants |
 | `manage_stock` | integer | 1 the product tracks stock, 0 it does not |
-| `stock_action` | integer | What the shop does when the product has no stock: -1 as the shop's setting (**From configuration**), 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
+| `stock_action` | integer | What the shop does when the product has no stock: -1 as the shop's setting (**From configuration**), what a create that leaves it out stores; 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
 | `is_virtual` | integer | 1 a virtual item, which needs no shipping; 0 not |
 | `discount_rules` | integer | 1 or 0, see The discount rules switch below |
 | `combination_count` | integer | List only. Its variants, published and unpublished (archived ones are not counted) |
@@ -202,7 +202,7 @@ product was made, UTC.
 | `id` | integer | The entry's id |
 | `item_id` | integer | The record it belongs to |
 | `origin` | string | What the record is: `item`, `combination`, `category` or `manufacturer` |
-| `type` | string | `image`, a file the shop keeps, or `url`, an outside link shown from its address (see [Images given by their address](#images-given-by-their-address)). A write that leaves it out writes `image`. Any other word is not refused: an entry given by its `path` is stored with that word, and handled as a file, as `image` is |
+| `type` | string | `image`, a file the shop keeps, or `url`, an outside link shown from its address (see [Images given by their address](#images-given-by-their-address)). A write that leaves it out writes `image`. Any other word is refused with 422 at the row's `type` (`media/0/type`), and nothing is saved |
 | `path` | string | The image's file from the site's root (`images/...`), or for `url` the address whole |
 | `thumbnail` | string | The thumbnail's file; for an image without one of its own, the image's file; for a `url` without one of its own, the thumbnail the Options set for links |
 | `url` | string | The address the file is shown from; for `url` the address as stored |
@@ -1125,7 +1125,7 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 | `id` | integer | The field's number |
 | `name` | string | Its name, in the request's language |
 | `description` | string | One record only. Its description, in the request's language |
-| `type` | string | The item field plugin that handles it (`choice`) |
+| `type` | string | The item field plugin that handles it; `choice` when a create leaves it out |
 | `informational` | integer | **Informational only**: 1 a specification, shown and filtered on but never chosen and never a variant field; 0 a field the customer chooses, which each product makes an option or a variant field |
 | `required` | integer | **Required**: 1 a buyer must choose a value before the product is added to the cart; 0 not. A product may pin its own (`field_required` of [Items](#items)) |
 | `filterable` | integer | **Filterable**: 1 the shop's filters offer it |

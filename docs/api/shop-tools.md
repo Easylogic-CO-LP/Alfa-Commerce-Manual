@@ -736,7 +736,7 @@ ordering, path, has_parent." or "list[direction] must be asc or desc."
 | `id` | integer | The entry's id |
 | `origin` | string | What kind of record it belongs to: `item`, `category`, `manufacturer`, `combination`, `payment` or `shipment` |
 | `item_id` | integer | The id of that record |
-| `type` | string | `image` for a file of the site, `url` for an image at an outside address, which has no file of its own. The administrator writes only these two. A REST write stores the `type` it is sent, so an entry a client wrote with another word shows that word, and it is handled as a file, as `image` is |
+| `type` | string | `image` for a file of the site, `url` for an image at an outside address, which has no file of its own. A write, in the administrator or over the REST API, takes only these two |
 | `path` | string | The file, from the site's root, or for `url` the outside address whole |
 | `thumbnail` | string or null | The thumbnail's file, from the site's root |
 | `url`, `thumbnail_url` | string, string or null | Their addresses, versioned, so a file written again is not shown from a cache |

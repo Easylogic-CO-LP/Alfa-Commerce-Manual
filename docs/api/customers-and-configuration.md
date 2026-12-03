@@ -314,17 +314,16 @@ still name it; they keep naming it, so they reach nobody rather than everyone.
 | `code` | string | The three-letter code, unique in the shop |
 | `number` | integer | **Global Currency Number**, the currency's number; needed |
 | `symbol` | string | The symbol |
-| `decimal_place` | integer | **Monetary Decimal Places**, 0 to 8: the decimals of its amounts; needed on a create |
-| `decimal_separator`, `thousand_separator` | string | The characters a price is written with between the whole part and the decimals, and between thousands; needed on a create |
-| `format_pattern` | string | How a price is written: `{number}` is the figure, `{symbol}` the symbol, and the pattern must hold `{number}`. One pattern serves positive and negative figures. Needed on a create |
+| `decimal_place` | integer | **Monetary Decimal Places**, 0 to 8: the decimals of its amounts; 2 when a create leaves it out |
+| `decimal_separator`, `thousand_separator` | string | The characters a price is written with between the whole part and the decimals, and between thousands; `,` and `.` when a create leaves them out |
+| `format_pattern` | string | How a price is written: `{number}` is the figure, `{symbol}` the symbol, and the pattern must hold `{number}`. One pattern serves positive and negative figures. `{number}{symbol}` when a create leaves it out |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
 | `ordering` | integer | The currency's ordering number |
 
-A create sends `decimal_place`, `decimal_separator`, `thousand_separator` and `format_pattern`. One that leaves out
-`decimal_place` or `format_pattern`, or sends a `decimal_place` outside 0 to 8 or a pattern without `{number}`, is
-refused with 400, and the answer does not say why. One that leaves out a separator is refused with 400, the database's
-message naming the column, as the column has no value of its own. A `PATCH` that leaves any of them out keeps the
-currency's own.
+A create that leaves out `decimal_place`, a separator or `format_pattern` gets the value the edit screen starts with,
+as above. A `decimal_place` outside 0 to 8, or a pattern without `{number}`, is refused with 400 and the sentence the
+screen shows: `Decimal places must be a whole number between 0 and 8; got 12`, or
+`Format pattern is required to contain '{number}'`. A `PATCH` that leaves any of them out keeps the currency's own.
 
 A fresh installation comes with a list of currencies. In it the euro has the id 47.
 
@@ -355,8 +354,8 @@ See [Status codes](./overview.md#status-codes).
 |---|---|---|
 | `id` | integer | The tax's id |
 | `name` | string | The tax's name, in the request's language |
-| `value` | decimal text | The rate in percent, exact, `"24"`; needed on a create |
-| `behavior` | integer | **Behavior**: 0 **Only this tax**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
+| `value` | decimal text | The rate in percent, exact, `"24"`; needed on a create, which without it is refused with 400, `Field required: Value` |
+| `behavior` | integer | **Behavior**: 0 **Only this tax**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); 0 when a create leaves it out |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
 | `ordering` | integer | The tax's place in the **Taxes** list, the order the taxes are read in |
 | `publish_up`, `publish_down` | date text or null | The tax's period, UTC, `Y-m-d H:i:s`; null for no start, or no end |
@@ -402,10 +401,10 @@ Reading a tax that does not exist answers 404.
 |---|---|---|
 | `id` | integer | The rule's id |
 | `name` | string | The rule's name, in the request's language |
-| `value` | decimal text | With `is_amount` 0 the percentage, exact (`"10"`); with 1 the amount taken off each unit, in the shop's default currency at its decimals (`"5.00"`); needed on a create |
+| `value` | decimal text | With `is_amount` 0 the percentage, exact (`"10"`); with 1 the amount taken off each unit, in the shop's default currency at its decimals (`"5.00"`); needed on a create, which without it is refused with 400, `Field required: Value` |
 | `is_amount` | integer | **Type**: 0 **Percentage**, what a create that leaves it out stores; 1 **Amount** |
-| `behavior` | integer | **Behavior**: 0 **Only this discount**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
-| `apply_before_tax` | integer | **Apply before tax**, the stage the rule is taken in: 1 **Before Tax**, 0 **After Tax** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
+| `behavior` | integer | **Behavior**: 0 **Only this discount**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); 0 when a create leaves it out |
+| `apply_before_tax` | integer | **Apply before tax**, the stage the rule is taken in: 1 **Before Tax**, 0 **After Tax** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); 1 when a create leaves it out |
 | `new_products`, `new_days` | integer | See **New products** below |
 | `filterable` | integer | See **In the shop's filters** below |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
@@ -439,7 +438,7 @@ say.
 
 **New products.** `new_products` is `0` (**Applies to new products too**, the default), `1` (**Not applied to new
 products, while the shop counts them as new (Options > General > Products, the categories' days, New until)**) or `2` (**Not applied to new products, for this many
-days:**, with `new_days`, the rule's own days, a whole number of 1 or more). `new_days` is 0 with the other two. A product's own choice of the New label
+days:**, with `new_days`, the rule's own days, a whole number of 1 or more, 30 when a create leaves it out). `new_days` is 0 with the other two. A product's own choice of the New label
 (`new_label` of [Items](./catalogue.md#items)) counts first: a product set always new is always left out, one set never
 new is always reached.
 
@@ -456,7 +455,7 @@ rules it names whatever they say (see [The filters of each list](./overview.md#t
 `tag_list_slot` and `tag_item_slot` (the places of a card and of the product page, empty for **Not shown**, the
 default), `tag_corner` (`top-left`, the default, `top-right`, `bottom-left` or `bottom-right`, counted where the tag
 sits in the image), `tag_bg` and `tag_color` (the background and the text colour, CSS colours, `""` for the layout's
-own) and `tag_class` (classes of the shop's own on the tag). A single record returns them as it keeps them.
+own; a create that leaves them out takes `#c0392b` and `#ffffff`, as the form starts) and `tag_class` (classes of the shop's own on the tag). A single record returns them as it keeps them.
 
 A period whose end is not after its start is refused (400). Deleting the only product or the only variant a discount
 names under Products is refused, naming the rule.
@@ -713,9 +712,9 @@ A create without `color` and `bg_color` takes the colours the method's edit form
 |---|---|---|
 | `id` | integer | The method's id |
 | `name` | string | The method's name, in the request's language |
-| `type` | string | **Type**: the element of the payment plugin that does the work; needed on a create, which is refused with 400 as a required field without it |
+| `type` | string | **Type**: the element of the payment plugin that does the work; `standard` when a create leaves it out |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the method's badge on the **Orders** list, CSS colours |
-| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, 0 it does not; a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
+| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, what a create that leaves it out stores; 0 it does not |
 | `fee_amount` | decimal text | The fee's fixed amount as stored, with eight decimals (`"2.00000000"`); see **The method's fee** below |
 | `fee_percent` | decimal text | The fee's percentage as stored, with four decimals (`"0.0000"`) |
 | `ordering` | integer | The method's ordering number |
@@ -861,11 +860,11 @@ priced; a placed order and its parcels keep the shipping tax they were placed wi
 |---|---|---|
 | `id` | integer | The method's id |
 | `name` | string | The method's name, in the request's language |
-| `type` | string | **Type**: the element of the shipping plugin that does the work; needed on a create, which is refused with 400 as a required field without it |
+| `type` | string | **Type**: the element of the shipping plugin that does the work; `standard` when a create leaves it out |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the method, CSS colours |
-| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, 0 it does not; a create that leaves it out is refused with 400, the database's message naming the column, as the column has no value of its own |
-| `price_entry_mode` | string | `tax_included` or `tax_excluded`, see above; needed on a create, which is refused with 400 as a required field without it |
-| `shipping_tax_mode` | string | **Shipping tax**: `fixed`, `proportional` or `highest`, see above |
+| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, what a create that leaves it out stores; 0 it does not |
+| `price_entry_mode` | string | `tax_included` or `tax_excluded`, see above; `tax_included` when a create leaves it out |
+| `shipping_tax_mode` | string | **Shipping tax**: `fixed`, `proportional` or `highest`, see above; `proportional` when a create leaves it out |
 | `ordering` | integer | The method's ordering number |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
 | `description` | string | One record only. **Description**, in the request's language |
@@ -935,13 +934,13 @@ order sends the value.
 | `group_id` | integer | **Group**: the form field group it is shown in; 0 **- Ungrouped -**, what a create that leaves it out stores |
 | `field_name` | string | **Field Name**, unique: it names the column that stores the answers, and an address or an order sends the value under it |
 | `name` | string | **Name**, the field's title, in the request's language |
-| `type` | string | The element of the form field plugin; a fresh installation has `text`, `textarea`, `tel`, `country` and `choice` |
+| `type` | string | The element of the form field plugin; a fresh installation has `text`, `textarea`, `tel`, `country` and `choice`; `text` when a create leaves it out |
 | `registration` | integer | **Registration**: 0 **Hidden**, what a create that leaves it out stores; 1 **Optional**; 2 **Required** |
 | `billing` | integer | **Checkout: invoice details**, the same three values |
 | `shipping` | integer | **Checkout: delivery details**, the same three values |
 | `unique` | integer | **Unique**: 1 the value may belong to one registered customer only, checked when an order is placed; 0 not checked, what a create that leaves it out stores |
 | `ordering` | integer | The field's ordering number |
-| `state` | integer | 1 published; 0 unpublished, what a create that leaves it out stores; 2 archived; -2 in the trash |
+| `state` | integer | 1 published, what a create that leaves it out stores (0 for an account without Change State, which cannot set it); 0 unpublished; 2 archived; -2 in the trash |
 | `group_title` | string or null | List only. The group's title, in the request's language; null for a field in no group |
 | `field_label` | string | One record only. **Field Label**, shown with the field in the forms, in the request's language |
 | `field_description` | string | One record only. **Field Description**, in the request's language |
@@ -1000,7 +999,7 @@ field's form saves them:
 | `title` | string | The group's title, in the request's language |
 | `description` | string | The group's description, in the request's language |
 | `ordering` | integer | The group's ordering number |
-| `state` | integer | 1 published; 0 unpublished, what a create that leaves it out stores; -2 in the trash |
+| `state` | integer | 1 published, what a create that leaves it out stores (0 for an account without Change State, which cannot set it); 0 unpublished; -2 in the trash |
 | `field_count` | integer | List only. How many form fields are in the group |
 | `translations` | object | One record only, with `include=translations`: the texts per language (see [Writing](./overview.md#writing)) |
 
@@ -1025,7 +1024,7 @@ with `include=translations` its `translations`. It has no `stock_units`, `stock_
 | `name` | string or null | **Display name**, the name shoppers see (a pickup point, a store), in the request's language; empty falls back to the title |
 | `location_type` | string | **Type**: `physical` holds goods, what a create that leaves it out stores; `virtual` stands for stock held elsewhere, a partner's or a supplier's |
 | `capabilities` | list of strings | **Capabilities**, what the location can do: `storage` **Storage**, `fulfillment` **Fulfilment**, `sourcing` **Sourcing**, as a list in a list row and in a single record alike (`["storage", "fulfillment"]`). `storage` when a create leaves them out |
-| `kind` | string | **Kind**, a label that changes no behaviour: `warehouse` **Warehouse**, `store` **Store**, `supplier` **Supplier**, `dropship` **Fulfilment partner**, `pickup_point` **Pickup point**, `other` **Other**; `""` when a create leaves it out |
+| `kind` | string | **Kind**, a label that changes no behaviour: `warehouse` **Warehouse**, `store` **Store**, `supplier` **Supplier**, `dropship` **Fulfilment partner**, `pickup_point` **Pickup point**, `other` **Other**; `warehouse` when a create leaves it out |
 | `is_default` | integer | **Default location**: 1 for the one default location, 0 for the others, what a create that leaves it out stores |
 | `state` | integer | 1 **Enabled**, what a create that leaves it out stores; 0 **Disabled** (see [Locations](../services/stock.md#locations-locationpolicy)) |
 | `ordering` | integer | The location's ordering number |
