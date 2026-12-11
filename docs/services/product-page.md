@@ -163,10 +163,11 @@ What a section shows on a product's page:
 - Its title and its body, the shortcodes drawn with the product's own data (see
   [The texts run Joomla's content plugins](#the-texts-run-joomlas-content-plugins)).
 - A body that holds `{apayment}` or `{ashipping}` with no method's number and no `show=` draws that block, framed as in
-  the buy form, wherever the section is placed. While such a section is shown on the product's page, has a title, and
-  the product neither hides it nor replaces its text with one without that shortcode, the buy form draws no block of
-  that kind. Outside the section's dates, or for a visitor its access level leaves out, the block stays in the buy
-  form. `{ashipping show=label}` or `{ashipping 2}` leave the block in the buy form.
+  the buy form, wherever the section is placed, under the section's own title. The block is drawn once on a page: the
+  first text printed that holds it draws it, and the buy form then draws no block of that kind. A section that is not
+  shown (outside its dates, for a visitor its access level leaves out, hidden by the product, or replaced by a text of
+  the product's that does not hold the shortcode) prints nothing, so the block stays in the buy form. `{ashipping show=label}` or `{ashipping 2}` leave the block in the buy
+  form.
 - `{afield 3}` shows the values the product carries for field 3: for a field its combinations are made of, the values
   of its published combinations, whatever the field's kind, as the buy box offers them; else an informational field's
   values, or the options of a field the customer chooses. A product with no value of the field shows nothing there.
@@ -187,14 +188,12 @@ placement or the categories change. They read the body in every language.
 | "`{ashipping 7}` names shipping method 7, and no shipping method has that number, so the product pages show nothing there." | The body names a method by a number no method of the kind has. |
 | "`{ashipping 4}` names Courier, which is not published, ..." | The method named is not published. |
 | "`{ashipping 4}` names Courier, whose plugin is switched off or not installed, ..." | The method's plugin is disabled or missing. |
-| "`{ashipping 4}` names Courier, whose Show on item page is No, ..." | The method is published and usable but set not to show on the product page. |
 | "The site template's own product page templates/mytemplate/html/com_alfa/item/default.php does not print these places: Under the price." | An override of the product page in the site template prints nothing at the section's placement, so a section placed there is shown on no product page that template draws (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)). A line under it says: "A section placed there is shown on no product page that template draws. Choose another placement, or have the template's product page print the place: the component's own product page prints every place." |
 
 Each warning about a method ends with a link to that kind's list, **Open the payment methods** or **Open the shipping
-methods**, which opens in a new tab. For example, a section "Delivery" whose body is "We deliver with `{ashipping 4}`."
-while Courier, method 4, has **Show on item page** at **No**, says "`{ashipping 4}` names Courier, whose Show on item
-page is No, so the product pages show nothing there. Open the shipping methods". Set Courier's **Show on item page**
-to **Yes**, and the warning is gone the next time the form draws the checks.
+methods**, which opens in a new tab. A method named by its number whose **Show on item page** is **No** is not warned
+of: the switch governs the methods block alone, and the page shows a method its text names by its number whatever the
+switch says. A warning is gone the next time the form draws the checks after the method is set right.
 
 The checks are the field `sectionchecks` (`SectionchecksField`, the methods from `SectionMethods::warnings()`, the
 template from `SectionTemplateCheck`), drawn by the layout `pagesection.checks`, overridden at
@@ -230,7 +229,9 @@ The answer shows, in order:
    data. When the product writes its own text in the section's place on its **Sections** tab, that text is the one
    tried and shown, and a note says so.
 4. Each payment and shipping method the text names, "Shipping method Courier: shown", or "left out" with every reason:
-   it is not published, its plugin is switched off or not installed, its **Show on item page** is **No**, "It does not
+   it is not published, its plugin is switched off or not installed, its **Show on item page** is **No** (only for a
+   method the text names with its kind alone, `{ashipping}`: one named by its number shows whatever that switch says),
+   "It does not
    deliver the products of Gift cards.", "It is only for the products of Clothes.", "It is only for the products of the
    manufacturers ...", "It is only for the user groups Wholesale.", "It is only for these customers: ...", "The
    product's Allowed shipping methods leave it out.", or "No method has this number."; when none of these holds, "The
@@ -406,17 +407,20 @@ those of a product's own sections from the default language's text only.
 ### The payment and shipping blocks
 
 The buy form draws two framed blocks, **Payment methods** then **Shipping methods**, each under its own title, one
-method per row: the part the method's plugin draws for the block, else core's drawing of the method (its image when
-the shop set one, its title, its description). A method shows while its **Show on item page** switch is on, as it is
-by default; a block with no method showing is not drawn. The frame is the layout `item.methods`, overridden at
-`html/layouts/com_alfa/item/methods.php`.
+method per row: core's drawing of the method (its image when the shop set one, its title and its description, which
+prints wherever its title prints), then what the method's plugin adds below it, inside the block and nowhere else. A
+method is in the block while its **Show on item page** switch is on, as it is by default; a block with no method in it
+is not drawn. The switch governs the block alone: a text that names a method by its number (`{apayment 2}`) shows it
+whatever the switch says, while the product and the visitor can use it. No setting of the Options or of a menu item
+takes the blocks out. The frame is the layout `item.methods`, overridden at `html/layouts/com_alfa/item/methods.php`.
 
-**Options** > **Layouts** > **Item** > **Payment and Shipping Methods** chooses how the buy box shows them:
-**In a frame** (the default), or **Not shown**, and a **Single Item** menu item can set its own. The buy form's reload
-draws the buy box with the same choice. A section of the shop whose text holds `{apayment}` or `{ashipping}` (no
-method's number, no `show=`) and that applies to the product draws that block in its place either way, and the buy
-form then draws no block of that kind (see [The Sections screen](#the-sections-screen)). Which methods
-a product ships with is on [Payment and shipping methods](./payments-and-shipments.md).
+The block of a kind is drawn once on a page. A text printed on the page that holds `{apayment}` or `{ashipping}` (no
+method's number, no `show=`), a section of the shop's, one of the product's own or its description, draws it where it
+is printed, and the buy form then draws no block of that kind. The buy form decides once the page is drawn, from what
+the page printed: when a template override prints the description itself, without the content plugins, or the plugin
+that draws the shortcodes is disabled, the buy form draws the block. A shortcode inside an HTML comment is left as
+typed and draws nothing (see [Shortcodes in texts](./shortcodes.md#blocks)). Which methods a product ships with is on
+[Payment and shipping methods](./payments-and-shipments.md).
 
 ## When it is used
 
@@ -537,7 +541,7 @@ its end, or misses one after its start.
 | A published product's page answers 404 to visitors | Each of its categories is unpublished, inside an unpublished category, or for other customers or user groups, while **Products of an unpublished category** is **Hidden** (see [The product listing](./listing.md#products-of-an-unpublished-category)). You still open it while you may edit products. |
 | A section of `{afield 3}` alone does not show | The product carries no value of field 3, or 3 is not the field's number (the **Fields** list shows the ID) |
 | A section shows its shortcode as typed | It is not one of the shop's shortcodes (`{afeild 3}`, an old `{alfafield colour}`): the save named it in a warning. See [Shortcodes in texts](./shortcodes.md) |
-| The payment or shipping block is missing from the buy form | **Payment and Shipping Methods** is **Not shown** for the page, a section whose text holds `{apayment}` or `{ashipping}` is shown on the product's page and draws it in its place, or no method of that kind has **Show on item page** on |
+| The payment or shipping block is missing from the buy form | A text printed on the product's page holds `{apayment}` or `{ashipping}` and draws the block in its place, or no method of that kind that applies to the product has **Show on item page** on |
 | A field's form has no **Placement on the product page** | The field is not informational: a field the customer chooses is in the buy box, and in catalogue-only mode its values are a row of the Specifications section |
 | A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a section of its shortcode, `{afield 3}` |
 | `{afield 3}` prints nothing in an article | A field names the product of the page it is on, and an article has none (see [Shortcodes in texts](./shortcodes.md#what-a-shortcode-names)) |

@@ -27,8 +27,8 @@ administrator, the **Variables** panel beside the editor of one of the shop's se
 |---|---|
 | `{afield 3}` | The name of item field 3 and the values the product has for it, as the product's page names them: "Material: Wool, Cashmere". `show=value` shows the values only, `show=label` the name only. A field the product's combinations are made of shows the values of its published combinations, each once, as its page offers them, whatever the field's kind, even one marked as a specification: combinations Black / S, White / M and Navy / S give "Black, White, Navy" for the colour and "S, M" for the size. Otherwise a specification shows the values the product lists for it, and a field the customer answers with an option the values of its options. |
 | `{aproduct weight}` | A detail of the product that is not a field, with its name: `name`, `sku`, `gtin`, `mpn`, `weight` (in kg), `width`, `height`, `depth` (in cm), `dimensions` (width x height x depth, the sizes it has) or `manufacturer`. `show=value` and `show=label` as for a field. A weight or a size of 0 is none. A weight of 0.6 on a Greek page reads "0,6 kg", in the page language's decimal mark. |
-| `{apayment}`, `{ashipping}` | The payment or the shipping methods that apply to the product, as its buy box draws them. `show=label` shows their names only, joined; `show=content` the descriptions the shop wrote for them. |
-| `{apayment 2}`, `{ashipping 2}` | Method 2 only: its row, or with `show=label` its name, with `show=content` its description |
+| `{apayment}`, `{ashipping}` | The payment or the shipping methods that apply to the product, as its buy box draws them. `show=label` shows their names only, joined; `show=content` the descriptions the shop wrote for them; `show=image` their pictures, the one the shop set for each. With `show=label`, `image=yes` puts each method's picture before its name. |
+| `{apayment 2}`, `{ashipping 2}` | Method 2 only: its row, or with `show=label` its name, with `show=content` its description, with `show=image` its picture. It shows the method whatever its own **Show on item page** says, while the product and the visitor can use it. |
 
 Everything is named by its number, never by a key: a field and a method by its id. A number never changes, so a text
 keeps working whatever the shop renames. An option is written `name=value`; a value with a space stands in quotes.
@@ -48,6 +48,11 @@ its content. Such a text names no product, so `{afield}` and `{aproduct}` print 
 product list of theirs keeps out, whatever their **Show on item page** (`ProductMethods`,
 `site/src/Service/Catalog/ProductMethods.php`).
 
+On a product's page, a method's own **Show on item page** switch governs the methods block alone: `{apayment}` or
+`{ashipping}` without a method's number shows the methods whose switch is on, with `show=` or without it, while
+`{apayment 2}` shows method 2 whatever its switch says. A method that does not apply to the product or to the visitor
+is never shown, whatever names it.
+
 A shortcode always names the product of the page it is on. One written with another product's number is not drawn and
 stays as typed, as Joomla leaves any code in braces that no plugin reads.
 
@@ -63,8 +68,11 @@ the field's name, for a line that goes with its values. A shortcode prints nothi
 - no method applies, or the method named does not;
 - it names no product: a field or a detail in a text that is not a product's;
 - it is not recognised: an option the shortcode does not take (`count=4`), a value an option does not take
-  (`show=both`), two numbers where one is taken, a quote not closed, a field without its number, or a detail that is
-  not one of the ten.
+  (`show=both`), two numbers where one is taken, a quote not closed, a field without its number, a detail that is
+  not one of the ten, or `image=` on a method's shortcode without `show=label`.
+
+A shortcode inside an HTML comment is no shortcode: it is left as typed, drawn nowhere and counted nowhere, as the
+comment shows nowhere.
 
 A word in braces that is not one of the four names, such as `{afeild 3}` or `Sizes {S M}`, is not a shortcode and is
 shown as typed. The save of a section of the shop names every shortcode it does not recognise, and what was meant, and
@@ -76,12 +84,14 @@ number (see [The product page](./product-page.md#the-sections-screen)).
 
 `{apayment}` and `{ashipping}` without `show=`, and one method's row (`{apayment 2}`), are blocks: each takes the place
 of the paragraph it stands alone in, since a paragraph cannot hold a block. Elsewhere in a text they stand where they
-are written. The names (`show=label`), the descriptions (`show=content`), a field and a detail are inline, so they can
-stand in a sentence.
+are written. The names (`show=label`), the descriptions (`show=content`), the pictures (`show=image`), a field and a
+detail are inline, so they can stand in a sentence.
 
-On a product's page, `{apayment}` or `{ashipping}` with no method's number and no `show=` is the buy box's own block,
-the parts the methods' plugins draw included. A section of the shop that shows it takes that block out of the buy box
-(see [The product page](./product-page.md#the-payment-and-shipping-blocks)).
+On a product's page, `{apayment}` or `{ashipping}` with no method's number and no `show=` is the buy box's own block:
+each method's picture, title and description, and below each method what its plugin adds, inside the block and nowhere
+else. The block is drawn once on a page: where the first text that holds it is printed, a section of the shop's, one
+of the product's own or its description, else in the buy box, which then draws no block of that kind (see
+[The product page](./product-page.md#the-payment-and-shipping-blocks)).
 
 ### Where a text is shown without them
 
@@ -138,7 +148,7 @@ Every shortcode is drawn by its layout of the component, which a site template o
 | `tokens/afield.php` | `<span class="afield" data-field-id="3">` with `.afield-label` and `.afield-values`, inline, nothing around it, so the shortcode can stand in a sentence | `fieldId`, `itemId`, `label`, `values` (the names, never empty), `show` |
 | `tokens/aproduct.php` | `<span class="aproduct" data-detail="weight">` with `.aproduct-label` and `.aproduct-value` | `detail`, `itemId`, `label`, `value` (with its unit, never empty), `show` |
 | `tokens/apayment.php`, `tokens/ashipping.php` | The methods, through `tokens/methods.php`: override one of them for that shortcode alone, or `methods.php` for both | `kind`, `methodId`, `methods`, `show`, `box` |
-| `tokens/methods.php` | The names (`.amethods-names`), the descriptions (`.amethods-description`), or the block: on a product's page the buy box's own block (`box`), elsewhere `.item-methods` with each method drawn by the layout `methods.item` | `kind` (`payment` or `shipment`), `methodId` (0 for all), `methods` (those that apply, in the shop's order, never empty), `show` (`label`, `content` or empty for the block), `box` (the product page's own block, empty elsewhere and for one method) |
+| `tokens/methods.php` | The names (`.amethods-names`, each after its picture with `image=yes`), the descriptions (`.amethods-description`), the pictures (`.amethods-images`), or the block: on a product's page the buy box's own block (`box`), elsewhere `.item-methods` with each method drawn by the layout `methods.item` | `kind` (`payment` or `shipment`), `methodId` (0 for all), `methods` (those that apply, in the shop's order, never empty), `show` (`label`, `content`, `image` or empty for the block), `image` (with `show=label`, whether each name follows its picture), `box` (the product page's own block, empty elsewhere and for one method) |
 
 ```php
 <?php
@@ -190,5 +200,6 @@ shortcodes as written, in the language tables of its record.
 | A shortcode shows as typed | **System - Alfa Commerce Sync** is disabled, the text does not run Joomla's content plugins, it is not one of the four names (`{afeild 3}` and the names of earlier builds included), or it is written with another product's number |
 | `{afield 3}` prints nothing in an article or a category's description | A field names the product of the page it is on, and such a text has none |
 | `{afield 3}` prints nothing on a product | The product has no value of field 3, or the number is not the field's (the **Fields** list shows the ID) |
-| The payment block is not in the buy box | A section of the shop shown on the product holds `{apayment}` with no method's number and no `show=`: the block moves there. `{apayment show=label}` and `{apayment 2}` leave it in the buy box |
+| The payment block is not in the buy box | A text printed on the product's page, a section of the shop's, one of the product's own or its description, holds `{apayment}` with no method's number and no `show=`: the block is drawn there, once. `{apayment show=label}` and `{apayment 2}` leave it in the buy box |
+| `{apayment 2}` shows a method the buy box leaves out | The method's **Show on item page** is **No**: the switch governs the block alone, and a shortcode that names a method by its number shows it |
 | `{apayment}` in an article lists a method the product page leaves out | Outside a product's page the methods are those that apply to every product and to the visitor, whatever their **Show on item page** |
