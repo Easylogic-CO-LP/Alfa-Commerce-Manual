@@ -53,7 +53,7 @@ the cart, the order, the payments and the REST API, which returns 0.
 
 ### Products without a price
 
-A product with no price for the customer (no price row applies to their currency, place and customer group, or the
+A product with no price for the customer (no price row applies to their currency, place and user group, or the
 shop shows its catalogue only) cannot be added to the cart. **Products without a price show** decides what its page
 and its cards show where the price would be: the text of `COM_ALFA_PRICE_ON_REQUEST`, or nothing. It is a setting
 apart from **Zero price display** because such a product cannot be bought, while a product at 0,00 can.

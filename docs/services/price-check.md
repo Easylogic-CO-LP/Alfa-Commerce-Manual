@@ -60,7 +60,7 @@ of the next job that waits for one within 1,800 seconds (`Runner::STAFF_REPEAT_C
 - the Dashboard's **Worth a look**, the tile **Prices**, when there is something to act on (below);
 - the bell, "The prices need a look", on the same rule.
 
-Its own toolbar leads back to **Discounts**, **Taxes** and **Items**, and to the Options.
+Its own toolbar leads back to **Discounts**, **Taxes** and **Products**, and to the Options.
 
 ## The sections
 

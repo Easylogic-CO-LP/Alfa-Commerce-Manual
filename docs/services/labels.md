@@ -57,7 +57,7 @@ label is offered only while one of its two positions is **Image corner**.
 - **Status**;
 - **Shown on**: **Cards**, **Product page**, both, or **Nowhere**;
 - **Filter**: whether the storefront's filters offer the label;
-- **Products**: how many products tick it (published and unpublished ones), a link to the **Items** list filtered by
+- **Products**: how many products tick it (published and unpublished ones), a link to the **Products** list filtered by
   the label;
 - the ID.
 
@@ -133,16 +133,15 @@ in it; an unpublished one is, marked **Unpublished**, so products can be ticked 
 whose **Until** is not after its **From** refuses the save: "The product's own label ... ends before it starts. Nothing
 was saved."
 
-The **Items** list's **Batch** gives labels to many products at once: **Labels to add**, placed with
-**Their card position**, **Their product page position** and **Their image corner** (each "As the label" unless chosen), and
-**Labels to remove**. The positions and the corner chosen also apply to a checked product that already shows one of the
-labels added; "As the label" keeps each product's own choice. The **Items** list shows each product's labels under its
-name.
+The **Products** list's **Batch** gives labels to many products at once: **Labels to add**, placed with **Their card
+position**, **Their product page position** and **Their image corner** (each "As the label" unless chosen), and **Labels
+to remove**. The positions and the corner chosen also apply to a checked product that already shows one of the labels
+added; "As the label" keeps each product's own choice. The **Products** list shows each product's labels under its name.
 
-### A discount's sale tag
+### A discount's sale badge
 
-A discount's badge is set on its **Advanced** tab: **Card tag position** (**Catalogue card**), **Item page tag position**
-(**Item page**), and under **Appearance** the **Badge background colour**, the **Badge text colour**, the
+A discount's badge is set on its **Advanced** tab: **Card badge position** (**Catalogue card**), **Product page badge
+position** (**Product page**), and under **Appearance** the **Badge background colour**, the **Badge text colour**, the
 **Extra CSS class** and the **Image corner**, offered only while one of the two positions is **Image corner**. Both
 positions are **Not shown** by default, so a discount wears no badge until one is set. The badge shows the discount's
 **Customer label**, else its **Name**, on a product whose price the discount gives. The rules of the discount are on
@@ -161,7 +160,7 @@ The shop's labels also filter the catalogue: the storefront's filter form has **
 their dates that are **Offered as a filter**) and **New arrivals** (**New arrivals only**: the products that count as
 new). A menu item presets either, the filters module has a section for each, a module tab can name labels or list new
 arrivals, and the REST API's catalogue list takes `filter[label][]` and `filter[new]=1`. See
-[The storefront listing](./listing.md) and [Catalogue](../api/catalogue.md). In the administrator, the **Items** list
+[The storefront listing](./listing.md) and [Catalogue](../api/catalogue.md). In the administrator, the **Products** list
 filters by **Labels** too.
 
 The REST API reads and writes the labels (`v1/alfa/labels`) and a product's choices: see
@@ -206,7 +205,7 @@ labels the product shows in that context, in order, each a `Label` (`key`, `kind
 | A sale tag | The discount's `tag_list_slot`, `tag_item_slot`, `tag_corner`, `tag_bg`, `tag_color` and `tag_class` |
 
 A listing pays one query for its page's ticks and one for the shop's published labels, read once a request; the New
-label and the own labels are read from columns the listing selects anyway. The **Items** list pays one query for its
+label and the own labels are read from columns the listing selects anyway. The **Products** list pays one query for its
 page's labels.
 
 The name of a shop's label and of the New label shows the default language's text where it has none in the page's

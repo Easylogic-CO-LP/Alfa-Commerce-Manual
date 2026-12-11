@@ -21,7 +21,7 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 
 | | |
 |---|---|
-| **When it fires** | When the storefront draws an item page, once for each shipping method of your plugin offered for the item that has **Show on item page** switched on. The item's own shipping list decides which methods are offered for it (see [Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). |
+| **When it fires** | When the storefront draws an item page, once for each shipping method of your plugin offered for the item that has **Show on the product page** switched on. The item's own shipping list decides which methods are offered for it (see [Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). |
 | **Who receives it** | The plugin of that method. |
 | **What you are given** | `ItemViewEvent`. See the table below. |
 | **What you are expected to do** | Ask the event for a place, then name a layout file of your `tmpl` folder and hand it its data: `$event->shipmentMethods()->setLayout('default_item_view')->setData([...])`. Never print HTML yourself. The item page shows its shipping methods in a framed block, **Shipping methods**, one row per method. Alfa always draws the method's row: the method's image when the shop set one, its title and the description the shop wrote. Your part in `shipmentMethods()` is what the method adds: it is drawn right below the method's row, inside the block, once, wherever the block is drawn, and nowhere else. Draw only your addition, never the method's title or description again. With nothing of your own to show, draw nothing. |

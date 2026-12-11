@@ -164,7 +164,7 @@ first of the unit's changes it stands for). `id` is unique to the change.
 | `order.status` | `order_id`, `from_status_id`, `to_status_id` |
 | `order.dispute` | `order_id`, `dispute`: `id`, `state` (the state the change moved it to), and as they stand when the request leaves `outcome` (the bank's last decision: `won`, `lost` or null), `amount` (in the order's currency, decimal text, null while unknown), `currency`, `decided_at`. An ERP learns here that an order is owed again after a loss. |
 
-The price is the one a guest sees: the shop's default currency, no place, the customer groups of a visitor who is not
+The price is the one a guest sees: the shop's default currency, no place, the user groups of a visitor who is not
 logged in, at the quantity the product opens with, as the storefront's catalogue prices it.
 
 The body carries ids and figures only: a system that needs more of an order (its lines, its parcels with their

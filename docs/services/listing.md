@@ -19,7 +19,7 @@ same visibility (published, within the publish window, the visitor's access, the
 
 ## When it is used
 
-- A menu item of the type **Items** (Alfa Commerce) is a product list. With a **Category** set, it is that category's
+- A menu item of the type **Products** (Alfa Commerce) is a product list. With a **Category** set, it is that category's
   listing (the category's own address, breadcrumbs and layouts); without one, the whole catalogue.
 - A category's address, a module's View all link, the filters module's results button, and the search field of the
   listing or of the search module open it.
@@ -211,7 +211,7 @@ The search words are not carried when the visitor switches language (see
 
 ### Your prices are being prepared
 
-A customer whose own prices are not in the price index yet (a customer group's prices new to the shop, prepared in
+A customer whose own prices are not in the price index yet (a user group's prices new to the shop, prepared in
 the background: see [Pricing](pricing.md#the-stored-price-index)) is never filtered or sorted by another visitor's
 prices. Until theirs are ready:
 

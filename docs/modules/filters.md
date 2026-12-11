@@ -28,16 +28,16 @@ search.
 ## How the filters apply
 
 Every tick refreshes the panel at once, in the background: the groups and their counts narrow to what the ticks leave.
-When the **results** change depends on the module's setting **Dynamic Filtering**:
+When the **results** change depends on the module's setting **Filter without reloading the page**:
 
-| Dynamic Filtering | Where | The results |
+| Filter without reloading the page | Where | The results |
 |---|---|---|
 | Enabled | On the shop's listing | Change at once with every tick. The listing is swapped in place, the address bar follows, and the new results are brought into view. The results are the first page of the new filters, so the address drops the page the shopper was on: a reload or the back button opens the first page of those results, not page 3 of them. The keyboard stays on the option the shopper ticked, in the column as over the page, and a screen reader hears the new count (see below). |
 | Disabled (the default), or any page that is not the listing | Anywhere | Change when the shopper presses the panel's results button (the form is sent and the listing opens: on a listing page, that listing with its category; anywhere else, the shop's listing). |
 
-With Dynamic Filtering enabled, the panel carries a status line that screen readers announce and the screen does not
-show. After every swap it says the results' count, in the same words that name the results on the listing, so a
-shopper who ticks options with the keyboard hears what each tick left without leaving the option.
+With **Filter without reloading the page** enabled, the panel carries a status line that screen readers announce and the
+screen does not show. After every swap it says the results' count, in the same words that name the results on the
+listing, so a shopper who ticks options with the keyboard hears what each tick left without leaving the option.
 
 Bringing the results into view is the listing's own work, after a swap and on a listing page opened with filters
 alike: the list moves under the page's header unless its top is already in view (below the header, in the upper 40%
@@ -49,7 +49,7 @@ header's height with the custom property `--alfa-scroll-offset`. See
 
 The panel is a sequence of sections. The built-in ones are, in their natural order: **Category**, **Manufacturer**,
 **Labels**, then one section for each filterable item field in the item fields' own order, then **Availability**,
-**Price**, **Ordering**, **Number Of Items**, **On Sale**, **Discount**, **New arrivals**, **Minimum Discount Amount**
+**Price**, **Ordering**, **Products per page**, **On Sale**, **Discount**, **New arrivals**, **Minimum Discount Amount**
 and **Minimum Discount Percentage**. The module's **Panel Sections** tab rearranges them for this module (drag a
 section) and hides one (its eye). An arrangement stores only what was changed: an item field added later still takes
 its place beside its neighbours, and **Reset to backend ordering** forgets the arrangement. An option group with no
@@ -76,10 +76,10 @@ option left for the current results is not drawn.
   [Your prices are being prepared](../services/listing.md#your-prices-are-being-prepared)) and never in a shop that
   shows its catalogue only.
 
-**Show Item Count** (on by default) prints how many products each category, label, discount rule and availability
-option holds. The checkboxes of the labels and the discount rules are named `filter[label][]` and
-`filter[discount][]`; the listing reads them as the shop's own filter form does (see
-[The product listing](../services/listing.md)).
+**Show the number of products** (on by default) prints how many products each category, label, discount rule and
+availability option holds. The checkboxes of the labels and the discount rules are named `filter[label][]` and
+`filter[discount][]`; the listing reads them as the shop's own filter form does (see [The product
+listing](../services/listing.md)).
 
 ## The panel over the page
 
@@ -135,9 +135,10 @@ group has three helpers, set on the module's **Filter groups** tab:
 
 At the bottom of the panel, in view while the panel scrolls, the foot answers what the shopper does after ticking:
 
-- **Show N results**, where N is the number of products the ticks leave (the listing's own count, redrawn with every
-  refresh). With Dynamic Filtering enabled, on the listing, the results are already in place behind the panel, so the
-  button closes the panel. Otherwise the button sends the form, and the listing opens with the filters applied.
+-  **Show N results**, where N is the number of products the ticks leave (the listing's own count, redrawn with every
+  refresh). With **Filter without reloading the page** enabled, on the listing, the results are already in place behind
+  the panel, so the button closes the panel. Otherwise the button sends the form, and the listing opens with the filters
+  applied.
 - **Clear all**, beside it while any filter is in effect. It clears every filter and empties the groups' search
   boxes. Once nothing is left to clear it goes, and the keyboard moves on to the results button.
 
@@ -262,7 +263,7 @@ after the panel. A group's search reads an option's name from `.af-item > .af-op
 | `data-af-open` | a category | Written by the script: its subcategories are shown. |
 | `data-af-show-results` | the foot's button | Present when the results already apply: the button closes the panel. |
 | `data-af-applies="live"` or `"submit"` | the foot | How the results apply. |
-| `data-af-results-status` with `role="status"` | the status line (printed with Dynamic Filtering enabled) | Written by the script after each swap: the results' count, for screen readers. |
+| `data-af-results-status` with `role="status"` | the status line (printed with **Filter without reloading the page** enabled) | Written by the script after each swap: the results' count, for screen readers. |
 
 An item field's ShowOn state name (`data-showon-name`, the field's number) sits on the group's options (`.af-group-options`), not on the
 group: the ShowOn engine reads every input inside it as the field's value, and the search box is not one.
@@ -287,7 +288,7 @@ while the dialog lies over the page (`.filters-offcanvas:modal`).
 
 ## Not documented yet
 
-- The module's other settings: Load Filters On Items Page, Subcategory Depth, the close button's icon, the loading
+- The module's other settings: Show on the product page, Subcategory Depth, the close button's icon, the loading
   image and its animation, Fixed Positioning's position and offsets, and the colours of the checkboxes, the buttons,
   the subcategory toggles, the text and the price slider.
 - How an item field's values are drawn (checkboxes, buttons, swatches or a dropdown) and grouped.

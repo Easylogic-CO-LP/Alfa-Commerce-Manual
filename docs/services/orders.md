@@ -471,7 +471,7 @@ the order holds, or removes one. Staff use it on the order screen: the Coupons c
 on the order, each with what it takes off and a Remove button, and has a code field with the choice of the code it
 replaces.
 
-A code added is asked of the rules engine as the storefront asks it: for the order's customer and customer groups,
+A code added is asked of the rules engine as the storefront asks it: for the order's customer and user groups,
 with the rule's dates, targeting and usage limits, and its conditions read on the order's lines as they stand. Only
 the code's own rule is asked; the automatic rules were stored when the order was placed. The rule takes off what each
 line has left after the discounts already on the order, a line an item rule of the order already lowers is not
@@ -584,7 +584,7 @@ with the reason and the number of the task, or still being sent, with the number
 The order screen's **History** tab lists the order's entries newest first, at most 100 (`OrderModel::HISTORY_SHOWN`).
 When the order has more, a line under the list says so: "The newest 100 of this order's 140 history entries are shown:
 the history shows at most 100." The older entries stay stored. Buttons above the list show one kind at a time: **All**,
-**Order**, **Items**, **Payments**, **Shipments** and **Coupon**.
+**Order**, **Products**, **Payments**, **Shipments** and **Coupon**.
 
 Each entry carries a badge of its kind, so a status change and its e-mails are told apart at a glance: a status change,
 a refused status change, and an e-mail sent, sent again, held, failed, or not sent to a recipient who can no longer log

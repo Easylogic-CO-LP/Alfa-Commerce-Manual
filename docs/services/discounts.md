@@ -85,7 +85,7 @@ a choice:
 - Options > General > Catalog, **Discount filter**: **Show** (the default) or **Hide**. Hidden, no filter of the shop
   shows a discount, whatever a filters module or a rule says.
 
-Neither stops a list from being narrowed to a rule: an **Items** menu item's preset still lists the products of its
+Neither stops a list from being narrowed to a rule: a **Products** menu item's preset still lists the products of its
 rules, and so does the REST catalogue's `filter[discount]`. The list's bar shows the rules that narrow it only when the
 shop shows the discount filter and every one of them is set to **Yes**; otherwise the bar carries the filter unseen, as
 a hidden field, so a submit of the bar keeps the list the menu item made. The filters module's own side is on
@@ -135,7 +135,7 @@ product does not have now", then "Choose the variant again, or the whole product
 
 **Allowed users** is a search, as a price row's **User** is: type the first 2 or more letters of a name, a username or
 an e-mail, and at most 100 accounts whose name, username or e-mail begins with them are offered, by name (see
-[The User of a row](./pricing.md#the-user-of-a-row)). A customer group or an account deleted since stays on its part,
+[The User of a row](./pricing.md#the-user-of-a-row)). A user group or an account deleted since stays on its part,
 marked "#45 (deleted)", so saving the form unchanged never widens the rule.
 
 To leave one variant out of every rule rather than out of one, use the variant's own switch (see
@@ -163,7 +163,7 @@ a rule is published (see [Pricing](./pricing.md#when-it-is-rebuilt)).
 
 The toolbar of a saved rule has **Reach**. It opens, in a modal, the published products the rule reaches now, as the
 prices apply it: its categories, manufacturers and products, without the products it excludes, the products excluded
-on their own and the new products it leaves out. Places, customer groups and customers narrow the shoppers, not the
+on their own and the new products it leaves out. Places, user groups and customers narrow the shoppers, not the
 products, so they do not change the list. A product is listed when the rule takes in a unit of it: the product itself
 while its own switch lets the rules apply, or a published variant the rule takes in, its exceptions do not leave out and
 whose own switch takes the rules. So a product excluded from all rules is listed when a variant of it is set to
@@ -287,7 +287,7 @@ the rule. Such deletes are refused, naming the rules, whatever the rules' state:
 | A place, a manufacturer | It is the last of a rule's scope on that part |
 | A product | It is the last product a discount's or a tax's **Products** names, a discount's row naming one of its variants included ("Nothing was deleted: the selection is the last product scope of" and the rules) |
 | A variant | A discount's **Products** names no other product or variant ("Not removed: the discount rules", their names, "name no product but these variants, and without them they would reach every product their other parts take in. Name another product or variant under each rule's Products first, or delete the rule.") |
-| A customer group, in Joomla | It is the last customer group of a rule ("The group was not deleted: it is the last customer group of" and the rules), or price rows are for it |
+| A user group, in Joomla | It is the last user group of a rule ("The group was not deleted: it is the last user group of" and the rules), or price rows are for it |
 
 Otherwise the rows that name the deleted thing go with it: a variant deleted, or archived for its order history, leaves
 both of a discount's product lists in the same transaction. Joomla does not let the delete of an account be refused: a

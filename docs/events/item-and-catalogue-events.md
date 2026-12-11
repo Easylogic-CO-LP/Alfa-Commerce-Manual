@@ -12,7 +12,7 @@ These events let a **feature plugin** (a plugin of the `alfa` group) take part i
 its page in the shop, and hear when the catalogue or its stored prices change.
 
 Read [How events reach a plugin](./how-events-reach-a-plugin.md) first. The
-[Glossary](../reference/glossary.md) explains **item**, **price index**, **projection** and **customer group**.
+[Glossary](../reference/glossary.md) explains **item**, **price index**, **projection** and **user group**.
 
 No feature plugin ships with Alfa Commerce, so there is no shipped plugin to copy from. The samples on this page follow
 the event classes line by line.
@@ -293,9 +293,9 @@ A **write** is one piece of work that rewrote stored prices. Why it was done is 
 | `rebuild` | `CAUSE_REBUILD` | The index was rebuilt | 0 |
 | `window` | `CAUSE_WINDOW` | A stored price period began (see above) | 0 |
 
-A **customer group set** (in the code, a set of pricing groups) is one list of the customer groups that prices,
+A **user group set** (in the code, a set of pricing groups) is one list of the user groups that prices,
 discounts or taxes name and that some customers hold together (table `#__alfa_price_group_sets`). Alfa stores prices
-for each **pricing context**, not for each customer: a currency, a place class and a customer group set, and, for a
+for each **pricing context**, not for each customer: a currency, a place class and a user group set, and, for a
 customer with prices of their own, that customer (table `#__alfa_price_contexts`). Every customer of the same context
 reads the same rows. A context that is new to the shop, or the next generation of one that a large change reaches, is
 prepared a part of the items at a time, where no shopper reads it yet, and none of those parts is announced. Its switch
@@ -314,7 +314,7 @@ plugin included. Alfa loads the `alfa` group first.
 | `itemIds()` | The ids of the items whose stored rows changed, in ascending order. |
 | `cause()` | Why, one of the `CAUSE_` constants above. |
 | `causeId()` | The id of what caused it, as in the table above. |
-| `groupSetIds()` | The ids of the customer group sets that were written, in ascending order. |
+| `groupSetIds()` | The ids of the user group sets that were written, in ascending order. |
 | `changes()` | One `PriceChange` object for each row that changed. |
 
 A row counts as changed when its final price or the end of its period differs, when it is new, or when it was
@@ -327,13 +327,13 @@ cannot be changed:
 | `combinationId` | The combination priced apart from its product; 0 for the product's own row, the price of every combination of it without a row of its own. |
 | `currencyId` | The context's currency, 0 for every currency no price row names. |
 | `placeId` | The place the context is priced at, 0 for none. |
-| `groupSetId` | The context's customer group set. |
+| `groupSetId` | The context's user group set. |
 | `validFrom` | When the row's period starts. `1000-01-01 00:00:00` marks the row with no start date (the "live" period). |
 | `validUntil` | When the period ends, `null` when it has no end. For a removed row, the value it had. |
 | `oldFinalPrice` | The final price before, as exact decimal text. `null` for a new row, or a row with no valid price. |
 | `newFinalPrice` | The final price after, as exact decimal text. `null` for a removed row, or a row with no valid price. |
 | `contextId` | The pricing context. |
-| `userId` | The context's customer, 0 for the context of a customer group set. |
+| `userId` | The context's customer, 0 for the context of a user group set. |
 
 A change names its unit by `combinationId`: 0 is the product itself, and stands for every combination of it without
 a row of its own. A combination priced apart has a row, and a change, of its own: one with price rows of its own, one
@@ -387,7 +387,7 @@ public function onAlfaPricesChanged(PricesChangedEvent $event): void
 - Whether a place may buy.
 - The rows of a deleted place. Learn of the place from `onAlfaAdminAfterDelete`
   ([Extending Admin Screens](../plugins/admin-screen-events.md#onalfaadminafterdelete)).
-- The rows of a pricing context the shop does not have any more, such as one of a customer group set that no customer holds
+- The rows of a pricing context the shop does not have any more, such as one of a user group set that no customer holds
   any more.
 
 **What happens next.** Nothing depends on your answer.
@@ -572,11 +572,11 @@ The labels and the shop's sections raise no event of their own. Their screens, *
 screens like the others: a plugin takes part in them through the
 [admin screen events](../plugins/admin-screen-events.md), with the entities `label` and `pagesection`. A product's
 labels, its New label choice and its own sections are saved with the product, inside its save, and come in the data of
-`onItemAfterSave`. The **Items** list's batch of labels raises no event.
+`onItemAfterSave`. The **Products** list's batch of labels raises no event.
 
-**Feature** and **Unfeature** on the **Items**, **Categories** and **Manufacturers** lists raise no event either: they
-write the flag alone, and mark a product changed for the REST API's `filter[changed_since]`. A **Featured** switch saved
-in a record's form travels with that form's save and its events.
+**Feature** and **Unfeature** on the **Products**, **Categories** and **Manufacturers** lists raise no event either:
+they write the flag alone, and mark a product changed for the REST API's `filter[changed_since]`. A **Featured** switch
+saved in a record's form travels with that form's save and its events.
 
 ## What can go wrong
 

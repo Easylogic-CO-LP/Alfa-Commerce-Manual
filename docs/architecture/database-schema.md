@@ -74,7 +74,7 @@ flowchart TB
 maintained by `PriceIndexSyncService`: a row for the product itself (`combination_id` 0), always, and one for each
 published combination priced apart from it, by price rows of its own, a discount rules switch of its own or a
 discount rule that names it; any other combination has its product's price, so the product's row stands for it. A
-pricing context (`#__alfa_price_contexts`) is a currency, a place class and a set of customer groups, and, for a
+pricing context (`#__alfa_price_contexts`) is a currency, a place class and a set of user groups, and, for a
 customer with prices of their own, that customer; one row per context and generation, the catalogue reading the live
 generation. A unit with no valid price (no price row applies) has NULL figures; an explicit price of 0 is the figure 0.
 The catalogue reads, by key, the row of `#__alfa_items.price_combination_id`: the combination a product's card opens on

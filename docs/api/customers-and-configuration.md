@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Customers and configuration
-description: "The REST API routes for customers, customer groups, currencies, taxes, discounts, cart rules, places, payment and shipping methods, form fields and stock of Alfa Commerce."
+description: "The REST API routes for customers, user groups, currencies, taxes, discounts, cart rules, places, payment and shipping methods, form fields and stock of Alfa Commerce."
 ---
 
 # Customers and configuration
@@ -210,12 +210,12 @@ address 32."). A `DELETE` of an address an order names answers 409 ("This entry 
 deleted.") and keeps it. An address that is not the customer's answers 404, and so does a customer that does not
 exist.
 
-## Customer groups
+## User groups
 
-`v1/alfa/usergroups`. A customer group is a Joomla user group with Alfa Commerce's price settings on it. Alfa
+`v1/alfa/usergroups`. A user group here is one of Joomla's user groups, with Alfa Commerce's price settings on it. Alfa
 Commerce makes the row by itself for every new Joomla group.
 
-A customer group's price settings are the object `prices_display`:
+A user group's price settings are the object `prices_display`:
 
 ```json
 {
@@ -245,7 +245,7 @@ How `prices_display` is written:
 - A setting sent empty (`""` or `null`) is removed from the group, which then takes the shop's own setting. A group
   with no setting of its own answers `{}`.
 - A create that leaves `prices_display` out gets a copy of the shop's settings, as Alfa Commerce gives every new
-  customer group. A create that sends `"prices_display": {}` stores no setting of the group's own.
+  user group. A create that sends `"prices_display": {}` stores no setting of the group's own.
 
 ```json
 {"prices_display": {"tax_amount_show": "1"}}
@@ -334,7 +334,7 @@ another `state` is refused with 400 and the reason.
 Currencies, taxes, discounts, places, payment and shipping methods, form fields, form field groups, cart rules and
 orders are deleted only while they are in the trash, as in the administrator. Move the record
 to the trash first (`PATCH` with `state` -2), then delete it; a record in any other state answers 409 and nothing is
-deleted. Stock locations, customers and customer groups have no trash step and are deleted in one call.
+deleted. Stock locations, customers and user groups have no trash step and are deleted in one call.
 See [Status codes](./overview.md#status-codes).
 
 ## Taxes
@@ -562,7 +562,7 @@ match every condition of the group reaches its minimum. With no group, every lin
 
 | Field | Type | What it is |
 |---|---|---|
-| `type` | string | **Match by**: `items` **Items**, `categories` **Categories** (what a condition that leaves it out stores), `manufacturers` **Manufacturers** |
+| `type` | string | **Match by**: `items` **Products**, `categories` **Categories** (what a condition that leaves it out stores), `manufacturers` **Manufacturers** |
 | `exclude` | integer | The operator: 0 **is one of**, 1 **is NOT one of** |
 | `values` | list of integers | The ids of the products, the categories or the manufacturers |
 
@@ -714,7 +714,7 @@ A create without `color` and `bg_color` takes the colours the method's edit form
 | `name` | string | The method's name, in the request's language |
 | `type` | string | **Type**: the element of the payment plugin that does the work; `standard` when a create leaves it out |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the method's badge on the **Orders** list, CSS colours |
-| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, what a create that leaves it out stores; 0 it does not |
+| `show_on_product` | integer | **Show on the product page**: 1 the product page shows the method, what a create that leaves it out stores; 0 it does not |
 | `fee_amount` | decimal text | The fee's fixed amount as stored, with eight decimals (`"2.00000000"`); see **The method's fee** below |
 | `fee_percent` | decimal text | The fee's percentage as stored, with four decimals (`"0.0000"`) |
 | `ordering` | integer | The method's ordering number |
@@ -862,7 +862,7 @@ priced; a placed order and its parcels keep the shipping tax they were placed wi
 | `name` | string | The method's name, in the request's language |
 | `type` | string | **Type**: the element of the shipping plugin that does the work; `standard` when a create leaves it out |
 | `color`, `bg_color` | string | **Color** and **Background Color** of the method, CSS colours |
-| `show_on_product` | integer | **Show on item page**: 1 the product page shows the method, what a create that leaves it out stores; 0 it does not |
+| `show_on_product` | integer | **Show on the product page**: 1 the product page shows the method, what a create that leaves it out stores; 0 it does not |
 | `price_entry_mode` | string | `tax_included` or `tax_excluded`, see above; `tax_included` when a create leaves it out |
 | `shipping_tax_mode` | string | **Shipping tax**: `fixed`, `proportional` or `highest`, see above; `proportional` when a create leaves it out |
 | `ordering` | integer | The method's ordering number |

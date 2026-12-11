@@ -154,8 +154,8 @@ featured ones only shows those, and the catalogue can list featured products fir
 **Form field.** A field of the customer's details at registration and checkout, such as a phone number or a country
 (plugin group `alfa-form-fields`). Not to be confused with an item field.
 
-**Customer group.** A Joomla user group with Alfa's own settings on it, used to give some customers their own prices,
-taxes and discounts.
+**User group.** One of Joomla's user groups, with Alfa's own settings on it, used to give some customers their own
+prices, taxes and discounts.
 
 **Price index.** The prices of every item, worked out in advance and stored, so that the price and discount filters and
 sorting by price do not have to calculate them. The prices shown on a page are still worked out when the page is

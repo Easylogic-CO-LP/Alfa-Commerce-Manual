@@ -8,8 +8,8 @@ description: The Items list and the product form as staff use them, tab by tab, 
 
 <AlfaVersion verified="2.3.0" />
 
-Staff keep the products on two screens: the **Items** list and the product's form (**Item**). In Alfa Commerce's
-menu, **Items**, **Categories** and **Manufacturers** stand right under the **Dashboard**, with no heading; the
+Staff keep the products on two screens: the **Products** list and the product's form (**Product**). In Alfa Commerce's
+menu, **Products**, **Categories** and **Manufacturers** stand right under the **Dashboard**, with no heading; the
 **Product data** group below them holds **Labels**, **Sections** and **Fields**. What a save does, and how code saves a
 product, is on [Saving a product](./products.md).
 
@@ -131,10 +131,10 @@ nothing new to make says so in the same dialog: "No new combinations: every sele
 #### The stock messages
 
 Under the product's **Low stock message** and **Out of stock message** the form states the shop's text from the Options:
-"Shop default: ..." (without its markup, cut at 160 characters), or "Shop default: none, the Options leave it empty."
-An empty message of the product shows the shop's. A product's own message shows whatever its **Stock Action**, also
-**From configuration**. The out of stock message shows when the product's salable stock does not cover its smallest
-sale and backorders are not allowed. A variant's empty message is its product's.
+"Shop default: ..." (without its markup, cut at 160 characters), or "Shop default: none, the Options leave it empty." An
+empty message of the product shows the shop's. A product's own message shows whatever its **Action when out of stock**,
+also **Use Global**. The out of stock message shows when the product's salable stock does not cover its smallest sale
+and backorders are not allowed. A variant's empty message is its product's.
 
 #### Featured
 
@@ -194,14 +194,14 @@ of its variants, or with values chosen for it. A link goes one way. How they are
 [Saving a product](./products.md#related-products).
 
 How many show is **Related Products Shown**: **All** (every related product the product has), **None**, or at most a
-number from 1 to 12. The product's **Layouts** tab sets it, else its default category's, else the **Single Item** menu
-item's, else **Options** > **Layouts** (**All** by default). For a number, at most 48 of the product's links are read
-(`RelatedProducts::READ_MAX`): when the first 48 do not stand for the visitor, the page shows fewer. **All** reads every
-link and their products 24 at a time (`RelatedProducts::BATCH`).
+number from 1 to 12. The product's **Layouts** tab sets it, else its default category's, else the **Single Product**
+menu item's, else **Options** > **Layouts** (**All** by default). For a number, at most 48 of the product's links are
+read (`RelatedProducts::READ_MAX`): when the first 48 do not stand for the visitor, the page shows fewer. **All** reads
+every link and their products 24 at a time (`RelatedProducts::BATCH`).
 
 ### The menu item's category
 
-The **Category** field of an **Items** menu item is the category picker of the product form: the tree, each category
+The **Category** field of a **Products** menu item is the category picker of the product form: the tree, each category
 with its full path ("Parent / Child").
 
 ## When it is used

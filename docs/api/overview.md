@@ -17,7 +17,7 @@ This page has the rules that hold for every route. The routes themselves are on 
   storefront's view of an item
 - [Variants and stock](./variants.md): a product's variants, options and specifications, item field values, a product
   written with its whole graph, stock adjustments and the stock records
-- [Customers and configuration](./customers-and-configuration.md): customers, customer groups, currencies, taxes,
+- [Customers and configuration](./customers-and-configuration.md): customers, user groups, currencies, taxes,
   discounts, cart rules, places, payment and shipping methods, form fields, stock locations and stock movements
 - [Orders](./orders.md): orders, order statuses, and the operations on an order (lines, payments, refunds, card
   disputes, coupons, shipments, status)
@@ -114,7 +114,7 @@ The Webhooks folder sends its paused webhook one test, at an address on example.
 |---|---|
 | Catalogue (storefront) | The read-only view the shop shows a shopper: published items only, with their computed prices. |
 | Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, the light list of stock and prices, and a product's copy, price preview, Batch and downloadable files. Each list's Change status, Feature and Check-in act on records the run made. |
-| Customers | Customer records, a customer's credit account and saved addresses, and the price settings of customer groups. |
+| Customers | Customer records, a customer's credit account and saved addresses, and the price settings of user groups. |
 | Commerce configuration | Currencies, taxes, discounts with their reach, cart rules, places, and the payment and shipping methods. |
 | Checkout & registration forms | The form fields and their groups. |
 | Orders | Orders, order statuses, and the operations on an order: the coupon routes, a card dispute, Pay from credit and the plugins' actions among them. |
@@ -224,7 +224,7 @@ Each resource below has the five standard routes: list, read one, create, change
 | Sections | `pagesections` | [Catalogue](./catalogue.md#sections) |
 | Item fields | `itemfields` | [Catalogue](./catalogue.md) |
 | Customers | `users` | [Customers and configuration](./customers-and-configuration.md) |
-| Customer groups | `usergroups` | [Customers and configuration](./customers-and-configuration.md) |
+| User groups | `usergroups` | [Customers and configuration](./customers-and-configuration.md) |
 | Currencies | `currencies` | [Customers and configuration](./customers-and-configuration.md) |
 | Taxes | `taxes` | [Customers and configuration](./customers-and-configuration.md) |
 | Discounts | `discounts` | [Customers and configuration](./customers-and-configuration.md) |
@@ -503,7 +503,7 @@ without the name, and a `PATCH` that sends the name empty, are refused:
 **A create starts from the edit screen's defaults.** Each field a create leaves out takes the value the record's edit
 screen starts with, the default its form gives the field, and goes through the same checks as the screen's save: a
 discount created without `behavior` and `apply_before_tax` gets 0 **Only this discount** and 1 **Before Tax**, a
-product without `stock_action` gets -1 **From configuration**, an order status without `stock_operation` gets 0
+product without `stock_action` gets -1 **Use Global**, an order status without `stock_operation` gets 0
 **Remove from stock**, a checkout field or a field group without `state` is published. A field the screen does not
 let the account change (hidden, read only or disabled, `state` for an account without Change State among them), and
 a setting kept inside a group such as `params`, get the database's own value instead. A field the record cannot do
@@ -582,7 +582,7 @@ The fields of each list's dialog:
 | `items` | `manufacturer_id` | The products' manufacturers become these |
 | `items` | `label_add`, `label_remove` | Labels given to the products, or taken from them |
 | `items` | `label_place` | Where the labels added are shown: `corner` (`top-left`, `top-right`, `bottom-left`, `bottom-right`), `list_slot` and `item_slot` (the places of a card and of the product page, see [Items](./catalogue.md#items)), each `""` for the label's own. A product that already shows a label added takes the places too. |
-| `items` | `user_id`, `usergroup_id` | The users and the customer groups that may see and buy the products become these |
+| `items` | `user_id`, `usergroup_id` | The users and the user groups that may see and buy the products become these |
 | `categories` | `parent_id` | The category they move under, or `"root"` (or 0) for the top level |
 | `formfields` | `group_id` | The group the fields go in, or 0 for none |
 
@@ -756,11 +756,11 @@ Two more rules:
   {"errors":[{"title":"Only a record in the trash is deleted, as in the administrator: move it to the trash first (POST v1/alfa/items/state with {\"cid\": [12], \"state\": -2}), then delete it. Nothing was deleted.","code":409}]}
   ```
 
-  Move it to the trash first with the list's Trash, `POST v1/alfa/<resource>/state` with `"state": -2` (a `PATCH`
-  with `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed above are given once the record
-  is in the trash, except an order's sales documents and missing currency, which are named in any state. An id
-  that names no record still answers 404. Stock locations, customers and customer groups have no trash step and are
-  deleted in one call.
+  Move it to the trash first with the list's Trash, `POST v1/alfa/<resource>/state` with `"state": -2` (a `PATCH` with
+  `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed above are
+  given once the record is in the trash, except an order's sales documents and missing currency, which are named in any
+  state. An id that names no record still answers 404. Stock locations, customers and user groups have no trash step and
+  are deleted in one call.
 - **A sold item answers 200.** The delete of an item that order lines were sold as answers 200 with the item as it
   now stands, `state` 2 (archived), and `meta.note` saying that it was archived instead of deleted. The item stays,
   for the orders that hold it. An item without order history is deleted and answered 204.
@@ -821,8 +821,8 @@ the Postman collection use:
 |---|---|---|
 | `POST v1/users` | "Web Services - Users" | Makes a Joomla user. Alfa Commerce gives every new Joomla user its customer row by itself, so the user then reads at `v1/alfa/users`. The collection's Customers folder makes a registered user of the run's own with it. |
 | `DELETE v1/users/:id` | "Web Services - Users" | Deletes a Joomla user. Alfa Commerce then forgets the customer's own data (the customer row, the saved addresses no order names, the carts) and keeps what its books need: the orders, with their customer and no account link, and the credit account, read at `v1/alfa/credit-accounts/:id` (see [When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)). The collection removes the run's user with it. |
-| `POST v1/users/groups` | "Web Services - Users" | Makes a Joomla user group. Alfa Commerce gives every new group its customer group row (its price settings) by itself, read at `v1/alfa/usergroups`. The collection makes a group of the run's own under Registered with it. |
-| `DELETE v1/users/groups/:id` | "Web Services - Users" | Deletes a Joomla user group, refused while a discount, a tax, a payment or shipping method or price rows still name it alone (see [Customer groups](./customers-and-configuration.md#customer-groups)). The collection removes the run's group with it. |
+| `POST v1/users/groups` | "Web Services - Users" | Makes a Joomla user group. Alfa Commerce gives every new group its user group row (its price settings) by itself, read at `v1/alfa/usergroups`. The collection makes a group of the run's own under Registered with it. |
+| `DELETE v1/users/groups/:id` | "Web Services - Users" | Deletes a Joomla user group, refused while a discount, a tax, a payment or shipping method or price rows still name it alone (see [User groups](./customers-and-configuration.md#user-groups)). The collection removes the run's group with it. |
 | `POST v1/media/files` | "Web Services - Media" | Uploads a file into Joomla's Media folders, before a record's `media` names its path (see [Pictures and files of a record](#writing)). The body is `path`, the folder's adapter and the file's place in it (`local-images:/drill.jpg` puts the file at `images/drill.jpg`), and `content`, the file's bytes in base64. It asks the Media component's Access Administration Interface (`core.manage`) and Create (`core.create`). |
 | `GET v1/config/com_alfa` | "Web Services - Config" | Reads Alfa Commerce's **Options** as stored. It asks Configure ACL & Options (`core.admin`) or Configure Options (`core.options`) of Alfa Commerce, and so does the `PATCH`. |
 | `PATCH v1/config/com_alfa` | "Web Services - Config" | Changes Alfa Commerce's **Options**: the keys sent replace the stored ones, the others are kept, and the Options form checks them. `{"rules": ...}` writes the **Permissions** tab, which needs Configure (`core.admin`) of Alfa Commerce and replaces the whole rule set (see [Permissions](#permissions)). |
@@ -837,7 +837,7 @@ What Alfa Commerce does today that a program or a shop must allow for.
 
 - The filters module's form does not carry the listing's keyword: applying a filter on a search result drops the
   search word.
-- While a shopper's own prices are being prepared in the price index (a customer group new to pricing, for example),
+- While a shopper's own prices are being prepared in the price index (a user group new to pricing, for example),
   the list is neither filtered nor sorted by a price or a discount rule for that shopper: a filter by a price, a
   saving or a discount rule lists nothing, a sort by price or saving falls back to the list's default order, and
   `v1/alfa/catalog/items` says so with `meta.prices-pending: true`. While the price index's tables are rebuilt after an

@@ -428,7 +428,7 @@ A reading that failed answers 500, "The endpoints could not be read. The log com
 
 ## Reset to default
 
-The **Reset to default** page of Tools: Alfa's Options and the customer groups' price display given back their
+The **Reset to default** page of Tools: Alfa's Options and the user groups' price display given back their
 default values, the shop and its data kept (see
 [The other tabs of Tools](../architecture/integrity-and-security.md#the-other-tabs-of-tools)).
 
@@ -449,12 +449,12 @@ default values, the shop and its data kept (see
 | Field | Type | What it is |
 |---|---|---|
 | `options` | list of objects | Each Option that changes, by key: `key` (as `v1/config/com_alfa` names it), `current` (its value now) and `default` (after the reset). null means not set, so the Option reads its built in default. |
-| `groups` | list of objects | Each customer group whose price display changes: `id`, `title`, `current` and `default`, each `enable` (integer, 1 the group's own display, 0 the shop's Options) and `display` (the display settings, an object, `[]` when empty) |
+| `groups` | list of objects | Each user group whose price display changes: `id`, `title`, `current` and `default`, each `enable` (integer, 1 the group's own display, 0 the shop's Options) and `display` (the display settings, an object, `[]` when empty) |
 
 Two empty lists mean that every setting already has its default.
 
 **The reset.** The settings are saved through Joomla's own Options save. The answer is 200, type `resetdefaults`,
-`{"id": 1, "options": 3, "groups": 1, "keys": ["cart_added_pos", "..."]}`: how many Options and customer groups
+`{"id": 1, "options": 3, "groups": 1, "keys": ["cart_added_pos", "..."]}`: how many Options and user groups
 changed, and the Options' keys. `meta.message` is "Reset to default: 3 Options and the price display of 1 customer
 groups have their default values." When the audit record could not be written the settings are reset all the same,
 with the warning `audit_not_written`, "The settings were reset, but the audit record could not be written: ...".

@@ -127,7 +127,7 @@ product was made, UTC.
 | `stock` | number or null | The stock on hand: the product's own stock records, or the sum over its variants that are not archived while it has some; see **Stock** above for 0 and null |
 | `available_quantity` | number or null | What can be sold: the product's own stock records at the locations that sell, or the sum over its published variants that track stock while it has variants |
 | `manage_stock` | integer | 1 the product tracks stock, 0 it does not |
-| `stock_action` | integer | What the shop does when the product has no stock: -1 as the shop's setting (**From configuration**), what a create that leaves it out stores; 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
+| `stock_action` | integer | What the shop does when the product has no stock: -1 as the shop's setting (**Use Global**), what a create that leaves it out stores; 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
 | `is_virtual` | integer | 1 a virtual item, which needs no shipping; 0 not |
 | `discount_rules` | integer | 1 or 0, see The discount rules switch below |
 | `combination_count` | integer | List only. Its variants, published and unpublished (archived ones are not counted) |
@@ -187,7 +187,7 @@ product was made, UTC.
 | `override_type` | string | What the sale price is: `start`, a price without tax that the taxes are added to, or `final`, the price with tax the customer pays. It counts only when `override_value` is set |
 | `currency_id` | integer | The currency the row applies in; 0 for any |
 | `country_id` | integer | The place it applies to; 0 for any |
-| `usergroup_id` | integer | The customer group it applies to; 0 for any |
+| `usergroup_id` | integer | The user group it applies to; 0 for any |
 | `user_id` | integer | The customer (a user's id) it applies to; 0 for any |
 | `publish_up`, `publish_down` | date text or null | The row's period, UTC; null for no start, or no end |
 | `quantity_start`, `quantity_end` | number or null | The quantity tier the row applies to; null for no bound |
@@ -243,7 +243,7 @@ product was made, UTC.
 | `type` | string | The item field plugin that handles it |
 | `informational` | integer | 1 a specification, 0 a field the customer chooses |
 | `required` | integer | The field's own **Required**, 1 or 0; the product's own choice is in `field_required` |
-| `ordering` | integer | Its place in the **Item fields** list |
+| `ordering` | integer | Its place in the **Fields** list |
 | `values` | list of objects | The values of the field the product uses, each with `id`, `item_field_id`, `name` (in the request's language) and `ordering` (null here) |
 
 **An option** (`options`):
@@ -1135,7 +1135,7 @@ chooses, such as a colour. `type` names the item field plugin that handles it. S
 | `showon` | object or null | One record only. Its visibility rule (below); null for none |
 | `showon_effect` | string | One record only. `hide` or `disable` (below) |
 | `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
-| `ordering` | integer | Its place in the **Item fields** list |
+| `ordering` | integer | Its place in the **Fields** list |
 | `categories` | list of integers | One record only. **Available in categories**: the categories whose products can use it, with the categories below them; `[]` for every category |
 | `translations` | object | With `include=translations`: by language, `name` and `description` |
 
@@ -1396,7 +1396,7 @@ discount, a tax with its rate), `amount` (an object, `value`, decimal text, and 
 | `type` | string | The item field plugin that handles it |
 | `informational`, `required`, `filterable`, `show_on_listing` | integer | As on [Item fields](#item-fields), 1 or 0 |
 | `placement` | string or null | See above |
-| `ordering` | integer | Its place in the **Item fields** list |
+| `ordering` | integer | Its place in the **Fields** list |
 | `params` | object | The display settings of the field the storefront needs, those it has of `render_as`, `unavailable_display`, `filter_render_as`, `listing_render_as`, `showon` (its visibility rule as JSON text) and `showon_effect`; `[]` for none |
 | `values` | list of objects | The values of the field the product uses, each a value (below) |
 
@@ -1425,7 +1425,7 @@ its layout settings, `[]` for none), `ancestors` and `level` (below).
 | `name` | string | Its name |
 | `type` | string | The plugin that handles it |
 | `color`, `bg_color` | string | The text and background colours its name is shown in |
-| `show_on_product` | integer | **Show on item page**: 1 the product page lists it, 0 not |
+| `show_on_product` | integer | **Show on the product page**: 1 the product page lists it, 0 not |
 | `ordering` | integer | Its place in its list |
 
 `labels` lists the labels the storefront shows on the product, the card's on a list row and the product page's on the
@@ -1442,7 +1442,7 @@ at most 1,000 matches; when more products match, the list is made from the first
 (`search_limit`). While the shop's search index is being built and more products wait for it than one search reads
 directly (500), `meta.warnings` says that matching products may be missing (`search_partial`).
 
-**Prices being prepared.** While the caller's own prices are not in the price index yet (a customer group new to
+**Prices being prepared.** While the caller's own prices are not in the price index yet (a user group new to
 pricing, for example), the list is neither filtered nor sorted by a price or a discount rule: `filter[discount]` lists
 nothing, a sort by price or by saving falls back to the list's default order (the newest first when that default is a
 sort by price too), and the answer carries

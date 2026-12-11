@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11.5
 title: Shortcodes in texts
-description: The shortcodes a shop writes in a product's texts and in the sections of its page ({afield 3}, {aproduct weight}, {apayment}, {ashipping}), how Alfa Commerce draws them through its own layouts, how a template changes their look, and the services an extension reads codes of its own with.
+description: The shortcodes a shop writes in a product's texts and in the sections of its page ({afield 3}, {aproduct weight}, {apayment}, {ashipping}, {asection 164}), how Alfa Commerce draws them through its own layouts, how a template changes their look, and the services an extension reads codes of its own with.
 ---
 
 # Shortcodes in texts
@@ -28,7 +28,8 @@ administrator, the **Variables** panel beside the editor of one of the shop's se
 | `{afield 3}` | The name of item field 3 and the values the product has for it, as the product's page names them: "Material: Wool, Cashmere". `show=value` shows the values only, `show=label` the name only. A field the product's combinations are made of shows the values of its published combinations, each once, as its page offers them, whatever the field's kind, even one marked as a specification: combinations Black / S, White / M and Navy / S give "Black, White, Navy" for the colour and "S, M" for the size. Otherwise a specification shows the values the product lists for it, and a field the customer answers with an option the values of its options. |
 | `{aproduct weight}` | A detail of the product that is not a field, with its name: `name`, `sku`, `gtin`, `mpn`, `weight` (in kg), `width`, `height`, `depth` (in cm), `dimensions` (width x height x depth, the sizes it has) or `manufacturer`. `show=value` and `show=label` as for a field. A weight or a size of 0 is none. A weight of 0.6 on a Greek page reads "0,6 kg", in the page language's decimal mark. |
 | `{apayment}`, `{ashipping}` | The payment or the shipping methods that apply to the product, as its buy box draws them. `show=label` shows their names only, joined; `show=content` the descriptions the shop wrote for them; `show=image` their pictures, the one the shop set for each. With `show=label`, `image=yes` puts each method's picture before its name. |
-| `{apayment 2}`, `{ashipping 2}` | Method 2 only: its row, or with `show=label` its name, with `show=content` its description, with `show=image` its picture. It shows the method whatever its own **Show on item page** says, while the product and the visitor can use it. |
+| `{asection 164}` | Page section 164 of the product's page, its title and its text, where the shortcode stands, whatever its placement. `{asection delivery}` names a section by its key, `{asection own-5}` the product's own section 5. It takes no option. See [A section in a text](#a-section-in-a-text). |
+| `{apayment 2}`, `{ashipping 2}` | Method 2 only: its row, or with `show=label` its name, with `show=content` its description, with `show=image` its picture. It shows the method whatever its own **Show on the product page** says, while the product and the visitor can use it. |
 
 Everything is named by its number, never by a key: a field and a method by its id. A number never changes, so a text
 keeps working whatever the shop renames. An option is written `name=value`; a value with a space stands in quotes.
@@ -45,10 +46,10 @@ Any other text that runs Joomla's content plugins is prepared too: a category's 
 (`com_alfa.category`), a manufacturer's on its page (`com_alfa.manufacturer`), a Joomla article, a module that prepares
 its content. Such a text names no product, so `{afield}` and `{aproduct}` print nothing there. `{apayment}` and
 `{ashipping}` show the methods that apply to every product and to the visitor, those that no category, manufacturer or
-product list of theirs keeps out, whatever their **Show on item page** (`ProductMethods`,
+product list of theirs keeps out, whatever their **Show on the product page** (`ProductMethods`,
 `site/src/Service/Catalog/ProductMethods.php`).
 
-On a product's page, a method's own **Show on item page** switch governs the methods block alone: `{apayment}` or
+On a product's page, a method's own **Show on the product page** switch governs the methods block alone: `{apayment}` or
 `{ashipping}` without a method's number shows the methods whose switch is on, with `show=` or without it, while
 `{apayment 2}` shows method 2 whatever its switch says. A method that does not apply to the product or to the visitor
 is never shown, whatever names it.
@@ -74,7 +75,7 @@ the field's name, for a line that goes with its values. A shortcode prints nothi
 A shortcode inside an HTML comment is no shortcode: it is left as typed, drawn nowhere and counted nowhere, as the
 comment shows nowhere.
 
-A word in braces that is not one of the four names, such as `{afeild 3}` or `Sizes {S M}`, is not a shortcode and is
+A word in braces that is not one of the five names, such as `{afeild 3}` or `Sizes {S M}`, is not a shortcode and is
 shown as typed. The save of a section of the shop names every shortcode it does not recognise, and what was meant, and
 saves all the same: "`{afeild 3}` is not a variable, so the page prints it as you typed it. Did you mean `{afield 3}`?"
 A name that starts with `alfa`, such as `{alfafield 3}`, is told that the names start with a and name a field by its
@@ -93,6 +94,24 @@ else. The block is drawn once on a page: where the first text that holds it is p
 of the product's own or its description, else in the buy box, which then draws no block of that kind (see
 [The product page](./product-page.md#the-payment-and-shipping-blocks)).
 
+### A section in a text
+
+`{asection 164}` prints one of the sections of the product's page where a text of that page holds it: a block of the
+section's title and its text, drawn as a section placed elsewhere on the page is drawn (the layout
+`item.section_block`). It names the section by its number, by its key (`{asection delivery}`; the **Sections** list
+shows both), or one of the product's own sections by `own-` and its number (`{asection own-5}`). Digits alone are
+always a number. A number never changes, while a key may: a text that names a section by its key prints nothing once
+the key is changed. The shortcode takes no option.
+
+It prints the section whatever its placement. A section placed elsewhere on the page is shown at its place and also
+where the shortcode stands. A section placed **Not shown automatically** is shown nowhere by itself: it appears only
+where a text prints it with this shortcode, or where a template override prints it.
+
+It prints nothing when the section does not apply to the product or to the visitor, when the product hides it, when
+it has nothing to show, and in a text that names no product, such as a category's or a manufacturer's description or
+an article. The section shortcodes inside the section's own text are taken out before it is drawn, so a section never
+prints itself.
+
 ### Where a text is shown without them
 
 Wherever a product's, a category's or a manufacturer's text is shown outside its own page, the codes someone reads are
@@ -100,14 +119,15 @@ taken out instead of being shown as typed: the search index and every search res
 line, the category cards of the catalogue module, the manufacturers list, and a page's meta description, which is made
 from the text as written (`AlfaHelper::metaDescription()`).
 
-Exactly these are taken out, in any case: the shortcodes (`afield`, `aproduct`, `apayment`, `ashipping`), Joomla's own
-tags (`field`, `fieldgroup`, `loadmodule`, `loadmoduleid`, `loadposition`, `emailcloak`) and the codes extensions
-declare on `onAlfaTextCodes` (see [Item and catalogue events](../events/item-and-catalogue-events.md#onalfatextcodes)).
-Each is taken out alone or followed by a space (a non-breaking one too) or an equals sign and what it says, and in its
-closing form: `{afield 3}`, `{apayment}`, `{loadmodule mod_custom,Title}`, `{loadposition banner}`, `{/loadposition}`,
-`{emailcloak=off}`. Any other text in braces stays as typed: `sizes {S M}`, `{ 3 }`, and the codes of an extension
-that declares none. The names are asked once a request. One function does it, `AlfaHelper::withoutPluginTokens()`,
-which hands the text to `PluginTokens::strip()` (`site/src/Helper/PluginTokens.php`).
+Exactly these are taken out, in any case: the shortcodes (`afield`, `aproduct`, `apayment`, `ashipping`, `asection`),
+Joomla's own tags (`field`, `fieldgroup`, `loadmodule`, `loadmoduleid`, `loadposition`, `emailcloak`) and the codes
+extensions declare on `onAlfaTextCodes` (see [Item and catalogue
+events](../events/item-and-catalogue-events.md#onalfatextcodes)). Each is taken out alone or followed by a space (a
+non-breaking one too) or an equals sign and what it says, and in its closing form: `{afield 3}`, `{apayment}`,
+`{loadmodule mod_custom,Title}`, `{loadposition banner}`, `{/loadposition}`, `{emailcloak=off}`. Any other text in
+braces stays as typed: `sizes {S M}`, `{ 3 }`, and the codes of an extension that declares none. The names are asked
+once a request. One function does it, `AlfaHelper::withoutPluginTokens()`, which hands the text to
+`PluginTokens::strip()` (`site/src/Helper/PluginTokens.php`).
 
 ## When it is used
 
@@ -148,6 +168,7 @@ Every shortcode is drawn by its layout of the component, which a site template o
 | `tokens/afield.php` | `<span class="afield" data-field-id="3">` with `.afield-label` and `.afield-values`, inline, nothing around it, so the shortcode can stand in a sentence | `fieldId`, `itemId`, `label`, `values` (the names, never empty), `show` |
 | `tokens/aproduct.php` | `<span class="aproduct" data-detail="weight">` with `.aproduct-label` and `.aproduct-value` | `detail`, `itemId`, `label`, `value` (with its unit, never empty), `show` |
 | `tokens/apayment.php`, `tokens/ashipping.php` | The methods, through `tokens/methods.php`: override one of them for that shortcode alone, or `methods.php` for both | `kind`, `methodId`, `methods`, `show`, `box` |
+| `tokens/asection.php` | The section, through the layout `item.section_block` that draws a section placed elsewhere, so an override of that block draws these too | `section`: its `key` (164, or `own-5`), its `title` in the page's language, its `body` drawn (HTML) and its `source` (`general`, or `product` for the product's own) |
 | `tokens/methods.php` | The names (`.amethods-names`, each after its picture with `image=yes`), the descriptions (`.amethods-description`), the pictures (`.amethods-images`), or the block: on a product's page the buy box's own block (`box`), elsewhere `.item-methods` with each method drawn by the layout `methods.item` | `kind` (`payment` or `shipment`), `methodId` (0 for all), `methods` (those that apply, in the shop's order, never empty), `show` (`label`, `content`, `image` or empty for the block), `image` (with `show=label`, whether each name follows its picture), `box` (the product page's own block, empty elsewhere and for one method) |
 
 ```php
@@ -197,9 +218,9 @@ shortcodes as written, in the language tables of its record.
 
 | What you see | The usual cause |
 |---|---|
-| A shortcode shows as typed | **System - Alfa Commerce Sync** is disabled, the text does not run Joomla's content plugins, it is not one of the four names (`{afeild 3}` and the names of earlier builds included), or it is written with another product's number |
+| A shortcode shows as typed | **System - Alfa Commerce Sync** is disabled, the text does not run Joomla's content plugins, it is not one of the five names (`{afeild 3}` and the names of earlier builds included), or it is written with another product's number |
 | `{afield 3}` prints nothing in an article or a category's description | A field names the product of the page it is on, and such a text has none |
 | `{afield 3}` prints nothing on a product | The product has no value of field 3, or the number is not the field's (the **Fields** list shows the ID) |
 | The payment block is not in the buy box | A text printed on the product's page, a section of the shop's, one of the product's own or its description, holds `{apayment}` with no method's number and no `show=`: the block is drawn there, once. `{apayment show=label}` and `{apayment 2}` leave it in the buy box |
-| `{apayment 2}` shows a method the buy box leaves out | The method's **Show on item page** is **No**: the switch governs the block alone, and a shortcode that names a method by its number shows it |
-| `{apayment}` in an article lists a method the product page leaves out | Outside a product's page the methods are those that apply to every product and to the visitor, whatever their **Show on item page** |
+| `{apayment 2}` shows a method the buy box leaves out | The method's **Show on the product page** is **No**: the switch governs the block alone, and a shortcode that names a method by its number shows it |
+| `{apayment}` in an article lists a method the product page leaves out | Outside a product's page the methods are those that apply to every product and to the visitor, whatever their **Show on the product page** |

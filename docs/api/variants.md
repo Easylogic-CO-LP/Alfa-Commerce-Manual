@@ -158,7 +158,7 @@ and the answer of a create, a change or a `DELETE` that archives it. The product
 | `override_type` | string | For `price`, what the sale is: `start` (a price without tax, the taxes added on top) or `final` (what the customer pays, the tax carved out of it). For `adjust`, the price the change is made on: `start` (the price without tax) or `final` (the price with tax). `start` when a write leaves it out |
 | `currency_id` | integer | The currency the row is for; 0 for any |
 | `country_id` | integer | The place the row is for; 0 for any |
-| `usergroup_id` | integer | The customer group the row is for; 0 for any |
+| `usergroup_id` | integer | The user group the row is for; 0 for any |
 | `user_id` | integer | The customer (a Joomla user) the row is for; 0 for any |
 | `quantity_start`, `quantity_end` | number or null | The quantity range the row holds for; null for no bound |
 | `publish_up`, `publish_down` | date text or null | The row's period, UTC, `Y-m-d H:i:s`; null for no bound |
@@ -176,7 +176,7 @@ and the answer of a create, a change or a `DELETE` that archives it. The product
 | `stock_low` | number or null | Its **Low stock value** |
 | `low_stock_notify` | integer or null | 1 a notification in the back office when its salable stock drops to or below the low stock value, 0 none |
 | `min_qty` | number or null | Its **Safety stock**: units of it the shop refuses to sell |
-| `stock_action` | integer or null | **Stock Action**, what the storefront does while it has no salable stock: -1 **From configuration** (the shop's setting in Options), 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
+| `stock_action` | integer or null | **Action when out of stock**, what the storefront does while it has no salable stock: -1 **Use Global** (the shop's setting in Options), 0 **No action**, 1 **Show notify button**, 2 **Hide when out of stock** |
 | `backorder` | string or null | **Backorders**, an order for more of it than can be sold: `deny`, `allow`, `allow_notify` (allowed, and the shop is notified each time), or `""` for the shop's setting, the product's left aside. A write's `null` stores `""`; `"__inherit"` makes it follow the product again |
 | `discount_rules` | integer or null | 1 the discount rules that reach it apply, 0 it is excluded from every rule |
 

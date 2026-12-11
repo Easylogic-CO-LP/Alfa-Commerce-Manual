@@ -281,7 +281,7 @@ all, which is the case for the cards of an item list.
 | `getItem(): object`, `getField(): object` | The item and the field |
 | `getPayload(): mixed` | The composition for this field. `null` when this field has none. |
 | `getConfig(): Registry` | The settings of this field on this item |
-| `getContext(): ?object` | The pricing context (currency, place, customer group, quantity), when there is one |
+| `getContext(): ?object` | The pricing context (currency, place, user group, quantity), when there is one |
 | `getSelections()`, `getSelectedValueIds()` | What is chosen across all fields |
 
 **What you are expected to do.** Add price lines. A line says what to do, not what the result is:

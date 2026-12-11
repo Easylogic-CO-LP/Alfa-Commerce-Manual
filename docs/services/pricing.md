@@ -15,7 +15,7 @@ template, the shape of the price data, the products list's Price column, the sto
 each part of their scope, are on [Discount rules and taxes](./discounts.md); the check of the catalogue's prices is on
 [The price check](./price-check.md).
 
-The words **price index**, **customer group**, **place** and **combination** are explained in the
+The words **price index**, **user group**, **place** and **combination** are explained in the
 [glossary](../reference/glossary.md#catalogue-and-prices).
 
 ## What it does
@@ -28,7 +28,7 @@ Not every class in the folder is meant to be called. This table says which is wh
 | Class | What it is | Who it is for |
 |---|---|---|
 | `PriceCalculator` | The one entry that works out a price | Core calls it. The code does not say whether an extension may. See [Asking for a price](#asking-for-a-price-pricecalculator). |
-| `PriceContext` | Who the price is for: currency, customer, customer groups, place | Extensions may build one. A shipped module does (`mod_alfa_catalog`). |
+| `PriceContext` | Who the price is for: currency, customer, user groups, place | Extensions may build one. A shipped module does (`mod_alfa_catalog`). |
 | `PricingIntent` | Which quantities a list of items is priced at | Core's cart passes one to the site items model. The code does not say whether an extension may. |
 | `PriceResult` | The answer: every figure of one line | Extensions and templates read it. Never build one. |
 | `Money`, `Currency` | An amount in a currency, and the currency | Extensions and templates use them freely. The shipped payment plugin does. |
@@ -49,7 +49,7 @@ All the classes of the engine live in the namespace `Alfa\Component\Alfa\Site\Se
 | An item page, a cart line, the checkout | The price is worked out live by `PriceCalculator`, for the visitor and the quantity at hand |
 | A list of items | The prices shown on the cards are worked out live too, for all the items of the page in one pass |
 | A price filter, an "on sale", saving or discount filter, a list narrowed to a discount rule, a sort by price or by saving | They read the stored price index, which was worked out in advance by the same engine |
-| The administrator's products list (**Items**), its **Price** column | Worked out live from the price rows for the page's products, never read from the index. See [The products list's Price column](#the-products-lists-price-column). |
+| The administrator's products list (**Products**), its **Price** column | Worked out live from the price rows for the page's products, never read from the index. See [The products list's Price column](#the-products-lists-price-column). |
 | The REST API's catalogue | It publishes the result's data, as `PriceResult::toArray()` gives it, with the unit figures stated exactly (see [The price data](#the-price-data-toarray)) |
 | An item field plugin | It adds its own lines to the price of a configured item. See [How an item field changes a price](#how-an-item-field-changes-a-price). |
 
@@ -91,10 +91,10 @@ uses (`ExplicitPriceInstruction`). With no such instruction it does not run.
 
 ### Which price row is used
 
-Rows are first filtered by currency, customer, customer group, place and period (publish dates). Among the rows whose quantity range
-holds the quantity, the winner is decided in this order (`PriceComputationEngine::selectBaseRow()`):
+Rows are first filtered by currency, customer, user group, place and period (publish dates). Among the rows whose
+quantity range holds the quantity, the winner is decided in this order (`PriceComputationEngine::selectBaseRow()`):
 
-1. A row for this customer, before a row for a customer group, before a general row.
+1. A row for this customer, before a row for a user group, before a general row.
 2. Between two group rows, the row of the group nearest to the customer's own group.
 3. The narrower quantity range.
 4. A row with a period (publish dates) before a row without one.
@@ -102,7 +102,7 @@ holds the quantity, the winner is decided in this order (`PriceComputationEngine
 6. The lower price.
 
 If no row matches, the item has no price at that quantity. A product shows no price and no add to cart, and cannot be
-added to a cart, when no price row applies to the shopper (their currency, place and customer group) at the quantity it
+added to a cart, when no price row applies to the shopper (their currency, place and user group) at the quantity it
 opens with or at any larger quantity. In the order builder it is added and waits for a custom price, and over the REST
 API it is added only with one. The catalogue API publishes its price as null. A product whose prices begin at a larger
 quantity than it opens with shows no price at that quantity, keeps its add to cart, and the cart says from which
@@ -129,7 +129,7 @@ index](#the-stored-price-index)).
 ### Which discounts and taxes apply (the scope)
 
 A discount and a tax each have a **scope**. Its parts are, on the product side, categories, manufacturers and
-products, and, on the shopper side, places, customer groups and customers. A rule applies to a unit of an item (the
+products, and, on the shopper side, places, user groups and customers. A rule applies to a unit of an item (the
 item itself, or one of its variants) only when every part matches. One part matches when:
 
 - the rule has no entry for that part, or
@@ -140,7 +140,7 @@ item itself, or one of its variants) only when every part matches. One part matc
   groups, the visitor's own account.
 
 The rules are matched through the product's categories, so a product with no category (the product's save requires
-one) is reached by none. A rule must also be published and inside its period (its publish dates). The customer groups
+one) is reached by none. A rule must also be published and inside its period (its publish dates). The user groups
 compared are the visitor's own groups, not the groups that may see the item.
 
 A discount then leaves units out, whatever its parts take in, and an exception always wins:
@@ -403,11 +403,11 @@ $other   = $context->withCurrency(2);        // the same visitor, another curren
 | Method | What it does | What it guarantees |
 |---|---|---|
 | `fromSession(): self` | The current visitor: currency and place from the session, the signed in account and its groups | A place that is unpublished, or inside an unpublished place, counts as "no place". The currency falls back to the shop's default. |
-| `forIndex(int $currencyId, int $placeId, int $usergroupId, ?int $userId = null): self` | One customer group alone, in one currency and place. It is what the index writer uses. | The group is taken with every group above it |
+| `forIndex(int $currencyId, int $placeId, int $usergroupId, ?int $userId = null): self` | One user group alone, in one currency and place. It is what the index writer uses. | The group is taken with every group above it |
 | `withCurrency(int $currencyId): self` | Another currency | The id is the row id in `#__alfa_currencies`, not the ISO number |
 | `withLocation(?int $placeId): self` | Another place, or `null` for "no place" | A place that may not price a visitor becomes "no place" |
 | `withCustomer(User $customer): self` | The price for one customer account: its id and its groups | A guest, or an account that no longer exists, is priced as a visitor with no account |
-| `withUserGroups(array $groups): self` | Other customer groups | The value 0 ("any group") is always added |
+| `withUserGroups(array $groups): self` | Other user groups | The value 0 ("any group") is always added |
 | `withUserId(?int $userId): self` | Another user id only. To price for an account use `withCustomer()`. | |
 | `withoutUser(): self` | No account | |
 | `withReferenceDate(?string $referenceDate): self`, `getReferenceDate(): ?string` | The moment the price is worked out for | |
@@ -592,7 +592,7 @@ buy form's slot as plain lists (the layout `item.fields_readonly`).
 ### Which figures are shown: PriceSettings
 
 `Alfa\Component\Alfa\Site\Helper\PriceSettings` answers which figures a price block shows. The shop owner sets them
-in the component's options, and can set them again for a customer group. A customer group's Prices decides how prices
+in the component's options, and can set them again for a user group. A user group's Prices decides how prices
 are displayed to the group; it does not stop buying (see
 [Online sales](../getting-started/store-setup.md#online-sales) on the store setup page).
 
@@ -729,7 +729,7 @@ echo $line->format(false);           // without it
 
 ## The products list's Price column
 
-The administrator's products list (**Items**, its other columns, filters and toolbar on
+The administrator's products list (**Products**, its other columns, filters and toolbar on
 [Products in the administrator](./products-admin.md)) has a **Price** column between **SKU** and **Stock**. Its
 heading's tip says what the figure is: "The final price with tax a visitor who is not signed in pays, as the product's
 card in the shop shows it: a piece, at the product's minimum quantity, in the shop's default currency (EUR). With
@@ -837,7 +837,7 @@ out live would be far too slow. So Alfa works the prices out in advance and stor
 saving of a list read that table.
 
 The prices are stored by pricing context. A pricing context (`#__alfa_price_contexts`) is a currency, a place class
-and a set of customer groups, and, for a customer with prices of their own, that customer. A context holds one
+and a set of user groups, and, for a customer with prices of their own, that customer. A context holds one
 generation of rows that the lists read; a change that reaches the whole context writes the next generation beside it.
 The next generations of one change switch together, in one step, once the last of them is complete, so every group of
 shoppers reads the change from the same moment.
@@ -869,7 +869,7 @@ row and removed with it (its foreign key cascades). A unit whose own sale replac
 a unit with no price. Two neighbouring periods of a unit are kept as one row only when their figures and their rules
 are the same. A storefront list narrowed to a discount rule reads them: the products whose price comes from one of the
 rules named, now, for the visitor; not a product the rule reaches by its scope alone, nor one whose own sale replaces
-it. The **Discount** filter under an **Items** menu item's **Preset Filters**, the REST catalogue's `filter[discount]`
+it. The **Discount** filter under a **Products** menu item's **Preset Filters**, the REST catalogue's `filter[discount]`
 and the filters module's **Discount** section narrow a list this way (see [The filters module](../modules/filters.md)
 and [Catalogue](../api/catalogue.md)). The filters module offers only the rules set to **In the shop's filters**, and
 none while Options > General > Catalog, **Discount filter**, is **Hide**; a menu item's preset and `filter[discount]`
@@ -890,7 +890,7 @@ keys), and about 25 million (5.6 GB) if two combinations in five carry their own
 index's statistics are refreshed, so the product list keeps reading it by key.
 
 Tools > Maintenance, **Check the price index**, counts what the product list reads: every pricing context of a
-customer group set holds one row at this moment for each published product and for each published combination priced
+user group set holds one row at this moment for each published product and for each published combination priced
 apart, a customer's own context the same for the products their own prices, discounts and taxes reach, no row of a
 product or combination that is unpublished or of a combination priced as its product, no gap in the periods, and each
 product's stored opening and price combinations are the ones its card opens on and shows. It names the products that
@@ -906,9 +906,9 @@ names, else of no place. A place above that only price rows name is passed over,
 alone.
 
 A list filters and sorts by the index only for a visitor whose own prices it holds: the context the visitor reads is
-their own (their currency class, place class and customer group set) and live, and so is their own customer context
+their own (their currency class, place class and user group set) and live, and so is their own customer context
 when they have one (`PriceIndexSyncService::readContext()` answers `ready`). While a context new to the data waits for
-its preparation, for example the context of a customer group set that no price row or rule named before, the list does
+its preparation, for example the context of a user group set that no price row or rule named before, the list does
 not use another context's prices for that visitor: a filter by price, sale, saving or discount rule lists no products,
 a sort by price or by saving falls back to the list's default order, no price range is given to the filters, and the
 page says so above the results: "Your prices are being prepared for this list. Until they are ready, it is not sorted
@@ -942,7 +942,7 @@ the clock; the background job `price.index.tidy` removes the periods that ended,
 replaced, once a day and after each switch. A write of a rule that fails is logged, and the products its scopes name
 are marked owed; `catalogue.rebuild` writes them, and Tools > Maintenance, **Rebuild catalogue projections**, shows it.
 
-A pricing context that is new to the shop (a customer group set that customers hold for the first time, a currency a
+A pricing context that is new to the shop (a user group set that customers hold for the first time, a currency a
 price row names or a place a price row or a rule names for the first time, a customer given prices of their own) is
 not written by the request that brought it. The background job `price.set.prepare` prepares it, a part of the items
 at a time, its scope `price.set.prepare:<context id>`. A shop's first pricing contexts, and those new while the index
@@ -954,7 +954,7 @@ change, but for a product saved meanwhile, which it reads with the change at onc
 switch starts the preparation again, so the switch carries both. The generations of a discount or a tax are prepared
 in the save's request only when every published unit of the catalogue fits the request's budget, and then within its
 second; otherwise each context's `price.set.prepare` job prepares them. A rule that reaches fewer products is written
-product by product. A shopper whose customer groups, place or own prices change is priced live with their own prices
+product by product. A shopper whose user groups, place or own prices change is priced live with their own prices
 on the product page, the cards and the cart; the list waits for their own prepared prices before it filters or sorts
 by price for them, as the paragraph on a visitor's own prices above says.
 
@@ -973,7 +973,7 @@ Every path that changes prices weighs its work before it writes. The numbers are
 `PriceIndexWorkPolicy`, and there is no setting for them.
 
 - The work is index rows: the units of the products the change reaches (each product, and each of its published
-  variants priced apart) times the pricing contexts they are written in. Those are the contexts of every customer group
+  variants priced apart) times the pricing contexts they are written in. Those are the contexts of every user group
   set that is not retired; a customer's own contexts are not counted, as they hold rows only for the products the
   customer's own prices and rules touch.
 - A request writes at most 2,000 rows (`PriceIndexWorkPolicy::INLINE_ROWS`), about 0.8 seconds at the 0.41

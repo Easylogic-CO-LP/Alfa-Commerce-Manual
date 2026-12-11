@@ -166,7 +166,7 @@ A payment method can charge a fee, such as a cash on delivery fee. Its **Fee** t
 | Fixed fee (`fee_amount`) | An amount in the order's currency. `0` for none. |
 | Fee percentage (`fee_percent`) | A percentage of the order total before the fee: the goods after their discounts, the shipping after its rules and the other charges. `0` for none, at most 100. |
 | Fee entered (`fee_entry_mode`) | Tax included (the customer pays the figures with the tax inside; the percentage is taken of the total with tax) or tax excluded (the tax is added on top; the percentage is taken of the total without tax). Tax included by default; a method with no fee needs none. |
-| Fee taxes (`fee_taxes`) | The tax rules the fee is taxed with. Each rule's places, customer groups and dates decide whether it applies, at the delivery destination, as for a shipping method's taxes. None: the fee is untaxed. |
+| Fee taxes (`fee_taxes`) | The tax rules the fee is taxed with. Each rule's places, user groups and dates decide whether it applies, at the delivery destination, as for a shipping method's taxes. None: the fee is untaxed. |
 
 The fee is the fixed amount plus the percentage, the percentage rounded once to the currency's decimals. It is
 worked out like a shipping method's price: read through the entry mode and taxed with the rules, so its net, its tax
@@ -253,7 +253,7 @@ lists. A product to download is not shipped and is not judged. A method that ref
 The rule is read in one place, `MethodCategoryScope` (`site/src/Service/Cart/`), so every path agrees:
 
 - **The checkout** does not offer the method and says why under the offered methods: "Courier X does not deliver
-  Sofa A, Lamp B." It says so only for a method that the customer group, the user and the destination would have
+  Sofa A, Lamp B." It says so only for a method that the user group, the user and the destination would have
   offered, so the shopper is never told about a method they could not have had. `CartOffersView::shipmentRefusals`
   holds the sentences by method id.
 - **The order builder** shows the same sentences in its shipping section.
@@ -295,7 +295,7 @@ shipping methods."). The REST API reads a product's list and each variant's (`sh
 **In the cart and at the checkout.** A cart is offered the methods every line allows: a line's list is its variant's
 own when the variant has one, else its product's, and a line with no list allows every method. A method that a line
 does not allow is kept off the list, and the checkout says why under the offered methods: "Courier X is not available
-for Sofa A, Lamp B." (for a method that the customer group, the user, the destination and the categories would have
+for Sofa A, Lamp B." (for a method that the user group, the user, the destination and the categories would have
 offered). When the lines' own lists leave no method at all, the checkout says "No shipping method is available for this
 order and delivery address." and names the products that restrict their methods: "The shipping methods allowed for Sofa
 A, Lamp B leave no method for this order." The order builder shows the same sentences, and placement refuses a method
@@ -336,7 +336,7 @@ on the whole selection at once:
 | Some name it beside other methods | Deletes nothing yet and asks: "Nothing was deleted yet: 3 products ship with what you chose to delete, each beside another method. Deleting takes it off their shipping lists; the products keep their other methods.", with **Show these products** and the button **Delete and take it off these lists**. The REST API's delete answers 409 with the sentence and "Send the delete again with force=1 to confirm." |
 | One names nothing but the selection | Refuses, whatever is confirmed: "Nothing was deleted: 2 products ship only with what you chose to delete. Deleting it would leave them with no shipping restriction at all. Give these products another shipping method first, or set them to all methods.", with **Show these products**. Two methods that are each other's only alternative on a product are refused when both are chosen. |
 
-**Show these products** opens the **Items** list filtered to those products, in every state. A confirmed delete
+**Show these products** opens the **Products** list filtered to those products, in every state. A confirmed delete
 removes the method's row, its texts, its scope rows and its place on every product's and variant's list in one
 transaction, so nothing of it is left behind; the method's images go after. The methods' rows are locked first and the
 list rows that name them are read under a lock, and a product save reads the methods it names under a shared lock
@@ -352,7 +352,7 @@ what you chose out of the published shipping methods would leave 3 products with
 shipping lists, so they could not be shipped until one of their methods is published again or they are given another.
 Their lists stay as they are.", with **Show these products** and the button that sends the same change again,
 confirmed: **Unpublish anyway**, **Archive anyway** or **Trash anyway**. The confirmed change is made, and nothing
-about the products is said after it. Here **Show these products** opens the **Items** list filtered to the chosen
+about the products is said after it. Here **Show these products** opens the **Products** list filtered to the chosen
 methods that are published, with **Limited, with no published method besides the chosen ones**, in every state. A
 method that is not published is not counted: archiving or trashing it is never held.
 
@@ -372,15 +372,15 @@ they are given another." Publishing the method again restores what it served, wi
 
 ## What a method's scope keeps
 
-A payment or shipping method serves the categories, manufacturers, places, customer groups and customers its edit
+A payment or shipping method serves the categories, manufacturers, places, user groups and customers its edit
 screen names; a part with nothing chosen serves every one. So nothing deleted elsewhere silently widens a method:
 
 | Deleted elsewhere | What happens |
 |---|---|
 | The last category, manufacturer or place a method names on that part | The delete is refused, naming the methods ("Nothing was deleted: the selection is the last category of the shipping method "Courier" (#3). A method with no category left would serve every category the next time it is saved. ..."); in the back office each name opens the method's editor. While another entry remains on the part, the row goes with the delete. |
 | A category among a shipping method's **Categories not delivered** | The delete is refused: its products would then be delivered through their other categories. Remove it from the method's list first. |
-| The last customer group of a method, deleted in Joomla's Users: Groups | The delete is refused by the plugin System - Alfa Commerce Sync, naming the methods, as for a discount's or a tax's last group |
-| An account a method names, deleted in Joomla | Joomla deletes it (it asks nothing first). The method keeps the account on its part, shown in its picker as "#12 (deleted)", so a save that changes nothing writes the part back as it is stored, and the notification bell names the rules and methods that still name it. A deleted customer group a method still names is shown the same way. |
+| The last user group of a method, deleted in Joomla's Users: Groups | The delete is refused by the plugin System - Alfa Commerce Sync, naming the methods, as for a discount's or a tax's last group |
+| An account a method names, deleted in Joomla | Joomla deletes it (it asks nothing first). The method keeps the account on its part, shown in its picker as "#12 (deleted)", so a save that changes nothing writes the part back as it is stored, and the notification bell names the rules and methods that still name it. A deleted user group a method still names is shown the same way. |
 
 ## What can go wrong
 
@@ -392,7 +392,7 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 | The order did not move after `save()` | The row was new (a new row never moves the order), or the method's settings name no status. Inside a lock or a transaction of your own, the order moves after it ends. |
 | A refund is refused though money is left | The refund block holds: an unresolved report of a provider refund is open on the order |
 | A row you wrote with your own SQL is not counted, or breaks a total | The ledger was bypassed. Do not write these tables. |
-| The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Items** list's filter **Limited, with no published method** finds them. |
+| The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Products** list's filter **Limited, with no published method** finds them. |
 | A shipping method cannot be deleted | An order or a parcel names it, a payment method is offered with it, or a product ships with it alone. Unpublish it instead, or give the products another method. |
 | Unpublishing, archiving or trashing a shipping method changes nothing and shows a warning | Products' lists would keep no published method. Give the products another method first, or press **Unpublish anyway** (**Archive anyway**, **Trash anyway**). |
 | Saving a shipping method answers "Nothing was saved yet" | Products came to name the method after its edit screen was opened. The screen shows the warning under **Status**: save again to go ahead. |

@@ -44,8 +44,8 @@ loading. The other events are yours to type.
 
 Event class: `ItemViewEvent`. You must write this method.
 
-**When it fires.** While the item page is built, once for each payment method of the item that has **Show on item
-page** switched on.
+**When it fires.** While the item page is built, once for each payment method of the item that has **Show on the
+product page** switched on.
 
 **Who receives it.** One plugin: the plugin of that method.
 
