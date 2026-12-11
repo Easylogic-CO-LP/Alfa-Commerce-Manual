@@ -379,6 +379,81 @@ the order's secret never appears in the page. Only the current version is offere
 voided one marked Voided, never a delivery note. When the PDF cannot be made, the customer is sent back with a sentence
 and the reason goes to the documents log. See [The customer's account](./customer-account.md#documents).
 
+## A series' layout, its positions and its sections
+
+A series' **Templating** tab says how its documents look on screen, in print, as PDF and as the e-mail attachment,
+which are one page. Its **Rendering layout** is the layout of the series' documents; **- Use document type default -**
+keeps its document type's layout. Under it the composer shows, in the order the layout draws them:
+
+- an editor for each of the layout's **positions**, the texts staff write, in each of the site's languages;
+- each of its **sections**, the parts drawn from the document's own stored data, with an eye button. An eye switched
+  off leaves that section out of the series' documents in every language. The data stays on the document; only the
+  page changes. A section's name is a language string of the component, which a language override rewords.
+
+Choosing another layout reloads the form with the positions and the sections of that one, and what was typed is kept.
+A token is put into a position with its chip, and is replaced with the document's stored data each time it is drawn.
+
+### The shipped layouts
+
+| Layout | Where |
+|---|---|
+| One for each core document type: the invoice, the retail receipt, the credit invoice, the credit receipt and the delivery note | `administrator/components/com_alfa/layouts/documents/core/<type>/default.php` |
+| The generic one, for a document type that ships no layout of its own | `administrator/components/com_alfa/layouts/documents/generic/default.php` |
+| The blocks they share: the header, the document's details, the lines, the tax summary and the totals, the footer, and the page's styles | `administrator/components/com_alfa/layouts/documents/partials/`: `header.php`, `meta.php`, `lines.php`, `taxes_totals.php`, `footer.php`, `style.php` |
+
+Every shipped layout has the same four positions and draws the shared blocks as its sections; the delivery note draws
+no tax summary and totals.
+
+| Position | Its name on the form | Where the shipped layouts print it |
+|---|---|---|
+| `intro` | Introduction (above the lines) | Above the lines |
+| `terms` | Terms (below the totals) | Below the totals |
+| `footer_text` | Footer text | In the footer |
+| `generated_note` | Generated line (very bottom) | At the very bottom. Its default text names the document's number. |
+
+A language that has never had a text in a position opens with the position's default, where it has one; a position
+cleared and saved stays empty, and **Restore defaults** writes the defaults of the language open again.
+
+Text written for a position that the chosen layout does not have is kept. The composer lists it under **Carried over
+from a previous layout**, to be copied into a position of the layout; clearing it and saving removes it.
+
+### A layout of your own
+
+The shipped layouts are never edited in place: an update replaces them. An override in an administrator template
+takes their place, and Joomla makes it for you: **System** > **Templates** > **Administrator Templates**, the
+template, its **Create Overrides** tab, then **Layouts** > **com_alfa** > **documents**. By hand, create the same
+folders under `administrator/templates/<the template>/html/layouts/com_alfa/documents/` and copy the file into them.
+
+A new PHP file beside a type's `default.php`, in the component's folder or in an enabled administrator template's,
+is listed in **Rendering layout** as the type's name and the file's name. A file whose name starts with `_` is not
+listed. Inside a layout three helpers are given:
+
+| Helper | What it gives |
+|---|---|
+| `$position('<name>')` | The text staff wrote for that position, in the document's language. Each position a layout asks for is an editor on the form. |
+| `$hasPosition('<name>')` | `true` when that position has text, so that an empty frame is not drawn |
+| `$render('documents.partials.<block>')` | A block, drawn in place. Each block a layout draws is a section with its eye on the form. |
+
+A layout and its positions are named on the form by language strings, which a language override (**System** >
+**Manage** > **Language Overrides**, location **Administrator**) gives a layout of your own. In each string the
+layout's or the position's name stands in capitals. All of them are optional.
+
+| String | What it gives | Without it |
+|---|---|---|
+| `COM_ALFA_DOCUMENT_LAYOUT_<LAYOUT>` | The layout's name in **Rendering layout** | The file's name, each word with its first letter in capitals |
+| `COM_ALFA_DOCUMENT_POSITION_<NAME>` | The position's name above its editor | The position's name, its first letter in capitals and its underscores as spaces |
+| `COM_ALFA_DOCUMENT_DEFAULT_<NAME>` | The position's default text: what a language opens with that has never had a text there, and what **Restore defaults** writes | The position opens empty |
+
+### What a PDF can draw
+
+The PDF is made by dompdf, which draws a part of CSS 2.1 only. A layout lays its parts out with tables and floats, in
+widths of %, mm or pt, with one `<style>` block (the shared `style.php`) and the font DejaVu Sans, which comes with
+dompdf. Flexbox, grid, a sticky position and `transform` are ignored, and the PDF has no network: an outside
+stylesheet, script, font or image is not loaded, an image is a `data:` address or a file on the site, and no script
+runs. Such a page can look right in the print view and break in the PDF, so open the PDF after every change of a
+layout. A layout reads its figures from the stored document only and works none of them out again. The rules stand
+in the comment at the top of `style.php` as well.
+
 ## Numbers in the document's language
 
 A document writes every number the way its own language writes them: the amounts, the quantities and the tax rates.

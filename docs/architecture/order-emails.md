@@ -251,6 +251,22 @@ an order whose parcels cannot be stated per rate (the log says why, and the e-ma
 rule's reduction is shared over the rates as the rule reduced the charge, and free shipping shows none. An override of
 `order_totals.php` that does not print `$shipping_tax_parts` shows no such rows.
 
+### On the order status form
+
+The **Emails** tab of an order status has a composer for the **Customer** e-mail and one for the **Admin** e-mail. Each
+names its layout and shows a **Subject** and an editor for each position the layout asks for, in each of the site's
+languages, in the order the layout draws them, with the layout's blocks between them, each of which staff can show or
+hide. Choosing another layout shows the positions and the blocks of that one at once. A token is put into the subject
+or into a position with its chip.
+
+A language the status has not been saved in yet opens with the default text of each position that has one (see
+[Names and default texts of a layout of your own](#names-and-default-texts-of-a-layout-of-your-own)). Once the status
+is saved in a language, a position emptied there stays empty: **Restore defaults** is the one way back, and it replaces
+the texts of the language open.
+
+Text written for a position that the chosen layout does not ask for is kept. The composer lists it under **Carried over
+from a previous layout**, to be copied into a position of the layout; clearing it and saving removes it.
+
 ### Tokens
 
 | Group | Tokens |
@@ -289,6 +305,11 @@ the REST API or the console command). Alfa Commerce looks in this order:
 The layout picker of the order status lists from the same folders. The site template's `html/layouts/com_alfa/` is
 not read for e-mails, and neither is an administrator template style that is not the default one.
 
+Joomla copies the folder for you: **System** > **Templates** > **Administrator Templates**, the default administrator
+template, its **Create Overrides** tab, then **Layouts** > **com_alfa** > **emails**. By hand, create
+`administrator/templates/<the default administrator template>/html/layouts/com_alfa/emails/order/` and copy the layout
+file into it.
+
 | You want to | Do this |
 |---|---|
 | Change the frame of the shipped e-mail | Copy `administrator/components/com_alfa/layouts/emails/order/default.php` to `html/layouts/com_alfa/emails/order/default.php` in the default administrator template, and edit the copy |
@@ -311,6 +332,23 @@ Inside a layout three helpers are available:
 
 The positions a layout asks for are found by Alfa itself. Add `$position('promo')` to your layout and the order
 status form shows an editor named for it.
+
+### Names and default texts of a layout of your own
+
+The order status form names a layout and its positions by language strings of the component. A layout of your own
+gets them from a language override (**System** > **Manage** > **Language Overrides**, location **Administrator**),
+which an update keeps. In each string the layout's or the position's name stands in capitals. All of them are
+optional.
+
+| String | What it gives | Without it |
+|---|---|---|
+| `COM_ALFA_ORDEREMAIL_LAYOUT_<LAYOUT>` | The layout's name in the layout picker | The file's name, each word with its first letter in capitals |
+| `COM_ALFA_ORDEREMAIL_POSITION_<NAME>` | The position's name above its editor | The position's name, its first letter in capitals and its underscores as spaces |
+| `COM_ALFA_ORDEREMAIL_PH_<NAME>` | The words an empty editor shows | The words of `COM_ALFA_ORDEREMAIL_PH_DEFAULT` |
+| `COM_ALFA_ORDEREMAIL_DEFAULT_<NAME>` | The position's default text: what a language the status was never saved in opens with, and what **Restore defaults** writes | The position opens empty, and **Restore defaults** leaves it as it is |
+
+`COM_ALFA_ORDEREMAIL_DEFAULT_SUBJECT` is the subject's default. A default text is read in the language of its editor,
+else in English, else in the first content language that has it.
 
 Never edit the files inside `administrator/components/com_alfa/`. An update replaces them, and the
 [integrity check](./integrity-and-security.md) reports them as changed.
