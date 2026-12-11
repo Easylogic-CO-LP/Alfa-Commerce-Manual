@@ -47,8 +47,8 @@ Every tab has:
 - **Label**: the tab's title in each language. A language left empty shows the title of the default language, else
   of another language that has one: a tab titled Offers in English alone shows Offers in every language. With no title
   in any language, the tab is named after what it shows: its categories' names, the parent category of a categories
-  tab, else the name of its source (**Items**, **On sale**, **New arrivals**, **Best sellers**, **Recently viewed**) or
-  of its kind; a products tab of the whole catalogue with **Only featured** on is named **Featured**. A language key
+  tab, else the name of its source (**Products**, **On sale**, **New arrivals**, **Best sellers**, **Recently viewed**)
+  or of its kind; a products tab of the whole catalogue with **Only featured** on is named **Featured**. A language key
   is translated, and a label kept as one text stands for every language.
 - **Show**: **Products**, **Categories** or **Manufacturers**. The settings below it change with the choice.
 - **View all link**: a link under the tab (see [The View all link](#the-view-all-link)).
@@ -60,8 +60,8 @@ A products tab:
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Which products** | **Items** (the catalogue, or the chosen categories), **On sale** (only the products the visitor sees a sale on), **New arrivals** (only the products the shop counts as new: **Options**, **General**, **Products**), **Best sellers**, **Recently viewed** | Items |
-| **Only featured** | Only the featured products (the star of the Items list, the product's **Featured** switch), whatever the source: the featured ones on sale, the featured best sellers | No |
+| **Which products** | **Products** (the catalogue, or the chosen categories), **On sale** (only the products the visitor sees a sale on), **New arrivals** (only the products the shop counts as new: **Options**, **General**, **Products**), **Best sellers**, **Recently viewed** | Items |
+| **Only featured** | Only the featured products (the star of the Products list, the product's **Featured** switch), whatever the source: the featured ones on sale, the featured best sellers | No |
 | **Categories** | None: the whole catalogue. One: that category's listing. Several: the products of all of them. A category's subcategories follow **Include Subcategories** (**Options**, **General**, **Catalog**). A chosen category the visitor may not see is left out, and a tab whose chosen categories are all hidden from the visitor is not shown | None |
 | **Manufacturers** | Only the products of these manufacturers | None |
 | **Labels** | Only the products that carry one of these labels | None |

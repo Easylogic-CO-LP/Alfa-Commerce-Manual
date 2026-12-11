@@ -113,7 +113,7 @@ See [Background work of a plugin](../plugins/background-work-plugins.md).
 
 ## Catalogue and prices
 
-**Item.** What the shop sells, a product. The administrator lists them under Items; the manual says item or product
+**Item.** What the shop sells, a product. The administrator lists them under Products; the manual says item or product
 for the same thing.
 
 **Item field.** A property of an item that the shopper sees or chooses, such as a size or a colour (plugin group
@@ -172,7 +172,7 @@ tab of **Tools**, rebuilds them.
 keeps it current and a background job builds it; it answers every search while no search engine is chosen and ready.
 See [Search engine plugins](../plugins/search-plugins.md#the-shops-own-search-index).
 
-**Price window.** The window the **Price** column of the Items list opens: a product's prices and its variants', to
+**Price window.** The window the **Price** column of the Products list opens: a product's prices and its variants', to
 read or change without opening the product. See [Products in the administrator](../services/products-admin.md).
 
 **Reach.** The products a discount or a tax rule applies to: those of its categories, manufacturers and products,

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 10
 title: Products in the administrator
-description: The Items list and the product form as staff use them, tab by tab, with the Preview, the guard on unsaved changes, the variants grid and the variant window, related and featured products and the labels.
+description: The Products list and the product form as staff use them, tab by tab, with the Preview, the guard on unsaved changes, the variants grid and the variant window, related and featured products and the labels.
 ---
 
 # Products in the administrator
@@ -15,12 +15,12 @@ product, is on [Saving a product](./products.md).
 
 ## What it does
 
-### The Items list
+### The Products list
 
 | Column | What it shows |
 |---|---|
 | The drag handle | The products' order |
-| **Featured** | A star: a click features the product or takes it off, for a user with **Items: Change State**. For others it is read only. |
+| **Featured** | A star: a click features the product or takes it off, for a user with **Products: Change State**. For others it is read only. |
 | **Status** | Published, unpublished, archived or trashed |
 | **Name** | The name, changed in place; under it the product's labels (below) |
 | **Categories**, **Manufacturers** | Where the product is filed |
@@ -43,16 +43,16 @@ any of the labels chosen), **Reached by discount rule** (see [Reach](./discounts
 [The product page](./product-page.md#the-sections-screen)), **Limited to shipping methods**
 with **Shipping list** (**Limited to the chosen methods alone**, **Limited, with no published method**,
 **Limited, with no published method besides the chosen ones**; see
-[Payment and shipping methods](./payments-and-shipments.md)) and **Item fields**. The list sorts by **Featured** too.
+[Payment and shipping methods](./payments-and-shipments.md)) and **Fields**. The list sorts by **Featured** too.
 
 The toolbar: **New**; **Actions** with **Publish**, **Unpublish**, **Feature**, **Unfeature**, **Archive** and
-**Trash** (**Items: Change State**), **Restore to active catalogue** on the archived products (for a user with Joomla's
-`core.admin` on Alfa Commerce), **Batch** and **Check-in** (**Items: Edit**); **Empty trash** on the trashed products
-(**Items: Delete**); **Options**.
+**Trash** (**Products: Change State**), **Restore to active catalogue** on the archived products (for a user with
+Joomla's `core.admin` on Alfa Commerce), **Batch** and **Check-in** (**Products: Edit**); **Empty trash** on the trashed
+products (**Products: Delete**); **Options**.
 
 **Edit locks.** Every list of Alfa Commerce locks its records as Joomla's Articles list does. A record open in its form
 is checked out to the staff member who opened it until the form is saved or closed, and the list shows a padlock with
-who holds it and since when; the Cart rules, Item fields, Checkout fields and Checkout field groups lists show it too,
+who holds it and since when; the Cart rules, Fields, Checkout fields and Checkout field groups lists show it too,
 and a checkout field and a checkout field group are locked while open in their form, as every other record is. The
 padlock releases the lock for a user with the list's Edit or Create permission when the lock is the user's own, and,
 when someone else holds it, only for a user who may use **System** > **Global Check-in**; to anyone else it is shown,
@@ -101,8 +101,8 @@ is marked), in the site's default language when the shop is multilingual:
 
 The control is disabled until the product is saved and published; the save that publishes it draws the form again with
 the control enabled. An unpublished product, within its publishing dates, or one whose categories are all unpublished,
-renders at its storefront address for a user who may edit products (**Items: Edit**); the listings and the search show
-what a visitor sees.
+renders at its storefront address for a user who may edit products (**Products: Edit**); the listings and the search
+show what a visitor sees.
 
 #### The guard on unsaved changes
 
@@ -141,7 +141,7 @@ and backorders are not allowed. A variant's empty message is its product's.
 A product, a category and a manufacturer can be **featured**: the star in their list, **Feature** and **Unfeature** in
 the list's **Actions**, the **Featured** filter and sort, and a **Featured** switch (**No** by default) under the status
 in the form. Featuring is a change of state: the star, the actions and the switch ask the list's **Change State**
-permission (**Items: Change State**, **Categories: Change State**, **Manufacturers: Change State**). Without it the
+permission (**Products: Change State**, **Categories: Change State**, **Manufacturers: Change State**). Without it the
 switch is read only and a posted value is dropped. **Feature** and **Unfeature** write only the records whose flag
 changes, in one transaction, and say how many were selected ("3 items featured.").
 
@@ -212,7 +212,7 @@ Every day: staff add and change products here. The REST API writes the same prod
 ## What you must provide
 
 The product's required fields: its **Name** and its **Default Category**. Changing a product
-asks **Items: Edit**, adding one **Items: Create**, publishing or featuring it **Items: Change State**.
+asks **Products: Edit**, adding one **Products: Create**, publishing or featuring it **Products: Change State**.
 
 ## What happens next
 

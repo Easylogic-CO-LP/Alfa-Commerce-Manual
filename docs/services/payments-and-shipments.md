@@ -312,7 +312,7 @@ the method and the products, and nothing is written: "Courier X is not available
 chosen for them leave it out; nothing was written." A product to download is not judged, and a parcel already written
 is not judged again.
 
-**In the Items list** (the products) two filters find the products limited to shipping methods: **Limited to shipping
+**In the Products list** two filters find the products limited to shipping methods: **Limited to shipping
 methods** (the methods a product's own list, or a variant's, names) and **Shipping list**, which narrows them to
 **Limited to the chosen methods alone**, **Limited, with no published method** or **Limited, with no published method
 besides the chosen ones**. The last lists the products that taking the chosen methods out of the published state would

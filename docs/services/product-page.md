@@ -429,7 +429,7 @@ must be one it is shown to. While **Options** > **General** > **Catalog** > **Pr
 otherwise its page answers 404 (see
 [Products of an unpublished category](./listing.md#products-of-an-unpublished-category)). A product that is not
 published, within its dates, or whose categories are all unpublished, also renders by its address for a user who may
-edit products (**Items: Edit**); the listings and the search show what a visitor sees.
+edit products (**Products: Edit**); the listings and the search show what a visitor sees.
 
 The buy form's reload (a change of variant or of an option) draws the product's container again and nothing after it.
 

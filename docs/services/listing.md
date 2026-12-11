@@ -1,7 +1,7 @@
 ---
 sidebar_position: 10
 title: The product listing
-description: What the storefront's product list shows and how it is set, from the Items menu item and its preset filters to the sort, the page sizes, the filter bar, subcategories, search, a customer whose prices are being prepared, the results brought into view and the cards.
+description: What the storefront's product list shows and how it is set, from the Products menu item and its preset filters to the sort, the page sizes, the filter bar, subcategories, search, a customer whose prices are being prepared, the results brought into view and the cards.
 ---
 
 # The product listing
@@ -35,12 +35,12 @@ products of such a category still show elsewhere is the setting below,
 
 ## What you must provide
 
-### The Items menu item
+### The Products menu item
 
 | Tab | What it sets |
 |---|---|
 | **Details** | **Category**: the category the page is, or none for the whole catalogue |
-| **Display Options** | **Show Filters on Items**, **Item field filters in the panel**, **Collapse Filter Options When Filtered**, **Hide Subcategories When Filtered**, **Show Category Title**, **Show Category Description**, **Include Subcategories**, the image placeholders, **Items per Page**, **Page Sizes** and **Default Sort**. Each takes the Options' value until set (Use Global) |
+| **Display Options** | **Show Filters on Product Lists**, **Field filters in the panel**, **Collapse Filter Options When Filtered**, **Hide Subcategories When Filtered**, **Show Category Title**, **Show Category Description**, **Include Subcategories**, the image placeholders, **Items per Page**, **Page Sizes** and **Default Sort**. Each takes the Options' value until set (Use Global) |
 | **Preset Filters** | The filters the page opens with (below) |
 | **Layouts** | The page's layout and the cards' sub-templates |
 
@@ -66,7 +66,7 @@ own; a request with filters is the whole state.
   the products that carry any of the chosen labels (see [Labels](labels.md)).
 - **New arrivals** keeps the products the shop counts as new: each product's own New label choice, else the shop's
   days of **Options**, **General**, **Products**. With no days, it keeps the products set to always new.
-- **Featured items**, **Featured only**, keeps the featured products (the star of the Items list).
+- **Featured items**, **Featured only**, keeps the featured products (the star of the Products list).
 
 A link can say the same: `index.php?option=com_alfa&view=items&filter[discount][]=14`, `filter[label][]=3`,
 `filter[new]=1`, `filter[featured]=1`. The View all link of a tab of the catalogue module carries the
@@ -76,12 +76,12 @@ filters of its tab this way, `filter[featured]=1` for a tab set to **Only featur
 ### Sort and page size
 
 Three settings decide what an untouched listing shows, each set in three places: a category's **List Options** (on
-the category's own screen), the Items menu item's **Display Options**, and **Options**, **General**, **List Options**.
-The most specific one set wins: the category, then the menu item, then the Options.
+the category's own screen), the Products menu item's **Display Options**, and **Options**, **General**, **List
+Options**. The most specific one set wins: the category, then the menu item, then the Options.
 
 | Setting | What it does | In the Options |
 |---|---|---|
-| **Items per Page** | How many products a page shows before the next page; any number, 0 shows every product | 25 |
+| **Products per Page** | How many products a page shows before the next page; any number, 0 shows every product | 25 |
 | **Page Sizes** | The sizes the shopper may pick, comma separated (`12,24,48`); a 0 adds "All". Empty: Joomla's standard sizes, 5, 10, 15, 20, 25, 30, 50, 100, 200 and 500 | Empty |
 | **Default Sort** | The order of a list whose shopper chose none | Newest first |
 
@@ -120,8 +120,8 @@ With **Hidden**:
 
 - Every reader of the catalogue follows it, since it is part of `CatalogAccessPolicy::applyToItems()`: this listing,
   the search, the modules, the REST API's catalogue reads (`v1/alfa/catalog/items`) and the product page.
-- The product's page answers 404 to visitors. Whoever may edit products (**Items: Edit**) still opens it, as he opens a
-  product that is not published: the categories' states are not asked for him, his access to them still is.
+- The product's page answers 404 to visitors. Whoever may edit products (**Products: Edit**) still opens it, as he opens
+  a product that is not published: the categories' states are not asked for him, his access to them still is.
 - A cart already holding the product keeps its line, unavailable, with the sentence of an unpublished product's line:
   the shopper can remove it, and the checkout refuses it by name.
 - **Try on a product**, on a section of the shop, says the visitor cannot open the product's page: "None of the
@@ -150,8 +150,8 @@ General > Catalog > Products of an unpublished category > Shown.", and nothing w
 
 ### The filter bar
 
-The listing's own filter bar shows where **Show Filters on Items** says (No in the Options until set). It holds the
-search field, the sort and the page size, and under **Filter Options** the filters. **Item field filters in the
+The listing's own filter bar shows where **Show Filters on Product Lists** says (No in the Options until set). It holds
+the search field, the sort and the page size, and under **Filter Options** the filters. **Field filters in the
 panel** takes the item fields' filters out of the bar, for a page where the filters module shows them; it does not
 change the module. **Collapse Filter Options When Filtered** (Yes until set) keeps that section closed while the list
 is filtered, until the visitor opens it.
@@ -264,7 +264,7 @@ count (see [The filters module](../modules/filters.md)).
   (`aria-hidden="true"`), so a screen reader says the name once. A logo of the manufacturers list is its link's only
   content, so its name is the link's name.
 - **Labels** stand on the cards where each label's card position says (see [Labels](labels.md)).
-- **A card's image slider** (**Items List Item Images** set to its slider sub-template, showing as many images as
+- **A card's image slider** (**Product List Card Images** set to its slider sub-template, showing as many images as
   **Images in the Card Slider** of the product, its category, the menu item or the Options says): a sideways scrolling
   row that stops on each image. A touch swipe and a trackpad swipe are the browser's own scroll; a mouse drag moves
   the row too and settles on the nearest image, and never opens the product nor starts the browser's own drag of the
@@ -314,5 +314,5 @@ than its text the text ends with an ellipsis. Its form sends the search to the s
 
 - The **Layouts** tab: the page's layout and the sub-templates of the cards and the subcategory strip.
 - The page's canonical address, and the robots rule of a filtered or sorted page.
-- How an Items menu item whose preset filters a visitor matches by hand becomes the owner of that address.
+- How a Products menu item whose preset filters a visitor matches by hand becomes the owner of that address.
 - The cards' parts, the buy form on a card and the card's reload after a variant change.
