@@ -1,5 +1,5 @@
 // Lists every place in the pages that speaks of a release instead of describing what the software does now:
-// release numbers (2.x.y), release-history phrases and test-provenance phrases. Run it before a push:
+// release numbers (2.x.y, 3.x.y), release-history phrases and test-provenance phrases. Run it before a push:
 //   node scripts/version-sweep.mjs
 // Allowed: the requirements (Joomla 6.1, PHP 8.3, MySQL 8.0, MariaDB 10.6, which no pattern matches), the versions of
 // the tools the checks run (PHPStan, Semgrep, TruffleHog), the invisible <AlfaVersion /> record, and code blocks, where a
@@ -13,9 +13,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const docs = join(root, 'docs');
 
 const patterns = [
-  /\b[12]\.\d+\.\d+\b/,
-  /\bsince 2\.\d/i,
-  /\b(?:in|with|from|up to|before|after|until) 2\.\d/i,
+  /\b[1-3]\.\d+\.\d+\b/,
+  /\bsince [23]\.\d/i,
+  /\b(?:in|with|from|up to|before|after|until) [23]\.\d/i,
   /\bas of\b/i,
   /\bchanged in\b/i,
   /\bnew in\b/i,
@@ -44,6 +44,7 @@ const allowed = [
   /\bPHPStan\b[^0-9\n]{0,60}2\.\d+\.\d+/g,
   /\bSemgrep\b[^0-9\n]{0,60}1\.\d+\.\d+/g,
   /\bTruffleHog\b[^0-9\n]{0,60}v?3\.\d+\.\d+/g,
+  /(?:\bscanner at |`version: )3\.\d+\.\d+/g,
   // The compatibility-range policy speaks of the lines an extension is tested on: a rule for extensions, not a
   // statement about this manual.
   /\bextension (?:was|is) tested on\b/g,
@@ -67,7 +68,7 @@ for (const file of walk(docs).sort()) {
       return;
     }
     if (fenced) {
-      if (/\b[12]\.\d+\.\d+\b/.test(line)) {
+      if (/\b[1-3]\.\d+\.\d+\b/.test(line)) {
         inCode.push(`${relative(root, file)}:${index + 1}: ${line.trim().slice(0, 160)}`);
       }
       return;
