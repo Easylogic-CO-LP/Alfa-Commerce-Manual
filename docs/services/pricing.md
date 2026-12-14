@@ -6,7 +6,7 @@ description: How Alfa Commerce works out a price, the price rows staff type, whi
 
 # Pricing
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Every price a shopper sees comes from one place: the pricing engine in `site/src/Service/Pricing`. This page explains
 the order in which a price is worked out, the price rows staff type, the classes you may use from an extension or a

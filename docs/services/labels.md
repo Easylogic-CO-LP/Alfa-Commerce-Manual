@@ -6,7 +6,7 @@ description: The badges a product wears on its cards and on its page, a discount
 
 # Labels
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A **label** is a short text in a badge on a product: "New", "Bestseller", "Last pieces". It shows on the product's
 cards in the catalogue and in the modules, and on the product's own page, each at a position of its own.

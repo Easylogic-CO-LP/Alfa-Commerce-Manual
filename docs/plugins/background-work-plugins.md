@@ -5,7 +5,7 @@ description: How a plugin of the alfa group declares tasks and jobs of its own, 
 
 # Background work of a plugin
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A plugin of the **`alfa`** group can do work of its own in the background: tell another system of a change, check
 something a few minutes after it moved, walk a long list a part at a time, or do it every few hours. It declares that

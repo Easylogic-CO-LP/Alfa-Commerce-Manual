@@ -1,13 +1,13 @@
 ---
 title: A complete shipping plugin
-description: "A complete minimal shipping plugin for Alfa Commerce 2.3.0, file by file."
+description: "A complete minimal shipping plugin for Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete shipping plugin
 
 <CreatePluginButton type="shipping" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -40,7 +40,7 @@ plugins/alfa-shipments/flat/
     <creationDate>2026-11-12</creationDate>
     <license>GNU General Public License version 3 or later</license>
     <version>1.0.0</version>
-    <alfacore min="2.3" max="2.3"/>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_SHIPMENTS_FLAT_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaShipments\Flat</namespace>
     <files>

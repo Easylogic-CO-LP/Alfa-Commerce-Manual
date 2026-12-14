@@ -6,7 +6,7 @@ description: How Alfa Commerce is built, its three sides, its layers, how a requ
 
 # Architecture Overview
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce is one Joomla component, `com_alfa`, with plugins and modules around it. This page is the map: what the
 parts are, which part does what, and in which order they run. Read it once before you write your first extension.

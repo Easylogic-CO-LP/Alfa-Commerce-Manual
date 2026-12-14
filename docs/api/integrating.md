@@ -5,7 +5,7 @@ description: "What the shop needs from another system that connects to it and wh
 
 # Connecting another system
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 This page is for the developers of a system that works with an Alfa Commerce shop: an ERP, a marketplace, a
 warehouse, a connector. It says what the shop needs from that system and what the shop gives it, and points to the

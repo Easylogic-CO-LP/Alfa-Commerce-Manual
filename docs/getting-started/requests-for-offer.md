@@ -6,7 +6,7 @@ description: A shop whose customers ask for an offer instead of paying a listed 
 
 # A catalogue with requests for offer
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Some shops do not sell at a listed price. The customer chooses products and quantities and asks for an offer; the shop
 prices the request and the customer pays the offer. Alfa Commerce does this with the ordinary cart and checkout and a

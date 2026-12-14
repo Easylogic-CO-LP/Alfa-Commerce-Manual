@@ -5,7 +5,7 @@ description: "The calls of Alfa Commerce an extension may make, what each one gu
 
 # Calling core from an extension
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 An extension reaches Alfa Commerce in two ways: through the base class it extends (`PaymentsPlugin`,
 `ShipmentsPlugin`, and the `Plugin` class under both), and through a few core classes it calls by name. This page lists

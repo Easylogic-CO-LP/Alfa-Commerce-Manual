@@ -6,7 +6,7 @@ description: Which e-mails Alfa Commerce sends for an order, what triggers each,
 
 # Order e-mails
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce sends an e-mail when an order is placed, when an order enters a status that is set to tell somebody,
 when staff send an order's payment link, and to the shop about a card dispute on an order's payment. The e-mail of a

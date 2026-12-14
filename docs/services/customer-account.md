@@ -6,7 +6,7 @@ description: "My orders, the order page, a guest's one order, cancelling, docume
 
 # The customer's account
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A customer with an account sees their orders in the shop: a list, and a page for each order. From an order's page
 they can pay what is still owed, cancel the order where the shop allows it, download its invoices, receipts and credit

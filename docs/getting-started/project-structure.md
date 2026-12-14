@@ -6,7 +6,7 @@ description: How the Alfa Commerce repository is laid out, with its namespaces a
 
 # Project Structure
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 How the Alfa Commerce repository is organised. Read it before contributing or writing an extension.
 

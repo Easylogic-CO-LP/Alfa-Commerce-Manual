@@ -6,7 +6,7 @@ description: The Products list and the product form as staff use them, tab by ta
 
 # Products in the administrator
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Staff keep the products on two screens: the **Products** list and the product's form (**Product**). In Alfa Commerce's
 menu, **Products**, **Categories** and **Manufacturers** stand right under the **Dashboard**, with no heading; the

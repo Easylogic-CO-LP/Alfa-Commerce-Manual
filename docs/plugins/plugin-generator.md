@@ -6,7 +6,7 @@ description: "Fill in a name and your details and download a correctly structure
 
 # Plugin generator
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Choose a plugin type, type a name and your details, and download a ZIP that Joomla's installer accepts. The form
 runs in your browser. Nothing you type is sent anywhere.

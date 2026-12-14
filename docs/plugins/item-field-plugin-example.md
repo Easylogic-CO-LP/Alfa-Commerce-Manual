@@ -1,13 +1,13 @@
 ---
 title: A complete item field plugin
-description: "A complete minimal item field plugin for Alfa Commerce 2.3.0, file by file."
+description: "A complete minimal item field plugin for Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete item field plugin
 
 <CreatePluginButton type="itemfield" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -31,7 +31,7 @@ is one that `choice` makes. Every file is printed in full.
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later; see LICENSE</license>
     <version>1.0.0</version>
-    <alfacore min="2.3" max="2.3"/>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_ITEM_FIELDS_PICKER_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaItemFields\Picker</namespace>
     <files>

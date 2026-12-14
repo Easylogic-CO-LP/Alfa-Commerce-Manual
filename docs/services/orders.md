@@ -6,7 +6,7 @@ description: The services that write an order, change its status and read it, wi
 
 # Orders
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 An order is written by one class, changes status through one class, and is handed to plugins as one read-only
 object. This page describes those three, the helpers around them and the two locks, then an order's notes and History,

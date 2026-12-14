@@ -6,7 +6,7 @@ description: What a plugin of the alfa-search group must provide so that its own
 
 # Search engine plugins
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce always has a working search. It reads the shop's own search index: the words of every product, kept by
 the shop in its own database, written by every save and built in the background. It needs nothing installed. Options
@@ -642,7 +642,7 @@ plugins/alfa-search/example/
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later; see LICENSE</license>
     <version>1.0.0</version>
-    <alfacore min="2.3" max="2.3"/>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_SEARCH_EXAMPLE_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaSearch\Example</namespace>
     <files>

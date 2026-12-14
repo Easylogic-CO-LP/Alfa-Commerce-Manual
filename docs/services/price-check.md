@@ -6,7 +6,7 @@ description: The page that lists what the catalogue's prices say that a shop wou
 
 # The price check
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 The price check lists what the catalogue's prices say that a shop owner would not want them to say: products without
 a price, sales above the price they replace or taking a large share of it, rules published outside their period,

@@ -1,13 +1,13 @@
 ---
 title: A complete payment plugin
-description: "A complete minimal payment plugin for Alfa Commerce 2.3.0, file by file."
+description: "A complete minimal payment plugin for Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete payment plugin
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -43,7 +43,7 @@ plugins/alfa-payments/offline/
 	<creationDate>2026-11-12</creationDate>
 	<license>GNU General Public License version 3 or later</license>
 	<version>1.0.0</version>
-	<alfacore min="2.3" max="2.3"/>
+	<alfacore min="3.0" max="3.0"/>
 	<description>PLG_ALFA_PAYMENTS_OFFLINE_XML_DESCRIPTION</description>
 	<namespace path="src">Acme\Plugin\AlfaPayments\Offline</namespace>
 	<files>

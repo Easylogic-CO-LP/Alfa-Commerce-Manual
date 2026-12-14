@@ -6,7 +6,7 @@ description: What the storefront's product list shows and how it is set, from th
 
 # The product listing
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 ## What it does
 
@@ -141,7 +141,7 @@ With either choice:
 - The choice is part of the key of the catalogue's stored pages: changing it in the Options drops the pages stored for
   guests and tells those engines that every category changed.
 
-The update to 2.3.0 says once how many products are now hidden, for example "Alfa Commerce 2.3.0: 3 products are now
+The update to 3.0.0 says once how many products are now hidden, for example "Alfa Commerce 3.0.0: 3 products are now
 hidden because all their categories are unpublished, or inside an unpublished category. To show them, Options >
 General > Catalog > Products of an unpublished category > Shown.", and nothing when there are none (see
 [Installation](../getting-started/installation.md)).

@@ -6,7 +6,7 @@ description: The one way to save a product from an extension's code, the same sa
 
 # Saving a product
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A product is saved one way: through `ItemWriteService`. The item screen and the REST API's create and update use it,
 and an extension's code uses it the same way. The save is the item save the screen runs, with its rules, its refusals

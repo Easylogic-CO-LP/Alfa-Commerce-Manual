@@ -6,7 +6,7 @@ description: "The REST API of Alfa Commerce: how to call it, how to run the Post
 
 # REST API
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce has a REST API: other programs read and change the shop's data over HTTP, as JSON. It is built on
 Joomla's own Web Services, so the address, the token and the shape of the answers are Joomla's.

@@ -8,7 +8,7 @@ description: How a plugin of the alfa-media group checks, converts and resizes t
 
 <CreatePluginButton type="media" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A **media plugin** takes part when staff add an image to an item, a category, a manufacturer, a combination, a payment
 method or a shipping method. It can refuse a file, write the image in another format or size, write the thumbnail,
@@ -346,7 +346,7 @@ plugins/alfa-media/webp/
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later; see LICENSE</license>
     <version>1.0.0</version>
-    <alfacore min="2.3" max="2.3"/>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_MEDIA_WEBP_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaMedia\Webp</namespace>
     <files>

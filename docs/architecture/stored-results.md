@@ -6,7 +6,7 @@ description: How a shop-wide check or reading is worked out by its own backgroun
 
 # Stored results
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A **stored result** is what a check or a reading over the whole shop last found, kept beside the shop's other facts in
 `#__alfa_meta`. Its own background job works it out in bounded steps (see [Background work](./background-work.md)).

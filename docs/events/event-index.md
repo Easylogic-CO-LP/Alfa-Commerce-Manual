@@ -6,7 +6,7 @@ description: Every event Alfa Commerce sends to plugins, with its class, how it 
 
 # Event index
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 This page lists every event that Alfa Commerce sends to plugins. It was built from the code: every place where
 the component hands an event to a plugin was opened and read. Use it to find an event by name, then follow the link

@@ -7,7 +7,7 @@ description: "The list, edit, save and delete events a feature plugin hears on A
 
 <CreatePluginButton type="adminscreen" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 

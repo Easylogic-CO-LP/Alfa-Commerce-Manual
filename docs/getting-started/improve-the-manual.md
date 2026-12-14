@@ -5,7 +5,7 @@ description: How to correct or add to this Manual, from one word to a new page, 
 
 # Help improve this Manual
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 This Manual has its own repository on GitHub,
 [Easylogic-CO-LP/Alfa-Commerce-Manual](https://github.com/Easylogic-CO-LP/Alfa-Commerce-Manual). Each page is a
@@ -30,7 +30,7 @@ exist is only warned about), so run it before you open the pull request.
 - **The present tense, with no history.** A page says what Alfa Commerce does now. It tells no history: no "since",
   no "used to", no release that changed something. A version number is a requirement, such as the Joomla and PHP a
   shop needs, or the current release where an example states the release it is built for.
-- **The marker under the title.** A page carries `<AlfaVersion verified="2.3.0" />` under its title: the release
+- **The marker under the title.** A page carries `<AlfaVersion verified="3.0.0" />` under its title: the release
   whose code the whole page was last checked against. Nothing of it is printed. Change its value only when every part of
   the page has been checked against that release's code.
 - **Plain words.** Short sentences, and the names the screens use.

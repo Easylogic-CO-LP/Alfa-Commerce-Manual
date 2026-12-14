@@ -6,7 +6,7 @@ description: "The REST API routes for customers, user groups, currencies, taxes,
 
 # Customers and configuration
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Read [the overview](./overview.md) first. It has the rules every route follows.
 

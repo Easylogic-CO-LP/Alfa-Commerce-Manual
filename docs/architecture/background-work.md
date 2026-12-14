@@ -6,7 +6,7 @@ description: How Alfa Commerce records follow-up work with a save, runs it, trie
 
 # Background work
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **Background work** is work that Alfa Commerce owes after a change was saved, or long work that cannot fit in one
 request. Alfa writes it down in the database first and carries it out afterwards. Staff see it on the

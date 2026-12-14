@@ -6,7 +6,7 @@ description: "What a card dispute is for a shop, what Alfa shows and books at ea
 
 # Card disputes
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 ## What a dispute is
 

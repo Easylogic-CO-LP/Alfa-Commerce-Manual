@@ -6,7 +6,7 @@ description: How a plugin of the alfa group adds addresses of its own to the RES
 
 # Adding routes to the REST API
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A plugin of the **`alfa`** group can add addresses of its own to the shop's REST API, under
 `v1/alfa/ext/<element>/`, where `<element>` is the plugin's element (`example` for `plg_alfa_example`). It declares
@@ -97,7 +97,7 @@ are the plugin's settings, read as `$this->params`.
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later</license>
     <version>1.2.0</version>
-    <alfacore min="2.3" max="2.3"/>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_EXAMPLE_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\Alfa\Example</namespace>
     <files>

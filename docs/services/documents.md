@@ -6,7 +6,7 @@ description: The service that issues, voids, replaces and credits sales document
 
 # Documents
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A **document** is an invoice, a receipt, a credit note or a delivery note issued for an order. Every document is
 issued and voided by one class, `DocumentIssuer` (`administrator/src/Service/Document/DocumentIssuer.php`). This page

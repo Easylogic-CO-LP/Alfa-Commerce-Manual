@@ -8,7 +8,7 @@ description: How to write a payment plugin for Alfa Commerce, what it must provi
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -65,7 +65,7 @@ offline method that ships with Alfa Commerce) does not cover. Use the Standard p
 
 | You provide | Where | Notes |
 |---|---|---|
-| A manifest | `<element>.xml` | `group="alfa-payments"`, a `<namespace>` for `src`, `<alfacore min="2.3" max="2.3"/>` (see [The Alfa Commerce lines your extension is built for](./overview.md#the-alfa-commerce-lines-your-extension-is-built-for)) |
+| A manifest | `<element>.xml` | `group="alfa-payments"`, a `<namespace>` for `src`, `<alfacore min="3.0" max="3.0"/>` (see [The Alfa Commerce lines your extension is built for](./overview.md#the-alfa-commerce-lines-your-extension-is-built-for)) |
 | A service provider | `services/provider.php` | Builds your class from `PluginHelper::getPlugin('alfa-payments', '<element>')` |
 | The plugin class | `src/Extension/<Name>.php` | Extends `PaymentsPlugin` |
 | Layouts | `tmpl/*.php` | What your plugin draws |

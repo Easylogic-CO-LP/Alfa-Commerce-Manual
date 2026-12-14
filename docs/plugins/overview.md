@@ -6,7 +6,7 @@ description: What a plugin can do in Alfa Commerce, which plugin types exist, ho
 
 # Plugin overview
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce is extended with Joomla plugins. A plugin adds to the shop without changing Alfa's own files, so an
 update of Alfa Commerce does not undo it.
@@ -200,8 +200,8 @@ Every shipped plugin has a manifest of the same shape. This is the Standard paym
 	<creationDate>2025-03-04</creationDate>
 	<authorEmail>info@easylogic.gr</authorEmail>
 	<authorUrl>http://easylogic.gr</authorUrl>
-	<version>2.3.0</version>
-	<alfacore min="2.3" max="2.3"/>
+	<version>3.0.0</version>
+	<alfacore min="3.0" max="3.0"/>
 	<description>PLG_ALFA_PAYMENTS_STANDARD_XML_DESCRIPTION</description>
 	<namespace path="src">Alfa\Plugin\AlfaPayments\Standard</namespace>
 	<files>
@@ -294,11 +294,11 @@ namespace starts with `Alfa\`, a module whose name starts with `mod_alfa`, and a
 ### What it does
 
 An Alfa extension states once, in its manifest beside its version, the lines of Alfa Commerce it is built for. A
-line is a major and a minor version: `2.3` covers every 2.3 release.
+line is a major and a minor version: `3.0` covers every 3.0 release.
 
 ```xml
 <version>1.4.0</version>
-<alfacore min="2.3" max="2.3"/>
+<alfacore min="3.0" max="3.0"/>
 ```
 
 `min` is required. `max` is optional for the reader, and without it every line from `min` on is included; the
@@ -455,7 +455,7 @@ of its plugins and modules is. The extensions that ship inside the Alfa Commerce
 This is the policy every Alfa extension follows:
 
 1. Every Alfa extension's manifest declares `<alfacore min max>` with both values. `max` names the last line the
-   extension was tested on: a line such as 2.3, never a patch release.
+   extension was tested on: a line such as 3.0, never a patch release.
 2. Every extension that installs on its own (a premium or a third-party extension) enforces the range in its own
    installer's `preflight()` through `AlfaInstallerGate::rangeRefusal()`, as shown above. Install, update and
    discover install are refused outside the range with the gate's plain message. Uninstall is never refused. An

@@ -6,7 +6,7 @@ description: What a service is in Alfa Commerce, the service areas with one line
 
 # Services overview
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A **service** is a class that does one job of the shop and is the only place that does it: write an order, change
 an order's status, record a payment, issue a document, calculate a cart. Screens, the REST API and plugins all end

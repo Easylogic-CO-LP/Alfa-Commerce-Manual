@@ -8,7 +8,7 @@ description: How to write a plugin that adds a new type of item field, the prope
 
 <CreatePluginButton type="itemfield" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 

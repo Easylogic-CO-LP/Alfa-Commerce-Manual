@@ -6,7 +6,7 @@ description: "The REST API routes for a product's variants (combinations), optio
 
 # Variants and stock
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A product's variants (combinations), options, specifications, item field values and stock are written over the REST API
 through the same services the administrator's screens use: a variant through `CombinationService`, an option or a

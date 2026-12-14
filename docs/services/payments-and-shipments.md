@@ -6,7 +6,7 @@ description: The two ledgers that write an order's payments and parcels, what th
 
 # Payments and shipments
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 An order's payments and its parcels are each written by one class, called a **ledger**. A plugin never calls a
 ledger. It calls methods of the base class it extends, and the base class calls the ledger for it.

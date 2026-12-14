@@ -6,7 +6,7 @@ description: The event announced for every staff notification, how a plugin rais
 
 # Notification and setup events
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 This page covers what a plugin can do around the administrator's notification bell, the Dashboard, its attention
 strip and the store setup checklist. It ends with pointers to the other "collecting" events, which are described on

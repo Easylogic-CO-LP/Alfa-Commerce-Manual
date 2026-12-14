@@ -7,7 +7,7 @@ description: "How a payment plugin tells Alfa a card dispute's state with one ca
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 

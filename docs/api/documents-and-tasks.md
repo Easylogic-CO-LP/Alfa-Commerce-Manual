@@ -6,7 +6,7 @@ description: "The REST API routes for sales documents, document types and backgr
 
 # Documents and tasks
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Read [the overview](./overview.md) first. It has the rules every route follows.
 

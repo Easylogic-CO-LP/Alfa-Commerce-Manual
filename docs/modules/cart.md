@@ -6,7 +6,7 @@ description: The cart module's button and drawer, how the drawer opens over the 
 
 # The cart module
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 ## What it does
 

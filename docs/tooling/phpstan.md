@@ -6,7 +6,7 @@ description: What PHPStan analyses in Alfa Commerce, what it is told to ignore, 
 
 # PHPStan
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 ## What it does
 

@@ -6,7 +6,7 @@ description: How the filters panel applies what the shopper ticks, its sections 
 
 # The filters module
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 ## What it does
 

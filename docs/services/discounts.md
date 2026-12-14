@@ -6,7 +6,7 @@ description: The Discounts and Taxes screens, what each part of a rule reaches, 
 
 # Discount rules and taxes
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A discount rule takes something off the prices of the products it reaches; a tax rule adds its rate to them. Staff
 make both in the administrator: **Discounts** under Promotions and **Taxes** under Market. The pricing engine applies

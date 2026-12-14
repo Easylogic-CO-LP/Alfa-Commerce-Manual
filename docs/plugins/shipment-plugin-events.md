@@ -7,7 +7,7 @@ description: "Every event a shipping plugin receives: when it fires, what it is 
 
 <CreatePluginButton type="shipping" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 

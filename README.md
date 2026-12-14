@@ -30,7 +30,7 @@ Run `npm run build` before opening a pull request. The build fails on a broken i
 ## Versions
 
 The manual documents the current Alfa Commerce release. Each page records the release it was last checked against,
-with `<AlfaVersion verified="2.3.0" />` under its title; nothing is printed. Change a page's value only when the whole
+with `<AlfaVersion verified="3.0.0" />` under its title; nothing is printed. Change a page's value only when the whole
 page has been checked against that release's code.
 
 A change to an example plugin's page changes the plugin generator's templates: `npm run build` (or `npm start`) writes

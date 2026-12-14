@@ -6,7 +6,7 @@ description: What Alfa Commerce needs, how to install and update it, and what th
 
 # Installation
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce is a Joomla component. One ZIP file installs the component together with its plugins, modules and
 libraries.
@@ -297,16 +297,16 @@ What else an update does:
   column the installation could not key is named in a warning and in the maintenance log; the next installation adds
   the key.
 - **Web addresses.** Each product, category and manufacturer with a name and no alias in a language, as a record
-  created over the REST API with its names alone was stored before 2.3.0, is given one made from its name in that
+  created over the REST API with its names alone was stored before 3.0.0, is given one made from its name in that
   language, unique as a save makes it. A stored alias is never changed, and a second run finds nothing to do. The
-  update page says how many it filled, for example "Alfa Commerce 2.3.0: 12 products and 3 categories had no web
+  update page says how many it filled, for example "Alfa Commerce 3.0.0: 12 products and 3 categories had no web
   address; each now has one made from its name.", and nothing when there were none. A failure is a warning, never a
   failed update: saving such a record with its name then gives it its address.
 - **Products of an unpublished category.** The new setting **Options** > **General** > **Catalog** > **Products of
   an unpublished category** is **Hidden** for a shop updated from 2.2, as for a new one: a product whose categories
   are all unpublished, or inside an unpublished category, is hidden from visitors from now on (see
   [The product listing](../services/listing.md#products-of-an-unpublished-category)). The update writes nothing, and
-  says once how many products this hides, for example "Alfa Commerce 2.3.0: 3 products are now hidden because all
+  says once how many products this hides, for example "Alfa Commerce 3.0.0: 3 products are now hidden because all
   their categories are unpublished, or inside an unpublished category. To show them, Options > General > Catalog >
   Products of an unpublished category > Shown.", or "1 product is now hidden ..." for one, and nothing when there are
   none. When the count fails, a warning says so and the update goes on.

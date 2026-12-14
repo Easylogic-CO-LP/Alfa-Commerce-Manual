@@ -6,7 +6,7 @@ description: The shop's countries and regions, Alfa Commerce's own list they com
 
 # Countries and regions
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 The shop's places are its countries and the regions inside them, in one tree, on the **Countries/Regions** screen
 (**Market** in the menu). The checkout's country field offers the published ones, and prices, taxes, discounts and

@@ -6,7 +6,7 @@ description: What the storefront's product page shows and in what order, the sho
 
 # The product page
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 The product page is the storefront's page of one product (`view=item`, drawn by `site/tmpl/item/default.php`). This page
 says what it shows, in what order, and what the shop sets for it: the sections and the place of each item field. The

@@ -6,7 +6,7 @@ description: The shortcodes a shop writes in a product's texts and in the sectio
 
 # Shortcodes in texts
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A shortcode is a short word in braces that the shop writes inside a text, such as `{afield 3}`. When the text is shown
 on a product's page, Alfa Commerce puts that product's own data in its place: `{afield 3}` on a jumper's page reads

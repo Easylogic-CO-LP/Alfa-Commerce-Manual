@@ -7,7 +7,7 @@ description: "How a payment plugin records and settles a payment, refunds it, an
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -101,7 +101,7 @@ The buyer is never shown a ledger's own message: on the storefront they are writ
 staff read them in the back office.
 
 A plugin that uses these methods is built for the Alfa Commerce line that has them: its manifest declares
-`<alfacore min="2.3" max="2.3"/>`, and its install script's `preflight()` asks `AlfaInstallerGate::rangeRefusal()`
+`<alfacore min="3.0" max="3.0"/>`, and its install script's `preflight()` asks `AlfaInstallerGate::rangeRefusal()`
 (see [The Alfa Commerce lines your extension is built for](./overview.md#the-alfa-commerce-lines-your-extension-is-built-for)):
 
 ```php

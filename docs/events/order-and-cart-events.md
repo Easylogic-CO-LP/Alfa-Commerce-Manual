@@ -6,7 +6,7 @@ description: The five events a feature plugin handles around the cart and the or
 
 # Order and cart events
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 These are the events around the cart and the order that belong to no single plugin family. A payment plugin, a
 shipping plugin and an item field each have events of their own, described on their own pages. The five events here

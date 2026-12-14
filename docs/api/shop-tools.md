@@ -6,7 +6,7 @@ description: "The REST API routes of the administrator's own screens: the Dashbo
 
 # Shop tools and health
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 Read [the overview](./overview.md) first. It has the rules every route follows.
 
@@ -789,7 +789,7 @@ that clears data of its own in Alfa. `meta` adds `busy` (boolean, a clear at wor
   "client_id": 0, "name": "Alfa - Example", "version": "1.2.0", "enabled": true, "locked": false,
   "description": "...", "support": {"status": "supported", "message": null, "stale": false},
   "last": null, "settings": true,
-  "compatibility": {"verdict": "compatible", "built_for": "2.3"},
+  "compatibility": {"verdict": "compatible", "built_for": "3.0"},
   "language_pack": false, "children": []}}]}
 ```
 
@@ -805,7 +805,7 @@ that clears data of its own in Alfa. `meta` adds `busy` (boolean, a clear at wor
 | `support` | object | What Clear Data can do with it: `status`, `message` (string or null, why) and `stale` (boolean, true when an earlier request stopped while loading its code, which is then not loaded again until **Try loading again**). `status` is `supported`; `unsupported` (Automatic Clear Data not supported); `failed` (its code could not be loaded); `unread` (a plugin of another group whose code could not be read, so whether it clears data of its own is not known); `remove_only` (a module, or a package without plugins); or `busy` while a clear is at work. Only `supported` can be cleared. |
 | `last` | object or null | Its last Clear Data: `status` (`clearing`, `cleared`, `failed`, `unsupported` or `unavailable`), `at` (UTC), `source` (the action that ran it) and `message`; null before the first |
 | `settings` | boolean | Whether this account may open its settings |
-| `compatibility` | object or null | Whether it is built for this version of Alfa Commerce: `verdict` (`compatible`, `needs_build` or `not_stated`) and `built_for` (the lines of Alfa Commerce it names, `2.3`, `2.2 to 2.3`, `2.2 and later`, or null); null when that could not be read |
+| `compatibility` | object or null | Whether it is built for this version of Alfa Commerce: `verdict` (`compatible`, `needs_build` or `not_stated`) and `built_for` (the lines of Alfa Commerce it names, `3.0`, `2.2 to 3.0`, `2.2 and later`, or null); null when that could not be read |
 | `language_pack` | boolean | List row only: whether it is a language pack |
 | `children` | list of objects | List row only: a package's extensions, each with the fields above but these two |
 

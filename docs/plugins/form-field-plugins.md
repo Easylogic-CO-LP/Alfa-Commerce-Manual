@@ -8,7 +8,7 @@ description: How to write a plugin that adds a new type of field to the customer
 
 <CreatePluginButton type="formfield" />
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 A **form field** is one field of the customer's details: a name, a phone number, a country, a tax office. Staff
 define the fields of their shop, and each field has a **type**. A form field plugin adds one type.
@@ -430,7 +430,7 @@ named by its type as the shipped plugins are. Every file is printed in full.
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later; see LICENSE</license>
     <version>1.0.0</version>
-    <alfacore min="2.3" max="2.3"/>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_FORM_FIELDS_REFERENCE_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaFormFields\Reference</namespace>
     <files>

@@ -6,7 +6,7 @@ description: The catalogue module's tabs of products, categories or manufacturer
 
 # The catalogue module
 
-<AlfaVersion verified="2.3.0" />
+<AlfaVersion verified="3.0.0" />
 
 ## What it does
 
