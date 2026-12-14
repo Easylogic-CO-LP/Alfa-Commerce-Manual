@@ -26,7 +26,7 @@ A plugin can:
 - answer the shop's searches from a search engine of its own;
 - add columns, buttons, menu entries, dashboard cards, permissions, tools and whole screens to the administrator;
 - add a charge to the cart, or refuse an order before it is placed;
-- react when something happens in the shop: an order changed status, stock moved, prices changed;
+- react when something happens in the shop: an order changed status, stock moved, prices changed, a record was saved;
 - add commands to Joomla's command line.
 
 Alfa tells plugins what is happening through **events**. How an event gets to a plugin is the same for every type
@@ -50,6 +50,7 @@ is the class a plugin of that group extends; the base classes are in `administra
 | Feature plugins | `alfa` | None. Joomla's `CMSPlugin`. | Nothing | [Admin screens](./admin-screen-plugins.md) and [Admin panels](./admin-panels.md) |
 | Stock allocation | `alfa-inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
 | System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`, which also draws the shortcodes of a text (see [Shortcodes in texts](../services/shortcodes.md)). `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
+| Privacy and action log (Joomla's own plugin types) | `privacy`, `actionlog` | Joomla's `PrivacyPlugin` for `privacy`, `CMSPlugin` for `actionlog` | `privacy`: `alfa`, which answers Joomla's privacy requests for the shop's data. `actionlog`: `alfa`, which records the staff's work in the shop in Joomla's User Actions Log. | [Privacy](../services/privacy.md), [The staff's action log](../services/action-log.md) |
 
 For the five groups with a base class, Alfa checks that the plugin really extends it. A plugin in `alfa-payments`
 that does not extend `PaymentsPlugin` is refused.

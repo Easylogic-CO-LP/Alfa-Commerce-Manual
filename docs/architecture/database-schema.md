@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Database Schema
-description: The 134 tables of Alfa Commerce, grouped by area, with what each holds and how the schema changes between releases.
+description: The 140 tables of Alfa Commerce, grouped by area, with what each holds and how the schema changes between releases.
 ---
 
 # Database Schema
@@ -17,11 +17,11 @@ Its comments explain most columns. When a line below says "see the SQL", read th
 
 ## What it does
 
-The install file creates **134 tables**. Every name starts with `#__alfa_` (Joomla replaces `#__` with the site's
+The install file creates **140 tables**. Every name starts with `#__alfa_` (Joomla replaces `#__` with the site's
 table prefix). On top of these come the per-language tables, made at run time, and one log table that a shipped
 plugin makes for itself. Both are described after the groups.
 
-A fresh site with one content language (English) holds 153 tables: these 134, eighteen more language tables and the
+A fresh site with one content language (English) holds 159 tables: these 140, eighteen more language tables and the
 standard shipping plugin's log table.
 
 How to read the diagrams: an arrow goes from a record to the rows that belong to it, and the label names the column
@@ -55,6 +55,7 @@ flowchart TB
 | `#__alfa_items_categories` | Which categories an item is in (pair key) |
 | `#__alfa_items_manufacturers` | Which manufacturers an item has (pair key) |
 | `#__alfa_items_shipments` | The shipping methods a product, or one of its combinations, ships with (key: the product, the combination and the method). A product with no row ships with every method; one with rows, with those only. A combination with no row ships as its product does; its row with method 0 means every method, whatever the product says. A cart is offered the methods every line allows |
+| `#__alfa_items_payments` | The payment methods a product, or one of its combinations, is paid with, kept as the shipping methods are (key: the product, the combination and the method) |
 | `#__alfa_items_links` | Which products a product page shows as related, in order. A row from A to B shows B on A's page only. `link_type` names the kind of link: related is the one kind Alfa Commerce writes and reads (key: the pair and the kind). `linked_combination_id` is the combination of B its card opens on, 0 for none |
 | `#__alfa_items_link_values` | The values a related link opens its card with, one a field (key: the link and the field): values of the linked product's variant dimensions and of the options it offers. A link with values and no combination opens its card on those values; values naming every dimension are stored as the combination instead |
 | `#__alfa_skus` | Every SKU in use, once (key: the SKU): the SKU of each product and each combination, archived ones included. One row per unit |
@@ -107,13 +108,14 @@ flowchart TB
 
 ## Labels and sections
 
-A label is a badge a product ticks. A section is a block of the product page under the gallery and the buy box, after
+A label is a badge a product is given, one by one or by its categories. A section is a block of the product page under the gallery and the buy box, after
 the description and the specifications. Both are records of the shop, with their texts in the per-language tables, and
 a product keeps its own choices beside them.
 
 ```mermaid
 flowchart TB
     labels["labels"] ==>|label_id| itemLabels["item_labels"]
+    labels ==>|label_id| labelCats["label_categories"]
     items["items"] ==>|item_id| itemLabels
     sections["page_sections"] ==>|page_section_id| sectionCats["page_section_categories"]
     sections ==>|page_section_id| itemSections["item_sections"]
@@ -122,12 +124,14 @@ flowchart TB
 
 | Table | What it holds |
 |---|---|
-| `#__alfa_labels` | The shop's labels (the Labels screen): colours, an extra class, where each shows on a card (`list_slot`) and on the product page (`item_slot`; empty: not shown there), its corner of the image, whether the storefront filters offer it (`filterable`), a publish window. The order of the rows is the order the labels stand in on a product. A label's name is in the language tables. The automatic New label is no row: it is set in the Options, and each product's choice for it is on the product |
-| `#__alfa_item_labels` | The labels a product ticks (pair key), each with a corner and places on the card and on the product page of its own when they were chosen; empty means the label's own |
+| `#__alfa_labels` | The shop's labels (the Labels screen): colours, an extra class, where each shows on a card (`list_slot`) and on the product page (`item_slot`; empty: not shown automatically there), its corner of the image, whether the storefront filters offer it (`filterable`), whether its categories reach their subcategories (`with_subcategories`, 1 by default), a publish window. The order of the rows is the order the labels stand in on a product. A label's name is in the language tables. The automatic New label is no row: it is set in the Options, and each product's choice for it is on the product |
+| `#__alfa_item_labels` | The labels a product ticks (pair key), each with a corner and places on the card and on the product page of its own when they were chosen; empty means the label's own. A row with `hidden` 1 is a label its categories would show and the product does not |
+| `#__alfa_label_categories` | The categories whose products show a label by themselves (pair key). A label with no row shows only on the products given it |
+| `#__alfa_label_excluded_categories` | The categories a label is not shown in by its categories (pair key), with every category below them |
 | `#__alfa_page_sections` | The shop's sections (the **Sections** screen), in the order the product page shows them at each place: a unique key, a label the shop may change (the page's element id is `section-<id>`, from the section's number); whether its categories reach their subcategories (`with_subcategories`, 1 by default); its placement on the product page (`placement`, `sections` for the sections under the product), its publishing dates (`publish_up`, `publish_down`, UTC, `NULL` for no bound) and the Joomla viewing access level a visitor needs (`access`, 1 for Public). Title and body (a text with the shop's variables) are in the language tables |
 | `#__alfa_page_section_categories` | The categories a section applies to (pair key). A section with no row applies to every product |
 | `#__alfa_page_section_excluded_categories` | The categories a section is not shown in (pair key): a product of one of them, or of a category below one of them, does not show it, whatever its other categories |
-| `#__alfa_item_sections` | A product's own sections (its **Sections** tab). A row with `page_section_id` replaces that section of the shop in its place, with its own title and body where they are written, or hides it on the product's page (`hidden`); a row with 0 is a section of the product's own, and these follow the shop's sections in the tab's order. Title and body are in the language tables |
+| `#__alfa_item_sections` | A product's own sections (its **Sections** tab). A row with `page_section_id` replaces that section of the shop in its place, with its own title and body where they are written, or hides it on the product's page (`hidden`); a row with 0 is a section of the product's own, at its own place on the page (`placement`), and these follow the shop's sections there in the tab's order. Title and body are in the language tables |
 
 ## Customers and form fields
 
@@ -165,7 +169,7 @@ flowchart TB
 |---|---|
 | `#__alfa_cart` | The live carts: the customer or the browser that owns it, the chosen payment and shipping method, the chosen details, the currency |
 | `#__alfa_cart_items` | The lines of a cart: item, combination, quantity |
-| `#__alfa_cart_item_fields` | The field choices of a cart line |
+| `#__alfa_cart_item_fields` | The field choices of a cart line: the value chosen, or the composition its plugin stored (`payload`) with the words for it (`value_text`) |
 | `#__alfa_cart_coupons` | The codes a shopper entered on a cart. Only the code is stored |
 | `#__alfa_cart_rules` | Cart rules: coupons and automatic discounts, as one kind of record |
 | `#__alfa_cart_rule_groups` | Condition groups of a rule. All groups must be met |
@@ -194,7 +198,7 @@ flowchart TB
 |---|---|
 | `#__alfa_orders` | The order header: reference, customer and a copy of the name and e-mail, currency and its scale, the chosen methods with a copy of their names, status, language, notes. `customer_name_rest` is the customer's name from its second word on, a column the database keeps itself (the order's save never writes it), so that the Orders list finds an order by the beginning of a later word of the name |
 | `#__alfa_order_items` | The order lines, with the name, SKU, prices, discount and tax frozen on the line, and the quantities refunded and returned. `exact_base_unit_tax_incl`, `exact_reference_unit_tax_incl` and `exact_final_unit_tax_incl` (decimal(24,8)) are one piece with tax before any discount, at the ordinary pricing and after every discount, exact; the line's `discount_percent` is measured on them. A line without whole-line money holds none. |
-| `#__alfa_order_item_fields` | The field choices of an order line, copied at purchase so that they survive later changes to fields and values |
+| `#__alfa_order_item_fields` | The field choices of an order line, copied at purchase so that they survive later changes to fields and values: the field's and the value's names, the words for what was typed or composed (`value_text`) and what the choice added to the price |
 | `#__alfa_order_cart_rule` | The cart rules applied to an order, frozen with their amounts. `line_shares` = 1: the row is the sum of its shares of the lines; `deleted` = 1: a code staff removed from the order, kept with its shares |
 | `#__alfa_order_item_cart_rule` | Each item or order rule's share of each order line it lowered, tax included and excluded (one row per line and rule); removed with its line (foreign key on `id_order_item`) |
 | `#__alfa_order_contributions` | The amounts that plugins added to the order's totals, frozen |
@@ -260,6 +264,7 @@ flowchart TB
 | `#__alfa_inventory_line_resolutions` | Staff decisions about order lines whose item or combination no longer exists, or that staff classified. Rows are only added |
 | `#__alfa_inventory_line_provenance` | For each order line, whether its stock was tracked when it was placed. Removed with its order line (foreign key on `order_item_id`) |
 | `#__alfa_inventory_integrity_holds` | Units kept out of sale until their stock figures are repaired |
+| `#__alfa_stock_alerts` | The customers' requests to be told by e-mail when a product, or a variant, can be bought again: the e-mail address, the account, the language, the place, when it was asked and sent. `waiting` is 1 until it is sent, so an address waits once for a unit (see [Back-in-stock alerts](../services/stock-alerts.md)) |
 
 ## Documents
 
@@ -358,6 +363,7 @@ out, whatever the rest of its scope takes in.
 | Table | What it holds |
 |---|---|
 | `#__alfa_places` | Places (countries and their parts, through `parent_id`), each with its default currency (`currency_id`, 0 for none of its own: the place then takes the currency of the nearest place above it that has one). A country carries its ISO 3166-1 codes (`code2`, `code3`); a place inside one carries none, and may carry its ISO 3166-2 code (`subdivision_code`). The name is per language, in the language tables. A place of Alfa Commerce's list of countries and regions carries its key there (`source_key`, unique), the day the list dropped it (`source_retired`) and what the list last gave it (`source_record`, JSON, so a name or a code the shop changed is never written over); a place the shop made carries none. Keyed on `parent_id` and `state` together, for the reads that walk down from the countries. See [Countries and regions](../services/countries-and-regions.md). |
+| `#__alfa_places_tree` | The order of the places in each content language: every country by its name in that language, each followed by the places inside it. The **Countries/Regions** list pages through it |
 | `#__alfa_currencies` | Currencies: code, symbol, decimal places, separators, format |
 | `#__alfa_taxes` | Tax rules: rate, how the rule combines with others, publish window |
 | `#__alfa_tax_categories` | Scope of a tax rule by category (pair key) |
@@ -384,10 +390,10 @@ Text that can be translated is not stored in the tables above. For each translat
 table per published content language, named `<base table>_<language>`, for example `#__alfa_items_en_gb` and
 `#__alfa_items_el_gr`. Each has the id of the base record and one column per translated field.
 
-Nineteen base tables have language tables: `cart_rules`, `categories`, `discounts`, `document_types`,
+Twenty base tables have language tables: `cart_rules`, `categories`, `discounts`, `document_types`,
 `form_field_groups`, `form_fields`, `inventory_locations`, `item_combinations`, `item_field_values`, `item_fields`,
-`item_sections`, `items`, `labels`, `manufacturers`, `orders_statuses`, `page_sections`, `payments`, `shipments` and
-`taxes`.
+`item_sections`, `items`, `labels`, `manufacturers`, `orders_statuses`, `page_sections`, `payments`, `places`,
+`shipments` and `taxes`.
 
 The install file itself makes only two of them, `#__alfa_form_fields_en_gb` and `#__alfa_orders_statuses_en_gb`, so
 that the fields and statuses it creates have English names from the first minute. All the others are made by code.
@@ -396,7 +402,7 @@ that the fields and statuses it creates have English names from the first minute
 ### A plugin's log table
 
 A payment or shipping plugin may keep a log table named `#__alfa_{family}_{name}_logs`. The standard payment
-plugin's table, `#__alfa_payments_standard_logs`, is in the component's install file and is counted in the 122. The
+plugin's table, `#__alfa_payments_standard_logs`, is in the component's install file and is counted among them. The
 standard shipping plugin makes its own, `#__alfa_shipments_standard_logs`, from
 `plugins/alfa-shipments/standard/sql/install.mysql.utf8.sql`. It is the one table a shipped plugin creates itself.
 A plugin declares the columns of its log in its `params/logs.xml` file. The plugin types are introduced in
@@ -407,7 +413,7 @@ A plugin declares the columns of its log in its `params/logs.xml` file. The plug
 ### Pair keys on the link tables
 
 A link table has two id columns and one row per link. The primary key of every link table is the pair of ids, so the
-database itself refuses the same link twice. The 44 tables above marked "pair key" are these tables.
+database itself refuses the same link twice. The tables above marked "pair key" are these tables.
 An insert of a pair that is already there is refused by the database.
 
 Two link tables of a discount's scope, `#__alfa_discount_items` and `#__alfa_discount_excluded_items`, name a product

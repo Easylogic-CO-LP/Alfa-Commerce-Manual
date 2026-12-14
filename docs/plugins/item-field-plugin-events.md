@@ -252,12 +252,37 @@ no such method is refused before anything is stored.
 | `getSelections()`, `getSelectedValueIds()` | What is chosen across all fields |
 
 **What you are expected to do.** Check the composition, move uploaded files to where you keep them, and call
-`setStoredPayload(array|string $payload)` with what should be stored. An array is stored as JSON. To refuse, call
-`setError(string $message)`.
+`setStoredPayload(array|string $payload)` with what should be stored. An array is stored as JSON. Say in words what
+the customer chose with `setWords()`. To refuse, call `setError(string $message)`.
 
-**What happens next.** Alfa stores your answer on the cart line (`#__alfa_cart_item_fields.payload`). It comes
-back to you as `getPayload()` in `onCalculateItemPrice`, as `getSnapshot()` in `onCartItemView` and as
-`getCurrentValue()` in `onItemView`. If you set nothing, the composition is stored as sent.
+```php
+public function onPrepareForCart(PrepareForCartEvent $event): void
+{
+    $composition = json_decode($event->getPayload(), true) ?: [];
+    $text = trim((string) ($composition['text'] ?? ''));
+
+    if ($text === '') {
+        $event->setError(Text::_('PLG_ALFA_ITEM_FIELDS_ENGRAVING_NO_TEXT'));
+
+        return;
+    }
+
+    $event->setStoredPayload(['text' => $text]);
+    $event->setWords($text);
+}
+```
+
+**The words of the choice.** `setWords(string|array $words)` takes one text, the same in every language, or a text by
+language tag, such as `['en-GB' => '3 letters', 'el-GR' => '3 γράμματα']`; a language left out reads the default
+language's. The text is plain and is printed escaped, never as HTML. Calling it again replaces what was said, and
+`getWords()` answers it. The words show wherever the choice does: in the cart, on the customer's order page, in the
+order's e-mails, on its documents, on the order screen, in the REST API and in a privacy export. Without them the cart
+shows "Custom" beside the field's name, and the order the field's name alone.
+
+**What happens next.** Alfa stores your answer on the cart line (`#__alfa_cart_item_fields.payload`, the words in
+`value_text`). It comes back to you as `getPayload()` in `onCalculateItemPrice`, as `getSnapshot()` in
+`onCartItemView` and as `getCurrentValue()` in `onItemView`. If you set nothing, the composition is stored as sent.
+The order freezes both when it is placed (`#__alfa_order_item_fields`), so they stay as they were.
 
 **If you are missing or you fail.** With `setError()`, the line is not written and the shopper sees your sentence.
 An error you throw is written to Joomla's log (category `com_alfa.cart`) and the shopper sees a general "invalid
@@ -338,7 +363,8 @@ above.
 **What you are expected to do.** Only if you want your own look: `$event->main()->setLayout(...)->setData(...)`.
 `main()` is the one place a cart line has.
 
-**What happens next.** If you set no layout, Alfa draws the field as "label: value" itself.
+**What happens next.** If you set no layout, Alfa draws the field as "label: value" itself; for a composition the
+value is the words you gave with `setWords()` in `onPrepareForCart`.
 
 **If you are missing or you fail.** A missing plugin gets the standard "label: value". If you throw an error, the
 line shows the field as the standard "label: value" and the page renders; the error is logged once per plugin
@@ -347,8 +373,9 @@ and event in the request (category `com_alfa.plugins`).
 ## onGetFieldActions
 
 **When it fires.** When the administrator draws a row that your field belongs to: a combination or an option on
-the item's edit screen. Also before one of your actions runs on the action page, or is sent without a POST, so that
-Alfa knows whether the row offers it and whether it changes data.
+the item's edit screen. When the REST API is asked for the actions of a row
+(`GET v1/alfa/items/:id/fields/:fieldId/actions`). Also before one of your actions runs on the action page, or is sent
+without a POST, so that Alfa knows whether the row offers it and whether it changes data.
 
 **Who receives it.** One plugin (targeted).
 
@@ -356,10 +383,19 @@ Alfa knows whether the row offers it and whether it changes data.
 
 | Getter | What it returns |
 |---|---|
-| `getScope(): string` | Which kind of row: `item`, `combination`, `option` or `order` |
+| `getScope(): string` | Which kind of row asks (below) |
 | `getScopeId(): int` | The row's id |
 | `getItemId(): int` | The item |
 | `getField(): object` | The field. On a combination row, and when Alfa checks an action before it runs, it is only the field's row of `#__alfa_item_fields`: `params` as JSON text, no `display_name`, `params_decoded` or `values`. |
+
+The scope says who draws the buttons:
+
+| Scope | The row | Who draws the buttons |
+|---|---|---|
+| `combination` | A variant of the product | The item's edit screen |
+| `option` | An option of the product | The item's edit screen |
+| `item` | The product itself | No screen. The REST API answers them and runs them. |
+| `order` | A line of an order | No screen. The REST API answers them and runs them. The settings read and saved are the product's, and running one needs the permission to edit orders too. |
 
 **What you are expected to do.** Offer buttons:
 

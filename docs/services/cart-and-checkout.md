@@ -193,7 +193,7 @@ if ($shows->total) {
 
 ### Reading the cart in a module
 
-This is how the shipped cart module reads the cart (`modules/mod_alfa_cart/src/Dispatcher/Dispatcher.php`):
+A module that shows the cart's lines and total on the page reads the cart so:
 
 ```php
 use Alfa\Component\Alfa\Administrator\Service\Cart\CartResolution;
@@ -209,6 +209,9 @@ if ($snapshot !== null && !$snapshot->isEmpty()) {
 }
 ```
 
+A module that only says how much the cart holds asks `CartService::ambient()->counts()`, which answers `lines` and
+`quantity` from the cart's rows: no product is read, nothing is priced and no plugin is asked.
+
 `CartResolution::Current` means "look only": a visitor who has no cart still has none afterwards.
 
 `summary()` is the reading for a module that shows no method: the lines and the totals, with no offers
@@ -216,13 +219,15 @@ if ($snapshot !== null && !$snapshot->isEmpty()) {
 of the shipped module's layouts reads no offers.
 
 `canHaveCart(): bool` says whether the visitor can have a cart at all (an account, or a well-formed cart key of the
-browser), reading nothing. A module shown on every page asks it before it reads the cart, as the shipped cart module does, so
-a first-time visitor costs it no query. The shipped module then hands
-its layouts no reading (`$snapshot` is `null`): a template override of `tmpl/default.php` or `tmpl/default_items.php`
-must accept `null`. An override of `default_items.php` is drawn only when the page loads: every refresh of the cart
-draws the module's own `default_items.php`. Keep the element with `data-cart-items` in what it draws: without it the
-module's script stops before it binds the cart button, and the drawer never opens. See
-[The cart module](../modules/cart.md).
+browser), reading nothing. A module shown on every page asks it before it reads the cart, so a first-time visitor
+costs it no query.
+
+The shipped cart module does both (`modules/mod_alfa_cart/src/Helper/AlfaCartHelper.php`). The page draws its drawer
+from `counts()`, with no reading (`$snapshot` is `null`), and the drawer's lines and totals are read when the visitor
+opens it, at the delivery place the checkout holds, so its totals are the cart page's. A template override of
+`tmpl/default.php` or `tmpl/default_items.php` must accept `null`. Keep the element with `data-cart-items` in what
+`default_items.php` draws: without it the module's script stops before it binds the cart button, and the drawer never
+opens. See [The cart module](../modules/cart.md).
 
 ### The methods
 
@@ -231,6 +236,7 @@ Every method below is public. **Looks** never create a cart. **Changes** may cre
 | Method | What it does | What it guarantees | What it refuses |
 |---|---|---|---|
 | `read(CartResolution $mode, int $cartId = 0): CartSnapshot` | Reads a cart | Creates no cart. It is not free of writes: it adopts a guest's cart after sign-in, and lowers a quantity that is no longer in stock. | A mode that may create a cart, `CartResolution::Mutable` or `Fresh`, throws `InvalidArgumentException` before any cart is read |
+| `counts(): array` | How many lines and units the visitor's own cart holds, `lines` and `quantity` | Creates no cart, reads no product, prices nothing and asks no plugin. Both are 0 for a visitor with no cart. | |
 | `summary(CartResolution $mode, int $cartId = 0): CartSnapshot` | Reads a cart for a module that shows no method | The same as `read()`, with no offers (null): no method list is read, and the chosen shipping method is asked only for the shipping total. | Throws `InvalidArgumentException` for `CartResolution::Mutable` and `Fresh`, as `read()` does |
 | `add(int $itemId, int\|float $quantity): CartAddResult` | Puts an item in the cart. Reads the chosen field values and uploads from the current request. The line and its chosen options are written together, or not at all. | Creates a cart for a first-time visitor. Its comment calls it the only method that may; in the code `chooseShipment()` and `choosePayment()` open the cart the same way, and `createNamedCart()` always makes one. The result carries the line as the cart now prices it. | A request it cannot read, or a write that fails: `added` is `false` and the shopper gets one sentence. When the cart already holds every available unit of the item, nothing is added and the shopper reads one notice naming the available quantity ("Your cart already holds the available quantity (1)."); `stockLimit` says so. In the order builder the same case reads, to the member of staff, "The cart already holds the available quantity (1)." |
 | `addCommand(AddToCartCommand $command): CartAddResult` | Puts an item in the cart as a built command says it: the item, the quantity and the configuration (`selection`, `optionValueIds`, `payloads`), with no request read. `add()` reads the request into such a command and calls it. Order again uses it (see [The customer's account](./customer-account.md#order-again)). | As `add()`. | As `add()`: a configuration the item does not offer, a refused quantity or a failed write answers `added` `false`. |

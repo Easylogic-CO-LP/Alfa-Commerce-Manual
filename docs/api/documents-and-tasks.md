@@ -553,6 +553,7 @@ The singles:
 | `order.status_event` | Calls each listener of `onOrderStatusChange`, one at a time |
 | `order.dispute_email` | Sends staff the e-mail of a card dispute |
 | `order.dispute_event` | Calls each listener of `onAlfaDisputeChanged`, one at a time |
+| `stock.alert_email` | Sends the back-in-stock e-mail of one request |
 | `payment.automation` | Moves the order to the status its payment's state asks for |
 | `shipment.automation` | Moves the order to the status its shipment's state asks for |
 | `payment.refund_flip` | Marks a payment refunded once its settled refunds cover it |
@@ -575,7 +576,9 @@ The jobs:
 | `order.dispute.remind` | Reminds staff three days before a card dispute's evidence is due |
 | `outbound.deliver` | Tells one consumer the changes it is owed, its scope `outbound.deliver:<consumer id>` (see [Outgoing notifications](./notifications.md)) |
 | `discount.reach` | Counts the products a discount rule reaches |
-| `cart.retention` | Deletes the carts past their retention |
+| `cart.retention` | Deletes the carts past their retention, with the checkout details nothing uses |
+| `stock.alerts` | Writes the back-in-stock e-mails of one product or variant, its scope `stock.alerts:<product id>:<variant id>` |
+| `stock.alerts_daily` | Deletes the sent back-in-stock requests past their days and looks again at the waiting ones |
 | `places.names` | Writes the names of the countries and regions in one content language |
 | `places.regions` | Brings a new version of the countries and regions list to the regions of one country |
 | `places.order` | Makes the order of the countries and regions in one content language, its scope `places.order:<language>` (`places.order:de_de`); asked when a language's order was never made |

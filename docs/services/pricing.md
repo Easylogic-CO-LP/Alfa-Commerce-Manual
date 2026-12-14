@@ -609,6 +609,7 @@ $custom   = PriceSettings::make()->show('final_price')->show('base_price', false
 | `PriceSettings::get(?int $userId = null): array` | The settings for the current visitor, or for one account | When several of the customer's groups have their own settings, the nearest group in the group tree decides. With none, the component's options apply. On any error it falls back to the component's options. The answer is kept for the request. |
 | `PriceSettings::minimal(): array` | Only the final price, without label | |
 | `PriceSettings::netSaving(array $settings): bool` | Whether a price block drawn with these settings shows the net saving first: it shows a net figure, and the saving's row sits beside one | The price block draws its saving rows by it, and the saving filter and sort compare on the same basis |
+| `PriceSettings::merge(array $own, array $base): array` | Choices of your own put over a display: for each setting an own 0 or 1 counts, and an empty one takes the base's, as the cart module does over `PriceSettings::get()` | Every setting, each 0 or 1 |
 | `PriceSettings::make(): PriceSettingsBuilder` | Starts a builder with everything hidden | |
 | `PriceSettingsBuilder::show(string $element, bool $withLabel = true): self` | Shows one figure, with its label or without | Any name but the seven below throws `InvalidArgumentException` |
 | `PriceSettingsBuilder::hide(string $element): self` | Hides one figure and its label | The same |

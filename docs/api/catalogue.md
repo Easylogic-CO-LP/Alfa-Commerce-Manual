@@ -103,7 +103,7 @@ track stock reads null for both, or the figures its stock records kept when it s
 **One record holds also:** `short_desc`, `full_desc`, `meta_title`, `meta_desc`, `quantity_min`, `quantity_max`,
 `quantity_step`, `stock_low`, `low_stock_notify`, `backorder`, `min_qty`, `width`, `height`, `depth`, `weight`,
 `meta_data`, `robots`, `prices`, `prices_state`, `categories`, `manufacturers`, `labels`, `label_corners`,
-`label_list_slots`, `label_item_slots`, `new_label`, `new_until`, `new_label_corner`, `own_labels`, `shipments_scope`,
+`label_list_slots`, `label_item_slots`, `hidden_labels`, `new_label`, `new_until`, `new_label_corner`, `own_labels`, `shipments_scope`,
 `shipments`, `allowedUsers`, `allowedUserGroups`, `sections`, `layouts`, `stock_low_message`, `stock_zero_message`,
 `field_order`, `field_required`, `medias`, `translations`, `fields`, `options`, `combinations`, `informational`,
 `related`, `created`, `created_by`, `modified_by`. It has `categories` and
@@ -147,10 +147,11 @@ product was made, UTC.
 | `prices_state` | string | One record only. 32 hexadecimal digits, see Prices written by two systems below |
 | `labels` | list of integers | One record only. The labels it ticks; see **Labels** below |
 | `label_corners`, `label_list_slots`, `label_item_slots` | object | One record only. By label id; see **Labels** below |
+| `hidden_labels` | list of integers | One record only. The labels it does not show, where their categories would show them; see **Labels** below |
 | `new_label` | integer or null | One record only. Null as the shop, 1 always new, 0 never; see **Labels** below |
 | `new_label_corner` | string or null | One record only. See **Labels** below |
 | `own_labels` | list of objects | One record only. Its own labels (below) |
-| `new_until` | date text or null | One record only. **New until**: while `new_label` is null, the product counts as new until this UTC time; null for the days of its categories, else the shop's |
+| `new_until` | date text or null | One record only. **New until**: while `new_label` is null, the product counts as new until this UTC time; null for the shop's days |
 | `shipments_scope` | string | One record only. The item form's choice: `all` (it ships with every method) or `only` (with the methods of `shipments`) |
 | `shipments` | list of integers | One record only. See The shipping methods a product ships with below |
 | `allowedUsers` | list of integers | One record only. The ids of the users who alone may see and buy it; `[]` for everyone its categories allow |
@@ -221,7 +222,7 @@ product was made, UTC.
 | `name` | object | Language to text, keyed as in `translations` (`{"en_gb": "Last pieces"}`) |
 | `bg`, `color` | string | The background and the text colour, hexadecimal; `""` for the template's own |
 | `class` | string | Classes of the shop's own on the label |
-| `list_slot`, `item_slot` | string | The place a card, and the product page, shows it in (the places are listed under **Labels** below); `""` not shown there |
+| `list_slot`, `item_slot` | string | The place a card, and the product page, shows it in (the places are listed under **Labels** below); `""` not shown automatically there |
 | `corner` | string | The corner of the image it sits in: `top-left`, `top-right`, `bottom-left` or `bottom-right` |
 | `publish_up`, `publish_down` | date text or null | When it shows, UTC; null for no limit |
 
@@ -232,6 +233,7 @@ product was made, UTC.
 | `id` | integer | The row's id; a write sends it back to change that row |
 | `page_section_id` | integer | The shop's section the row replaces on this product (see [Sections](#sections)); 0 for a section of the product's own |
 | `hidden` | integer | 1 hides the shop's section it replaces on this product; 0 not |
+| `placement` | string | Where the product page shows a section of the product's own, one of the places of [Sections](#sections); a row that replaces a section keeps `sections` and stands in that section's place |
 | `title`, `body` | object | Language to text (`{"en_gb": "..."}`); `[]` when the row has no text |
 
 **A field** (`fields`):
@@ -317,18 +319,20 @@ variant's own route (see [Variants](./variants.md#variants)); in a product's gra
 
 | Key | What it is |
 |---|---|
-| `labels` | The ids of the shop's labels the product ticks (see [Labels](#labels)) |
+| `labels` | The ids of the shop's labels the product ticks (see [Labels](#labels)). A label its categories alone show is not among them. |
 | `label_corners` | By label id, the corner of the image this product shows that label in: `top-left`, `top-right`, `bottom-left` or `bottom-right`. A label left out takes the label's own. |
 | `label_list_slots` | By label id, the place this product's cards show that label in. A label left out takes the label's own. |
 | `label_item_slots` | By label id, the place this product's page shows that label in. A label left out takes the label's own. |
-| `new_label` | The product's choice for the New label: `null` as the shop (new for the days Options sets), `1` always new, `0` never. The choice counts everywhere the shop asks whether the product is new: the label, the New arrivals filter and the discount rules that leave new products out. |
+| `hidden_labels` | The ids of the labels this product does not show, where their categories would show them: **Hide on this product**. A label sent here and in `labels` is ticked. |
+| `new_label` | The product's choice for the New label: `null` as the shop (new until `new_until`, else for the days Options sets), `1` always new, `0` never. The choice counts everywhere the shop asks whether the product is new: the label, the New arrivals filter and the discount rules that leave new products out. |
 | `new_label_corner` | The New label's corner on this product, `null` for the label's own |
-| `own_labels` | The product's own labels, in their order, each with `name` (an object of language to text, keyed as in `translations`), `bg` and `color` (hexadecimal, empty for the template's own), `class`, `list_slot` and `item_slot` (empty: not shown there), `corner`, and `publish_up` and `publish_down` (UTC, `null` for no limit) |
+| `own_labels` | The product's own labels, in their order, each with `name` (an object of language to text, keyed as in `translations`), `bg` and `color` (hexadecimal, empty for the template's own), `class`, `list_slot` and `item_slot` (empty: not shown automatically there), `corner`, and `publish_up` and `publish_down` (UTC, `null` for no limit) |
 
 A card's places are `image`, `title`, `buy-form` and `specifications`; a product page's are `image`, `title`,
 `buy-form`, `short-description`, `full-description`, `near-add-to-cart` and `specifications`. A write that sends
 `labels` replaces the ticks with them, each placed as `label_corners`, `label_list_slots` and `label_item_slots` name
-it; those three sent without `labels` answer 422. A write that leaves `labels` out keeps the ticks. `null` for
+it; those three sent without `labels` answer 422. A write that leaves `labels` out keeps the ticks, and one that
+leaves `hidden_labels` out keeps the labels turned off. `null` for
 `new_label`, `new_label_corner` or `own_labels` sets the New label as the shop, its corner as the label, or no own
 label; a key left out keeps what is stored. An own label without a name in any language is left out, and one whose
 period ends before it starts is refused, naming it.
@@ -339,6 +343,7 @@ period ends before it starts is refused, naming it.
   "label_corners": {"7": "bottom-right"},
   "label_list_slots": {},
   "label_item_slots": {"3": "near-add-to-cart"},
+  "hidden_labels": [],
   "new_label": null,
   "new_label_corner": null,
   "own_labels": [
@@ -352,7 +357,7 @@ period ends before it starts is refused, naming it.
 the product's page shows them: each `{"page_section_id": 4, "hidden": 0, "title": {...}, "body": {...}}`, with `id` to
 change a row the product has. `page_section_id` names the shop's section the row replaces on this product (see
 [Sections](#sections)), or is 0 for a section of the product's own; `hidden` 1 hides the shop's section it replaces on
-this product. `title` and `body` are objects of language to text (`{"en_gb": "..."}`); a replacing row whose title or
+this product. `placement` is the place of a section of the product's own, `sections` when left out. `title` and `body` are objects of language to text (`{"en_gb": "..."}`); a replacing row whose title or
 body is empty shows the title or body of the shop's section. A row of the product's own with no text in any language is
 left out, one with a body and no title in the shop's default language is refused, and so is a row that replaces a
 section the shop does not have or one an earlier row already replaces. Rows not sent are removed; a `PATCH` that leaves
@@ -980,8 +985,9 @@ again), or that a cart rule excludes, is refused with 409 and the reason.
 ## Labels
 
 `v1/alfa/labels`, the five standard routes: the shop's labels, as the **Labels** screen keeps them, under the
-permissions Labels: View, Create, Edit, Change State and Delete. A product ticks a label on its Labels tab (see
-[Items](#items)); the storefront shows it on the product's cards and page.
+permissions Labels: View, Create, Edit, Change State and Delete. A product shows a label it ticks on its Labels tab
+(see [Items](#items)), and one whose `categories` the product is in; the storefront draws it on the product's cards
+and page.
 
 ```json
 {
@@ -991,13 +997,17 @@ permissions Labels: View, Create, Edit, Change State and Delete. A product ticks
   "list_slot": "image",
   "item_slot": "title",
   "corner": "top-right",
+  "categories": [3],
+  "with_subcategories": 1,
+  "excluded_categories": [],
   "filterable": 1,
   "state": 1
 }
 ```
 
-**A list row holds:** `id`, `name`, `bg`, `color`, `corner`, `filterable`, `state`, `publish_up`, `publish_down`,
-`item_count` (the products, published and unpublished, that tick it), `ordering`, `modified`.
+**A list row holds:** `id`, `name`, `bg`, `color`, `corner`, `categories`, `with_subcategories`,
+`excluded_categories`, `filterable`, `state`, `publish_up`, `publish_down`, `item_count` (the products, published and
+unpublished, that show it), `ordering`, `modified`.
 
 **One record holds also:** `class`, `list_slot`, `item_slot`, and with `include=translations` its `translations`.
 
@@ -1007,12 +1017,15 @@ permissions Labels: View, Create, Edit, Change State and Delete. A product ticks
 | `name` | string | Its name, in the request's language |
 | `bg`, `color` | string | The background and the text colour, hexadecimal; `""` for the template's own |
 | `class` | string | One record only. Classes of the shop's own on the label |
-| `list_slot`, `item_slot` | string | One record only. The place a card, and a product page, shows it in; `""` **Not shown** there |
+| `list_slot`, `item_slot` | string | One record only. The place a card, and a product page, shows it in; `""` **Not shown automatically** there |
 | `corner` | string | `top-left`, `top-right`, `bottom-left` or `bottom-right` |
+| `categories` | list of integers | The categories whose products show it by themselves; `[]` for only the products given it |
+| `with_subcategories` | integer | 1 (the default) its categories reach the categories below them, 0 not |
+| `excluded_categories` | list of integers | The categories where it is not shown by its categories, with every category below them. A product that ticks it shows it there too. |
 | `filterable` | integer | 1 the storefront filters offer it, 0 not |
 | `state` | integer | 1 published, 0 unpublished, 2 archived, -2 in the trash |
 | `publish_up`, `publish_down` | date text or null | UTC; null for no start, or no end |
-| `item_count` | integer | List only. The products, published and unpublished, that tick it |
+| `item_count` | integer | List only. The products, published and unpublished, that show it, ticked or by its categories |
 | `ordering` | integer | Its place in the order set on the Labels list |
 | `modified` | date text | When it was last saved, UTC |
 | `translations` | object | With `include=translations`: by language, `{"name": "..."}` |
@@ -1020,11 +1033,12 @@ permissions Labels: View, Create, Edit, Change State and Delete. A product ticks
 The name is needed in the shop's default content language, at most 100 characters. `bg` and `color` are hexadecimal,
 empty for the template's own colours, and `class` adds classes of the shop's own. `list_slot` is the place a card shows
 the label in and `item_slot` the place a product page shows it in (the places are listed under [Items](#items)); an
-empty one is **Not shown** there, and both are `image` when left out on a create. `corner` (`top-left`, the default,
+empty one is **Not shown automatically** there, and both are `image` when left out on a create. `corner` (`top-left`, the default,
 `top-right`, `bottom-left` or `bottom-right`) counts where the label sits in the image. `filterable` 1 (the default)
 lets the storefront filters offer the label; the catalogue's `filter[label]` lists the products of any label, offered
 or not. `publish_up` and `publish_down` bound when it shows; an end at or before
-the start is refused.
+the start is refused. A `PATCH` that leaves `categories` or `excluded_categories` out keeps it. A category newly sent,
+in either list, that is archived or trashed, or inside one that is, is refused.
 
 The list takes `filter[state]` and `filter[filterable]`; `filter[search]` finds the labels whose name holds it. A label
 is deleted only from the trash: move it there first (`PATCH` with `state` -2).
@@ -1096,7 +1110,8 @@ either list, that is archived or trashed, or inside one that is, is refused.
 
 `placement` is where the product page shows the section: `sections` (with the sections under the product, the default)
 or `title`, `price`, `short-description`, `full-description`, `near-add-to-cart` or `specifications` (the buy box),
-where it is a small block of its title and its content; any other value is refused with 400. `access` is the id of a
+where it is a small block of its title and its content, or `manual`, **Not shown automatically**: it shows only where
+a text writes its code, `{asection 12}`, or a template override prints it; any other value is refused with 400. `access` is the id of a
 Joomla viewing access level, 1 for Public; a level the site does not have is refused with 400, and a create that sends
 none takes the Global Configuration's default access level. `publish_up` and `publish_down` bound when it shows, read as
 the publish dates of [Items](#items) are, answered in UTC and `null` for no bound; an end at or before the start is
@@ -1384,7 +1399,7 @@ discount, a tax with its rate), `amount` (an object, `value`, decimal text, and 
 | Field | Type | What it is |
 |---|---|---|
 | `salable` | boolean | Whether the unit shown can be added to the cart now: its `stockStatus` is `in_stock` or `backorder` |
-| `showNotify` | boolean | Whether the notify button replaces the buy form: a product without variants that cannot be sold while its stock action is the notify button |
+| `showNotify` | boolean | Whether the notify button shows for the unit shown: it cannot be sold now, its stock action (the variant's, else the product's) is the notify button, a price applies to the caller and the shop sells online |
 | `required` | object | The fields that must be answered before the product is added: `choiceIds` (list of integers, the required fields answered by choosing a value), `payloadIds` (list of integers, the required fields whose plugin takes the answer, a design for one), `missing` (list of strings, the names of the required fields not chosen yet; a field its visibility rule hides is not missing), `labels` (an object of field id to its name, a field whose plugin takes the answer reading "your design"; `[]` when no field is required) and `ready` (boolean, nothing is missing) |
 
 **A field** (`fields`):
@@ -1430,7 +1445,7 @@ its layout settings, `[]` for none), `ancestors` and `level` (below).
 
 `labels` lists the labels the storefront shows on the product, the card's on a list row and the product page's on the
 record, each `{"key": "7", "name": "Bestseller", "corner": "top-right"}`: the New label (key `new`), the shop's labels
-the product ticks (key: the label's id) and its own labels (keys `custom-1`, `custom-2` and so on, in the product's
+the product ticks or its categories show (key: the label's id) and its own labels (keys `custom-1`, `custom-2` and so on, in the product's
 order). A discount's sale tag is stated in the price's breakdown, not here.
 
 **The list's filters** are `filter[category]`, `filter[manufacturer]`, `filter[featured]` (1 only), `filter[new]`,

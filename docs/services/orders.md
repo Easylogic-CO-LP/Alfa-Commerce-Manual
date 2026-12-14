@@ -596,6 +596,7 @@ in to the administrator, each in a colour of its own. The lines say what was tol
 | The e-mail of a change | Who it reached and when, with the note it carried |
 | The status e-mail sent again | "the e-mail for the status Shipped was sent again by staff (task #12).", with the note when there is one |
 | A save of the internal note alone | "Internal note saved:" and the note, or "Internal note cleared." |
+| A refund the payment provider reports, resolved by staff | That it was resolved as one of the order's refunds, already in the books, or as a duplicate or invalid report, with the note of who resolved it |
 
 The e-mail entries themselves are listed on [Order e-mails](../architecture/order-emails.md#the-entries-on-the-orders-history).
 
@@ -622,6 +623,57 @@ The note to the customer of a change reaches no event: `onOrderStatusChange` car
 | The **Status e-mail** card is missing | The operator does not hold **Orders: Edit**, or the order is not saved yet |
 | An old entry is not on the **History** tab | The tab shows the newest 100. The entry is still stored. |
 | A REST create or update is refused for `note` | The internal note is written on the order screen only |
+
+## What the customer chose on a line
+
+### What it does
+
+A line of an order keeps what the customer chose on the product: the variant's values, the options from a list, and
+what was typed or composed in a field of an extension. The order keeps them as they were when it was placed, in every
+language of the shop, so a later change of the catalogue does not change the order. They show under the product's name:
+
+| Where | What shows |
+|---|---|
+| The order's page and the order completed page | Each choice by its name and its value |
+| The order's e-mails | The same, in the language of the e-mail |
+| The documents | The same, in the language of the document, on the documents issued from the order (see [Documents](./documents.md#what-the-customer-chose-on-each-line)) |
+| The order screen and the order builder | Every choice of the line |
+
+On the customer's page, in the e-mails and on the documents, a value of the variant that the product's name already
+says is not printed again under it. The order screen and the REST API give every choice.
+
+What a customer typed or composed in a field of an extension shows in the words that extension gives for it. A field
+whose extension gives no words shows by its name alone; on the order screen it reads "Configured".
+
+### For a template override
+
+The choices are the rows of `#__alfa_order_item_fields`. One reader gives them everywhere, `LineChoices`
+(`administrator/src/Service/Order/LineChoices.php`), and an override of the order's page or of the e-mail's products
+table calls it as the shipped layouts do:
+
+| Method | What it gives |
+|---|---|
+| `LineChoices::of(object $line): array` | Every choice of the line, in order, each an object: `id_item_field` and `id_item_field_value` (either `null` once the catalogue lost it), `label`, `value` (empty for a field with nothing to say), `impact_amount` (what it added to the unit price, a stored decimal) and `in_name` (whether the line's name already says it) |
+| `LineChoices::printed(object $line): array` | Those the name does not say, each as a text, `Label: value` or the label alone |
+| `LineChoices::sentence(object $line): ?string` | The same as one text on one line, cut after 1000 characters, for a document's line; `null` when there is none |
+
+`$line` is a line of `OrderHelper::getOrderItems()`, which attaches its choices in the language of the request.
+`OrderHelper::linesIn(array $items, string $language): array` gives copies of those lines, their names and their
+choices, in another language of the shop, as the e-mails and the documents ask for them.
+
+The texts are plain, and customers type some of them: a layout that prints one escapes it.
+
+```php
+use Alfa\Component\Alfa\Administrator\Service\Order\LineChoices;
+
+foreach (LineChoices::printed($line) as $choice) {
+    echo '<li>' . htmlspecialchars($choice, ENT_QUOTES, 'UTF-8') . '</li>';
+}
+```
+
+An item field plugin says the words with `setWords()` in `onPrepareForCart` (see
+[Item field plugins](../plugins/item-field-plugin-events.md#onprepareforcart)). Over the REST API each line of an
+order has `choices` (see [Orders](../api/orders.md)).
 
 ## The orders list and the order screen
 

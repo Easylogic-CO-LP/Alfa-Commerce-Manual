@@ -70,7 +70,7 @@ uploaded files, instead of one value of the pool. The code calls it the **payloa
 | The whole item list, once | Anything across the cards | `onItemsListPrepare` |
 | The filters of an item list | Says how the field's values group together | `onItemFieldValueFacetGroups` |
 | Adding to the cart | Checks the shopper's choice | `onValidateCartAdd` |
-| Adding to the cart | Prepares a composition for storage | `onPrepareForCart` |
+| Adding to the cart | Prepares a composition for storage, and says in words what it is | `onPrepareForCart` |
 | The price of an item that was given a composition | Adds price lines | `onCalculateItemPrice` |
 | A line of the cart | Draws the choice on the line | `onCartItemView` |
 | The item's edit screen in the administrator | Offers buttons and runs them | `onGetFieldActions`, `onExecuteFieldAction` |
@@ -114,7 +114,7 @@ sequenceDiagram
     Alfa->>P: onValidateCartAdd: is this choice acceptable?
     P->>Alfa: Says nothing, or refuses with a message
     Alfa->>P: onPrepareForCart: make the composition storable
-    P->>Alfa: Returns what to store
+    P->>Alfa: Returns what to store, and the words for it
     Alfa->>Alfa: Stores the cart line with its field choices
     Note over Alfa: The save is final here
     Shopper->>Alfa: Opens the cart
@@ -226,8 +226,8 @@ helpers, never with its own SQL.
 | `#__alfa_item_option_values` | The values an item offers as options, each with its price change |
 | `#__alfa_item_field_overrides` | Your plugin's settings for a field on one item |
 | `#__alfa_item_combination_field_params` | Your plugin's settings for a field on one combination or option |
-| `#__alfa_cart_item_fields` | The choices of a cart line: the value, and your composition in `payload` |
-| `#__alfa_order_item_fields` | The choices of an order line, kept as they were when the order was placed |
+| `#__alfa_cart_item_fields` | The choices of a cart line: the value, or your composition in `payload` with your words for it in `value_text` |
+| `#__alfa_order_item_fields` | The choices of an order line, kept as they were when the order was placed, your words included, and what each added to the price |
 
 ### When the plugin is unavailable
 

@@ -430,7 +430,20 @@ state them, at your one rate, whatever they say (see
 Field types for your settings that Alfa provides (each needs
 `addfieldprefix="Alfa\Component\Alfa\Administrator\Field"`): `checkoutfield` lets the merchant pick one of the shop's
 checkout fields and saves the field's id, which you read with `$cart->delivery()->field($id)`. `telephone` validates
-and stores a phone number the merchant types.
+and stores a phone number the merchant types. `decimal` is a number with decimals, an amount of money, a measure or a
+rate:
+
+```xml
+<field name="cost" type="decimal" min="0"
+       addfieldprefix="Alfa\Component\Alfa\Administrator\Field"
+       label="PLG_ALFA_SHIPMENTS_MYCARRIER_COST_LABEL"/>
+```
+
+It takes every number from its minimum up. Joomla's own `number` field reads `step="any"` as no step at all, and the
+browser then takes whole steps of 1 only, counted from the minimum: from `min="0"` it refuses 5.25, from `min="0.01"`
+it refuses 0 and 5. A step you give `decimal` as a number (`step="0.001"`) is kept. It asks a phone for the keyboard
+with a decimal point, shows the exact amount stored, without the zeros after its last digit, and is drawn by the
+layout `form.field.decimal`.
 
 ## Return and webhook addresses
 

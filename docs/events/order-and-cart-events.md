@@ -28,6 +28,8 @@ the event classes line by line.
 | `onOrderPlaceValidate` | "May this order be placed?" | Addressed, to each admitted `alfa` plugin in turn | Before. Nothing is written yet. |
 | `onAlfaOrderPlaced` | "An order was placed." | Announced to everyone | After |
 | `onOrderStatusChange` | "An order changed status." | Announced to everyone, each listener as a recorded step | After |
+| `onAlfaOrderActivity` | "Something was written on an order's History." | Announced to everyone | After |
+| `onAlfaDisputeChanged` | "A card dispute was recorded or changed." | Announced to everyone, each listener as a recorded step | After |
 
 **Admitted** means: the plugin is enabled, and its Access (Extensions: Plugins) is a level the **customer** of the
 cart holds. It is the customer's access levels that decide, whoever operates the cart (`AlfaPluginHelper::admitted()`).
@@ -38,11 +40,12 @@ cart holds. It is the customer's access levels that decide, whoever operates the
 - You show your own line of information under a cart line.
 - You refuse an order that breaks a rule of yours, with a sentence the shopper reads.
 - You react to a new order or to a status change: write to your own tables, tell another system.
+- You follow everything that happens to an order, who did it included: an audit, a record of the staff's work.
 
 ## What you must provide
 
 The first three events are addressed: a feature plugin handles them with public methods of their names, and they
-never go in `getSubscribedEvents()`. The last two are announced to everyone, so they go in `getSubscribedEvents()`.
+never go in `getSubscribedEvents()`. The others are announced to everyone, so they go in `getSubscribedEvents()`.
 
 ```php
 namespace Acme\Plugin\Alfa\Thanks\Extension;
@@ -488,6 +491,56 @@ when the request stopped. This is why rule 1 matters.
 
 The events about stock and about documents (invoices, credit notes) that follow an order have pages of their own:
 [Stock events](./stock-events.md) and [Document events](./document-events.md).
+
+## Everything that happens to an order
+
+### onAlfaOrderActivity
+
+**When it fires.** Each time an entry is written on an order's History, once the save it belongs to is final, in the
+same request. A save that was undone tells nothing.
+
+**Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`. Alfa loads
+the `alfa` group first.
+
+**What you are given.** `OrderActivityEvent` (`administrator/src/Event/Orders/OrderActivityEvent.php`). Its methods have
+no `get` in front:
+
+| Method | Meaning |
+|---|---|
+| `orderId(): int` | The order |
+| `activity(): string` | What happened, as the History names it, `entity.action`: `order.created`, `order.edited`, `order.status_changed`, `order.customer_changed`; `item.added`, `item.edited`, `item.deleted`; `payment.added`, `payment.edited`, `payment.deleted`, `payment.refunded`, `payment.refund_reversed`, `payment.refund_report_reconciled`, `payment.refund_report_dismissed`; `shipment.added`, `shipment.edited`, `shipment.deleted`; and the others of the order, its e-mails and its disputes |
+| `actorId(): int` | Who did it, a user's id; 0 for the shop itself or a customer without an account |
+| `facts(): array` | The entry's facts, as it was written with them. A status change holds `old_status` and `new_status`. |
+| `entityId(): int` | The line, the payment or the parcel it is about; 0 for the order itself |
+| `byHand(): bool` | For a payment or a parcel: `true` when a person wrote it, on a screen of the order or over the REST API; `false` when a payment or shipping plugin wrote it, or when it followed from another write |
+
+The event has no setters.
+
+```php
+use Alfa\Component\Alfa\Administrator\Event\Orders\OrderActivityEvent;
+
+public static function getSubscribedEvents(): array
+{
+    return [OrderActivityEvent::NAME => 'onAlfaOrderActivity'];
+}
+
+public function onAlfaOrderActivity(OrderActivityEvent $event): void
+{
+    if ($event->activity() !== 'payment.refunded' || !$event->byHand()) {
+        return;
+    }
+
+    // Your own work, with $event->orderId(), $event->entityId() and $event->actorId().
+}
+```
+
+**What happens next.** Nothing depends on your answer: the entry stands.
+
+**If you are missing or you fail.** An error you throw is written to the log and the next listener runs. The event is
+announced once and is not repeated. Choose by what you need: for a new order listen to `onAlfaOrderPlaced`, and for a
+status change whose work must not be lost to `onOrderStatusChange`, which is a recorded step staff can run again.
+
+The plugin **Action Log - Alfa Commerce** listens to it (see [The staff's action log](../services/action-log.md)).
 
 ## A card dispute
 

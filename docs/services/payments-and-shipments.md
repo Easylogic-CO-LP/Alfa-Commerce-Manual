@@ -191,6 +191,31 @@ An order with nothing to pay before the fee is charged none, so a free order or 
 Orders made without the cart (a renewal, an order created over the REST API in one call) carry no fee: they state
 their amounts themselves.
 
+## The Standard shipping method's price rows
+
+The **Standard** shipping method works its price out from rows the shop writes, on the method's **Standard settings**
+tab. The rows stand in groups, one for each set of places: **Places** names the countries, regions or towns the group is
+for, and a group of **All Places** is for every destination no other group names. A group that names the nearest place of the
+destination is the one read. Each row of a group has a **Cost** and the limits a cart must be within:
+
+| Field | The limit |
+|---|---|
+| **Zip Start**, **Zip End** | The delivery postcode, read from the checkout field chosen in **Postcode field** |
+| **Max weight** | The weight of everything in the cart, in kg |
+| **Max width**, **Max height**, **Max depth** | The size of the parcel, in cm: the widths of the products added up, the tallest and the deepest of them |
+| **Amount Start**, **Amount End** | The value of the goods in the cart, tax included |
+| **Cost** | What the customer pays when the row is the one chosen |
+
+A limit of 0, or an empty one, is no limit. Every box takes decimals, from 0 up. Of the rows a cart is within, the
+cheapest gives the price. When it is within none, the method is not offered for that cart.
+
+**Free shipping over an amount** is a row with a **Cost** of 0 and, in **Amount Start**, the value of the goods from
+which shipping is free; its **Amount End** stays 0, which means from there up. It is the cheapest row a cart of that
+value is within, so it is the one chosen, and a smaller cart takes one of the other rows. A cost of 0 is a price; a
+method with no group at all carries every cart free.
+
+A cart rule can give free shipping too, with conditions of its own (see [Cart rules](./cart-and-checkout.md#cart-rules)).
+
 ## A parcel's shipping tax
 
 A shipping method's **Shipping tax** decides how its charge is taxed: **Fixed** (its own **Shipping taxes**),
@@ -318,6 +343,19 @@ methods** (the methods a product's own list, or a variant's, names) and **Shippi
 besides the chosen ones**. The last lists the products that taking the chosen methods out of the published state would
 leave with none; with no method chosen, it lists the products of **Limited, with no published method**. A product with
 no list has no restriction and is none of them. The first filter lists every method, whatever its state.
+
+## Payment methods per product and variant
+
+A product says which payment methods it can be paid with in the same way, beside its **Shipping methods** on its
+**Logistics** tab: **Payment methods** is **All methods** (the default) or **Only these**, with its **Allowed payment
+methods**, at least one. A product to download has the choice too. A variant chooses in its window: **As the product**
+(the default), **All methods** or **Only these**.
+
+A cart is offered the payment methods every line allows, each line by its variant's list, else its product's. The
+checkout and the order builder say which method is not available for which products, and name the products whose lists
+leave no method for the cart. A payment method that is unpublished stays on a list, marked, and is not used until it
+is published again. Deleting or unpublishing a payment method takes the lists into account as it does for a shipping
+method, below. The lists are kept in `#__alfa_items_payments`.
 
 ## Deleting or unpublishing a shipping method
 

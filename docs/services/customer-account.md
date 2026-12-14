@@ -48,7 +48,9 @@ From top to bottom:
 - **Tracking**: each parcel that has a tracking number and is not cancelled or returned, with its carrier (the
   carrier's name, else the shipping method's);
 - **Documents**: the order's invoices, receipts and credit notes (see [Documents](#documents));
-- the products, the totals and the addresses; when the order's shipping is charged at several tax rates, the totals
+- the products, each with what the customer chose on it (see
+  [What the customer chose on a line](./orders.md#what-the-customer-chose-on-a-line)), the totals and the addresses;
+  when the order's shipping is charged at several tax rates, the totals
   show under the shipping row the shipping's tax at each rate ("Shipping tax 6% on 0.83" and its tax, see
   [A parcel's shipping tax](./payments-and-shipments.md#a-parcels-shipping-tax));
 - **Cancel order**, where the shop allows it (see [Cancelling](#cancelling)), **Order again** while the shop sells
@@ -176,16 +178,20 @@ In code, `Reorder::order(int $orderId): array` does it for the visitor's own car
 
 ## When a customer's account is deleted
 
-A customer's account is a Joomla user. When it is deleted, from Joomla's **Users** screen, over Joomla's REST route
-`DELETE v1/users/:id` or by a privacy request, the plugin **System - Alfa Commerce Sync** hands the account to one
-path, `AccountDeletion::forget()` (`administrator/src/Service/Customer/AccountDeletion.php`). It forgets the
-customer's own data and keeps what the shop's books need, in one transaction.
+A customer's account is a Joomla user. When it is deleted, from Joomla's **Users** screen or over Joomla's REST route
+`DELETE v1/users/:id`, the plugin **System - Alfa Commerce Sync** hands the account to one path,
+`AccountDeletion::forget()` (`administrator/src/Service/Customer/AccountDeletion.php`). It forgets the customer's own
+data and keeps what the shop's books need, in one transaction. A removal request of Joomla's privacy tools takes the
+same path (see [Privacy](./privacy.md)); it leaves the account in place, which Joomla empties of its name and address.
 
 **What goes:**
 
 - the customer's row (`#__alfa_users`), the one `v1/alfa/users` reads;
 - the saved addresses, except those an order names;
 - the carts, with their lines;
+- the [back-in-stock requests](./stock-alerts.md), those made with the customer's e-mail address without an account
+  included;
+- the cart left at the checkout without an account with the customer's e-mail address, and the details typed there;
 - the record of the one-time action keys the account has used (`#__alfa_action_once`);
 - the account's place among the staff who receive an order status's e-mail (`#__alfa_orderstatus_recipients`).
 

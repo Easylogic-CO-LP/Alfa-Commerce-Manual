@@ -98,6 +98,13 @@ choice is the site's, the same for every administrator, and a reset of the Optio
 The first time you open the Dashboard, a short welcome tour starts by itself. You can close it and start it again
 later from the tour menu.
 
+## The shop's name and e-mail address
+
+**Options** > **General** holds the **Store name** and the **Store contact email**. A customer's reply to any e-mail of
+the shop goes to that address, and so do the notices of a card dispute. The e-mails are still sent from the site's own
+address, set in Joomla's **Global Configuration** > **Server** > **Mail**. See
+[Order e-mails](../architecture/order-emails.md#who-it-comes-from-and-where-a-reply-goes).
+
 ## Online sales
 
 **Options**, **Cart**, **Online sales**: **Catalogue only** shows the products with their details, images and stock,
@@ -116,8 +123,8 @@ Where a product's price would be, its page and its cards show what **Options**, 
 show** says, as for a product that has no price while the shop sells: **Call for price**, the default, or nothing. To
 word it your own way (a phone number, "Ask us"), override the language string `COM_ALFA_PRICE_ON_REQUEST` in Joomla's
 **Language Overrides** for the site; an override with no text shows nothing there.
-A product that cannot be bought now and whose stock rule offers **Notify me when available** keeps that button in the
-catalogue too: it is drawn beside the add to cart, not in its place.
+The button **Notify me when available** of a product out of stock is not shown in the catalogue: it offers an e-mail
+for when the product can be bought (see [Back-in-stock alerts](../services/stock-alerts.md)).
 
 While the shop shows its catalogue only, the notification centre says so, with the note **Online sales**. The
 site's own Cart menu item stays where you put it: unpublish it while the shop shows its catalogue only, and publish it
@@ -138,6 +145,12 @@ The store's default currency, and the last currency that is published, always st
 Trash and Delete in the list refuse them, and so does the Status on a currency's own edit screen; the message names the
 currency by its name and code, such as Euro (EUR), and says why. To retire the default currency, choose another default
 first in **Options**, **Currency**.
+
+**Monetary Decimal Places**, on a currency's edit screen, says how many decimals its amounts are worked out, rounded
+and written with. Every amount of the shop follows it: the prices on the pages, the cart, the orders, the documents
+and the e-mails. It is set before the currency is used in orders. The boxes where staff type an amount, such as a
+price, a discount's value, a cart rule's amounts, a method's fee or a shipping cost, take decimals in every currency; an
+order's amounts take the decimals of the order's currency and no more.
 
 ## Products, categories and manufacturers in a module
 

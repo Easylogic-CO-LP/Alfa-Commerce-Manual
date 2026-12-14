@@ -127,10 +127,10 @@ are listed in the Specifications section. See
 [The product page](../services/product-page.md).
 
 **Label.** A badge a product shows on its picture, or at another place of its card and its page. The shop's labels are
-records (**Product data**, **Labels**), each with its look, its place on a card and on the product page, and whether
-the filters offer it; a product ticks the ones it shows on its **Labels** tab, and may have labels of its own. The
-automatic **New** label is set in the Options: a product shows it while it counts as new by the shop's days, always,
-or never. See [Labels](../services/labels.md).
+records (**Product data**, **Labels**), each with its look, its place on a card and on the product page, whether
+the filters offer it, and the categories whose products show it by themselves; on its **Labels** tab a product is
+given labels one by one, can hide a label its categories show, and may have labels of its own. The automatic **New** label is set in
+the Options: a product shows it while it counts as new, always, or never. See [Labels](../services/labels.md).
 
 **Section.** A block of the product page under the gallery and the buy box, after the description and the
 specifications. A section of the shop is a text with variables, which each product fills with its own data: the
@@ -175,9 +175,9 @@ See [Search engine plugins](../plugins/search-plugins.md#the-shops-own-search-in
 **Price window.** The window the **Price** column of the Products list opens: a product's prices and its variants', to
 read or change without opening the product. See [Products in the administrator](../services/products-admin.md).
 
-**Reach.** The products a discount or a tax rule applies to: those of its categories, manufacturers and products,
-less what a discount leaves out (products, categories, new products). A discount's **Reach** button lists them, and
-its reach check compares the saved rule with the other rules it combines with. See
+**Reach.** The products a discount, a tax rule, a label or a section applies to: those of its categories (and, for a
+rule, its manufacturers and products), less what it leaves out. The **Reach** button of a discount, a label or a
+section lists them, and a discount's reach check compares the saved rule with the other rules it combines with. See
 [Discount rules and taxes](../services/discounts.md).
 
 **Price check.** The shop's check of its own prices, kept as a stored result: products without a price, sales above
@@ -205,6 +205,9 @@ stock. When a status changes, Alfa moves the stock to match the new status's cla
 
 **Stock movement.** One recorded change of stock, with its reason. The quantity shown on an item follows the
 movements; it is not a figure to write to directly.
+
+**Back-in-stock request (stock alert).** A customer's request to be told by e-mail when a product out of stock can be
+bought again. See [Back-in-stock alerts](../services/stock-alerts.md).
 
 ## Documents and languages
 

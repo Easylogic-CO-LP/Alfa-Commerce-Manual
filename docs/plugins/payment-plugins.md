@@ -259,6 +259,10 @@ row's `params` column. The fields come from your plugin's `params/params.xml`, i
 </form>
 ```
 
+**A number with decimals**, an amount, a rate or a percentage, is a field of `type="decimal"`, Alfa's own, which the
+group's `addfieldprefix` above finds. Joomla's `number` field takes whole steps of 1 when its step is `any` (see
+[Shipping plugins](./shipment-plugins.md#method-settings)).
+
 **How you read them.** The settings reach you in three shapes. In all three they are already a plain array.
 
 | Where you are | What you hold | How you read a setting |

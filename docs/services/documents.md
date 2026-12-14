@@ -295,6 +295,17 @@ this order were invoiced without their share of a discount: by an invoice issued
 coupon added later) was on the order. No invoice can claim that share any more. The order's document screen names the
 amount under the discount; a credit note gives it back."
 
+## What the customer chose on each line
+
+An invoice, a receipt or a delivery note issued from an order prints, under each product's name, what the customer
+chose on it: the options, what was typed or composed in a field of an extension, and the variant's values that the
+name does not already say. They are in the document's language, as one text of at most 1000 characters, and a word too
+long for the column breaks over its lines.
+
+The text is the line's `description`. It is stored with the document when it is issued, as every figure of it is, so a
+document already issued never changes. A credit note copies the lines of the document it corrects, their texts
+included. A line without a choice has none.
+
 ## A shipping charge split over several rates
 
 A parcel whose charge was split over several tax rates (a shipping method whose **Shipping tax** is **Proportional to

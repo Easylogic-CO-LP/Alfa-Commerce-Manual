@@ -62,6 +62,8 @@ Alfa-Commerce/
 │   ├── alfa-item-fields/choice/     # The reference item field (Choice)
 │   ├── webservices/alfa/            # Registers the REST API's routes
 │   ├── console/alfa/                # Console commands (alfa:tasks:run, alfa:tasks:prune, alfa:inventory:audit)
+│   ├── privacy/alfa/                # Answers Joomla's privacy requests for the shop's data
+│   ├── actionlog/alfa/              # Records the staff's work in the shop in Joomla's User Actions Log
 │   └── system/alfasync/             # Keeps Alfa in step with Joomla (users, languages, tour texts); draws the
 │                                    # shortcodes of a text
 │
@@ -82,6 +84,7 @@ Alfa-Commerce/
 │   └── joomla.asset.json       # Joomla's asset registry
 │
 ├── build/media-min/            # build.php makes each style's and script's .min and .min.gz; media-min.lock.json
+├── build/integrity/            # sign.php makes and signs a release's list of checksums; README.md says how
 ├── scripts/                    # Tools for the automated checks
 ├── tests/                      # Suites by area (api, background, cart, catalog, checkout, content, dashboard,
 │                               # disputes, documents, forms, inventory, item, listing, modules, orders, outbound,

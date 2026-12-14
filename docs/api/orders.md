@@ -262,6 +262,18 @@ keep on the order screen: one order's read returns it, and a create or a `PATCH`
 | `manual_discount_percent` | decimal text | The line's manual discount in percent, 0 to 100, `"10"`; `"0"` for none |
 | `manual_discount_scope` | string | `exclude_custom_price` (the manual discount does not reduce your own price) or `apply_to_custom_price` (it does) |
 | `tax_rate` | decimal text | The tax rate the line froze, in percent, `"24"` |
+| `choices` | list of objects | What the customer chose on the line, every choice (below) |
+
+**Each of a line's `choices`:**
+
+| Field | Type | What it is |
+|---|---|---|
+| `id_item_field` | integer or null | The item field; null once the catalogue no longer has it |
+| `id_item_field_value` | integer or null | The value chosen; null for what was typed or composed, and once the catalogue no longer has it |
+| `label` | string | The field's name, in the request's language |
+| `value` | string | The value's name, or the words for what was typed or composed, in the request's language; `""` for a field whose plugin gives none |
+| `price_impact_tax_incl` | decimal text | What the choice added to one unit's price, with tax |
+| `in_name` | boolean | Whether the line's `name` already says the choice |
 
 **Each of `payments`:**
 

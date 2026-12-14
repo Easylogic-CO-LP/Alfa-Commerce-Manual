@@ -1,7 +1,7 @@
 ---
 sidebar_position: 11
 title: The product page
-description: What the storefront's product page shows and in what order, the shop's sections and a product's own, the payment and shipping blocks, where each item field sits, and how a template override reads a field.
+description: What the storefront's product page shows and in what order, the shop's sections and a product's own, the payment and shipping blocks, what the page tells search engines and shared links, where each item field sits, and how a template override reads a field.
 ---
 
 # The product page
@@ -42,14 +42,14 @@ read only as a row of the Specifications section (see [Where an item field sits]
 The sections stand in this order (`PageSections::collect()`, `site/src/Helper/PageSections.php`):
 
 1. **Description**: the product's description, then what is placed in it (the fields placed
-   **In the description, after its text** and the labels at **Above the full description**).
+   **In the description, after its text** and the labels at that position).
 2. **Specifications**: a table with one row for each field placed **In the Specifications section**, and in
    catalogue-only mode one row for each field the customer chooses, after them. It shows only while it has a row.
 3. The shop's sections placed **With the sections under the product** that the visitor is shown on the product now,
    in the order of the **Sections** list: those for the product's categories, within their publishing dates, whose
    access level is one of the visitor's.
-4. The product's sections of its own (the rows that replace none of the shop's sections), in the order of its
-   **Sections** tab.
+4. The product's sections of its own placed with the sections under the product (the rows that replace none of the
+   shop's sections), in the order of its **Sections** tab.
 5. The sections plugins contribute, in the order they contribute.
 
 A section without a title, or with nothing in its body once its shortcodes are drawn, is left out. Each section's
@@ -65,22 +65,25 @@ section is a text: what it shows is its body, with the shop's shortcodes, which 
 product's data. A section of `{ashipping}` shows the product's shipping methods, one of `{afield 3}` the values of field
 3, and a sentence with `{aproduct weight}` the product's weight (see [Shortcodes in texts](./shortcodes.md)).
 
-The list shows the drag handle, **Status**, the title with its key under it, **Placement**, **Categories** (**Every
+The list shows the drag handle, **Status**, the title with its key under it, **Placement** with the section's code
+under it (`{asection 164}`, selected whole by a click, to copy into a product's text), **Categories** (**Every
 product** when none, with "and their subcategories" when they reach those, and "Except in" with the categories it is
 not shown in) and the ID. Under the key, a section shows its **Start publishing** and **Finish publishing** when it has
 them, and its **Access** when that is not Public. The status of a published section that has not begun yet, or has
-ended, carries Joomla's pending or expired mark. Above the list a line says: "Every product page shows its description
-and its specifications first, then these sections in this order, then the product's own sections. A section placed
-elsewhere on the page is shown there, in this order among the sections placed with it. Drag a row to move its section
-on the page." The order of the list is the order on the page, at each place, and a new section stands last. A section
+ended, carries Joomla's pending or expired mark. Above the list a line says: "The order the sections show in on every
+product page, after the description and the specifications and before the product's own sections. Drag a row to move
+its section." The order of the list is the order on the page, at each place, and a new section stands last. A section
 without a title of its own is named by its one shortcode (a field's name, Weight, Shipping methods), else by its key,
 followed by "(no title of its own)". The list is searched by title or key and filtered by status.
 
-A section's form has the **Title** and the **Key** at the top, then two tabs. The first holds **What it shows**
-(**Placement on the product page** with the [Checks](#checks) under it, then the **Body** with the **Variables** panel
-beside it) with **Status**, **Access**, **Categories**, **And their subcategories**, **Except in**, **Shown on** and
-[Try on a product](#try-on-a-product) beside it; the **Publishing** tab holds **Start publishing** and **Finish
-publishing**, then who made and last changed the section, when, and its ID.
+A section's form has the **Title** and the **Key** at the top, then two tabs.
+
+- **Section** holds where the section shows and on which products: **Placement on the product page**, a note with the
+  section's ID and the code that prints it in a text or in a template override, the [Checks](#checks), **Categories**,
+  **And their subcategories** and **Except in**. Beside them: **Status**, **Access**, **Start publishing**, **Finish
+  publishing**, who made and last changed the section, when, and its ID.
+- **Content** holds its text: the button [Try on a product](#try-on-a-product) above the editor, then the **Body** with
+  the **Variables** panel beside it.
 
 | Field | What it does |
 |---|---|
@@ -88,14 +91,18 @@ publishing**, then who made and last changed the section, when, and its ID.
 | **Key** | A label of the section for this screen, which may change at any time: nothing names the section by it. Left empty, it is made from the title in lower-case letters, digits and hyphens, at most 64 characters (**Warranty and returns** gives `warranty-and-returns`). A link to the section and a template name it by its number: `#section-12` for section 12. |
 | **Body** | The section's text, per language, with the editor's buttons and the shortcodes of the panel beside it. For example, "We pack it with care and ship it in 1 to 3 working days." then `{aproduct weight}` on a line of its own shows "Weight: 0.6 kg" on a jumper, and the sentence alone on a product without a weight: a shortcode with nothing to show prints nothing, its line goes, and a section left with nothing is not shown. |
 | **Variables** | The panel beside the editor (see [The Variables panel](#the-variables-panel)) |
-| **Placement on the product page** | Where the product page shows it: **With the sections under the product** (the default), or **Under the title**, **Under the price**, **Under the short description**, **In the description, after its text**, **Beside add to cart** or **In the buy box, with the specifications**, where it is a small block of its title and its content. For example, **Under the price** shows a section "Delivery in 2 days" right under the product's price. See [A section placed elsewhere on the page](#a-section-placed-elsewhere-on-the-page). |
+| **Placement on the product page** | Where the product page shows it: **With the sections under the product** (the default), or **Under the title**, **Under the price**, **Under the short description**, **In the description, after its text**, **Beside add to cart** or **In the buy box, with the specifications**, where it is a small block of its title and its content; or **Not shown automatically**, where it appears only where its code or a template override prints it. For example, **Under the price** shows a section "Delivery in 2 days" right under the product's price. See [A section placed elsewhere on the page](#a-section-placed-elsewhere-on-the-page) and [A section not shown automatically](#a-section-not-shown-automatically). |
 | **Status** | Only a published section is shown |
 | **Access** | The visitors who are shown the section: those whose Joomla access levels include this one. **Public**: everyone. For example, **Registered** shows a section with wholesale terms only to customers who are logged in; the other visitors see the page without it. A new section starts on the Global Configuration's default access level. |
 | **Categories** | Only the products of these categories show the section, a product's main category or any other of its own. None chosen: every product, those added later included. |
 | **And their subcategories** | **Yes** (the default): the categories reach every category below them too, those made later included. For example, Clothes with **Yes** shows the section on a jumper that is only in Clothes > Knitwear; with **No**, only on the products of Clothes itself. Without categories every product shows it, whatever this says. |
 | **Except in** | Categories where the section is not shown, with every category below them, whatever the product's other categories. For example, no categories above and Gift cards here shows the section on every product but the gift cards, those in Gift cards > Digital included. |
-| **Shown on** | How many published products the categories reach, counted again as they change, before the save, whatever the section's dates and access: "Shown on 12 products." Once the section is saved, **See them in the products list** opens the products list filtered by **Shown with page section**. |
 | **Start publishing**, **Finish publishing** | Optional. The product pages show the section from the start and until the finish, in your time zone, and not after the finish; empty is no bound. For example, a "Christmas delivery" section with 1 December 2026 09:00 and 24 December 2026 18:00 shows from that morning and is gone that evening. |
+
+**Reach**, in the toolbar of a saved section, opens **Products it applies to**: the published products the section, as
+it was last saved, is shown on, without those that hide it, under their count ("Shown on N published products."). Its
+dates and its access do not change the list; a line says when the section is unpublished, when its dates have ended or
+not started, and when it is not shown automatically.
 
 The key of a new section is made, while the **Key** box is empty, from the title in the shop's default language (the
 edit screen fills the box as you type the title, until you type a key of your own), else from a title in another
@@ -104,7 +111,8 @@ section holds is saved with `-2`, `-3` after it, the first that is free, and the
 another section's, or one the product page gives its own sections: the section was saved with the key ...". The
 counter always goes after the key, so a number the key ends in, a year or a code, is the key's own and is never counted
 on: a second section titled "Offers 2026" is saved as `offers-2026-2`, never `offers-2027`, and a key `own-5` typed
-for a section is saved as `own-5-2`. A key at its full 64 characters is cut to make room for the counter. The keys `description` and
+for a section is saved as `own-5-2`. A key of digits alone would match a section's ID, so it is saved with `section-`
+before it, and the save says so. A key at its full 64 characters is cut to make room for the counter. The keys `description` and
 `specifications`, and `own-` followed by a number, are the page's own: a section never takes one. A save that sends no
 key keeps the stored one.
 
@@ -115,7 +123,7 @@ The save refuses, and saves nothing:
   section whose content there is one variable alone, `{ashipping}` or `{afield 3}`, takes the variable's name as its
   title. Nothing was saved." A write that leaves the title or the body out, such as a REST `PATCH` of another field,
   is judged with the stored one;
-- a placement other than the seven (a REST write): "The placement ... is not one of the places of the product page a
+- a placement the shop does not have (a REST write): "The placement ... is not one of the places of the product page a
   section can be shown at. Nothing was saved.";
 - an access level the site does not have: "The access level ... is not one of the site's access levels (Users > Access
   Levels). Nothing was saved.";
@@ -153,9 +161,8 @@ written:
   **names** (`show=label`), then each published method, with its **name** and its **description** (`show=content`).
 
 **Find a variable** hides those whose name and shortcode do not hold what is typed. When the categories change, the
-form asks the task `pagesection.variables` for the panel's fields, the **Shown on** count and the checks again, before
-anything is saved; when that fails it says "The fields, the count and the checks of the section could not be drawn
-again. Save the section to see them." The panel is the layout `pagesection.variables` (its fields
+form asks the task `pagesection.variables` for the panel's fields and the checks again, before anything is saved; when
+that fails it asks you to save the section to see them. The panel is the layout `pagesection.variables` (its fields
 `pagesection.variables_fields`), overridden at `html/layouts/com_alfa/pagesection/variables.php`.
 
 What a section shows on a product's page:
@@ -188,7 +195,7 @@ placement or the categories change. They read the body in every language.
 | "`{ashipping 7}` names shipping method 7, and no shipping method has that number, so the product pages show nothing there." | The body names a method by a number no method of the kind has. |
 | "`{ashipping 4}` names Courier, which is not published, ..." | The method named is not published. |
 | "`{ashipping 4}` names Courier, whose plugin is switched off or not installed, ..." | The method's plugin is disabled or missing. |
-| "The site template's own product page templates/mytemplate/html/com_alfa/item/default.php does not print these places: Under the price." | An override of the product page in the site template prints nothing at the section's placement, so a section placed there is shown on no product page that template draws (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)). A line under it says: "A section placed there is shown on no product page that template draws. Choose another placement, or have the template's product page print the place: the component's own product page prints every place." |
+| "The site template's own product page templates/mytemplate/html/com_alfa/item/default.php does not print these places: Under the price." | An override of the product page in the site template prints nothing at the section's placement, so a section placed there is shown on no product page that template draws (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)). A line under it says: "That template's product page does not show sections placed there. Choose another placement, or have the template show it." |
 
 Each warning about a method ends with a link to that kind's list, **Open the payment methods** or **Open the shipping
 methods**, which opens in a new tab. A method named by its number whose **Show on the product page** is **No** is not
@@ -202,19 +209,23 @@ again, answers the checks too.
 
 #### Try on a product
 
-Beside the form, under **Shown on**, the box **Try on a product** answers, before the section is saved, whether one
-product's page shows the section as the form holds it now, to one visitor, and why not. Choose the **Product** (in the
-products window) and the **Visitor**: **Not logged in**, or a user group, which stands for a customer of that group.
-Then **Try it**. Nothing of the trial is saved.
+On the **Content** tab, above the editor, the button **Try on a product** opens a window that answers, before the
+section is saved, whether one product's page shows the section as the form holds it now, to one visitor, in one
+language, and why not. Choose the **Product** (in the products window), the **Visitor** (**Not logged in**, or a user
+group, which stands for a customer of that group) and the **Language**, which starts on the language of the editor tab
+you had open; a shop of one language has no such choice. Then **Try it**. Nothing of the trial is saved.
 
 The answer shows, in order:
 
 1. The verdict: "The product's page shows this section.", "The product's page does not show this section.", or "This
-   visitor cannot open the product's page.", and under it the product and the visitor ("Wool jumper, opened by:
-   Wholesale.").
+   visitor cannot open the product's page.", and under it the product, the visitor ("Wool jumper, opened by:
+   Wholesale.") and the language. For a section **Not shown automatically** the verdict says whether it applies to the
+   product: "This section applies to this product: its code prints it where a text of the product writes it.", or "This
+   section does not apply to this product: its code prints nothing there." The answer gives the section's code and the
+   call for a template override, and names a text of the product that already writes the code.
 2. Every reason, each a sentence of its own. First the product, and when the visitor cannot open it nothing else is
-   judged: it does not exist, it is not published, its publishing has not started or has finished, "The product is
-   only for some customers or user groups (its own, or its main category's), and this visitor is not one of them.", or
+   judged: it does not exist, it is not published, its publishing has not started or has finished, the product's own
+   user groups or customers, or those of its main category, named, do not include the visitor, or
    "None of the product's categories is shown to this visitor: each is unpublished, inside an unpublished category, or
    only for other customers or user groups, and Options > General > Catalog > Products of an unpublished category is
    Hidden."
@@ -222,12 +233,14 @@ The answer shows, in order:
    not include this visitor."; the product in one of its **Except in** categories ("The product is in Gift cards, where
    the section is not shown (Except in)."); the product in none of its categories ("The product is in none of the
    section's categories, nor in a category below them: Clothes.", without "nor in a category below them" when **And
-   their subcategories** is **No**); the product hiding it on its **Sections** tab; no title in the shop's default
-   language while the text is not one shortcode alone; a text that shows nothing on this product ("each variable in it
-   has nothing to show here"); and the template's product page that does not print its placement, as the checks say it.
+   their subcategories** is **No**); the product hiding it on its **Sections** tab; no title in the language tried nor
+   in the shop's default language while the text is not one shortcode alone; no text in the language tried, and
+   whether the default language's stands in for it, as **When a translation is missing in a text** says; a text that
+   shows nothing on this product ("each variable in it has nothing to show here"); and the template's product page that
+   does not print its placement, as the checks say it.
 3. The section as it stands on that page: its title, and its body with the shop's shortcodes drawn with the product's
    data. When the product writes its own text in the section's place on its **Sections** tab, that text is the one
-   tried and shown, and a note says so.
+   tried and shown, and a note says so. Each code of another section in the text that prints nothing is named, with why.
 4.  Each payment and shipping method the text names, "Shipping method Courier: shown", or "left out" with every reason:
    it is not published, its plugin is switched off or not installed, its **Show on the product page** is **No** (only
    for a method the text names with its kind alone, `{ashipping}`: one named by its number shows whatever that switch
@@ -235,8 +248,8 @@ The answer shows, in order:
    the products of the manufacturers ...", "It is only for the user groups Wholesale.", "It is only for these customers:
    ...", "The product's Allowed shipping methods leave it out.", or "No method has this number."; when none of these
    holds, "The product's buy box does not offer it to this visitor."
-5. What the administrator does not draw: "Joomla's plugin tags in the text, `{loadmodule}` for example, run on the site
-   only, so they show here as typed.", when the text holds a code that is not one of the shop's shortcodes: a tag of
+5. What the administrator does not draw: "Joomla's plugin tags in the text run on the site only, so they show here as
+   typed.", when the text holds a code that is not one of the shop's shortcodes: a tag of
    Joomla's content plugins, an extension's own code, or a shortcode written with another product's number.
 
 For example, a section "Wholesale terms" with **Access** Registered and **Categories** Clothes, tried on a mug with
@@ -248,8 +261,8 @@ How the trial judges:
 
 - The page is the storefront's own: the product is read by the site's product model for the visitor (its categories,
   its own sections, the methods its buy box offers), so the answer is judged by the page's rules. The texts are those
-  of the shop's default language. The section is read as a save reads it, so its dates are compared in UTC and shown
-  in your time zone.
+  the page shows in the language tried. The section is read as a save reads it, so its dates are compared in UTC and
+  shown in your time zone.
 - **Not logged in** is Joomla's guest: the guest user group of the Users options, with its access levels. A user group
   stands for an account placed in that group alone: the group and every group above it, and Public with each access
   level whose rules hold one of them.
@@ -263,8 +276,9 @@ How the trial judges:
   visitor."; when it fails, "The section could not be tried on the product. Try again, or save the section and open the
   product's page.", and the cause is logged under `com_alfa`.
 
-The box is the field `sectiontrial` and the layout `pagesection.try` (the button), the answer the layout
-`pagesection.trial`, overridden at `html/layouts/com_alfa/pagesection/try.php` and `trial.php`; the form posts to the
+The button is the field `sectiontrial` and the layout `pagesection.try_open`, the window the layout `pagesection.try`,
+the answer the layout `pagesection.trial`, overridden at `html/layouts/com_alfa/pagesection/try_open.php`, `try.php`
+and `trial.php`; the window posts the form to the
 task `pagesection.trial` (`SectionTrial`, `SectionTrialVisitor`, `administrator/src/Service/Catalog/`).
 
 ### A product's own sections
@@ -274,7 +288,8 @@ the subform's buttons. Each row:
 
 | Field | What it does |
 |---|---|
-| **Replaces the section** | The shop's section the row takes the place of on this product's page, listed as "Title (key)" (an unpublished one marked "not published"), or **None, a section of its own**. For example, a row that replaces "Shipping" is shown in the place of the "Shipping" section, under the price when "Shipping" is placed there. |
+| **Replaces the section** | The shop's section the row takes the place of on this product's page, listed as "Title (key)" (an unpublished one, one outside its dates and one for other categories are marked), or **None, a section of its own**. For example, a row that replaces "Shipping" is shown in the place of the "Shipping" section, under the price when "Shipping" is placed there. |
+| **Place on the page** | Where this product's page shows a section of its own: with the sections under the product (the default), at one of the places of the buy box, or **Not shown automatically**, where it appears only where its code (`{asection own-5}`) or a template override prints it. A row that replaces one of the shop's sections stands in that section's place. |
 | **Hide this section on this product** | On a row that replaces one of the shop's sections. **Yes**: that section is not shown on this product's page, in any language. |
 | **Title**, **Body** | Per language. Folded away on a row that hides its section. |
 
@@ -289,14 +304,16 @@ A row that replaces a section holding the payment or the shipping block with an 
 section, under the row's title when it gives one. A body of its own shows that text there, and the block goes back to
 the buy form unless that text holds the block's shortcode too; so does the switch, which hides the section.
 
-A row of its own comes under the product, after the shop's sections there, in the order of the rows. A row of its own
+A row of its own comes after the shop's sections at its place on the page, in the order of the rows. A row of its own
 with nothing in it is not saved. The save refuses, naming the rows by their place in the list:
 
 - a row of its own with a body and no title in the shop's default language: "...: nothing was saved. These rows have a
   body and no title in ..., the shop's default language: ...";
-- a row that replaces a section that does not exist, or one an earlier row replaces already.
+- a row that replaces a section that does not exist, or one an earlier row replaces already;
+- a row with a place the product page does not have (a REST write).
 
-The rows are `#__alfa_item_sections` (`page_section_id`, 0 for a section of its own; `ordering`; `hidden`), their texts
+The rows are `#__alfa_item_sections` (`page_section_id`, 0 for a section of its own; `placement`; `ordering`;
+`hidden`), their texts
 in `#__alfa_item_sections_<language>`. A REST `PATCH` that leaves the sections out keeps them; a save from code keeps
 them the same way (see [Saving a product](./products.md)).
 
@@ -318,9 +335,9 @@ whatever is chosen.
 
 ### A section placed elsewhere on the page
 
-A section of the shop whose **Placement on the product page** is not **With the sections under the product** is drawn
-at that place as a small block: its title as a heading and its content under it, the same content it shows under
-the product. A product's row that replaces it is drawn there in its stead, by the same rules.
+A section of the shop placed at one of these places of the product page is drawn there as a small block: its title as
+a heading and its content under it, the same content it shows under the product. A product's row that replaces it is
+drawn there in its stead, by the same rules.
 
 | Placement | Where the block is |
 |---|---|
@@ -343,6 +360,27 @@ holding the
 heading `section-block-title` and the content `section-block-body`. It is a part of its place, which the page prints
 with `Surface::render()`: an override of `item/default.php` that leaves one of those places out shows no section placed
 there.
+
+### A section not shown automatically
+
+A section whose **Placement on the product page** is **Not shown automatically** is put nowhere by the page. It shows
+where a text of the product's page writes its code, `{asection 164}` (see
+[A section in a text](./shortcodes.md#a-section-in-a-text)), or where a template override prints it. Its categories,
+dates, access and the product's own **Hide this section on this product** count there too: where it does not apply,
+its code prints nothing.
+
+In an override of the product page, `PageSections::one()` (`site/src/Helper/PageSections.php`) gives one section by
+its number, whatever its placement, its body drawn as the page draws it, or `null` when the product does not show it:
+
+```php
+<?php $section = PageSections::one($this->item, 164); ?>
+<?php if ($section !== null) : ?>
+    <h3><?php echo $this->escape($section['title']); ?></h3>
+    <?php echo $section['body']; ?>
+<?php endif; ?>
+```
+
+`PageSections::one($this->item, 'own-5')` gives the product's own section 5.
 
 ### When the site template's product page leaves a place out
 
@@ -383,8 +421,8 @@ published section stands at such a place.", then one line for each page and the 
 
 The short description, the description and the bodies of the shop's sections and of the product's own sections run
 Joomla's content plugins as an article's text does, in the context `com_alfa.item`: `{loadmodule}`, `{loadmoduleid}`,
-`{loadposition}`, e-mail cloaking, and the shop's shortcodes, `{afield 3}`, `{aproduct weight}`, `{apayment}` and
-`{ashipping}`, which Alfa Commerce draws with the product's own data (see [Shortcodes in texts](./shortcodes.md)).
+`{loadposition}`, e-mail cloaking, and the shop's shortcodes, `{afield 3}`, `{aproduct weight}`, `{apayment}`,
+`{ashipping}` and `{asection 164}`, which Alfa Commerce draws with the product's own data (see [Shortcodes in texts](./shortcodes.md)).
 Each text runs them once a request, however often it is drawn; the body of one of the shop's sections that a product's
 row replaces with a body of its own does not run them. The description's own line breaks are drawn before a plugin
 adds its markup. What a block, a field or a plugin draws in a section is markup already and is left as it is.
@@ -420,6 +458,35 @@ the page printed: when a template override prints the description itself, withou
 that draws the shortcodes is disabled, the buy form draws the block. A shortcode inside an HTML comment is left as
 typed and draws nothing (see [Shortcodes in texts](./shortcodes.md#blocks)). Which methods a product ships with is on
 [Payment and shipping methods](./payments-and-shipments.md).
+
+### Search engines and shared links
+
+A product's and a category's page carry, in the page's source and not on the screen, what a search engine reads of
+them and what a message or a social network shows when their link is shared. Two switches set it, both on by default,
+under **Options** > **General** > **Search engines and shared links**:
+
+| Switch | What it does |
+|---|---|
+| **Product data for search engines** | Each product page states the product's name, pictures, description, SKU, manufacturer part number, barcode, brand (its manufacturer), and its price, currency and availability (in stock, on backorder or out of stock). A product with variants states every published variant, each with its own price, availability and the address that opens the page on it. Product and category pages also state their breadcrumb trail. |
+| **Title, picture and price of shared links** | When the link of a product or a category is shared, its title, description and first picture are shown with it, and for a product its price. |
+
+What is stated is what the visitor's page shows:
+
+- The price is the one the page prints, and the price before a discount is stated only where the page prints it too.
+- A page that shows no price states no offer and no price: no price applies, the shop shows its catalogue only, the
+  visitor's user group is not shown the final price, or the price is 0.
+- The barcode is stated only when it is a valid GTIN.
+- Ratings, reviews, the return policy and the shipping terms are not stated: the shop holds none of them.
+
+Nothing is stated twice. The breadcrumb trail is left out on a page where Joomla's **Breadcrumbs** module states its
+own, and a share tag that the template or another extension writes stays as it is, without Alfa's beside it.
+
+For a developer: the data is schema.org in JSON-LD, a `Product` with its `Offer`, or for a product with variants a
+`ProductGroup` that holds one `Product` for each published variant, and a `BreadcrumbList`. The share tags are the Open
+Graph's: `og:type`, `og:title`, `og:description`, `og:url`, `og:site_name`, `og:image` with its width and height, and
+`product:price:amount` with `product:price:currency`. Both are written once the whole page is drawn
+(`onAfterRender`), by the classes in `site/src/Service/Head/`, and a page that cannot be described is shown without
+them, the reason in the log. The settings are the component's `structured_data` and `share_tags`.
 
 ## When it is used
 
@@ -535,6 +602,7 @@ its end, or misses one after its start.
 | What you see | The usual cause |
 |---|---|
 | One of the shop's sections does not show on a product | It is unpublished, it names categories the product is not in (or only parents of them, with **And their subcategories** on **No**), the product is in one of its **Except in** categories or below one, it is outside its publishing dates, its **Access** is a level the visitor does not hold, a product's row hides it, or its title or body is empty in the page's language (a body that **When a translation is missing in a text** leaves empty) |
+| A section placed **Not shown automatically** shows nowhere | That is the placement: write its code in a text of the product, or print it in a template override |
 | A section placed elsewhere on the page shows nowhere | A template override of `item/default.php` leaves out the place it is placed at: the section's **Checks** and the notice name the page and the place (see [When the site template's product page leaves a place out](#when-the-site-templates-product-page-leaves-a-place-out)) |
 | You cannot tell why a section does not show on one product | Open the section and use **Try on a product** with that product and visitor: it names every reason |
 | A published product's page answers 404 to visitors | Each of its categories is unpublished, inside an unpublished category, or for other customers or user groups, while **Products of an unpublished category** is **Hidden** (see [The product listing](./listing.md#products-of-an-unpublished-category)). You still open it while you may edit products. |
@@ -544,6 +612,8 @@ its end, or misses one after its start.
 | A field's form has no **Placement on the product page** | The field is not informational: a field the customer chooses is in the buy box, and in catalogue-only mode its values are a row of the Specifications section |
 | A field placed **Not shown automatically** shows nowhere | That is the placement: print it in an override, or add a section of its shortcode, `{afield 3}` |
 | `{afield 3}` prints nothing in an article | A field names the product of the page it is on, and an article has none (see [Shortcodes in texts](./shortcodes.md#what-a-shortcode-names)) |
+| A product's page states no price to search engines | The page shows no price to a visitor who is not logged in: none applies, the shop shows its catalogue only, the **Guest** user group is not shown the final price, or the price is 0 |
+| A shared link shows another title or picture | The template or another extension writes its own share tags, which stay; or the service that shows the link keeps an earlier copy of the page |
 | A tab never shows its section | The page has no tabs script (an override left out its layout), so the links jump instead |
 
 ## Not documented yet

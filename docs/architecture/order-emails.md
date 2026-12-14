@@ -60,7 +60,20 @@ its outcome on the screen; nothing is tried again by itself. It is drawn with th
 status e-mails, with a subject and an opening of its own. See
 [Sending the payment link](../services/payments-and-shipments.md#sending-the-payment-link).
 
+The shop sends one more e-mail that is not about an order: the one that tells a customer a product is back in stock
+(see [Back-in-stock alerts](../services/stock-alerts.md)).
+
 The notification bell in the administrator is a separate thing. It is not e-mail.
+
+### Who it comes from, and where a reply goes
+
+Every e-mail of the shop is sent from the site's own address, **From Email** in Joomla's **Global Configuration** >
+**Server** > **Mail**, so that mail providers keep accepting it. It names the shop's own address as the address to
+reply to: **Store contact email** (**Options** > **General**), with the store's name. A customer's reply comes there.
+With no **Store contact email**, a reply goes where the site's own settings say.
+
+In the code every e-mail of the shop is made with `EmailService::mailer()`
+(`administrator/src/Service/Order/EmailService.php`), Joomla's mailer with that reply address already set.
 
 ### The payment link
 
@@ -353,6 +366,16 @@ else in English, else in the first content language that has it.
 Never edit the files inside `administrator/components/com_alfa/`. An update replaces them, and the
 [integrity check](./integrity-and-security.md) reports them as changed.
 
+### What the customer chose, under each product
+
+The block `order_items` prints under each product's name what the customer chose on it: the options, what was typed
+or composed in a field of an extension, and the variant's values that the name does not already say. The names and the
+choices are in the e-mail's language, whoever sends it. `LineChoices::printed($item)` gives them as plain texts, some
+of them typed by the customer, so the block escapes them; a brace in one is printed as it is and is never read as a
+token (see [What the customer chose on a line](../services/orders.md#what-the-customer-chose-on-a-line)).
+
+An override of `emails/partials/order_items.php` that does not call `LineChoices::printed()` prints the names alone.
+
 ## Where the texts are stored
 
 | What | Table and column |
@@ -433,5 +456,4 @@ it itself. See [Order and cart events](../events/order-and-cart-events.md).
 - The data a layout receives besides the three helpers (the order, its items, totals, payments, shipments and
   downloads): the exact shape of each is not described here. Read the shipped layout and its five blocks.
 - A hook for plugins to add recipients, change content or stop an e-mail. None exists.
-- E-mails about anything other than an order (for example a document on its own). The code has only the folder
-  `layouts/emails/order/`.
+- E-mails about a document on its own. There is none: a document goes out attached to an order's e-mail.

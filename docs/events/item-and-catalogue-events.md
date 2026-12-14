@@ -27,6 +27,7 @@ the event classes line by line.
 | `onAlfaPricesChanged` | "The stored prices of these items changed." | After |
 | `onAlfaRelatedResolve` | "This item's page is about to show its related products. Add, remove or reorder them." | Nothing is saved. A page is being drawn. |
 | `onAlfaRelatedLinksChanged` | "The related products of these items changed." | After |
+| `onAlfaRecordsChanged` | "These records were changed by a quick edit, a batch or another write that is not Joomla's own save." | After |
 | `onAlfaCatalogEntityChanged`, `onCatalogVisibilityChanged`, `onCollectCatalogProjections` | For a plugin that keeps its own copy of catalogue data | See "Keeping your own copy of the catalogue" |
 | `onAlfaTextCodes` | "Which codes in braces does your extension draw in the shop's texts?" | Nothing is saved. A text is being shown. |
 
@@ -509,11 +510,43 @@ The first two are notices: sent once, not repeated.
 
 A product's variants written through `CombinationService` (the variant window and the REST API) raise
 `onAlfaCombinationsChanged` once a write, after it is final, with `itemId()`, `created()`, `changed()`, `archived()`,
-`removed()` and `origin()` (`admin`, `api` or `sync`). The variants grid of an item's save and the
+`removed()`, `origin()` (`admin`, `api` or `sync`) and `pricesChanged()`, whether the write changed the price rows of
+the combination it saved. The variants grid of an item's save and the
 **Generate combinations** window write variants on their own paths and raise none. See
 [Saving a variant](../services/products.md#saving-a-variant).
 
 The events about an item's stock have a page of their own: [Stock events](./stock-events.md).
+
+## Every change of a record
+
+Joomla announces the save, the delete and the change of state of each record of the shop by its own events,
+`onContentAfterSave`, `onContentAfterDelete` and `onContentChangeState`, with the context `com_alfa.<entity>`
+(`com_alfa.item`, `com_alfa.category`, `com_alfa.discount` and so on). A few doors save records without Joomla's own
+save; they raise `onAlfaRecordsChanged`. With `onAlfaCombinationsChanged` for a product's variants, these are every
+change of a record of the catalogue and its settings.
+
+### onAlfaRecordsChanged
+
+**When it fires.** Once a write, after its save is final, for records changed by a list's quick edit, a **Batch**, the
+**Featured** star, a product's options and specifications, a field's values, or the prices of the REST API's units
+batch. The save of a whole record runs some of these too, so a listener of both this and `onContentAfterSave` hears
+such a save twice.
+
+**Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`. Alfa loads
+the `alfa` group first.
+
+**What you are given.** `RecordsChangedEvent` (`administrator/src/Event/General/RecordsChangedEvent.php`).
+
+| Method | Meaning |
+|---|---|
+| `entity(): string` | The kind of record, as the contexts of Joomla's events name it, such as `item`, `category`, `manufacturer` or `itemfield` |
+| `ids(): array` | The records' ids |
+| `pricesChanged(): bool` | Whether the write changed the records' price rows |
+
+The event has no setters. It names the records, not what is different about them.
+
+**If you are missing or you fail.** An error you throw is written to the log, the next listener runs and the write
+stands. The event is sent once and not repeated.
 
 ## Your own codes in the shop's texts
 
@@ -572,11 +605,11 @@ The labels and the shop's sections raise no event of their own. Their screens, *
 screens like the others: a plugin takes part in them through the
 [admin screen events](../plugins/admin-screen-events.md), with the entities `label` and `pagesection`. A product's
 labels, its New label choice and its own sections are saved with the product, inside its save, and come in the data of
-`onItemAfterSave`. The **Products** list's batch of labels raises no event.
+`onItemAfterSave`. The **Products** list's **Batch** raises `onAlfaRecordsChanged`.
 
-**Feature** and **Unfeature** on the **Products**, **Categories** and **Manufacturers** lists raise no event either:
-they write the flag alone, and mark a product changed for the REST API's `filter[changed_since]`. A **Featured** switch
-saved in a record's form travels with that form's save and its events.
+**Feature** and **Unfeature** on the **Products**, **Categories** and **Manufacturers** lists raise
+`onAlfaRecordsChanged` too: they write the flag alone, and mark a product changed for the REST API's
+`filter[changed_since]`. A **Featured** switch saved in a record's form travels with that form's save and its events.
 
 ## What can go wrong
 

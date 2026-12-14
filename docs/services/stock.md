@@ -72,6 +72,9 @@ All are in `Alfa\Component\Alfa\Administrator\Service\Inventory` (`administrator
 | `InventoryIntegrityReader` | The read-only stock audit | Core's own. The console command and the inventory audit's job run it. |
 | `OpenLineClaims`, `QuantityDecimal`, `CombinationState`, `ReconciliationIntent`, `InventoryIntegrityNotice`, `DefaultReservationPolicy` and the exception classes | Parts of the service | Core's own. Do not call. |
 
+What a customer sees of a product without stock, and how they ask to be told when it is back, is on
+[Back-in-stock alerts](./stock-alerts.md).
+
 ## When it is used
 
 | What happens in the shop | Who calls the service | Which command |

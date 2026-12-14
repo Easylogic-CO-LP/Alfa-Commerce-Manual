@@ -153,9 +153,9 @@ final class Flat extends ShipmentsPlugin
         <fieldset name="shipmentsparams" label="PLG_ALFA_SHIPMENTS_FLAT_FIELDSET_SETTINGS">
             <field
                     name="price"
-                    type="number"
+                    type="decimal"
+                    addfieldprefix="Alfa\Component\Alfa\Administrator\Field"
                     min="0"
-                    step="0.01"
                     required="true"
                     label="PLG_ALFA_SHIPMENTS_FLAT_PRICE_LABEL"
                     description="PLG_ALFA_SHIPMENTS_FLAT_PRICE_DESC"

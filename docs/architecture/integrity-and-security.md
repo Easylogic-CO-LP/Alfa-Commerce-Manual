@@ -1,7 +1,7 @@
 ---
 sidebar_position: 12
 title: Integrity check and Tools > Security
-description: How Alfa Commerce compares its installed files with the signed list published for the release, what each outcome means, the API routes page and who may call each endpoint, what the five tabs of Tools hold, the error log, and how to report a security problem.
+description: How Alfa Commerce compares its installed files with the signed list published for the release, what each outcome means, how a release's list is made and signed, the API routes page and who may call each endpoint, what the five tabs of Tools hold, the error log, and how to report a security problem.
 ---
 
 # Integrity check and Tools > Security
@@ -11,6 +11,10 @@ description: How Alfa Commerce compares its installed files with the signed list
 Alfa Commerce can tell whether its files on a site are the files of the official release. It compares them with a
 list that is published for every release and signed by the publisher. The result is shown under **Tools > Security**
 and, when something is wrong, as a notification and a banner in the administrator.
+
+For the shop this answers one question: are the shop's files still the ones Alfa Commerce released? Green on
+**Tools > Security** says they are, file for file. Red says a file was changed, removed or added, and names it. The
+check runs by itself once a day, and **Recheck now** runs it at once. It reports only: it changes no file.
 
 For an extension author this matters for one reason: **an edited core file is reported.** Customise through plugins
 and template or layout overrides, never by changing a file inside Alfa's own folders.
@@ -144,6 +148,35 @@ A site that needs a real change in core should send it upstream. The card "GitHu
   are recorded for the banner.
 - While the outcome stays other than `official`, the notification is raised again at each daily check, also if it
   was read.
+
+## How a release's list is made and signed
+
+The publisher makes the list of each release with the script `build/integrity/sign.php` of the Alfa Commerce
+repository. Its `README.md`, beside it, says the same in short.
+
+1. The release's installable zip is built, exactly as it will be published.
+2. The script is run from the repository, with the private key file kept outside it:
+
+   ```bash
+   php build/integrity/sign.php <installable zip> <version> <private key file> [<output folder>]
+   ```
+
+   | What is given | What it is |
+   |---|---|
+   | The installable zip | The release's package, with `alfa.xml` at its root |
+   | The version | The one the package's `alfa.xml` states. Another one is refused. |
+   | The private key file | The signer's ed25519 private key, as base64 (the 64-byte key or the 32-byte seed) or as those bytes. It must be one of the two whose public halves the component carries (`IntegrityHelper::trustedPublicKeys()`), and the file must lie outside the repository. Any other key is refused before anything is written, and the key is never printed. |
+   | The output folder | Where the two files are written; the zip's folder when none is given |
+
+3. The two files it writes, `checksums-<version>.json` and `checksums-<version>.json.sig`, are published at
+   `https://cdn.alfacommerce.gr/com_alfa/integrity/`. For the newest release the same two files are published as
+   `checksums-latest.json` and `checksums-latest.json.sig` too.
+
+The list names every file of the package under the path it installs to, with its checksum, made as the site's check
+makes it. Before it ends, the script reads back what it wrote and checks it as a site does: the signature against the
+public keys the component carries, and the package laid out as it installs, which must be found `official`. When a
+check fails, the two files are removed and the script ends with an error, and there is nothing to publish. It needs
+PHP with `zip` and `sodium`, and no Joomla.
 
 ## What the check cannot do
 
@@ -418,7 +451,7 @@ commit secrets or credentials, and give database operations no more rights than 
 
 ## Not documented yet
 
-- The format of the signed list and how a release is signed. That is the publisher's own process.
+- The format of the signed list, field by field.
 - Each action of the Maintenance tab of Tools, and the media maintenance page, in detail.
 - The steps of Clear everything and Reset to default, and what an extension's Clear Data must do.
 - The contents of the contributing guide on the card "GitHub - Commit & Pull Request" of the Development tab.

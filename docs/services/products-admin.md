@@ -30,17 +30,18 @@ product, is on [Saving a product](./products.md).
 | **ID** | |
 
 Under each name the product's labels show as small chips, in each label's own name and colours (a dark chip when the
-label has none): the shop's labels it ticks, in the order of the **Labels** screen, then its own labels. A label the
+label has none): the shop's labels it shows, given it or by its categories, in the order of the **Labels** screen,
+then its own labels. A label the
 storefront does not show now (unpublished, or outside its dates) is faded and says "Not shown now: unpublished, or
-outside its dates". The page's labels are read in one query. The chips are the administrator layout `item.labels`,
+outside its dates". The chips are the administrator layout `item.labels`,
 overridden at `html/layouts/com_alfa/item/labels.php` in the administrator template.
 
 The filters: the search box ("Search by name, SKU, GTIN or MPN", see
 [Search engine plugins](../plugins/search-plugins.md)), **Status**, **Featured** (**Featured**, **Not featured**),
-**Stock** (**In stock**, **Running low**, **Out of stock**), **Categories**, **Manufacturers**, **Labels** (the products that tick
-any of the labels chosen), **Reached by discount rule** (see [Reach](./discounts.md#reach)), **Shown with page section**
-(the products a section of the shop reaches by its categories, the set its **Shown on** count counts, see
-[The product page](./product-page.md#the-sections-screen)), **Limited to shipping methods**
+**Stock** (**In stock**, **Running low**, **Out of stock**), **Categories**, **Manufacturers**, **Labels** (the products
+that show any of the labels chosen), **Reached by discount rule** (see [Reach](./discounts.md#reach)), **Shown with page
+section** (the products a section of the shop reaches by its categories, see
+[The product page](./product-page.md#the-sections-screen)), **Limited to payment methods** and **Limited to shipping methods**
 with **Shipping list** (**Limited to the chosen methods alone**, **Limited, with no published method**,
 **Limited, with no published method besides the chosen ones**; see
 [Payment and shipping methods](./payments-and-shipments.md)) and **Fields**. The list sorts by **Featured** too.
@@ -62,7 +63,8 @@ releases the locks of every Alfa Commerce table that has them. Over the REST API
 `POST v1/alfa/<list>/checkin`, by the same rule (see
 [Change status, Feature and Check-in](../api/overview.md#change-status-feature-and-check-in)).
 
-**Batch** files the checked products under a category or a manufacturer, sets the users or the user groups they are
+**Batch** adds the categories and the manufacturers chosen to the checked products, removes them, or puts them in
+place of the ones the products have, and can set their main category; it sets the users or the user groups they are
 shown to, and gives or takes labels: **Labels to add**, placed with **Their card position**,
 **Their product page position** and **Their image corner**, and **Labels to remove**. See
 [Labels](./labels.md#a-products-labels).
@@ -74,7 +76,7 @@ The name and the alias stand above the tabs. The tabs, in this order:
 | Tab | What it holds |
 |---|---|
 | **General** | **Identity** (**SKU**, **GTIN**, **MPN**), the **Short Description** and the **Full Description**. On the right: **Default Category**, **Categories**, **Manufacturers**, **Status**, **Featured**. |
-| **Logistics** | **Stock movements** and **Orders** (the product's, in windows), then stock tracking and figures, the dimensions and weight, **Shipping methods** (see [Payment and shipping methods](./payments-and-shipments.md)), the quantity rules, backorders, the low stock value, and the **Low stock message** and **Out of stock message** |
+| **Logistics** | **Stock movements** and **Orders** (the product's, in windows), then stock tracking and figures, the dimensions and weight, **Shipping methods** and **Payment methods** (see [Payment and shipping methods](./payments-and-shipments.md)), the quantity rules, backorders, the low stock value, the **Action when out of stock**, the **Low stock message** and **Out of stock message**, and how many customers wait to hear that the product is back (see [Back-in-stock alerts](./stock-alerts.md)) |
 | **Pricing & Combinations** | **Discount rules** (see [A product's and a variant's own switch](./discounts.md#a-products-and-a-variants-own-switch)) and the price rows (see [Pricing](./pricing.md)), then the variants, options and informational values |
 | **Images** | The product's images. Each has a **Description** of up to 75 characters, the image's alt text. |
 | **Downloads** | The product's files |
@@ -135,6 +137,11 @@ Under the product's **Low stock message** and **Out of stock message** the form 
 empty message of the product shows the shop's. A product's own message shows whatever its **Action when out of stock**,
 also **Use Global**. The out of stock message shows when the product's salable stock does not cover its smallest sale
 and backorders are not allowed. A variant's empty message is its product's.
+
+**Action when out of stock** says what the shop does while the product has no salable stock, its own or, with **Use
+Global**, the shop's (**Options** > **Stock** > **Default stock action**): **No action**, **Show notify button**, which
+lets a customer ask for an e-mail when the product is back (see [Back-in-stock alerts](./stock-alerts.md)), or **Hide
+when out of stock**. A variant can set its own.
 
 #### Featured
 

@@ -128,7 +128,9 @@ Alfa creates these jobs. The name in quotes is the one the Background screen sho
 | `places.names`, "Download the names of the countries and regions in a language" | Writes the names of the countries and regions in one content language other than English, from that language's file on `cdn.alfacommerce.gr`, never over a name the shop changed. A download that fails changes nothing: the language keeps its names, and the job is tried again an hour later, a day later after that, and once a day after the runner gives up, until the names come. | One job a language, about "The names of the countries and regions in ...", the language named by its title: at the installation and at an update that brings another version of the list, when a content language is added, and after a country's regions are loaded |
 | `places.regions`, "Bring a new version of the countries and regions list to the regions of a country" | Loads a country's regions again from its file on `cdn.alfacommerce.gr`: the regions the new version adds come unpublished, the names and codes the shop changed stay, nothing is deleted. A download that fails changes nothing and is tried again an hour later, then at longer waits, and once a day after the runner gives up, until the file comes. | One job a country whose regions the shop loaded, about "The regions of ...", the country named in the screen's language: at the update that brings another version of the list |
 | `places.order`, "Order of the countries and regions in a language" | Makes the order the **Countries/Regions** list pages through in one content language: every country by its name in that language, each followed by the places inside it. Until it is made, the list shows the places in the order of their ids | One job a content language, when its order was never made: a new shop, the update that brings it, a content language added |
-| `cart.retention`, "Delete the carts past their retention" | Deletes every cart nobody has touched for longer than its retention: 7 days for an empty cart, 90 days for a cart with items | Once a day, and **Purge expired carts** on the Carts list |
+| `cart.retention`, "Delete the carts past their retention" | Deletes every cart nobody has touched for longer than its retention: 7 days for an empty cart, 90 days for a cart with items; and the checkout details a visitor without an account left, once nothing uses them | Once a day, and **Purge expired carts** on the Carts list |
+| `stock.alerts`, "Back-in-stock e-mails of a product" | Writes the back-in-stock e-mail of each waiting request of one product or variant (see [Back-in-stock alerts](../services/stock-alerts.md)) | One job a product or variant, when its stock rises while somebody waits |
+| `stock.alerts_daily`, "Daily check of back-in-stock requests" | Deletes the sent requests past the days they are kept, and looks again at the products that came back in stock while they could not be bought | Once a day |
 | `price.audit`, `stock.audit`, `setup.checklist`, `order.reconciliation`, `dashboard.figures` | Work out the price check, the inventory audit, the setup checklist, the orders' reconciliation and the Dashboard's figures, and keep them | By their schedules and after the changes they read: see [Stored results](./stored-results.md) |
 
 The changes a consumer is owed are written in the save of the change itself, as a task is. A plugin of an `alfa`
@@ -138,7 +140,9 @@ group asks for the tasks and jobs it declares, under its own names (see
 **The cart retention.** One run measures every cart's silence from the same moment, read when it begins, and walks
 the expired carts in bites, after the last cart of the bite before. A cart a shopper touches while it runs is left
 alone. Each cart goes, with its lines, its chosen options and its held coupon codes, in a transaction of its own; an
-order is never touched, since a cart that became an order was removed when the order was placed. Its report says how
+order is never touched, since a cart that became an order was removed when the order was placed. The details a visitor
+without an account typed at its checkout go with it, unless an order, another cart or an account uses them, and the
+run then takes such details left behind with no cart. Its report says how
 many carts it deleted, how many it left in use and how many it examined. **Purge expired carts** asks first, then asks
 for the job at once (or joins the run that waits or runs) and opens its progress on the Background screen.
 
@@ -273,12 +277,13 @@ field `handler`.
 | Order status after a payment (`payment.automation`) | Moves the order to the status the payment's state asks for | Yes | Run again | Mark resolved | 7 days |
 | Order status after a shipment (`shipment.automation`) | Moves the order to the status the shipment's state asks for | Yes | Run again | Mark resolved | 7 days |
 | Payment refunded once its refunds cover it (`payment.refund_flip`) | Marks a payment refunded when its settled refunds cover it | Yes | Run again | Mark resolved | 7 days |
+| Back-in-stock e-mail (`stock.alert_email`) | Sends the back-in-stock e-mail of one request, once. A customer who cannot buy the product now is sent nothing and the request waits. | Only when the mail server refused it. Never when its outcome is unknown, and never when Joomla's mail is switched off. | Held | **Resend**, Mark resolved | 30 days |
 | Notification after a save (`notice`) | Writes a notification raised during a save | Yes. A failure is only written to the log. | Written later by the engine | Mark resolved. It raises no notice, so only the Background screen shows it. | Deleted as soon as it is written |
 | An extension told how its task or job ended (`work.settled`) | Calls the plugin's `onAlfaWorkSettled` with the task or job as it ended | Yes, with the waits above | Run again | **Run again**, Mark resolved | 30 days |
 | A plugin's own task (the name it declares, under its own label) | What the plugin's `onAlfaRunTask` does | When the plugin says so (`WorkFailure::retry()`), and for an unexpected error when it declares the task `repeatable()` | Run again when `repeatable()`, otherwise held | **Run again**, Mark resolved | 30 days |
 
-**A task of a deleted order.** The twelve kinds that belong to an order, every kind above but `notice`,
-`work.settled` and a plugin's own task, follow one rule. When a run starts and the task's order no longer exists, the
+**A task of a deleted order.** The twelve kinds that belong to an order, every kind above but `stock.alert_email`,
+`notice`, `work.settled` and a plugin's own task, follow one rule. When a run starts and the task's order no longer exists, the
 task does none of its work and ends done, and its own history reads "not run, the order no longer exists": no e-mail
 is sent, no listener is called, no stock moves. An order deleted after the run started is met as a failure of the
 work (the status e-mail, the confirmation e-mail and the plugins' reaction to a status change fail that run), and the
