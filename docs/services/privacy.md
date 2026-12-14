@@ -34,7 +34,7 @@ what a removal deletes and what stays.
 | About | What is kept |
 |---|---|
 | A customer with an account | The customer's record and store credit, the saved addresses, the carts, the orders and the back-in-stock requests |
-| An order | The customer's name, e-mail address, network (IP) address and note, the delivery and invoice details, the products bought, the payments, the shipments and the documents; for a product with files, the network address and the browser of the last download too. A customer who buys without an account is kept on the order alone. |
+| An order | The customer's name, e-mail address, network (IP) address and note, the delivery and invoice details, the products bought, the payments, the shipments and the documents; for a product with files, the network address and the browser of the last download too. A customer who buys without an account is kept on the order alone. The order keeps the network address only when the customer placed it: one made by staff, by a subscription's renewal or by another system over the REST API has none. |
 | A cart | The products and what was chosen on each, and the details typed at the checkout |
 | A back-in-stock request | The e-mail address, the product, the language and the place the product page was priced for |
 
@@ -89,6 +89,7 @@ account's number until staff change them.
 | An empty cart | After 7 days |
 | The details a visitor without an account typed at the checkout | With their cart, unless an order, another cart or an account uses them |
 | A back-in-stock request that was sent | After **Keep sent requests for (days)** (see [Back-in-stock alerts](./stock-alerts.md)) |
+| A back-in-stock request whose e-mail could not be sent | Once that e-mail has left the **Background** screen too |
 
 ## When it is used
 

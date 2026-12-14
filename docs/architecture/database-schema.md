@@ -424,11 +424,12 @@ unique key over the rule, the product and the variant refuses the same variant t
 
 Every table is `utf8mb4_unicode_ci`, as Joomla's own tables are, so a text column of one table can be
 compared with a text column of any other. Only a few columns carry a binary collation of their own: nine hash and
-key columns that must compare bytes, two texts compared exactly (`#__alfa_media.source_url` and
-`#__alfa_orders.external_reference`), and the `params` column of `#__alfa_payments`. One table is binary as a whole:
-`#__alfa_search_words`, the shop's search index, whose words are folded before they are written and compared byte for
-byte (`utf8mb4_bin`), with its language column `ascii_bin`. If your plugin creates a table, give it the same collation
-as Alfa's tables, or a query that joins it to an Alfa table can fail with "Illegal mix of collations".
+key columns that must compare bytes, three texts compared exactly (`#__alfa_media.source_url`,
+`#__alfa_orders.external_reference` and the e-mail address of `#__alfa_stock_alerts`), and the `params` column of
+`#__alfa_payments`. One table is binary as a whole: `#__alfa_search_words`, the shop's search index, whose words are
+folded before they are written and compared byte for byte (`utf8mb4_bin`), with its language column `ascii_bin`. If
+your plugin creates a table, give it the same collation as Alfa's tables, or a query that joins it to an Alfa table
+can fail with "Illegal mix of collations".
 
 ### Wide record numbers
 

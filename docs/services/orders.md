@@ -89,7 +89,7 @@ The **draft** is a plain array. Keys marked required must be there; the others h
 | `payment_method_name`, `shipment_method_name` | The methods' names as kept on the order | empty |
 | `id_language` | The language the customer is addressed in | 1 |
 | `customer_note`, `note` | The customer's note to the shop, and staff's internal note (see [Notes and the History](#notes-and-the-history)) | empty |
-| `ip_address` | | The current request's address |
+| `ip_address` | The network address of the customer, when the customer places the order themselves | none |
 | `created_by` | Who created it | The current user |
 | `deduct_stock` | Whether the order claims stock | `true` |
 | `allow_empty` | Allows an order without lines | `false` |

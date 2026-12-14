@@ -15,7 +15,8 @@ shop, and when.
 ## What it does
 
 An entry names the person, what was done and the record, with a link to the record; an entry about a deletion names
-the record without a link. Each entry has the date and, when the log's own settings keep it, the network address.
+the record without a link. Names that are translated (a product's, a status's, a method's) are written in the language
+the person works in, or in the site's default one where that language has none. Each entry has the date and, when the log's own settings keep it, the network address.
 
 ### What it records
 
@@ -72,7 +73,7 @@ A developer whose plugin writes entries of its own uses `recordActionLog()` (see
 
 An entry is written once the change is final, so a save that failed leaves none. The entries are rows of Joomla's
 `#__action_logs`, under `plg_actionlog_alfa`, and each reads in the language of the administrator who opens the log.
-The record's name stands as it was when the entry was written. Joomla's own export of the log (CSV) holds them too.
+The names in it stand as they were written. Joomla's own export of the log (CSV) holds them too.
 
 The plugin listens to Joomla's save, delete and change of state of the shop's records, and to three events of Alfa
 Commerce: [`onAlfaRecordsChanged`](../events/item-and-catalogue-events.md#onalfarecordschanged), the change of a

@@ -30,11 +30,12 @@ be bought again. It has:
 
 - **Your e-mail address**, filled in for a customer who is signed in;
 - the tick **I agree that the shop keeps my e-mail address to send me this e-mail.**, which is required;
-- the site's captcha, when the site has one;
+- the site's captcha, when Joomla's **Global Configuration** > **Default Captcha** names one;
 - the button **Notify me**.
 
 The answer is **We will let you know.** It is the same when the address had already asked for the same product, so the
-window never says whether an address is known to the shop.
+window never says whether an address is known to the shop. The shop keeps one waiting request for an address and a
+product: a customer who asked as a guest and asks again signed in has the request under the account from then on.
 
 ### Who can ask
 
@@ -52,8 +53,9 @@ can have 20 requests waiting, one for each product or variant.
 
 The e-mail goes out when the stock of the product or the variant rises, whatever raises it, and the customer who asked
 can buy it: the shop sells online, the product is published and within its dates, the variant is published, the
-catalogue shows it to that customer, and a price applies to them at the place they asked from. Each request gets one
-e-mail. It is sent in the background, so saving the stock does not wait for it.
+catalogue shows it to that customer, and a price applies to them at the place they asked from. An account that is
+blocked, or not activated yet, gets no e-mail. Each request gets one e-mail. It is sent in the background, so saving
+the stock does not wait for it.
 
 The e-mail is written in the language the customer asked in. Its subject is **Available again:** and the product's
 name. It holds the link **See the product**, which opens it with the variant chosen, and a second link, **Delete this
@@ -74,7 +76,10 @@ its waiting requests are sent once it can be bought.
 | **Customer** | The customer's account, or **Guest** |
 | **Language** | The language the request was made in |
 | **Asked on**, **Sent on** | When it was asked, and when the e-mail went out |
-| **Status** | **Waiting** or **Sent** |
+| **Status** | **Waiting**, **Sent**, or **Not sent**: its e-mail was written and has not gone yet, or could not be sent |
+
+No second e-mail is written for a request that is **Not sent**. The [Background](../architecture/background-work.md)
+screen says why its e-mail did not go and sends it again.
 
 The list is filtered by product and by status, and searched by e-mail address, product name or code. **Delete** removes
 the requests ticked. The **Logistics** tab of a product says how many requests wait for it ("Waiting: N requests") and
@@ -88,6 +93,7 @@ The list is shown to staff with the permission **Inventory Movements: View**; de
 |---|---|
 | A request that was sent | After **Keep sent requests for (days)**, 30 by default (**Options** > **Stock**) |
 | A waiting request | It has no expiry: it waits until the product is back |
+| A request that was not sent | Once its e-mail has left the **Background** screen too, 30 days after staff settled it there |
 | Any request, waiting or sent | When the customer opens the link in the e-mail, when staff delete it from the list, when the product or the variant is deleted, when the customer's account is deleted, and when a privacy removal request of the customer is carried out (see [Privacy](./privacy.md)) |
 
 ## When it is used
@@ -125,6 +131,7 @@ asked can buy the product now.
 | The button does not show on a product out of stock | Its **Action when out of stock** is not **Show notify button**, no price applies to the visitor, or the shop does not sell online |
 | "Requests for this product are closed now" | The product came back in stock, or stopped offering the button, while the window was open |
 | A request stays **Waiting** although the product is in stock | The product is unpublished, outside its dates, not shown to that customer, or has no price for them. It is looked at again once a day. |
+| A request is **Not sent** | Its e-mail is on the **Background** screen, with the reason |
 | The e-mails wait | The background work is not running, or Joomla's **Send Mail** is No. The **Background** screen says which. |
 
 ## Not documented yet

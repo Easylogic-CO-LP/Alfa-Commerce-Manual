@@ -29,7 +29,10 @@ the list of modules.
   against the screen, whatever the page around the module does. A header that slides away as the page scrolls (it
   moves with a transform, and may hide its content) cannot carry the drawer away with it, and the drawer is visible
   inside such a header too. While it is open, the page behind it does not take clicks or the keyboard.
-- **Its movement** is the module's setting **Animation**: Zoom In, From Top, From Left or From Right.
+- **Its movement** is the module's setting **Animation**: Zoom In, From Top, From Left or From Right. From a side it
+  takes the screen's whole height. Zoom In and From Top open it in the middle of the screen, as high as what it holds,
+  up to nine tenths of the screen; past that its products scroll, and the totals and the button stay in sight. On a
+  phone it takes the whole height, whatever its movement.
   The drawer closes with the same movement, by its close button, a click beside it, or Escape; the focus then returns
   to what opened it.
 - **More than one cart module on a page** works: each has its own button and drawer, a change made in one drawer is
