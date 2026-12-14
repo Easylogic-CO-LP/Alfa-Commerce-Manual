@@ -201,7 +201,7 @@ announces `onInventoryAdjusted` once the outermost save is final.
 In the items list, the Stock cell of a product with variants opens a window, and so does the Stock cell of any product
 on a shop with several enabled locations (on a shop with one, a product without variants keeps its figure edited in
 the cell). The window shows the product's own stock as the product form's stock field does (one figure for each
-location on a shop with several), and below it the variants:
+location on a shop with several), and below it the variants, each with its SKU, which can be changed here too:
 
 | The shop and the product | The variants in the window |
 |---|---|
@@ -211,9 +211,20 @@ location on a shop with several), and below it the variants:
 
 The window edits at most 100 cells, a variant's figure at one location each (`StockWindow::CELLS`): 100 variants on a
 shop with one location, 50 with two. Every change is a stock instruction the product's save hands to the stock ledger,
-as the product form's are, never a write of a stock column. A product another user holds checked out opens read only.
-The stock is read with its state: a save made on stock that moved since, at any location, is refused whole, and
-nothing of it is kept.
+as the product form's are, never a write of a stock column. A product another user holds checked out opens read only,
+without **Save** and **Save & Close**. The stock is read with its state: a save made on stock that moved since, at any
+location, is refused whole, and nothing of it is kept.
+
+Its toolbar has:
+
+- **Save**: saves the stock and keeps the window open on it, with "Stock saved.";
+- **Save & Close**: saves the stock and closes the window. The window stays open when the save has something to say
+  besides, such as a figure it left as it was;
+- **Open in the product**: the product form, on the tab of its variants or of its own stock;
+- **Close**: closes the window.
+
+After either save the list behind the window shows the product's new **Stock** and **Available**. A refused save, by
+either button, leaves the window open with the reason.
 
 ### One SKU, one unit: SkuIndex
 

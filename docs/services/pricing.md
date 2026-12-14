@@ -777,37 +777,46 @@ as plain text, and "not shown on this page" past the first 100.
 
 A click on a figure opens the product's price window in the shared modal,
 `index.php?option=com_alfa&view=item&layout=prices&id=` followed by the product's id, for a user who may edit
-products. Its title is "Prices: " and the product's name, and
-its toolbar has **Save**, **Open in the product** (the product form, with the products list as its way back) and
-**Close**.
+products. Its title is "Prices: " and the product's name, and its toolbar has:
+
+- **Save**: saves the prices and keeps the window open on them;
+- **Save & Close**: saves the prices and closes the window;
+- **Open in the product**: the product form, with the products list as its way back;
+- **Close**: closes the window.
+
+The window holds:
 
 - **Prices**: the product's own price rows, in the product form's own editor, with its previews and checks (see
   [The price rows of a product](#the-price-rows-of-a-product)).
 - **Variants**, for a product with up to 20 variants (`PriceWindow::GRID_VARIANTS`): a table of **Variant**, **SKU**,
   **Stock** and **Price**, whose price cells are the product's variants grid's own, with their live **Final price** and
   **After discounts** figures, each following its variant's own **Discount rules** switch. Their hint: "A variant's
-  price here applies to every currency, country, user group and user, at any quantity and at any time. A price for only
-  one of them is set in the product, with the variant's Edit button." A cell the product form locks (two or more price
-  rows, or one for a currency, a country, a user group, a user, a quantity or a period) is locked here too and says
-  **In the product**.
+  price here applies to every currency, country or region, user group and customer, at any quantity and time. A narrower
+  price is set with the variant's Edit button." A cell the product form locks (two or more price rows, or one for a
+  currency, a country, a user group, a user, a quantity or a period) is locked here too and says **In the product**.
 - For a product with more than 20 variants: "This product has 300 variants, more than the 20 this window changes. Their
   prices are listed here; change them in the product.", the link **Open in the product**, and the first 100 variants
   (`PriceWindow::LISTED_VARIANTS`) in the grid's order, read only, each with the price a visitor pays, then "200 more
   variants are in the product."
 
-**Save** writes through the product's save (`ItemWriteService`), in one transaction, with the product form's checks for
-the rows and the variants grid's for the cells. It writes the variants' price cells alone, never a variant's SKU, name,
-stock, state, order or default, and a cell posted exactly as drawn writes nothing. The window stays open with "Prices
-saved." and the list behind it shows the product's new figure. A refused save shows why and keeps the rows as they were
-typed, for this product only.
+**Save** and **Save & Close** write through the product's save (`ItemWriteService`), in one transaction, with the
+product form's checks for the rows and the variants grid's for the cells. They write the variants' price cells and the
+SKUs edited in their boxes, never a variant's name, stock, state, order or default, and a cell posted exactly as drawn
+writes nothing. The list behind the window shows the product's new figure after either.
+
+- After **Save** the window stays open with "Prices saved."
+- After **Save & Close** it closes. It stays open when the save has something to say besides, such as a figure it left
+  as it was: the message is in the window, with "Prices saved."
+- A refused save, by either button, leaves the window open with the reason, and keeps the price rows as they were
+  typed, for this product only.
 
 The window takes no check-out of its own, like the list's other quick edits. A product another user has open opens
-read only, every control disabled and without **Save**, under "This record is checked out by another user.", the name
-of that user and since when, and "Its prices are shown here and cannot be saved until it is closed." A save while the
-other user holds it is refused. The window reads the state of the product's own price rows when it opens
-(`PricesState`) and sends it with the save. When those rows were changed
-elsewhere since, nothing is saved: "Nothing was saved: this product's prices were changed elsewhere after this window
-opened. The window shows them as they are now; make your change again."
+read only, every control disabled and without **Save** and **Save & Close**, under "This record is checked out by
+another user.", the name of that user and since when, and "Its prices are shown here and cannot be saved until it is
+closed." A save while the other user holds it is refused. The window reads the state of the product's own price rows
+when it opens (`PricesState`) and sends it with the save. When those rows were changed elsewhere since, nothing is
+saved: "Nothing was saved: this product's prices were changed elsewhere after this window opened. The window shows them
+as they are now; make your change again."
 
 ### For a developer
 

@@ -19,9 +19,9 @@ in the application's message queue, not in the warnings.
 
 The items list's quick edit of a name, a SKU or a stock figure, and the REST API's `PATCH v1/alfa/items/units` of
 prices and stock, write only those, each on a path of its own. The items list's price window and stock window save
-through `ItemWriteService`, sending the prices or the stock alone with the state they read them in (see
-[Prices and stock read before the write](#prices-and-stock-read-before-the-write)); they are on
-[Pricing](./pricing.md) and [Stock](./stock.md).
+through `ItemWriteService`, sending the prices or the stock, and the SKUs edited in the variants' boxes, with the state
+they read the prices or the stock in (see [Prices and stock read before the
+write](#prices-and-stock-read-before-the-write)); they are on [Pricing](./pricing.md) and [Stock](./stock.md).
 
 ## The calls
 
