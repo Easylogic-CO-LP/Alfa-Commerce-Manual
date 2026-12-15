@@ -645,8 +645,17 @@ told:
 
 An edit says each field it changed and, where the value can be said, from what to what: "Payment #7 edited: Amount from
 20,00 € to 25,00 €; Payment method from Bank transfer to Card". An amount is in the order's currency, a status, a method
-and a document stand by their name or number, a product by the name the order holds, and an empty value is "None". The
-Details of an edit list every field it changed, with its value before and after as it is stored.
+and a document stand by their name or number, a product by the name the order holds, and an empty value is "None".
+
+**Details** lists the entry's facts, each field by its label; for an edit it is a table of every field it changed, with
+its value before and after. What a fact says there:
+
+| Fact | How it reads |
+|---|---|
+| A code of Alfa Commerce: a discount's class, a payment's type and state, a price change, where the order was placed from, what the shipping was charged on | The words its own screen has for it |
+| An order status, a document's type, a payment plugin, who did it | Its name |
+| Facts kept together: the order's totals, a customer's name and e-mail, a status with its claim on the stock, the changes an entry holds | One by one, each with its label: "Order total with tax: 37.2; Order total without tax: 30". A change reads from what to what. |
+| Anything else: an amount, a number, a reference, a rule of the shipping tax | As it is stored |
 
 An entry an earlier version wrote reads the same way where it holds what the line needs, else in the words it was stored
 with. The entry of an extension always keeps the extension's own words.
@@ -674,7 +683,7 @@ What staff then read:
 |---|---|
 | The line | Core's own events are said from the event and its context, in the reader's language. The event of an extension shows its `summary` as it was stored, to every reader: write it as staff should read it. |
 | The badges | The two parts of `event`. A name core knows (`payment`, `captured`) reads by its label, any other as you wrote it. |
-| **Details** | Each value of `context` beside the name of its field. A value kept with `NotificationText::pack()` is said in the reader's language, any other as it was stored. A field core writes shows by its label, one of your own by the name you gave it. |
+| **Details** | Each value of `context` beside the name of its field. A field core writes shows by its label, one of your own by the name you gave it. A value kept with `NotificationText::pack()` is said in the reader's language, and so are `true` and `false`. Under a field name of core's own, a code core knows reads by its label (`transaction_status`: `completed`). Any other value, and a group of facts, shows as it was stored. |
 
 ```php
 use Alfa\Component\Alfa\Administrator\Helper\NotificationText;
@@ -951,7 +960,7 @@ Both are core's own and serve the order screen of the back office.
 | Class | Public methods | What they do |
 |---|---|---|
 | `OrderHelper` | `getOrderItems(int $orderId, ?Currency $currency = null): array`, `attachOrderItemFields(array $items): void`, `buildOrderPriceContext(int $orderId)`, `searchProducts(string $searchTerm, PriceContext $context, int $limit = 20): array`, `getProductById(int $productId, PriceContext $context, int $quantity = 1): ?object` | Read an order's lines with their amounts as `Money`, attach the field values kept on each line, and price an item for the order's customer when staff add a line. It reads only: order lines are written by the order model. |
-| `OrderHistoryHelper` | `line(object $entry, object $order): string`, `details(array $context): array`, `fieldLabel(string $name): string` | Turn one stored History entry into the sentence and the details staff read. They change nothing. `details()` names each field core writes by its label in the reader's language (`fieldLabel()`); a field your extension writes into an entry keeps its own name, so name it in words if staff read it. |
+| `OrderHistoryHelper` | `line(object $entry, object $order): string`, `details(array $context, string $event = ''): array`, `fieldValue(string $name, mixed $value, string $event = ''): string`, `fieldLabel(string $name): string` | Turn one stored History entry into the sentence and the details staff read. They change nothing. `details()` gives each field of the context as its label (`fieldLabel()`) and what it says (`fieldValue()`), both in the reader's language. `$event` is the entry's event: only with an event of core's own are the facts kept together taken apart, and the words used that core alone stores a code for. A field your extension writes into an entry keeps its own name, so name it in words if staff read it. |
 
 `OrderHelper` has no `getOrder()` and no `setOrderItems()`: read an order through [the order reader](#the-order-reader).
 

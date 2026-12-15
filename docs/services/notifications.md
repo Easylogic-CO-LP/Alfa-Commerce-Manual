@@ -167,10 +167,12 @@ Two rules:
 - Alfa also stores the text once in the shop's default administrator language. That copy is shown only when the
   key can no longer be found, for example after your plugin was uninstalled.
 
-The class has more public methods (`pack()`, `unpack()`, `columns()`, `snapshot()`, `renderIn()`, `title()`,
-`message()`, `group()`, `arguments()` and others). They are how core stores and prints a text. Do not call them, with
-one exception: `pack()` keeps a text among the facts of an entry you write on an order's History, where it is read in
-the language of the administrator who opens it (see [Notes and the History](./orders.md#notes-and-the-history)).
+`NotificationText::pack(mixed $text): mixed` is yours for one use: to keep such a text as a fact of an order's History
+entry (`OrderModel::logOrderActivity()`), which the entry's **Details** read in each reader's language (see
+[Notes and the History](./orders.md#notes-and-the-history)).
+
+The class has more public methods (`unpack()`, `columns()`, `snapshot()`, `renderIn()`, `title()`, `message()`,
+`group()`, `arguments()` and others). They are how core stores and prints a text. Do not call them.
 
 ### clear() and the three questions
 
