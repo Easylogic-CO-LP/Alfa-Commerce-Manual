@@ -213,7 +213,7 @@ itself, so a copy of a shop kept with mail off does not send old e-mails when ma
 | E-mail sent | The task ended done. | Each recipient it reached and when the message was handed over. Saved in the same save that marks the task done, so it stays after the task is deleted. |
 | E-mail failed | The task ended Failed | The recipients it could not reach, and the ones it had already reached |
 | E-mail held | The task is held | The recipients whose outcome is unknown, and the ones it had already reached |
-| "Did not send ..." | The task meets a staff recipient that can no longer log in to the administrator, before it sends anything | That recipient, once |
+| E-mail not sent | The task meets a staff recipient that can no longer log in to the administrator, before it sends anything | That recipient, once |
 | E-mail resent | Staff pressed Resend on the **Background** screen, or **Send the status e-mail again** on the order screen | The new task, who pressed it, and to whom it is sent; for the order screen's send, the note to the customer it carries |
 | Task marked resolved | Staff pressed Mark resolved | Who, and the reason |
 

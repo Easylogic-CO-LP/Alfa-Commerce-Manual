@@ -168,7 +168,9 @@ Two rules:
   key can no longer be found, for example after your plugin was uninstalled.
 
 The class has more public methods (`pack()`, `unpack()`, `columns()`, `snapshot()`, `renderIn()`, `title()`,
-`message()`, `group()`, `arguments()` and others). They are how core stores and prints a text. Do not call them.
+`message()`, `group()`, `arguments()` and others). They are how core stores and prints a text. Do not call them, with
+one exception: `pack()` keeps a text among the facts of an entry you write on an order's History, where it is read in
+the language of the administrator who opens it (see [Notes and the History](./orders.md#notes-and-the-history)).
 
 ### clear() and the three questions
 

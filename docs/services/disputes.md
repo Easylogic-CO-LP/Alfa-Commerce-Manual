@@ -69,7 +69,9 @@ in (three letters, upper-cased when saved): the order's, unless they stated anot
 in the order's currency is typed with **Type the amount in the order's currency** once it is known. An amount is read
 as every money field is: exactly, a comma taken as the decimal point; "5,000" on a two-place order is refused as a
 thousands separator, never read as 5,00. Every
-staff act is in Joomla's User Actions Log; every step, staff's and the provider's, is on the order's History.
+staff act is in Joomla's User Actions Log; every step, staff's and the provider's, is on the order's History, under the
+badge **Dispute** and the badge of the step: **Recorded**, **Reported**, **Changed**, **Evidence sent**, **Won**,
+**Lost**, **Closed**, **Opened again**, **Waits for staff**, **Joined**, **Kept apart** or **Note**.
 
 The orders list has a **Dispute** filter (undecided, a state, an answer due within 7 days), shown once the shop has
 recorded a dispute, and a **Disputed** badge on an order with an undecided case.

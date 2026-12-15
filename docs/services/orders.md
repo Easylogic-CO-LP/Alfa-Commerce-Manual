@@ -610,26 +610,52 @@ When the order has more, a line under the list says so: "The newest 100 of this 
 the history shows at most 100." The older entries stay stored. Buttons above the list show one kind at a time: **All**,
 **Order**, **Products**, **Payments**, **Shipments** and **Coupon**.
 
-Each entry carries a badge of its kind, so a status change and its e-mails are told apart at a glance: a status change,
-a refused status change, and an e-mail sent, sent again, held, failed, or not sent to a recipient who can no longer log
-in to the administrator, each in a colour of its own. The lines say what was told:
+Each entry carries a badge of what was done, so a status change and its e-mails are told apart at a glance: a status
+change, a refused status change, and an e-mail sent, sent again, held, failed, or not sent to a recipient who can no
+longer log in to the administrator, each in a colour of its own. Beside it stand a badge of what the entry is about (the
+order, a product, a payment, a shipment, a document, the stock, the downloads, a coupon or a dispute) and the status the
+order had at that moment. Under them stand the entry's line, who did it, and **Details**, which opens the entry's facts.
+
+Every entry Alfa Commerce writes reads in the language of the administrator who opens the tab. The lines say what was
+told:
 
 | Entry | Its line |
 |---|---|
+| The order was created | "Order created in the status New", and "from a customer's cart that staff took over" when staff had taken over the cart |
+| An unpaid order in a status that requires payment | "Order created unpaid in the status Shipped, which requires payment", or "The order entered the status Shipped, which requires payment, with 40,00 € still due" |
+| The customer's name or e-mail corrected | "Customer details corrected:", then each one with its value before and after |
+| An edit of the order | "Order edited:", then each field: the payment and the shipping method with the one before and the one after, every other field by its name alone |
+| A product added, edited or removed | "Product added: Shirt x2 at 12,40 € each", "Product Shirt edited:" and what changed, or "Product removed: Shirt x2 at 12,40 € each. Its stock was put back." |
+| A coupon added, replaced or removed | "Coupon SPRING added:", "Coupon SUMMER added in place of SPRING:" or "Coupon SUMMER removed, with what it gave:", then the discount, free shipping or both |
+| A payment or a shipment edited | "Payment #7 edited:" or "Shipment #4 edited:", then what changed |
+| A document issued, voided or replaced | "Invoice INV-12 issued", "Invoice INV-12 voided:" and the reason, or "Invoice INV-12 replaced by INV-13:" and the reason |
+| The stock moved for a status change | "Stock for the change from New to Shipped:" or "Stock matched to the status Shipped:", then the quantity deducted, the quantities put back and released from hold, or "held for the order, not deducted" |
+| The purchased files | "Downloads granted: 2", "Downloads revoked: 2", or "Downloads of Shirt reduced or revoked after a change to it: 1" |
 | A status change | "Status changed from Processing to Shipped by Anna", then "Note to the customer:" and the note when there is one, and "The customer is e-mailed about it." or "The customer is not e-mailed about it." when the change chose for the customer |
 | A status change that was refused | "Status change from Processing to Shipped by Anna refused: the status "Shipped" requires payment, and 40,00 € is still due. Record the payment, or choose another status." |
-| A status change whose stock was not moved | "Stock was not moved for the change from Processing to Shipped:", then why, and what brings the movement: **Apply outstanding stock movements** in **Background**, or a stock identity recorded for the order line on the **Inventory audit** page. When a stock plugin refused it, the line says so and quotes the plugin's own words. |
+| A status change whose stock was not moved | "Stock was not moved for the change from Processing to Shipped:", then why, and what brings the movement: **Apply outstanding stock movements** in **Background**, or a stock identity recorded for the product on the **Inventory audit** page. When a stock plugin refused it, the line says so and quotes the plugin's own words. |
 | A status change whose follow-up work failed | "The order entered the status Shipped, but the work that follows the change failed. The reason is in the orders log." |
 | The e-mail of a change | Who it reached and when, with the note it carried |
 | The status e-mail sent again | "Staff sent the e-mail for the status Shipped again (task #12).", with the note when there is one |
 | A save of the internal note alone | "Internal note saved:" and the note, or "Internal note cleared." |
+| A refund of the payment provider that is not in the books | What the provider reports, with its refund ID, and why the books do not take it where the entry holds it, then "No other refund starts on this order until report reservation:8 is recorded, reconciled to an existing refund, or resolved as a duplicate or invalid report." |
+| A refund the payment provider could not make | "Refund #8: the provider's refund re_1 failed", with the provider's reason when it gives one, then "The amount stays reserved for the next try, refund request rk-1." |
+| A refunded payment set back to completed | Which refund no longer stands, that the refunds that stand no longer cover the payment, and that what the refund set off earlier was not reversed |
 | A refund the payment provider reports, resolved by staff | That it was resolved as one of the order's refunds, already in the books, or as a duplicate or invalid report, with the note of who resolved it |
+
+An edit says each field it changed and, where the value can be said, from what to what: "Payment #7 edited: Amount from
+20,00 € to 25,00 €; Payment method from Bank transfer to Card". An amount is in the order's currency, a status, a method
+and a document stand by their name or number, a product by the name the order holds, and an empty value is "None". The
+Details of an edit list every field it changed, with its value before and after as it is stored.
+
+An entry an earlier version wrote reads the same way where it holds what the line needs, else in the words it was stored
+with. The entry of an extension always keeps the extension's own words.
 
 The e-mail entries themselves are listed on [Order e-mails](../architecture/order-emails.md#the-entries-on-the-orders-history).
 
 **Where it is kept, for developers.** Every entry is a row of `#__alfa_order_activity_log`: `id_order`, `event`
 (`entity.action`, for example `order.status_changed`, `order.email_resent`), the status and the employee as they were,
-a `summary` in English, and `context`, the entry's facts as JSON. A status change's context holds `old_status`,
+a `summary` (core's in English), and `context`, the entry's facts as JSON. A status change's context holds `old_status`,
 `new_status`, `actor`, `note` (the History's sentence), `note_to_customer` when there is one, and `customer_emailed`
 when the change chose for the customer (`tellCustomer()`, `silentCustomer()` or `silent()`). The e-mail task carries
 the note in its payload, so a retry sends the same note.
@@ -637,9 +663,27 @@ the note in its payload, so a retry sends the same note.
 The readers are core's own: `OrderModel::getOrderActivityLog()` reads the newest entries, by default
 `HISTORY_SHOWN` of them, `countOrderActivity()` counts them all, `getOrderActivityByEvents()` reads every entry of named
 events with no limit (the REST API reads the History the customer may see that way), and `OrderHistoryHelper::line()`
-words an entry in the reader's language. An extension writes an entry of its own with `OrderModel::logOrderActivity()`
-(see [The order's history and the notification bell](../plugins/calling-core.md#the-orders-history-and-the-notification-bell)).
-The note to the customer of a change reaches no event: `onOrderStatusChange` carries the History's note alone.
+words an entry. The note to the customer of a change reaches no event: `onOrderStatusChange` carries the History's note
+alone.
+
+**The entry of an extension.** An extension writes an entry of its own with `OrderModel::logOrderActivity()` (see
+[The order's history and the notification bell](../plugins/calling-core.md#the-orders-history-and-the-notification-bell)).
+What staff then read:
+
+| Part | How it reads |
+|---|---|
+| The line | Core's own events are said from the event and its context, in the reader's language. The event of an extension shows its `summary` as it was stored, to every reader: write it as staff should read it. |
+| The badges | The two parts of `event`. A name core knows (`payment`, `captured`) reads by its label, any other as you wrote it. |
+| **Details** | Each value of `context` beside the name of its field. A value kept with `NotificationText::pack()` is said in the reader's language, any other as it was stored. A field core writes shows by its label, one of your own by the name you gave it. |
+
+```php
+use Alfa\Component\Alfa\Administrator\Helper\NotificationText;
+use Alfa\Component\Alfa\Administrator\Model\OrderModel;
+
+OrderModel::logOrderActivity($orderId, 'payment.captured', 'Payment captured at the bank', [
+    'reason' => NotificationText::pack(NotificationText::from('plg_alfa_thanks', 'PLG_ALFA_THANKS_CAPTURE_REASON')),
+], $paymentId);
+```
 
 ### What can go wrong
 
