@@ -408,32 +408,34 @@ $e          = static fn (string $text): string => htmlspecialchars($text, ENT_QU
     <?php if ($items === []) : ?>
         <div class="alert alert-info"><?php echo Text::_('JGLOBAL_NO_MATCHING_RESULTS'); ?></div>
     <?php else : ?>
-        <table class="table table-striped" id="storenotesList">
-            <thead>
-                <tr>
-                    <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
-                    <th scope="col">
-                        <?php echo HTMLHelper::_('searchtools.sort', 'JGLOBAL_TITLE', 'a.title', $listDirn, $listOrder); ?>
-                    </th>
-                    <th scope="col" class="w-5">
-                        <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'a.id', $listDirn, $listOrder); ?>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($items as $i => $item) : ?>
+        <div class="table-responsive">
+            <table class="table table-striped" id="storenotesList">
+                <thead>
                     <tr>
-                        <td class="text-center"><?php echo HTMLHelper::_('grid.id', $i, (int) $item->id); ?></td>
-                        <th scope="row">
-                            <a href="<?php echo Route::_($identity->editUrl((int) $item->id)); ?>">
-                                <?php echo $e((string) $item->title); ?>
-                            </a>
+                        <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'JGLOBAL_TITLE', 'a.title', $listDirn, $listOrder); ?>
                         </th>
-                        <td><?php echo (int) $item->id; ?></td>
+                        <th scope="col" class="w-5">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'a.id', $listDirn, $listOrder); ?>
+                        </th>
                     </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    <?php foreach ($items as $i => $item) : ?>
+                        <tr>
+                            <td class="text-center"><?php echo HTMLHelper::_('grid.id', $i, (int) $item->id); ?></td>
+                            <th scope="row" class="has-context">
+                                <a href="<?php echo Route::_($identity->editUrl((int) $item->id)); ?>">
+                                    <?php echo $e((string) $item->title); ?>
+                                </a>
+                            </th>
+                            <td><?php echo (int) $item->id; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
 
         <?php echo $pagination?->getListFooter(); ?>
     <?php endif; ?>

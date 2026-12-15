@@ -370,12 +370,45 @@ Some things are the same on every administrator screen of Alfa Commerce, and a p
 
 | What | How it works | What your plugin does |
 |---|---|---|
-| The wrapper | Every screen, the edit screens and the panels included, is drawn inside `<div id="alfa-app" class="alfa-app" data-view="...">`, with the view's name in lower case (`orders`, `item`, `panel`). Alfa's administrator styles are scoped to the class (`:where(.alfa-app)`), so they never reach Joomla's own screens. | Your markup in a slot, a cell or a tab sits inside the wrapper and takes Alfa's look. Style what is yours under your own class, and keep a rule to one screen with the class and the view (`:where(.alfa-app[data-view="orders"]) .your-class`), never the id. See [The shop's looks](./overview.md#the-shops-looks-the-class-alfa-app). |
+| The wrapper | Every screen, the edit screens and the panels included, is drawn inside `<div id="alfa-app" class="alfa-app" data-view="...">`, with the view's name in lower case (`orders`, `item`, `panel`). Alfa's administrator styles are scoped to the class (`:where(.alfa-app)`), so they never reach Joomla's own screens. Their stylesheet, the web asset `com_alfa.admin`, comes with the wrapper: no screen has to load it. | Your markup in a slot, a cell or a tab sits inside the wrapper and takes Alfa's look. Style what is yours under your own class, and keep a rule to one screen with the class and the view (`:where(.alfa-app[data-view="orders"]) .your-class`), never the id. See [The shop's looks](./overview.md#the-shops-looks-the-class-alfa-app). |
 | The way back | A record opened from a page carries that page as its way back (`return`, base64 encoded), so its **Close** and **Save & Close** lead back there: to a list, to the Dashboard, to the page whose bell it was opened from. `AlfaHelper::withReturn($url)` adds the current page to a link that opens a record (`task=<view>.edit`) and leaves any other link as it is; `AlfaHelper::returnPage()` gives the current page's address as that value; `AlfaHelper::returnAddress($input)` reads the address a request names, and answers `''` for none or for an address outside the site. | Build a link of yours that opens one of Alfa's records with `withReturn()`, as Alfa's own links are built. |
 | Anchors | An anchor in the address lands below the toolbar, which stays at the top of the page as it scrolls (the custom property `--alfa-anchor-offset`). | Nothing: an element of yours with an `id` inside the wrapper lands the same way. |
 | The action frame | A link marked `data-action-frame-link` opens in a window over the page instead of leaving it, titled by its `data-frame-title`. `data-frame-height` sets the window's height (72 % of the screen's height unless given), and `data-frame-plain` shows the page as it is (a storefront page). A page left in the window by an earlier opening stays hidden until the new one has arrived, and closing the window empties it. When the page in it is an edit form (`layout=edit`) or the Options, and it goes elsewhere (it was saved or closed), the window closes by itself. | Mark a link of yours with the same attributes. The script is the web asset `com_alfa.actions` (`Alfa.openActionFrame(url, title, fields, opts)`): the Dashboard, the orders and items lists, and the order, item and discount edit screens load it; on another screen, load it with `useScript('com_alfa.actions')`. |
 | A list's filters | Each filter's first option has an empty value and names the filter ("- Select Status -", "- Kind of work -"). | Do the same for a filter you add (see [onAlfaAdminListFilters](./admin-screen-events.md#onalfaadminlistfilters)). |
 | A list's page | A new search, or a filter changed, opens the list on its first page: a search typed on page 3 shows the first page of what it finds. A change of the order or of the number of rows a page shows keeps the page, as Joomla keeps it. The lists of the admin panels and the list of **Media maintenance** do the same. | Nothing: a filter you add is one of the list's filters, and changing it opens the first page too. |
+| Tables | A table stands in a box that scrolls sideways, so no list makes the page wider than its window. | Give a table of yours the same box (see [Tables and widths](#tables-and-widths)). |
+
+### Tables and widths
+
+Every table of an administrator screen stands in Bootstrap's scrolling box. A list wider than the window scrolls in
+that box, and the page, with its toolbar and its filters, stays as wide as the window. Write a table you draw in a
+panel, a tab or a slot the same way:
+
+```html
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr><th scope="col">...</th><th scope="col">...</th></tr>
+        </thead>
+        <tbody>
+            <tr><th scope="row" class="has-context">...</th><td>...</td></tr>
+        </tbody>
+    </table>
+</div>
+```
+
+- **The box stands directly around the table,** and the table carries the class `table`. Alfa's rules for the cells
+  go from parent to child (`.table-responsive > .table > tbody > tr`). They let a long text take more lines, break a
+  word that is longer than its cell, wrap a long badge, and keep the tips of the icons inside the box. With another
+  element between the box and the table the list still scrolls, but none of these rules reaches its cells, and the
+  menu of Joomla's **Columns** button may be cut off.
+- **The cell that names the record carries `has-context`,** the class Joomla's own lists give it. The cell keeps room
+  for a few words on a line, however many columns stand beside it.
+- **A heading cell stays on one line.** One that is itself the name of a record, as the stock window's locations are,
+  carries `has-context text-wrap`: its words wrap, and it keeps the same room.
+- **A column you add to one of Alfa's lists** needs nothing: its cells are in a table that has its box.
+- **A template's override of a list** that has neither the box nor the class goes on working. It is drawn as it is
+  written, so its table scrolls in a box only once you add the two to it.
 
 ## Where everything lands on the screen
 

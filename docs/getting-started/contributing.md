@@ -337,6 +337,16 @@ read first are `media/js/admin/integrity-check.js`, `media/js/admin/action-page.
   builds each id it prints from its module id, so two of its modules on a page repeat none.
 - **The administrator.** A rule that must outweigh Atum's own keeps a plain class as its root, as the notification
   bell's rules do under `.notify`.
+- **The administrator's stylesheet comes with the wrapper.** `HtmlPage::drawScreen()`, which draws every screen of the
+  administrator, prints the wrapper and loads `com_alfa.admin` (`media/css/admin/admin.css`), so a view or a template
+  has no need to load it. The shop's Options are a screen of Joomla's, with no wrapper: there `AboutField` loads the
+  stylesheet, and the rules for that screen stand under `.com_config`, a class of its body.
+- **What stands outside the administrator's wrapper.** A rule under `:where(.alfa-app)` matches nothing there. The
+  template's main column and its header are reached by `.com_alfa`, the class Joomla's administrator template gives the
+  body of the component's pages. A page opened in a window (`tmpl=component`) has no such class on its body. What a
+  script adds to the body stands on its own class, as `.aec-toast` does.
+- **The administrator's tables.** Each stands directly in its scrolling box, and the cell that names the record
+  carries `has-context`: see [Tables and widths](../plugins/admin-screen-plugins.md#tables-and-widths).
 - **Names of things keep `alfa`.** The design tokens (`--alfa-...`), the language keys, the PHP namespaces, the asset
   names (`com_alfa.*`, `mod_*`, `plg_*`), the table names, the plugin groups, the window events, the element
   `<alfa-core-loader>` and the modules' root classes (`mod-alfa-cart`, `mod-alfa-filters`) name a thing, not a

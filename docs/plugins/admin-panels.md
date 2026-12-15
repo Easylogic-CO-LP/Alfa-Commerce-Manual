@@ -458,7 +458,9 @@ Using `$identity` or `$items` without these lines is an error about an undefined
 carries `screen`, `filterForm`, `activeFilters`, `form` (`null` on a list) and everything you passed to
 `setLayoutData()`.
 
-The layout draws a form named `adminForm`, because the toolbar buttons submit that form. The plugin of
+The layout draws a form named `adminForm`, because the toolbar buttons submit that form. Its table stands in a
+scrolling box, as every table of the administrator does: [Tables and widths](./admin-screen-plugins.md#tables-and-widths)
+says how the box and the cells are written. The plugin of
 [A complete admin panel plugin](./admin-panel-example.md) has a full list layout.
 
 ## The toolbar

@@ -186,6 +186,9 @@ yours alone you style yourself, under your own class:
 The id `alfa-app` names the component's page, once a page: never print it, and never style by it. Your script
 starts from your own outer element.
 
+A table you draw on an administrator screen stands in a scrolling box: see
+[Tables and widths](./admin-screen-plugins.md#tables-and-widths).
+
 ## The manifest
 
 Every shipped plugin has a manifest of the same shape. This is the Standard payment plugin's
