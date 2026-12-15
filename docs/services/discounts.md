@@ -287,7 +287,7 @@ the rule. Such deletes are refused, naming the rules, whatever the rules' state:
 | A place, a manufacturer | It is the last of a rule's scope on that part |
 | A product | It is the last product a discount's or a tax's **Products** names, a discount's row naming one of its variants included ("Nothing was deleted: the selection is the last product scope of" and the rules) |
 | A variant | A discount's **Products** names no other product or variant ("Not removed: the discount rules", their names, "name no product but these variants, and without them they would reach every product their other parts take in. Name another product or variant under each rule's Products first, or delete the rule.") |
-| A user group, in Joomla | It is the last user group of a rule ("The group was not deleted: it is the last user group of" and the rules), or price rows are for it |
+| A user group, in Joomla | It is the last user group of a rule ("The group was not deleted: it is the last user group of" and the rules), or price rows are for it. Joomla deletes the groups under a group with it, so they are judged with it, and the message names them ("Joomla deletes the groups under a group with it, so these were judged with it:" and the groups). |
 
 Otherwise the rows that name the deleted thing go with it: a variant deleted, or archived for its order history, leaves
 both of a discount's product lists in the same transaction. Joomla does not let the delete of an account be refused: a

@@ -192,8 +192,15 @@ same path (see [Privacy](./privacy.md)); it leaves the account in place, which J
 - the [back-in-stock requests](./stock-alerts.md), those made with the customer's e-mail address without an account
   included;
 - the cart left at the checkout without an account with the customer's e-mail address, and the details typed there;
-- the record of the one-time action keys the account has used (`#__alfa_action_once`);
-- the account's place among the staff who receive an order status's e-mail (`#__alfa_orderstatus_recipients`).
+- the stored payment details (`#__alfa_payment_references`), what a payment plugin keeps to charge a saved card or a
+  mandate later: the account's, active and revoked, and those stored with an order placed without an account with the
+  customer's e-mail address. The shop can charge nothing with them any more. The payment provider is not told: what it
+  keeps stays with it;
+- the record of the one-time action keys the account has used (`#__alfa_action_once`), and the keys its REST API
+  writes were made with (`#__alfa_api_keys`);
+- the account's place among the staff who receive an order status's e-mail (`#__alfa_orderstatus_recipients`);
+- the account's open edit locks: a record it had open for editing is released, as by **Check-in**, so other staff can
+  edit it.
 
 **What stays:**
 
@@ -217,6 +224,9 @@ same path (see [Privacy](./privacy.md)); it leaves the account in place, which J
 - **The rules, methods and price rows that name the account.** They keep naming it as staff set them, so they reach
   nobody, and a warning in the bell names the rules and counts the price rows (see
   [Notifications](./notifications.md)).
+- **Who acted in the shop's own records**, when the account was a member of staff: who made or last changed a record,
+  issued or voided a document, or recorded a payment stays as the account's number. Such a record is still saved and
+  changed, in the administrator and over the REST API.
 
 When a statement of the transaction fails, nothing of it is changed, and the failure is written in the plugin's log,
 `alfa_sync.php` in Joomla's log folder. The Joomla account is deleted all the same: Joomla asks no extension before it

@@ -280,11 +280,19 @@ Each setting is `"1"` **Show** or `"0"` **Hide**; a setting the group does not h
 | `price_breakdown_show` | string | **Show Price Breakdown**: the price worked out step by step |
 | each `..._show_label` | string | **Show Label**: the label next to that amount |
 
-A delete here removes Alfa Commerce's row of the group, not the Joomla group. A Joomla group that is the last customer
-group of a discount, a tax, a payment method or a shipping method, or that price rows are for, is not deleted, by
-Joomla's Users screen or by its route `v1/users/groups`: the refusal names the rules and methods and counts the price
-rows. A Joomla account those name alone is deleted all the same, and staff are told which rules, methods and price rows
-still name it; they keep naming it, so they reach nobody rather than everyone.
+A delete here removes Alfa Commerce's row of the group, not the Joomla group.
+
+**When a Joomla group is deleted**, by Joomla's Users screen or by its route `v1/users/groups`, its row here, the
+group's price display, is deleted with it. Joomla deletes the groups under a group with it, and the rows of those go
+too. The card **Users & groups** of Tools (**Maintenance**), and an installation or update of Alfa Commerce, remove the
+row of any group that Joomla no longer has.
+
+A Joomla group that is the last customer group of a discount, a tax, a payment method or a shipping method, or that
+price rows are for, is not deleted: the refusal names the rules and methods and counts the price rows. The groups under
+it are judged with it, and the refusal names them. A product, a category, a cart rule, a form field or an order
+status's document rule that names a deleted group keeps its number, shown on its form as "#12 (deleted)", so saving the
+form never opens it to every group. A Joomla account those name alone is deleted all the same, and staff are told which
+rules, methods and price rows still name it; they keep naming it, so they reach nobody rather than everyone.
 
 ## Currencies
 

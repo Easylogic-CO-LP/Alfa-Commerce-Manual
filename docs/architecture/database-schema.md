@@ -142,7 +142,7 @@ gets a column.
 | Table | What it holds |
 |---|---|
 | `#__alfa_users` | One row per Joomla user (`id_user`), with a note |
-| `#__alfa_usergroups` | One row per Joomla user group (`usergroup_id`), with its price display settings |
+| `#__alfa_usergroups` | One row per Joomla user group (`usergroup_id`), with its price display settings. It goes with the group |
 | `#__alfa_user_info` | One row is one set of customer details. Every column except `id` and `id_user` is a form field |
 | `#__alfa_form_field_groups` | Groups of form fields, with their order |
 | `#__alfa_form_fields` | The definitions of the customer detail fields: type, settings, machine name, role (name, email, phone, country; address, city and postcode for the address fields a new shop ships), and where each is asked (registration, billing, shipping) |
@@ -208,7 +208,7 @@ flowchart TB
 | `#__alfa_order_activity_log` | The order's history: one row per event, with who did it, the status at that moment and a summary |
 | `#__alfa_order_payments` | The money rows of an order: payment, refund, authorization, reversal, chargeback. The amount is always positive and the type gives the direction. A chargeback, and a reversal of one, names the dispute that booked it (`id_dispute`) |
 | `#__alfa_order_disputes` | Card disputes: one case per row, tied to the disputed payment and its order: state, the bank's last decision (`outcome`, kept by a reopen), round, the amount in the order's currency and as stated, reason, deadline, evidence sent, fee and fee returned, the provider's reference (unique per payment through `reference_hash`) and link, what staff must still decide (`waits_for`). It holds no money: the money rows name it |
-| `#__alfa_payment_references` | Stored payment credentials of a customer, for charges the merchant starts later |
+| `#__alfa_payment_references` | Stored payment credentials of a customer, for charges the merchant starts later. A revoked one stays, with `state` 0. The rows of a deleted account are deleted |
 | `#__alfa_refund_report_outcomes` | The outcome of each refund a payment provider reported as made outside Alfa: recorded, reconciled, or duplicate or invalid |
 | `#__alfa_order_shipments` | The parcels of an order: method, cost and tax, tracking number, status. How the charge's tax was decided is frozen with it (`shipping_tax_mode`: `fixed`, `proportional` or `highest`), and so are, for a charge split over several rates, its parts at each rate (`shipping_tax_parts`, a JSON list); a later change of the method's setting changes no parcel |
 | `#__alfa_order_shipment_items` | Which order lines are in which parcel, and how many of each |
@@ -336,7 +336,7 @@ Work that runs after a save or in the background. See [Background work](backgrou
 | `#__alfa_tasks` | Tasks of two kinds. A single is one thing a change owes after its commit (an e-mail, a plugin's reaction, a notice). A job is long work done in steps. Each row has its owner: `com_alfa`, or the plugin that declared the work. `background` is 1 on a single that the request which wrote it left to the background instead of running it (the e-mails of a request somebody waits for, such as an order's placement): the runner takes it at once. `rank`, kept by the database from the state, is the Background screen's order (running, waiting, needs attention, finished) |
 | `#__alfa_work_declarations` | The background work each owner declares, as Alfa last read it: Alfa's own from its classes, a plugin's from its `onAlfaDeclareWork`, with its kind, label, Covers text, weight, schedule and whether the plugin is enabled (key: the owner and the name). Written by Alfa only. See [Background work of a plugin](../plugins/background-work-plugins.md) |
 | `#__alfa_task_slots` | Named slots: the one that lets one heavy job run at a time, and the three gates that let a shop page, the address it calls and an API request start a turn of the engine at most once a span |
-| `#__alfa_api_keys` | The idempotency keys of REST API writes, kept 30 days (key: the user, the scope and the key's hash) |
+| `#__alfa_api_keys` | The idempotency keys of REST API writes, kept 30 days (key: the user, the scope and the key's hash). Those of a deleted account are deleted with it |
 | `#__alfa_outbound_consumers` | Who the shop tells of its changes: a webhook (an https address, its signing secret, its topics) or a plugin consumer, delivering or paused, with its last delivery, the answer and how long it took. A webhook also keeps its batch size (1 to 100, halved by a 413 answer), the secret it replaced while that still signs beside the new one and until when, and the redirect its address answered, which holds its deliveries until staff save the webhook or a test is taken. See [Outgoing notifications](../api/notifications.md) |
 | `#__alfa_outbound_deliveries` | What each consumer is owed: one row a change, written in the transaction of the change; a stock or price change waits once per unit; pending, sent, taken by no consumer (a plugin with no delivery), given up or discarded, with its attempts, the last error, when it was last handed over, how long that took and the change as it was sent (`sent_json`). `rank`, kept by the database from the state, is the Background screen's order (waiting, given up, finished) |
 

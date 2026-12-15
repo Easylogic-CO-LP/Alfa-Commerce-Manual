@@ -33,7 +33,8 @@ what a removal deletes and what stays.
 
 | About | What is kept |
 |---|---|
-| A customer with an account | The customer's record and store credit, the saved addresses, the carts, the orders and the back-in-stock requests |
+| A customer with an account | The customer's record and store credit, the saved addresses, the stored payment details, the carts, the orders and the back-in-stock requests |
+| Stored payment details | What a payment plugin keeps to charge a saved card or a mandate later: the name it shows, such as the last digits of a card, the dates, and the payment provider's reference |
 | An order | The customer's name, e-mail address, network (IP) address and note, the delivery and invoice details, the products bought, the payments, the shipments and the documents; for a product with files, the network address and the browser of the last download too. A customer who buys without an account is kept on the order alone. The order keeps the network address only when the customer placed it: one made by staff, by a subscription's renewal or by another system over the REST API has none. |
 | A cart | The products and what was chosen on each, and the details typed at the checkout |
 | A back-in-stock request | The e-mail address, the product, the language and the place the product page was priced for |
@@ -46,6 +47,8 @@ The export gives all of the above, each kind of record in a part of its own:
 - the saved addresses, and the details typed at a checkout;
 - the orders with their amounts, and their lines with what was chosen on each;
 - the payments, the shipments, the documents and the downloads of the orders;
+- the stored payment details: the name each shows, whether it is active or revoked, and its dates. The payment
+  provider's reference, what a charge is made with, is never given;
 - the entries of the store credit;
 - the carts and their lines;
 - the back-in-stock requests.
@@ -62,6 +65,7 @@ the customer is given by that extension.
 |---|---|
 | The customer's record | |
 | The saved addresses | Except an address an order names |
+| The stored payment details | Active and revoked, also those stored with an order placed without an account with the same e-mail address. The shop can charge nothing with them any more. The payment provider is not told: what it keeps stays with it. |
 | The carts, with their lines | |
 | The details typed at a checkout that was not finished | Also those typed without an account with the same e-mail address |
 | The back-in-stock requests | Waiting and sent |
@@ -107,8 +111,8 @@ An extension that keeps data about a customer answers for it with a privacy plug
 ## What happens next
 
 The export's parts are named `alfa_customer`, `alfa_addresses`, `alfa_orders`, `alfa_order_lines`,
-`alfa_order_payments`, `alfa_order_shipments`, `alfa_order_documents`, `alfa_order_downloads`, `alfa_store_credit`,
-`alfa_carts`, `alfa_cart_lines` and `alfa_stock_alerts`. The class `CustomerData`
+`alfa_order_payments`, `alfa_order_shipments`, `alfa_order_documents`, `alfa_order_downloads`, `alfa_stored_payments`,
+`alfa_store_credit`, `alfa_carts`, `alfa_cart_lines` and `alfa_stock_alerts`. The class `CustomerData`
 (`administrator/src/Service/Customer/CustomerData.php`) reads them, and names every column it gives, so a column added
 to a table is never given by itself. Dates are in UTC, and an amount stands beside its currency.
 
@@ -128,3 +132,4 @@ The details typed without an account are deleted by `UnusedGuestDetails`
 | The export has nothing of the shop | The plugin **Privacy - Alfa Commerce** is disabled, or the shop keeps nothing under that account and address |
 | "Alfa Commerce is being maintained (Clear everything), so the customer's data cannot be read or deleted now." | **Clear everything** runs. The request is carried out again when it has ended. |
 | An order still names the customer after a removal | Orders stay, as above |
+| The payment provider still has the customer's card after a removal | The shop deletes what it keeps and does not write to the provider, which keeps its own |
