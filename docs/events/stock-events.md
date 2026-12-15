@@ -169,8 +169,9 @@ sequenceDiagram
 If your plugin refuses at step 4 with an ordinary exception, the status stays changed. The stock movement stays
 owed, staff see a notice, and the background job asks your plugin again when it tries the movement again, within the
 seven tries. A refusal with `InventoryRefusedException` is final for the movement: it is recorded as refused, not
-tried again, and its notice carries your sentence (without markup, on one line, at most 300 characters). For an
-order, staff decide on the order: a new status that changes the order's stock claim tries it again. For a document,
+tried again, and staff read your sentence as you wrote it (without markup, on one line, at most 300 characters) in its
+notice and, for an order, on the order screen and in the order's History. For an order, staff decide on the order: a
+new status that changes the order's stock claim tries it again. For a document,
 a task "Stock movement of a document that a stock plugin refused" stands on the Background screen and in the bell, and only its
 Run again tries it, once your plugin allows it.
 
@@ -234,7 +235,7 @@ the step stops:
 |---|---|
 | While an order is placed, with `InventoryRefusedException` | The order is not placed and nothing is saved. The person reads your sentence. |
 | While an order is placed, with another exception | The order is not placed and nothing is saved. The person sees a general message. Your message is written to the log (category `com_alfa.orders`). |
-| After a status change, with `InventoryRefusedException` | The status stays changed. The movement is refused and not tried again. The notice carries your sentence, and a new status that changes the order's stock claim tries it again. |
+| After a status change, with `InventoryRefusedException` | The status stays changed. The movement is refused and not tried again. The order screen, the notice and the order's History carry your sentence, and a new status that changes the order's stock claim tries it again. |
 | After a status change, with another exception | The status stays changed. The movement stays owed, a notice is raised for staff, and the step is tried again later. |
 
 ### onInventoryBeforeCommit

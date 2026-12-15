@@ -278,7 +278,7 @@ What it guarantees:
 | **The change and what it owes are saved together** | If the change is undone, no follow-up work is left behind. If the request stops after the save, the work is still recorded and Alfa carries it out later. |
 | **Work only where there is work** | A step is recorded only when it has something to do: the stock step when the new status asks something else of the stock or an earlier change left a stock movement owed, the documents step when the status issues documents, the e-mail when the status notifies or the change asks for the customer's (`tellCustomer()`), `onOrderStatusChange` when a plugin listens. |
 | **The follow-up work runs after the save is final** | And after Alfa's locks are released. When you call `save()` inside a database transaction of your own, the work waits until your transaction is final. Until then the order has its new status and nothing else has happened. |
-| **A refusal that matters is visible** | A change refused because of the target status, because the order is cancelled, or because the order was busy is written to the log (category `com_alfa.orders`). The first and the last are also written to the order's History. |
+| **A refusal that matters is visible** | A change refused because of the target status, because the order is cancelled, or because the order was busy is written to the log (category `com_alfa.orders`). The first and the last are also written to the order's History, which tells each reader why in their own language. |
 
 The follow-up work, in the order it runs: stock, download access, documents, the status e-mail,
 `onOrderStatusChange`. Each step is a save of its own. A step that fails leaves the status as saved.
@@ -289,10 +289,11 @@ The follow-up work, in the order it runs: stock, download access, documents, the
 
 | The reason | How to tell |
 |---|---|
-| The order does not exist, or no target was given | |
+| No target was given | `Transition::refusalReason($orderId, 0)` says so |
+| The order does not exist | `refusal()` says so |
 | The order is already in that status | |
 | The target status does not exist or is unpublished | `Transition::isValidTarget($statusId)` is `false` |
-| The status requires the order to be paid, the order is not, and the status allows no unpaid exception | `Transition::refusalReason($orderId, $statusId)` gives the reason |
+| The status requires the order to be paid, the order is not, and the status allows no unpaid exception | `refusal()` gives the reason, `Transition::refusalReason($orderId, $statusId)` before you ask for the change |
 | The order names no currency | The same |
 | The target status keeps the goods set aside, and a line of the order has a unit that does not track stock now | The same |
 | The order is in a cancelled status, the target is not, and `force()` was not called | `Transition::leavesCancelledFamily($fromStatusId, $toStatusId)` is `true` |
@@ -302,6 +303,25 @@ The follow-up work, in the order it runs: stock, download access, documents, the
 `outcome(bool $moved): string` turns the answer of `save()` into one of four constants: `Transition::OUTCOME_MOVED`,
 `OUTCOME_UNMOVED`, `OUTCOME_BUSY` and `OUTCOME_SUPERSEDED`.
 
+**Why, in words.** Two calls say why an order does not enter a status, with what to do:
+
+| Call | What it gives |
+|---|---|
+| `Transition::refusalReason(int $orderId, int $toStatusId): ?string` | Asked before the change, it writes nothing. The reason in the reader's language, as it follows another sentence: it begins with a small letter and has no full stop at its end (a reason about the order's lines is one or more whole sentences and begins with a capital). `null` when the order may enter the status. With 0 for the order it answers for an order that is being created. |
+| `refusal(): ?NotificationText` | Asked after `save()` returned `false`. The reason as a language key with its values, so that you can keep it and read it later in each reader's language; `NotificationText::read($refusal)` gives its words now. `null` when there is nothing to tell: the order had the status already, was in another one than `expectStatus()` named, or is cancelled and `force()` was not called. |
+
+```php
+$why = Transition::refusalReason($orderId, $statusId);
+
+if ($why !== null) {
+    // PLG_ALFA_THANKS_NOT_MOVED="The order was not moved: %s."
+    $message = Text::sprintf('PLG_ALFA_THANKS_NOT_MOVED', $why);
+}
+```
+
+`$message` then reads: "The order was not moved: the status "Shipped" requires payment, and 40,00 € is still due.
+Record the payment, or choose another status." Both are plain text: escape them before you show them in a page.
+
 Any other error is thrown. When `save()` runs inside your transaction and the database stops it to resolve a
 deadlock, that error is thrown to you as well, because your own work is lost with it.
 
@@ -310,11 +330,13 @@ Reading what the stock did, after `save()` returned `true`:
 | Method | Meaning |
 |---|---|
 | `getStockResult(): ?array` | `['action' => ..., 'count' => ...]` with the action `deducted`, `reserved`, `restored` or `none`. `null` when the stock step has not been applied: it is still owed, or it was refused. While a transaction of your own is open and a stock step is owed, it is `null` too. |
-| `getStockRefusal(): ?string` | Why the stock step was refused for good, or `null` |
+| `getStockRefusal(): ?string` | Why the stock step was refused for good, or `null`: a sentence for each order line whose goods are gone, or the own words of the stock plugin that refused it |
+| `stockRefusedByPlugin(): bool` | Whether a stock plugin refused the stock step. Staff then decide on the order, and there is no order line to put right on the Inventory audit page. |
 | `getStockReservedFloor(): ?string` | Why the stock step waits for stock that other orders hold, or `null` |
 | `getStockFailure(): ?string` | What the stock step failed with, when a later attempt can still apply it, or `null` |
 
-The three texts are plain text. Escape them before you show them in a page.
+The three texts are whole sentences in the reader's language, and plain text: escape them before you show them in a
+page. A database failure is said as one sentence, and its detail is in the log.
 
 The two static methods `drainFor()` and `deliverStockOutcome()` are for Alfa's own background work. Do not call
 them.
@@ -595,6 +617,9 @@ in to the administrator, each in a colour of its own. The lines say what was tol
 | Entry | Its line |
 |---|---|
 | A status change | "Status changed from Processing to Shipped by Anna", then "Note to the customer:" and the note when there is one, and "The customer is e-mailed about it." or "The customer is not e-mailed about it." when the change chose for the customer |
+| A status change that was refused | "Status change from Processing to Shipped by Anna refused: the status "Shipped" requires payment, and 40,00 € is still due. Record the payment, or choose another status." |
+| A status change whose stock was not moved | "Stock was not moved for the change from Processing to Shipped:", then why, and what brings the movement: **Apply outstanding stock movements** in **Background**, or a stock identity recorded for the order line on the **Inventory audit** page. When a stock plugin refused it, the line says so and quotes the plugin's own words. |
+| A status change whose follow-up work failed | "The order entered the status Shipped, but the work that follows the change failed. The reason is in the orders log." |
 | The e-mail of a change | Who it reached and when, with the note it carried |
 | The status e-mail sent again | "Staff sent the e-mail for the status Shipped again (task #12).", with the note when there is one |
 | A save of the internal note alone | "Internal note saved:" and the note, or "Internal note cleared." |

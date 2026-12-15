@@ -81,6 +81,14 @@ the part with a JSON pointer into your body, and no order is created:
 {"errors":[{"title":"/lines/1: Item not found in catalog (ID: 99). The order was not created.","code":409}]}
 ```
 
+An order does not start in a status that requires payment, unless the status allows an unpaid exception (see
+[Order statuses](#order-statuses)), nor in one that is gone or not published. The answer is 400, says why and what to
+do, and nothing is created, also when the body carries a `payment`:
+
+```json
+{"errors":[{"title":"Save failed with the following error: The order was not saved: the status \"Shipped\" requires payment, and an order that is being created has none yet. Choose another status, and change it once the payment is recorded.","code":400}]}
+```
+
 The status the order opens in sends its e-mail once the order is created, as a status change does: to the customer
 when the status has `notify_customer`, and to the status's administrator recipients (see
 [Order statuses](#order-statuses)). `"silent": true` leaves the customer out. The e-mails are left to the shop's
@@ -1149,6 +1157,18 @@ A cancelled order is not brought back by accident:
 ```json
 {"errors":[{"title":"Order is in the cancelled family; send \"force\": true to reinstate it","code":409}]}
 ```
+
+A status the order may not enter answers 409, and the order stays as it was. The answer names the two statuses and says
+why, in the language of the API's messages, with what to do:
+
+```json
+{"errors":[{"title":"Order #7 was not moved from Pending to Shipped: the status \"Shipped\" requires payment, and 40,00 € is still due. Record the payment, or choose another status.","code":409}]}
+```
+
+It says so too when the status is not published, when a line of the order has a product that does not track stock now
+and the status would set stock aside for it, and when someone else is changing the order at that moment ("order #7 is
+being changed by someone else at this moment; try again"). Where there is nothing more to tell it says "the reason is in
+the orders log". An order that someone else moved to the same status in the meantime is answered 200, as it stands.
 
 #### Send the status e-mail again
 

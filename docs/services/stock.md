@@ -270,9 +270,10 @@ These change nothing.
 |---|---|
 | `purchasableCeiling(int $itemId, ?int $combinationId = null): ?float` | How many of a unit can be added to a cart now. `null` means no limit. |
 | `defaultLocationId(): int` | The id of the default location. It creates one when the table has none. |
-| `commitmentProblems(CommitmentRequest $request): array` | What would stop `commitReservation()` for this request, one entry for each problem, with a code: `identity_gone`, `over_shipment`, `physical_floor`, `reserved_floor`. An empty array means it would go through. |
+| `commitmentProblems(CommitmentRequest $request): array` | What would stop `commitReservation()` for this request, one entry for each problem (below). An empty array means it would go through. |
 | `validateCommitment(CommitmentRequest $request): array` | The same problems as plain texts. No caller. |
-| `validateRestore(string $sourceType, array $lines): array` | What would stop `restore()`, as texts |
+| `restoreProblems(string $sourceType, array $lines): array` | What would stop `restore()`, one entry for each problem (below). It knows one problem, `identity_gone`. |
+| `validateRestore(string $sourceType, array $lines): array` | The same problems as plain texts |
 | `validateTargets(int $itemId, ?int $combinationId, array $targets, bool $assumeTracked): array` | What would stop stock figures typed in an editor, with codes such as `not_tracked`, `location_disabled`, `reserved_floor`, `negative_floor` |
 | `lineIdentities(array $lines, bool $current): array`, `lineRole(int $lineId, int $itemId, int $combinationId, bool $current, bool $lockIdentity): string` | Which unit an order line acts on, and whether that unit is current, kept for history only, or gone (`ROLE_CURRENT`, `ROLE_HISTORICAL`, `ROLE_UNRESOLVED`) |
 | `sourceLineState(string $sourceType, int $sourceId, ReconciliationIntent $intent, array $lineIds = [], bool $current = false): array`, `lineUnitNets(string $sourceType, int $sourceId, array $lineIds = [], bool $current = false): array`, `foreignUnitNets(string $sourceType, int $sourceId, array $lineIds = [], bool $current = false): array` | For each line of a source: what is still set aside and what is out of stock |
@@ -281,6 +282,17 @@ These change nothing.
 | `projectionCorrections(int $itemId, bool $lock): array`, `assertProjectionsAgree(int $itemId): void` | Where an item's stock figures disagree with its stock records |
 | `lockItemStock(int $itemId): array`, `lockedUnitTracking(array $units): array` | Take database locks for a caller's own save. Only meaningful inside a save. |
 | `effectiveResolutionSql(DatabaseInterface $db, string $alias): string`, `resolutionConsumedSql(DatabaseInterface $db, string $resolutionAlias): string` (static) | SQL fragments for core's own queries |
+
+**An entry of `commitmentProblems()` and `restoreProblems()`** is an array. Each has `line_id` (the order line, or
+null), `code` and `text`, an English text for the log. By its code it also has the figures, so that you can word the
+problem yourself:
+
+| `code` | What is wrong | Also in the entry |
+|---|---|---|
+| `identity_gone` | The line's product or combination no longer exists, and nobody has recorded which unit it acts on | `item_id` and `combination_id` (0 for none), as the line was sold |
+| `over_shipment` | The line asks for more than was ordered, and the shop does not allow it | `beyond`: how many more |
+| `physical_floor` | There is less in stock than the line needs, and stock below zero is not allowed | `needed` and `present` |
+| `reserved_floor` | The line would take stock that other reservations hold | `refusal`: the `InventoryReservedFloorException` the command would throw |
 
 ## Reading stock
 
@@ -466,7 +478,7 @@ A row is in one of five states:
 | `claimed` | One worker is making the movement now. A claim older than 300 seconds counts as abandoned and can be taken again. Such a claim is settled as a failed try ("The process that was applying it stopped before it finished, for example because it ran out of time or memory.") and follows the waits and the limit of `failed`. |
 | `applied` | The movement exists. Final. |
 | `failed` | The try failed. It is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, seven tries in all, then waits for staff with a notice. A new status of the order tries its own movement again at once, and **Apply outstanding stock movements** on the Background screen tries every failed one, each with a full set of tries again. |
-| `refused` | An order line names a unit that no longer exists, so trying again cannot help. The row waits until staff say which unit the line acts on, on the Inventory audit page. Also a movement that a stock plugin refused on purpose (`InventoryRefusedException`); its notice carries the plugin's sentence. See [Stock events](../events/stock-events.md). |
+| `refused` | An order line names a unit that no longer exists, so trying again cannot help. The row waits until staff say which unit the line acts on, on the Inventory audit page. Also a movement that a stock plugin refused on purpose (`InventoryRefusedException`); its notice and the order's History carry the plugin's sentence. See [Stock events](../events/stock-events.md). |
 
 Until its row is applied, an owed movement counts as a claim on the units of its order: such a unit cannot be
 deleted or archived.
@@ -561,6 +573,7 @@ Each refusal of the service is its own exception class, in the same namespace.
 | `InventoryLineUnresolvedException` | An order line names a unit that is gone. Nothing of the command moves. |
 | `InventoryReservedFloorException` | A record would go below what is set aside on it |
 | `InventoryPhysicalFloorException` | A record would go below zero while **Allow negative physical stock** (Options, General, Stock) is off |
+| `InventoryClaimUnheldException` | The order's status sets stock aside, and a line of the order was sold from tracked stock while its unit does not track stock now. Nothing is set aside, and the order still owes the movement. |
 | `InventoryTrackingException` | "Manage stock" cannot be switched as asked |
 | `InventoryUnitRetirementException` | A unit still holds stock or claims and cannot be deleted or archived |
 | `InventoryProjectionMismatchException` | An item's figures disagree with its records, so its structure cannot change |

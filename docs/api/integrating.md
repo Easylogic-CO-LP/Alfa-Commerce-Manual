@@ -110,7 +110,8 @@ that offers an API of its own can be told by an Alfa Commerce plugin instead: se
 - `GET v1/alfa/stockprices`, the light list: one row for each product without combinations and for each
   combination, with its codes, its stock and the price a guest pays. It pages by key, never by offset: `page[limit]`
   from 1 to 1,000 (100 when left out), and `page[after]` the key `item_id:combination_id` that the answer's
-  `links.next` carries. Follow `links.next` until a page comes without it.
+  `links.next` carries. Follow `links.next` until a page comes without it. When `meta.prices` says `not prepared`, the
+  shop still prepares its prices: take the stock, and read the prices again later.
 - `filter[changed_since]`, on `stockprices` and on `v1/alfa/items`, keeps what changed at or after a UTC time: a
   product's stock, its prices or its own fields. On `v1/alfa/orders` it keeps the orders with an entry in their history
   at or after that time, read to the second. Note the time just before the first request of a read, and use it, less a

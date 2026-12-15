@@ -868,9 +868,17 @@ Pages follow the rows' key, never an offset, so walking the list while products 
 `page[limit]` from 1 to 1,000 (100 when you send none), and `page[after]`, the key the answer's `links.next` carries. A
 page that is not full has no `links.next`; when the rows end with a full page, the page after it is empty.
 `filter[changed_since]` keeps the rows of the products whose stock, prices or own fields changed at or after a UTC time,
-as on the items list: read a little before your last read, a row read twice holds the current values. `meta.prices` is
-`read`, or `not prepared` while the shop builds its prices after an update or while no pricing context is prepared yet;
-every `price` is then null. The list asks for Items: View.
+as on the items list: read a little before your last read, a row read twice holds the current values. The list asks for
+Items: View.
+
+`meta.prices` says whether the prices are complete:
+
+| `meta.prices` | What the rows hold |
+|---|---|
+| `read` | Each row has its price, or null where it has no valid one |
+| `not prepared` | The shop still prepares the prices of its currency, in the background. While it builds all its prices again after an update, every `price` is null. While it prepares the currency's prices for the first time, after the first price in that currency was written, a price written meanwhile is missing from its row: `price` is null, or still what the row had without it. Codes and stock are complete. |
+
+Read the prices again once the answer says `read`.
 
 ```
 GET /api/index.php/v1/alfa/stockprices?page[limit]=500

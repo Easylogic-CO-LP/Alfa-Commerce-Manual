@@ -1222,7 +1222,7 @@
 										}
 									]
 								},
-								"description": "What the shop has to sell and at what price: one row for each product without combinations and for each combination of a product, published or not, with `sku`, `gtin`, `state`, `item_state`, `manage_stock`, `available_quantity`, `stock`, `changed_at` (UTC) and `price` (`gross`, `net`, `currency`: what a guest pays in the shop's currency; null when no price row applies). Pages follow the rows' key: `page[limit]` from 1 to 1,000 (100 when none is sent), and `page[after]`, the key `links.next` carries; the last page has no `links.next`. Asks for Items: View."
+								"description": "What the shop has to sell and at what price: one row for each product without combinations and for each combination of a product, published or not, with `sku`, `gtin`, `state`, `item_state`, `manage_stock`, `available_quantity`, `stock`, `changed_at` (UTC) and `price` (`gross`, `net`, `currency`: what a guest pays in the shop's currency; null when no price row applies). Pages follow the rows' key: `page[limit]` from 1 to 1,000 (100 when none is sent), and `page[after]`, the key `links.next` carries; the last page has no `links.next`. `meta.prices` is `read`, or `not prepared` while the shop still prepares the prices of its currency: a price written meanwhile is then missing from its row. Asks for Items: View."
 							}
 						},
 						{
@@ -14644,7 +14644,7 @@
 										"orders"
 									]
 								},
-								"description": "Creates an order (source `api`) and answers 201 with it. The customer's details go in `alfa_form_fields` (the shop's checkout fields: name, email and country are required by the seeded fields, and on a fresh installation address, city and postcode too); `country` is a published place.",
+								"description": "Creates an order (source `api`) and answers 201 with it. The customer's details go in `alfa_form_fields` (the shop's checkout fields: name, email and country are required by the seeded fields, and on a fresh installation address, city and postcode too); `country` is a published place. An `id_order_status` that requires payment, is not published or is gone answers 400 with the reason and what to do, and nothing is created.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"id_order_status\": {{initialStatusId}},\n  \"id_currency\": 47,\n  \"alfa_form_fields\": {\n    \"name\": \"API Collection Customer {{run}}\",\n    \"email\": \"api-collection-{{runLower}}@example.invalid\",\n    \"country\": {{countryId}},\n    \"address\": \"1 Example Street\",\n    \"city\": \"Larisa\",\n    \"postcode\": \"412 22\"\n  }\n}",
@@ -20380,7 +20380,7 @@
 										}
 									]
 								},
-								"description": "`POST v1/alfa/orders/:id/status` `{id_order_status, note?, note_to_customer?, notify_customer?, force?, silent?}`, the one status entry point. `note` is the change's internal line; `note_to_customer` is printed in the customer's status e-mail and kept on the history as the customer's; `notify_customer` true e-mails the customer whatever the status says, false leaves the customer out.\n\nA 200 means the status changed and everything the change owes (the stock step, the e-mails, document issuance, the plugin reactions) was written with it, as tasks, which ran once the change committed and before this answer: `meta.tasks` lists each with the state it ended in and its self link. One that failed waits for staff on the Background screen. An unknown status answers 422; a cancelled order is reinstated only with `force: true` (else 409). `silent` suppresses the customer e-mail only: the staff the status tells still receive theirs. Needs the orders Change State and view permissions.",
+								"description": "`POST v1/alfa/orders/:id/status` `{id_order_status, note?, note_to_customer?, notify_customer?, force?, silent?}`, the one status entry point. `note` is the change's internal line; `note_to_customer` is printed in the customer's status e-mail and kept on the history as the customer's; `notify_customer` true e-mails the customer whatever the status says, false leaves the customer out.\n\nA 200 means the status changed and everything the change owes (the stock step, the e-mails, document issuance, the plugin reactions) was written with it, as tasks, which ran once the change committed and before this answer: `meta.tasks` lists each with the state it ended in and its self link. One that failed waits for staff on the Background screen. An unknown status answers 422; a cancelled order is reinstated only with `force: true` (else 409). A status the order may not enter answers 409 with both statuses by name, why, and what to do: \"Order #7 was not moved from Pending to Shipped: the status \"Shipped\" requires payment, and 40,00 € is still due. Record the payment, or choose another status.\" `silent` suppresses the customer e-mail only: the staff the status tells still receive theirs. Needs the orders Change State and view permissions.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"id_order_status\": {{opsInvoiceStatusId}},\n  \"note\": \"API collection: invoiced\",\n  \"silent\": true\n}",
