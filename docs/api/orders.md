@@ -1283,8 +1283,8 @@ buyer's fields as the form does:
 
 When the database stopped the issue, the 409 says so without its text: "A database error stopped this. Check the
 order's documents before you try again. The detail is in the documents log." Read the order's documents before you
-repeat the request. A shop whose documents are issued by an external system (Options, Documents) answers 409
-("Documents are issued by your external system (see Options > Documents).").
+repeat the request. A shop whose documents are issued by an external system (Options, Sales Documents) answers 409
+("Documents are issued by your external system (see Options > Sales Documents).").
 
 ### Pay in a credit note
 
