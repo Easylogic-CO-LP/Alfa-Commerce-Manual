@@ -24092,7 +24092,7 @@
 										}
 									]
 								},
-								"description": "The rendered document as a PDF (`application/pdf`, inline, with its file name). The dompdf library ships with Alfa Commerce: when it, or a library it needs, is missing or disabled, the route answers 503 with a sentence that names it."
+								"description": "The rendered document as a PDF (`application/pdf`, inline, with its file name). The dompdf library ships with Alfa Commerce: when it, or a library it needs, is missing or disabled, the route answers 503 with a sentence that names it. A PDF that is not made for another reason answers 500, and the documents log holds why."
 							}
 						},
 						{
@@ -24277,7 +24277,7 @@
 										}
 									]
 								},
-								"description": "Only an issued document can be voided: 409 with the refusal.",
+								"description": "Only an issued document can be voided: 409, \"INV-000001 is already voided. Nothing was changed.\" with the number of the document. Every refusal of a void is said in the words the Documents panel shows.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"reason\": \"API collection: a second void\"\n}",
@@ -24418,7 +24418,7 @@
 										}
 									]
 								},
-								"description": "`GET v1/alfa/documents/:id/replacement?buyer[buyer_name]=...`: the Void & Replace modal's preview, nothing changed. The buyer edits the query names go over the document's buyer (a credit note's replacement takes none). Answers `available`; when it is, the buyer, the preview and the `fingerprint` the replacement confirms; when not, the reason and its sentence."
+								"description": "`GET v1/alfa/documents/:id/replacement?buyer[buyer_name]=...`: the Void & Replace modal's preview, nothing changed. The buyer edits the query names go over the document's buyer (a credit note's replacement takes none). Answers `available`; when it is, the buyer, the preview and the `fingerprint` the replacement confirms; when not, `reason` (the code, for a program), `sentence` and `detail`, both in words: the permissions needed, the documents to void first, the document type, or the issuer's own refusal."
 							}
 						},
 						{
@@ -24545,7 +24545,7 @@
 										}
 									]
 								},
-								"description": "`GET v1/alfa/orders/:id/correction?filter[source]=<document id>`: the correction modal's preview of what the order's documents call for, nothing issued: a credit note when the order is now below what its active documents cover, another sales document when it is above. Answers `available`, and when it is, `direction`, the `preview` and the `fingerprint` the issue confirms; when not, the reason and its sentence."
+								"description": "`GET v1/alfa/orders/:id/correction?filter[source]=<document id>`: the correction modal's preview of what the order's documents call for, nothing issued: a credit note when the order is now below what its active documents cover, another sales document when it is above. Answers `available`, and when it is, `direction`, the `preview` and the `fingerprint` the issue confirms; when not, `reason` (the code, for a program) and `sentence`, in words, with what it is about after it."
 							}
 						},
 						{

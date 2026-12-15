@@ -596,7 +596,7 @@ in to the administrator, each in a colour of its own. The lines say what was tol
 |---|---|
 | A status change | "Status changed from Processing to Shipped by Anna", then "Note to the customer:" and the note when there is one, and "The customer is e-mailed about it." or "The customer is not e-mailed about it." when the change chose for the customer |
 | The e-mail of a change | Who it reached and when, with the note it carried |
-| The status e-mail sent again | "the e-mail for the status Shipped was sent again by staff (task #12).", with the note when there is one |
+| The status e-mail sent again | "Staff sent the e-mail for the status Shipped again (task #12).", with the note when there is one |
 | A save of the internal note alone | "Internal note saved:" and the note, or "Internal note cleared." |
 | A refund the payment provider reports, resolved by staff | That it was resolved as one of the order's refunds, already in the books, or as a duplicate or invalid report, with the note of who resolved it |
 

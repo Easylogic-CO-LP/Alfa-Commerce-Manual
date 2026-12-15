@@ -145,7 +145,8 @@ A refusal made inside the save reaches the caller as a `RuntimeException` whose 
 `DocumentIssuer: issue failed:`. A refusal made before the save keeps its own form: the issuer's own checks throw a
 `RuntimeException` whose message starts with `DocumentIssuer:`, the stock check throws one whose message starts
 with `Inventory:`, and what a listener of `onDocumentBeforeIssue` throws reaches the caller as the listener threw
-it. Where Alfa has a sentence for staff, the exception chain holds a `DocumentRefusedException` (below).
+it. These messages are for the log. What staff can meet and put right carries a sentence of its own: the exception
+chain holds a `DocumentRefusedException` (below), or the stock service's refusal.
 
 ## preview()
 
@@ -155,7 +156,8 @@ public static function preview(array $draft): object
 
 Runs the same checks and the same arithmetic as `issue()` and stops. It opens no save, takes no lock, draws no
 number, checks no stock and announces no event. It never throws for something `issue()` would refuse: the answer
-has `valid` (`false` for a refusal) and `reason`.
+has `valid` (`false` for a refusal), `reason`, the technical message, and `refusal_key` with `refusal_values`, the
+language key of the sentence staff read and its values (`""` and `[]` when there is none).
 
 The answer's properties: `valid`, `reason`, `lines`, `totals`, `tax_summary`, `currency_code`, `currency_scale`,
 `number_formatted` (always `null`), `buyer`, `refusal_key` and `refusal_values`.
@@ -188,15 +190,16 @@ touched. There is no way back: a voided document is never issued again.
 |---|---|
 | An empty reason | |
 | A document that is not issued (already voided) | |
-| A document that a credit note which is not voided still corrects | Void the credit note first |
+| A document that a credit note which is not voided still corrects | Void the credit note first: the sentence names it |
 | A document whose order names no currency | |
 | A credit note whose customer credit cannot be taken back, for example because the customer has spent it | |
-| A credit note whose stock movement cannot be reversed, for example because the goods were sold again | |
+| A credit note whose stock movement cannot be reversed, for example because the goods were sold again | The sentence names the goods, their location and the quantity. Correct the stock, then void it |
 
-Each is a `RuntimeException` whose message starts with `DocumentIssuer: void failed:`, except the empty reason, which
-is refused before anything else with a `DocumentRefusedException` and a sentence for staff ("Voiding requires a
-reason."), as `replace()` refuses it. Then the actor (`$actorId`, or the request's own user when it is null) must
-hold Sales Documents: Change State, or the void is refused with a `DocumentRefusedException` and nothing is voided.
+Each is a `RuntimeException` whose message starts with `DocumentIssuer: void failed:`, with a
+`DocumentRefusedException` in its chain that holds the sentence for staff ("INV-000001 is already voided. Nothing was
+changed."). The empty reason is refused before anything else, with a `DocumentRefusedException` of its own ("Voiding
+requires a reason."), as `replace()` refuses it. Then the actor (`$actorId`, or the request's own user when it is null)
+must hold Sales Documents: Change State, or the void is refused with a `DocumentRefusedException` and nothing is voided.
 
 There is no "before void" event. A plugin cannot refuse a void.
 
@@ -378,6 +381,7 @@ print view (`DocumentRenderer::render(int $documentId): string`) and hands it to
 |---|---|
 | **What you must provide** | Nothing. dompdf and the four libraries it needs (php-font-lib, php-svg-lib, masterminds/html5, sabberworm/php-css-parser) are installed with Alfa Commerce, each a Joomla library of its own, and Joomla's autoloader loads their classes. |
 | **What happens without it** | The print view still works. The libraries are asked for before anything is drawn: each must be an enabled library in Joomla's extensions and its class must load, so a library disabled in Extensions: Manage counts as missing. While one of them is missing or disabled, `pdfBytes()` throws `PdfLibraryMissingException` (a `RuntimeException`) with the message "The dompdf library (lib_dompdf), or a library it needs, is missing or disabled: PDF documents need them." A document's PDF button in the administrator then opens the documents list with the message "This document cannot be made into a PDF: the PDF library (dompdf), or a library it needs, is missing or disabled on this site. The print view shows the document." The REST API's PDF route answers 503 with the same sentence, a status e-mail goes out without its PDF attachment, and the notification centre tells the administrators. |
+| **When it fails for another reason** | The button, and the REST route with 500, say: "This document could not be made into a PDF. The reason is in the documents log. The print view shows the document." |
 | **What it guarantees** | Nothing is stored. The PDF is made again from the stored document on every request, so it cannot differ from the document. A voided document is drawn with its "voided" mark. |
 | **What a layout may use** | The same page feeds the print view, the PDF and the e-mail attachment, and the library draws a limited set of CSS. The rules are in the comment at the top of `administrator/layouts/documents/partials/style.php`. A font that the page declares with `@font-face` is written to the renderer's temporary folder (`com_alfa_dompdf` in Joomla's temporary folder), never into the library's own fonts folder, which the file check under Tools > Security covers. The fonts that come with dompdf are still read from the library. |
 
@@ -509,8 +513,8 @@ such an override: compare your copy with the shipped partial after each update a
 
 ## DocumentRefusedException
 
-Many refusals carry two texts: a technical message for the log, and a sentence for the member of staff. The second
-travels as a language key with its values in `DocumentRefusedException`
+A refusal carries two texts: a technical message for the log, and a sentence for the member of staff, which says what
+was not done, why, and what to do. The second travels as a language key with its values in `DocumentRefusedException`
 (`Alfa\Component\Alfa\Administrator\Service\Document\DocumentRefusedException`).
 
 | Member | Meaning |
@@ -520,20 +524,22 @@ travels as a language key with its values in `DocumentRefusedException`
 | `operatorText(): string` | The sentence, translated. Not escaped. |
 | `key(): string`, `values(): array` | The language key and its values |
 
-This is how Alfa's own order screen shows a refused issue (`administrator/src/Controller/OrderController.php`):
-
-```php
-} catch (Throwable $e) {
-    $refusal = DocumentRefusedException::in($e);
-    $app->enqueueMessage(htmlspecialchars($refusal?->operatorText() ?? ErrorText::of($e), ENT_QUOTES, 'UTF-8'), 'error');
-}
-```
-
-`ErrorText::of()` (`Alfa\Component\Alfa\Administrator\Helper\ErrorText`) gives the exception's own text without
-the site's secrets in it (see [Payment plugins](../plugins/payment-plugins.md#logging)).
-
 A listener of `onDocumentBeforeIssue` that wants staff to read a translated sentence throws this exception. See
 [onDocumentBeforeIssue](../events/document-events.md#ondocumentbeforeissue).
+
+**What staff read of any failure.** Every screen and REST answer about a document shows what was thrown in one way:
+
+| What was thrown | What staff read |
+|---|---|
+| A `DocumentRefusedException`, wherever it stands in the chain | Its sentence |
+| A refusal of the stock service | The sentence it has for staff: the goods, the location and the quantities |
+| A database failure | "A database error stopped this. Check the order's documents before you try again. The detail is in the documents log." Its text names tables and columns, so it goes to the log alone. |
+| Anything else, an exception of your listener among them | Its own message, without what the issuer puts before it ("DocumentIssuer: issue failed:") and without the site's secrets |
+| An exception without a message | "This stopped without a reason. Check the order's documents before you try again. Where it stopped is in the documents log." |
+
+The classes that do it, `DocumentWords` (`administrator/src/Service/Document/DocumentWords.php`) and `StaffWords`
+(`administrator/src/Helper/StaffWords.php`), are core's own. An extension does not call them: it throws its exception,
+and Alfa shows it.
 
 ## The other public methods
 
@@ -569,6 +575,7 @@ All of it only after the save is final. A listener that throws there is logged, 
 | "the draft was changed after onDocumentBeforeIssue answered it" | The answered draft was changed before it was handed to `issue()` |
 | "an onDocumentBeforeIssue subscriber left a database transaction changed" | A listener opened a transaction and did not close it. Alfa undid it and refused the issue. |
 | A document is issued and the stock did not move | The stock step failed after the save was final. It stays owed, and staff apply it with **Apply outstanding stock movements** on the **Background** screen. When a stock plugin refused it on purpose, a task "Stock movement of a document that a stock plugin refused" stands on the **Background** screen with **Run again**; any other failure is tried again by itself. See [Stock events](../events/stock-events.md). |
+| "A database error stopped this. Check the order's documents before you try again. ..." | The database refused or lost the work. The documents log holds its text. |
 | "This document cannot be made into a PDF: the PDF library (dompdf), or a library it needs, is missing or disabled on this site." | One of the libraries that ship with Alfa Commerce has been removed or disabled. The notification centre names it. Enable it in Extensions: Manage, or install the Alfa Commerce package again. |
 | A document type cannot be issued automatically | The type has no default series |
 | `onDocumentIssued` did not fire | The save the document belonged to was undone, or the shop's documents are issued by an outside system |

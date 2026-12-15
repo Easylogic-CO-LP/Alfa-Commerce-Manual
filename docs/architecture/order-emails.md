@@ -217,7 +217,8 @@ itself, so a copy of a shop kept with mail off does not send old e-mails when ma
 | E-mail resent | Staff pressed Resend on the **Background** screen, or **Send the status e-mail again** on the order screen | The new task, who pressed it, and to whom it is sent; for the order screen's send, the note to the customer it carries |
 | Task marked resolved | Staff pressed Mark resolved | Who, and the reason |
 
-Each entry reads in the language of the administrator who reads it.
+Each entry reads in the language of the administrator who reads it, and names the order status its task was for by its
+name in that language.
 
 ## The language of an e-mail
 

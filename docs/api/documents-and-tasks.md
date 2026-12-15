@@ -159,7 +159,9 @@ are zero is left out, so a document without money has `[]`.
 **The PDF** needs the dompdf library (`lib_dompdf`), which ships with Alfa Commerce and is installed with it,
 together with the four libraries it needs, so the route works with no extra step. The HTML route does not need it.
 If one of them has been removed or disabled, the route answers 503 with a sentence that names the library and says
-that the print view shows the document; the notification centre tells the administrators.
+that the print view shows the document; the notification centre tells the administrators. When the PDF is not made for
+another reason, the answer is 500, "This document could not be made into a PDF. The reason is in the documents log. The
+print view shows the document."
 
 **Void.** The document and its number stay; it is marked void with your reason. A reason is needed (400 without one, 500 characters at most). Only an issued document can be voided:
 a second void is refused with 409, and so is a void of a document that corrective documents not voided name (void
@@ -190,14 +192,15 @@ With a series in place, an invoice issued by a status change reads like this in 
 }
 ```
 
-After a void, `status` is 2 and `voided_at`, `voided_by` and `void_reason` are filled. Two refusals of a void:
+After a void, `status` is 2 and `voided_at`, `voided_by` and `void_reason` are filled. A refusal of the void itself
+answers 409 in the words the **Documents** panel shows: what was not done, why, and what to do. Two refusals:
 
 ```json
 {"errors":[{"title":"reason is required to void a document","code":400}]}
 ```
 
 ```json
-{"errors":[{"title":"DocumentIssuer: void failed: document #1 is not issued; only issued documents can be voided.","code":409}]}
+{"errors":[{"title":"INV-000001 is already voided. Nothing was changed.","code":409}]}
 ```
 
 ### Void and Replace
@@ -229,7 +232,22 @@ curl -H "X-Joomla-Token: YOUR_TOKEN" \
 | `surviving` | What the voided document's claims pass on to the replacement |
 | `preview` | The replacement as it would be issued, as [preview()](../services/documents.md#preview) gives it |
 | `fingerprint` | The preview's fingerprint, sent back to replace |
-| `reason`, `sentence`, `detail` | When it is not available, why: the code, the window's sentence, and the detail |
+| `reason`, `sentence`, `detail` | When it is not available, why: the code, the window's sentence, and the detail the window shows under it, or null (below) |
+
+`sentence` and `detail` are in words, in the language of the API's messages; `reason` is the code a program reads. The
+detail says what the sentence is about:
+
+| `reason` | `detail` |
+|---|---|
+| `no_permission` | "Permissions needed: Void & Replace Sales Documents" |
+| `active_correctives` | "Void these first: CN-000003, CN-000004" |
+| `stock_moving` | "Document type: Delivery note" |
+| `wallet_credit_spent` | "10,00 € credited, 4,00 € left in the customer's credit account" |
+| `invalid_buyer_email` | The address as it was sent |
+| `credit_still_accounts`, `replacement_unavailable` | The numbers of the credit notes the sentence speaks of |
+| `buyer_unavailable`, `issuer_refused` | Why, in whole sentences, as an issue would answer it |
+
+The other reasons have no detail: it is null.
 
 `POST v1/alfa/documents/:id/replace` replaces it:
 

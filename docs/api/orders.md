@@ -1273,8 +1273,18 @@ Refused with 422 at its pointer, nothing issued:
 | `/print_note`, `/buyer_name`, ... | Not text |
 
 The fields are checked one at a time: the answer names the first field refused. The issuer's own refusals answer 409
-in the words the form shows (see [What it refuses](../services/documents.md#what-it-refuses)). A shop whose documents are issued by an external system (Options, Documents) answers 409 ("Documents are issued
-by your external system (see Options > Documents).").
+in the words the form shows: what was not done, why, and what to do (see
+[What it refuses](../services/documents.md#what-it-refuses)). They name the document type, the order's charges and the
+buyer's fields as the form does:
+
+```json
+{"errors":[{"title":"A document of the type Invoice needs more of the buyer's details. Missing: Tax/VAT number. Nothing was issued or changed. Enter what is missing, then try again.","code":409}]}
+```
+
+When the database stopped the issue, the 409 says so without its text: "A database error stopped this. Check the
+order's documents before you try again. The detail is in the documents log." Read the order's documents before you
+repeat the request. A shop whose documents are issued by an external system (Options, Documents) answers 409
+("Documents are issued by your external system (see Options > Documents).").
 
 ### Pay in a credit note
 
@@ -1324,7 +1334,12 @@ issued document it corrects. Open the correction from that document."). The answ
 | `direction` | `negative` (a credit note), `positive` (another sales document) or `none` |
 | `preview` | The document as it would be issued, as [preview()](../services/documents.md#preview) gives it |
 | `fingerprint` | The preview's fingerprint, sent back to issue it |
-| `reason`, `sentence` | When it is not available, why: the code and the window's sentence. `no_drift` is an order its documents match ("This order is reconciled: its active documents cover exactly what it currently holds, so there is nothing to correct."); the others name a missing or disabled document type or series, a document with nothing left to credit, or a difference no amount expresses, such as a tax rate that changed (`semantic_mismatch`). |
+| `reason`, `sentence` | When it is not available, why: the code, for a program, and the window's sentence with its detail after it, in words (below). `no_drift` is an order its documents match ("This order is reconciled: its active documents cover exactly what it currently holds, so there is nothing to correct."); the others name a missing or disabled document type or series, a document with nothing left to credit, or a difference no amount expresses, such as a tax rate that changed (`semantic_mismatch`). |
+
+The detail names what the sentence is about, as the window does: the permissions ("Permissions needed: Orders: Edit,
+Sales Documents: Create."), the document type that has no series ("Document type: Invoice."), what differs ("They differ
+in: Tax rate."), the buyer's details that are missing ("Missing: Tax/VAT number.") or the documents. What the issuer
+itself refuses (`issuer_refused`) is said in its own sentences alone.
 
 `POST v1/alfa/orders/:id/correction` issues it:
 

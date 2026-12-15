@@ -147,6 +147,7 @@ a name) or one of these, so that it too is shown in the reader's language:
 | `NotificationText::date(string $utc): array` | A date and time given in UTC (`Y-m-d H:i:s`), shown in the reader's time zone. |
 | `NotificationText::content(array $byLanguage): array` | A text that exists in several content languages, such as an item's name: `['en_gb' => 'Shirt']` |
 | `NotificationText::join(array $items, string $separator = ' ', ?string $and = null): array` | Several values joined. `$and` is a language key whose text, such as "and", stands before the last value. |
+| `NotificationText::items(array $items): array` | Several values that may hold commas of their own, as one list. Between two stands the mark the reader's language uses there (`COM_ALFA_LIST_SEPARATOR`): a semicolon in English. |
 
 ```php
 $message = NotificationText::from(
