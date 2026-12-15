@@ -338,11 +338,11 @@ $event->setRefresh(true);
 
 | | |
 |---|---|
-| **When it fires** | When staff delete an order, before anything is removed. Once for each shipment row of the order that records a plugin. |
+| **When it fires** | When an order is deleted, by staff or over the REST API, before anything is removed. Once for each shipment row of the order that records a plugin. Core answers first: an order with a parcel that left the shop (shipped, delivered or returned, now or before its status was changed), a payment that came in or that a provider holds, a refund that is not failed or cancelled, a chargeback or a reversal, a dispute or a document is refused, and no plugin is asked. See [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it). |
 | **Who receives it** | The plugin recorded on that row. |
 | **What you are given** | `AdminOrderDeleteEvent`. `getOrder()` returns the order, and `getMethod()` the shipment row your plugin recorded, the one you are asked about. |
-| **What you are expected to do** | Nothing, to allow the delete. Call `setResult(false)` to forbid it, for example while a parcel is on its way. You may also tidy up at the carrier here. |
-| **What happens next** | If no plugin forbids it, Alfa deletes the order. If one does, that order is kept. |
+| **What you are expected to do** | Nothing, to allow the delete. Call `setResult(false)` to forbid it, for example while a pending parcel is booked with the carrier. You need no check for a parcel on its way: core made it. You may also tidy up at the carrier here, but the delete can still be refused after your answer. |
+| **What happens next** | If no plugin forbids it, the orders are locked, core asks its own question again, and the order is deleted. If one does, that order is kept. |
 | **If you are missing or you fail** | The base class allows the delete. If the plugin of record is disabled, missing or cannot start, the order is **not** deleted and staff are told which plugin to restore. |
 
 ## onClearData

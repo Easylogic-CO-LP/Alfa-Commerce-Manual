@@ -52,6 +52,7 @@ carrier's callback, by staff on the order screen.
 | **A row is settled once** | A change can be made conditional on the row's current status. Of two requests that confirm the same payment or the same delivery, exactly one writes. |
 | **Money stays inside the order** | A refund cannot exceed what the order can still give back, or what is left on the payment it refunds. A payment cannot take the order past its total, counting what the shop still holds, so money a customer's bank took back, or a part refunded, is owed again and may be paid again. A refusal is told to staff in plain words, never to the shopper. |
 | **Status automation** | When a change gives a payment or a parcel a new status, and the method's settings name an order status for it (`status_on_<status>`), Alfa moves the order. The move is recorded in the same save as the row and carried out after that save is final. A new row never moves the order. |
+| **What happened stays** | A payment that came in or that the provider holds, a settled refund, a reversal, a chargeback, a disputed payment and a parcel that left the shop are not deleted from their order, whoever asks: staff, the REST API or the row's own plugin. A row stays with the order it was recorded on. Such an order is not deleted either. See [Deleting an order, or cancelling it](./orders.md#deleting-an-order-or-cancelling-it). |
 | **The refund block** | While a provider's report of a refund that the books do not hold is open on an order, no new refund may start on it. Staff resolve the report first. |
 | **A parcel's charge is consistent** | A taxed shipping charge must name its tax rate. A charge split over several rates keeps its part at each rate, and the parts add up to the charge. Shipping is charged once per order. A cancelled or returned parcel does not count in the order's total. See [A parcel's shipping tax](#a-parcels-shipping-tax). |
 
@@ -122,6 +123,9 @@ order's lock, and again just before the provider is asked:
 | holds no payment authorised at a provider | "A payment of this order is still being processed. Please check again later." |
 | has no refund that is not settled and no dispute the bank has not decided | "This order cannot be paid while a refund of it is in progress." (said for an undecided dispute too) |
 | has a published payment method whose gateway is available and declares that it opens a new payment for an existing order (`supportsPayAgain()`; core's Standard method does not) | "This order cannot be paid online. Please contact the shop." |
+
+In code, whether a refund is not settled or a dispute not decided is one question:
+`PaymentLedger::returnOpen(int $orderId): bool`.
 
 The link leads to the order's gateway of record, whose process view opens a new attempt for what is owed (the contract
 is on [Payment plugins](../plugins/payment-plugins.md#paying-an-order-again)).
@@ -417,7 +421,7 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 |---|---|
 | The last category, manufacturer or place a method names on that part | The delete is refused, naming the methods ("Nothing was deleted: the selection is the last category of the shipping method "Courier" (#3). A method with no category left would serve every category the next time it is saved. ..."); in the back office each name opens the method's editor. While another entry remains on the part, the row goes with the delete. |
 | A category among a shipping method's **Categories not delivered** | The delete is refused: its products would then be delivered through their other categories. Remove it from the method's list first. |
-| The last user group of a method, deleted in Joomla's Users: Groups | The delete is refused by the plugin System - Alfa Commerce Sync, naming the methods, as for a discount's or a tax's last group |
+| The last user group of a method, deleted in Joomla's Users: Groups | The delete is refused by the plugin System - Alfa Commerce Sync, naming the methods, as for a discount's or a tax's last group. Joomla deletes the groups under a group with it, so a group is judged together with them. |
 | An account a method names, deleted in Joomla | Joomla deletes it (it asks nothing first). The method keeps the account on its part, shown in its picker as "#12 (deleted)", so a save that changes nothing writes the part back as it is stored, and the notification bell names the rules and methods that still name it. A deleted user group a method still names is shown the same way. |
 
 ## What can go wrong
@@ -430,6 +434,8 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 | The order did not move after `save()` | The row was new (a new row never moves the order), or the method's settings name no status. Inside a lock or a transaction of your own, the order moves after it ends. |
 | A refund is refused though money is left | The refund block holds: an unresolved report of a provider refund is open on the order |
 | A row you wrote with your own SQL is not counted, or breaks a total | The ledger was bypassed. Do not write these tables. |
+| "Shipment #31 was not deleted: it left the shop, so it stays on the order ..." | The parcel was shipped, delivered or returned, now or before its status was changed. One recorded by mistake is set to **Cancelled**. |
+| A payment the provider holds (**Authorized**) cannot be deleted | The money is the customer's, held at the provider. Void it with the payment plugin's button. |
 | The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Products** list's filter **Limited, with no published method** finds them. |
 | A shipping method cannot be deleted | An order or a parcel names it, a payment method is offered with it, or a product ships with it alone. Unpublish it instead, or give the products another method. |
 | Unpublishing, archiving or trashing a shipping method changes nothing and shows a warning | Products' lists would keep no published method. Give the products another method first, or press **Unpublish anyway** (**Archive anyway**, **Trash anyway**). |

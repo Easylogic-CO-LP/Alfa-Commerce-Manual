@@ -27,7 +27,7 @@ decides: **won** for the shop, **lost** for the customer. Some networks allow a 
 Each dispute is a record beside the disputed payment: its state (inquiry, open, under review, won, lost, closed), the
 bank's last decision, the round, the deadline, the disputed amount (in the order's currency, and as the provider
 states it), the reason, when evidence was sent, the fee and the part given back, the provider's reference and link,
-and who made the record. The record holds no money.
+and who made the record (an account deleted since shows as its number, "#45 (deleted)"). The record holds no money.
 
 The order's money follows the bank's last decision, never the state:
 
@@ -105,8 +105,10 @@ books the provider's record by its state. Nothing is joined by guesswork.
 
 ## Deleting
 
-A disputed payment cannot be deleted, and keeps its amount, type and order. An order with an undecided dispute cannot
-be deleted or put in the trash; once the dispute is decided it can, and its dispute records go with its delete.
+A disputed payment cannot be deleted, and keeps its amount, type and order. An order with a dispute is never deleted,
+decided or not: it is the record of the case, and can only be cancelled (see
+[Deleting an order, or cancelling it](./orders.md#deleting-an-order-or-cancelling-it)). While the bank has not decided,
+the order cannot be put in the trash either.
 
 ## A record made from a chargeback row
 

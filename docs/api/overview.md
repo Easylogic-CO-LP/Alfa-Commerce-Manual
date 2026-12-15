@@ -728,8 +728,13 @@ Batch and its Check-in answer 409 with it, a delete's ending "Nothing was delete
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 - a category that still has sub-categories or is the default category of an item, a place that has places inside
-  it or that an order or a customer's address uses, an order that has sales documents, a refund not settled yet or no currency, or whose payment or shipping
-  plugin cannot be asked;
+  it or that an order or a customer's address uses;
+- an order that is a record of what happened (it has a sales document, a payment that came in or that the payment
+  provider holds, a refund, a chargeback, a dispute or a parcel that left the shop), which is only ever cancelled, an
+  order that names no currency, and one whose payment or shipping plugin cannot be asked (see
+  [Orders](./orders.md));
+- a payment that came in or that the payment provider holds, and a parcel that left the shop, from their order (see
+  [Orders](./orders.md));
 - a record whose removal would widen a discount, a tax, a cart rule, a payment method or a shipping method: the last
   category, manufacturer, place or product a discount or a tax names, the last category, manufacturer or place a
   payment or shipping method names, a category a discount or a shipping method excludes, a category or manufacturer a
@@ -758,9 +763,9 @@ Two more rules:
 
   Move it to the trash first with the list's Trash, `POST v1/alfa/<resource>/state` with `"state": -2` (a `PATCH` with
   `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed above are
-  given once the record is in the trash, except an order's sales documents and missing currency, which are named in any
-  state. An id that names no record still answers 404. Stock locations, customers and user groups have no trash step and
-  are deleted in one call.
+  given once the record is in the trash, except what makes an order a record (its documents, payments, refunds,
+  disputes and parcels) and its missing currency, which are named in any state. An id that names no record still
+  answers 404. Stock locations, customers and user groups have no trash step and are deleted in one call.
 - **A sold item answers 200.** The delete of an item that order lines were sold as answers 200 with the item as it
   now stands, `state` 2 (archived), and `meta.note` saying that it was archived instead of deleted. The item stays,
   for the orders that hold it. An item without order history is deleted and answered 204.

@@ -422,8 +422,11 @@ throws is yours: catch what you can explain and report it with `setError()`.
 
 Event class: `AdminOrderDeleteEvent`. Optional. The base class allows the deletion.
 
-**When it fires.** When staff delete an order, once for each payment row of the order that records your plugin.
-Rows that record a reversal, a chargeback or store credit are not asked about.
+**When it fires.** When an order is deleted, by staff or over the REST API, once for each payment row of the order that
+records your plugin. Core answers first: an order with a payment that came in or that a provider holds, a refund that is
+not failed or cancelled, a chargeback or a reversal, a dispute, a document or a parcel that left the shop is refused, and
+no plugin is asked (see [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)).
+So the rows you are asked about are pending, failed or cancelled.
 
 **Who receives it.** One plugin: the plugin recorded on the payment row.
 
@@ -435,10 +438,12 @@ Rows that record a reversal, a chargeback or store credit are not asked about.
 | `getMethod()` | In this event, the **payment row**, not the method |
 | `setResult(bool)` | `false` refuses the deletion. The default is `true`. |
 
-**What you are expected to do.** Call `setResult(false)` when the order must stay, for example while it holds money
-you captured.
+**What you are expected to do.** Nothing, to allow the delete. Call `setResult(false)` when your provider still needs
+the order, for example while a pending payment may still complete there. You need no check for money: core made it. You
+may also tidy up at the provider here, but the delete can still be refused after your answer.
 
-**What happens next.** If no plugin refuses, the order is deleted.
+**What happens next.** If no plugin refuses, the orders are locked, core asks its own question again, and the order is
+deleted. A payment that came in after you were asked keeps the order.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
 deleted and staff are told which plugin to restore.
@@ -494,7 +499,10 @@ sends them to the gateway of the stored credential, through `AlfaPluginHelper::b
 | `ChargeReferenceEvent` | `getOrder()`, `getAmount()` (`Money`), `getCurrencyCode()`, `getReference()` (the array you stored), `getOperation()`, and `getAttempt()`, the attempt's number from 1: the same number for the same attempt sent again, a new number for a new attempt | Exactly one of `setSuccess(string $transactionId, int $paymentId)`, `setPending(string $reference, string $reason, int $paymentId)`, `setFailure(string $error, string $decline = ChargeReferenceEvent::DECLINE_NOW)`, `setNotSent(string $reason, string $why = ChargeReferenceEvent::NOT_SENT_RETRY)` |
 
 **What you are expected to do.** In the first, hand back whatever you need to charge again later. You do not store
-it.
+it: the extension that asked keeps it in the shop's vault (`PaymentReferenceVault`) and holds its row's id. The row goes
+with its customer: when the customer's account is deleted, or a removal request of Joomla's privacy tools is carried out,
+the customer's rows are deleted, active and revoked, and `PaymentReferenceVault::findActive()` answers `null` for them,
+as it does for a revoked one. Your gateway is not told.
 
 In the second, the attempt's payment row is yours, written before the provider is called, as a checkout payment's is.
 The caller books nothing: it reads the row your answer names.

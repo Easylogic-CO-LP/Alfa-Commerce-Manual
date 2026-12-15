@@ -779,7 +779,8 @@ what you may set.
   `onCartItemView` and `onCartItemDisplay` while a cart is drawn and totalled.
 - The item page and the listing: the order of the item field events with `onItemDisplay`.
 - Adding an item to the cart: `onValidateCartAdd`, `onPrepareForCart` and `onCalculateItemPrice`.
-- Deleting an order: `onAdminOrderDelete` with the admin delete events.
+- Deleting an order, as a picture. Its steps, with `onAdminOrderDelete` and the admin delete events, are on
+  [Orders](../services/orders.md#deleting-an-order-or-cancelling-it).
 - The administrator's list and edit screens. Their order is on
   [Extending Admin Screens](../plugins/admin-screen-plugins.md) and
   [Creating an Admin Panel](../plugins/admin-panels.md).

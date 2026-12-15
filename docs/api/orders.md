@@ -485,11 +485,24 @@ Change the delivery details through `alfa_form_fields`, never by the id of an ad
 e-mail stays required: emptying it is refused with 400. The invoice details are kept unless the body sends
 `invoice_differs` 0 or new invoice details. A fresh installation's invoice details have no e-mail field.
 
-**Delete.** 204. Only an order in the trash is deleted, as in the administrator: move it to the trash first (`PATCH`
-with `state` -2); an order in any other state answers 409 and nothing is deleted. An order that has sales documents is
-refused with 409, and the answer names the documents: cancel such an order instead. An order with a refund not
-settled yet, an order that names no currency, and an order whose payment or shipping plugin cannot be asked are
-refused with 409 and the reason too.
+**Delete.** 204. An order that is a record of what happened is never deleted, whether it is in the trash or not: one
+with a sales document, a payment that came in or that the payment provider holds, a refund that is not failed or
+cancelled, a chargeback or a reversal, a dispute, decided or not, or a parcel that left the shop (`shipped`,
+`delivered` or `returned`). The answer is 409, names the order and these records, and nothing is deleted. Cancel such
+an order instead, with [Change status](#the-status):
+
+```json
+{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a sales document, a payment that came in or that the payment provider holds, a refund, a dispute or a shipment that left the shop is kept on record. Cancel the order instead.","code":409}]}
+```
+
+A payment of a payment provider or from the customer's credit that came in, and a parcel that left, keep the order also
+when their status was changed afterwards (see
+[Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)).
+
+Every other order is deleted from the trash only, as in the administrator: move it there first
+(`POST v1/alfa/orders/state` with `"state": -2`); an order that is not in the trash answers 409 and nothing is deleted.
+An order that names no currency, and an order whose payment or shipping plugin cannot be asked, are refused with 409
+and the reason too. With the order go its lines, payments, parcels and history, and its stock goes back.
 
 ### Where an order comes from
 
@@ -583,10 +596,10 @@ permission it asks: Orders: Edit, and for the status Orders: Change State with O
 | `POST v1/alfa/orders/:id/coupons` | Adds a coupon code to the order, or puts it in place of one the order holds ([Coupons](#coupons)) |
 | `DELETE v1/alfa/orders/:id/coupons/:couponId` | Removes a coupon from the order |
 | `PATCH v1/alfa/orders/:id/payments/:paymentId` | Changes a payment's method, reference or note |
-| `DELETE v1/alfa/orders/:id/payments/:paymentId` | Removes a payment that moved no money |
+| `DELETE v1/alfa/orders/:id/payments/:paymentId` | Removes a payment that moved no money and holds none |
 | `POST v1/alfa/orders/:id/shipments` | Adds a parcel |
 | `PATCH v1/alfa/orders/:id/shipments/:shipmentId` | Changes a parcel |
-| `DELETE v1/alfa/orders/:id/shipments/:shipmentId` | Removes a parcel |
+| `DELETE v1/alfa/orders/:id/shipments/:shipmentId` | Removes a parcel that has not left the shop |
 | `POST v1/alfa/orders/:id/status` | Changes the order's status |
 
 More of the order screen's operations have sections of their own below, with the permissions they ask:
@@ -795,10 +808,17 @@ provider's reports name keeps its method: such a change is refused with 409 and 
 are not changed here; a payment is settled with `settle` and money is returned with `refund`. Any other field is
 refused with 422, and so is an `id_payment_method` that is not a payment method of the shop.
 
-**Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, authorized, failed or
-cancelled. A completed or refunded payment, a refund not settled yet (it reserves its amount), a reversal or a
-chargeback the provider reported, and a payment one of them names are history: the delete is refused with 409 and
-the reason. The order's `history` records the removal.
+**Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, failed or cancelled. The
+answer is 200 with the order as it now stands, and the **History** tab of the order screen keeps the removal. Refused
+with 409 and the reason, and nothing is deleted:
+
+- a completed or refunded payment, and one of a payment provider or from the customer's credit that came in before its
+  status was changed: refund it instead;
+- an authorized payment, whose money the payment provider holds: void it instead. One recorded by hand as authorized
+  holds nothing at a provider and is removed;
+- a refund that gave money back, and one not settled yet, which reserves its amount;
+- a reversal or a chargeback the provider reported, and a payment that one of them, a dispute, or a refund that is not
+  failed or cancelled names.
 
 #### Send payment link
 
@@ -897,9 +917,14 @@ is worked out, not kept.
 {"status": "shipped", "tracking_number": "TRK-1002"}
 ```
 
-**Remove a parcel.** `DELETE` removes a parcel, as the order screen's delete does: its lines are free again for
-another parcel, and the order's `history` records the removal. The carrier is not told: a parcel booked with a
-carrier is removed from the order only, so cancel the booking with the carrier first.
+**Remove a parcel.** `DELETE` removes a parcel that has not left the shop, as the order screen's delete does: its lines
+are free again for another parcel, the **History** tab of the order screen keeps the removal, and the answer is 200
+with the order as it now stands. The carrier is not told: a parcel booked with a carrier is removed from the order only, so cancel the
+booking with the carrier first.
+
+A parcel that left (`shipped`, `delivered` or `returned`), whatever its status was changed to since, stays on the order
+as its record. The delete answers 409: "Shipment #31 was not deleted: it left the shop, so it stays on the order (its
+status now: Shipped). If it was recorded by mistake, set its status to Cancelled." Set the status with the `PATCH` above.
 
 What a single order carries:
 

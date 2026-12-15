@@ -89,7 +89,7 @@ All twelve events of a shipping plugin, in the order a parcel meets them:
 | `onShipmentWebhook` | The carrier's server calls the shop | Only if the carrier calls back |
 | `onGetActions` | Staff open an order | No |
 | `onExecuteAction` | Staff press one of your buttons | If you offer buttons |
-| `onAdminOrderDelete` | Staff delete an order | No |
+| `onAdminOrderDelete` | An order is deleted that core does not keep itself | No |
 | `onClearData` | Staff clear your plugin's data | No |
 
 All twelve are **addressed to one plugin** (targeted). No other plugin sees them.
@@ -227,7 +227,7 @@ Nothing marks an order as partly shipped. Alfa works it out from the units on sh
 | Method | What it does | What it refuses |
 |---|---|---|
 | `$this->assignShipmentItems($shipmentId, $orderId, $items)` | Replaces the lines of a parcel. `$items` is a list of order line ids or a map of line id to quantity. Quantities above what is left are lowered. Returns `true` or `false`. | A parcel that is not recorded as yours. Lines the parcel's method may not carry, judged as an operator's parcel is: a line in a category the method does not deliver, or whose product's or variant's own shipping list leaves the method out. The call then returns `false`, writes nothing, and the reason, the sentence staff read on the order screen, goes to the log (category `com_alfa.orders`). Lines of another order are skipped. |
-| `$this->deleteShipment($shipmentId, $orderId)` | Deletes a parcel, its lines and writes the History entry, in one save | A parcel that is not recorded as yours |
+| `$this->deleteShipment($shipmentId, $orderId)` | Deletes a parcel, its lines and writes the History entry, in one save. Returns `true` or `false`. | A parcel that is not recorded as yours. A parcel that left the shop (shipped, delivered or returned), whatever its status was changed to since: it stays on its order as its record. Cancel it with `shipmentUpdate()` when it was recorded by mistake. |
 | `$this->getShipment($shipmentId)` | Reads one parcel, with its method's record on `->params`, or `null`. `->params` is `null` when the parcel names no method or its method was deleted, so test it before you read it. | |
 | `$this->getShipmentsByOrder($orderId)` | Reads the rows of an order's parcels | |
 | `$this->shipmentByReference($reference)` | Reads your plugin's parcel whose tracking number is `$reference`, or `null`: the parcel a carrier's message names (see [The parcel a carrier's message names](#the-parcel-a-carriers-message-names)) | Another plugin's parcel with the same number: `null` |
@@ -580,6 +580,7 @@ Your plugin owns its texts. Alfa Commerce does not carry them.
 | The carrier's callbacks are answered 404 | The address names another element, the class has no `onShipmentWebhook()`, or the plugin is disabled and no shipping method uses it |
 | An event method is never called | It is not public, or its name is not exactly the event's name |
 | An order cannot be deleted, and the message names your plugin | The plugin of record is disabled or missing. Enable it again, then delete. |
+| `deleteShipment()` answers `false` on your own parcel | The parcel left the shop. It stays on its order. |
 | A log row is not written | The log table is missing a column and the write happened inside an open save. Create the table at install. |
 
 ## Not documented yet

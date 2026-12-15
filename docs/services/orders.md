@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Orders
-description: The services that write an order, change its status and read it, with what each guarantees, what it refuses and which of them an extension may call, and an order's notes, its History and what the orders list and the order screen show.
+description: The services that write an order, change its status and read it, with what each guarantees, what it refuses and which of them an extension may call, an order's notes, its History and what the orders list and the order screen show, and which orders are deleted and which are only cancelled.
 ---
 
 # Orders
@@ -10,7 +10,8 @@ description: The services that write an order, change its status and read it, wi
 
 An order is written by one class, changes status through one class, and is handed to plugins as one read-only
 object. This page describes those three, the helpers around them and the two locks, then an order's notes and History,
-and what the orders list and the order screen show.
+what the orders list and the order screen show, and
+[which orders are deleted and which are only cancelled](#deleting-an-order-or-cancelling-it).
 
 The events an order announces are on [Order and cart events](../events/order-and-cart-events.md). Payments and
 parcels are on [Payments and shipments](./payments-and-shipments.md).
@@ -27,6 +28,7 @@ parcels are on [Payments and shipments](./payments-and-shipments.md).
 | `OrderHelper` (`administrator/src/Helper/OrderHelper.php`) | Reads an order's lines for the order screen | Core's own |
 | `OrderHistoryHelper` (`administrator/src/Helper/OrderHistoryHelper.php`) | Turns a stored History entry into the line staff read | Core's own |
 | `StockPolicy` (`administrator/src/Service/Order/StockPolicy.php`) | What an order status asks of the stock | Core's own. Described so that you can follow the stock events. |
+| `OrderEvidence` (`administrator/src/Service/Order/OrderEvidence.php`) | Why an order may not be deleted | Core's own. Described so that you know what is refused before your plugin is asked. See [Deleting an order, or cancelling it](#deleting-an-order-or-cancelling-it). |
 | `OrderMoneyLock`, `ShipmentBookingLock` (`administrator/src/Service/Order/`) | One capture at a time per order, one booking at a time per shipment | Their class comments address a payment plugin and a shipping plugin, and the comment of the shipping plugins' base class shows the booking lock. Nothing in Alfa Commerce calls them, so there is no shipped example. See [The two locks](#the-two-locks). |
 
 ## When it is used
@@ -740,6 +742,117 @@ the same way.
 |---|---|
 | An order is in the list under **Needs reconciliation** and its row shows no red badge | The filter lists what the check found when it last ran, and the order was corrected since: each row shows its order as it is now. Press **Check again**, or **Check now** while a run waits for its start. |
 | An order needs reconciliation and is not under the filter | The check has not run since the order changed: a change owes a run 10 minutes later. The note above the list says when the check ran, when the owed run starts, and whether the result may be out of date. |
+
+## Deleting an order, or cancelling it
+
+### What it does
+
+An order that is a record of what happened is **never deleted**. It can only be cancelled. A sale, the money that came
+in or went back and the goods that left must stay readable for the shop's books, for the customer and for the bank, and
+a document's number may not go missing from its series.
+
+Any one of these keeps the order:
+
+| What the order has | When it keeps the order |
+|---|---|
+| A document | Always, a voided one too: it holds its number in the series |
+| A payment | When the money came in (**Completed**, or **Refunded** since), through a payment provider, from the customer's credit or recorded by hand, and when the payment provider holds the money (**Authorized**) |
+| A refund | Always, except one that failed or was cancelled |
+| A chargeback or a reversal | Always |
+| A [dispute](./disputes.md) | Always, before the bank decides and after |
+| A parcel | When it left the shop: **Shipped**, **Delivered** or **Returned** |
+| The customer's credit | While the order holds money of it |
+
+A payment, a refund or a parcel in a status Alfa Commerce does not know keeps the order too, since what it did cannot
+be told.
+
+**A status changed afterwards does not undo what happened.** A parcel that left keeps its order when it is set to
+another status later, and so does a payment that came in through a payment provider or from the customer's credit: the
+order's History holds each change. Only a payment recorded by hand (one of the Standard method, or with no plugin) is
+judged by the status it has now: one typed as completed or authorized by mistake is set to **Cancelled**, and no longer
+keeps the order.
+
+Every other order may be deleted: one that was never paid, or whose payment failed or was cancelled, with nothing
+sent and no document. An order that is a record may still be put in the trash: it leaves the list, and stays there.
+
+### To delete an order
+
+1. In the orders list, tick the order and choose **Trash** under **Actions**. It needs the permission Orders: Change
+   State. An order with a dispute the bank has not decided stays out of the trash.
+2. Show the trash: in **Filter Options**, choose **Trashed orders**.
+3. Tick the order and press **Empty trash**. It needs the permission Orders: Delete.
+
+The order goes with its lines, its payments, its parcels and its History, and its stock goes back: what was set aside
+for it is free again, and what was taken for it returns to the shelf. It cannot be undone.
+
+When one of the ticked orders may not be deleted, none of them is. The message names each such order and what keeps
+it, for example: "None of the selected orders were deleted. Order #1204 has sales document INV-000012, payment #88
+(Completed), shipment #31 (Shipped). An order with a sales document, a payment that came in or that the payment
+provider holds, a refund, a dispute or a shipment that left the shop is kept on record. Cancel these orders instead;
+the other selected orders can be deleted on their own."
+
+### To cancel an order
+
+Open the order and give it a status that has the role **Cancellation status**. The stock it held goes back, its
+downloads stop, it no longer counts as a sale and its customer is no longer offered **Pay now**. Its lines, payments,
+parcels, documents and History stay.
+
+Cancelling returns no money: refund what was paid from the order, or void a payment the provider holds with the
+payment plugin's own button.
+
+### A payment or a parcel of the order
+
+A payment or a parcel is deleted from its own window, with the permission Orders: Edit. What makes the order a record
+stays on it there too:
+
+| The row | Deleted from its order | Otherwise |
+|---|---|---|
+| A payment | When it is pending, failed or cancelled and never brought money in, or is one recorded by hand as **Authorized** | One that came in is refunded. One the provider holds is voided. |
+| A payment that a refund names | When every such refund failed or was cancelled, and the row above allows it | |
+| A refund | When it failed or was cancelled, and never gave money back | One that is not settled keeps its amount set aside until it is settled, or set to failed or cancelled |
+| A reversal, a chargeback, a payment one of them names, and a payment with a dispute | Never | |
+| A parcel | While it has not left: pending, on hold, or cancelled before it left | One that left stays ("Shipment #31 was not deleted: it left the shop, so it stays on the order (its status now: Shipped). ..."). One recorded by mistake is set to **Cancelled**. |
+
+A payment or a parcel also stays with the order it was recorded on: its window never saves it under another order
+("Shipment #31 belongs to order #1204 and stays there. Nothing was saved.").
+
+### For developers
+
+`OrderEvidence::refusal(array $orderIds, int $selected = 1, bool $locked = false): ?DeleteRefusedException` is the one
+rule. It answers `null`, or the refusal with every reason of every order in one sentence: `getMessage()` is escaped for
+the back office, `plain` is the text. It only reads. It carries no `@api` line: a plugin has no need to ask it, since
+core refuses such an order before the plugin is asked.
+
+A delete of orders runs in this order, from the list and over the REST API:
+
+1. The permission Orders: Delete.
+2. `OrderEvidence::refusal()`. An order that is a record is refused here, with the whole selection, and no plugin is
+   asked. An order that names no currency is refused next.
+3. `onAdminOrderDelete`, for each payment and each parcel of each order, at the plugin recorded on it (see
+   [Payment plugins](../plugins/payment-plugin-events.md#onadminorderdelete) and
+   [Shipping plugins](../plugins/shipment-plugin-events.md#onadminorderdelete)). An order a plugin refuses is left
+   out, and the others go on.
+4. `onAlfaAdminBeforeDelete`, then Joomla's `onContentBeforeDelete` for each order. A refusal here stops the whole
+   delete.
+5. The orders are locked, and `OrderEvidence::refusal()` is asked again, so that a payment that came in meanwhile keeps
+   its order. A payment or a parcel written or changed since its plugin was asked stops the delete ("Nothing was
+   deleted: a payment or shipment changed while the delete was running. Check the order and try again.").
+6. The stock goes back, the order's rows are removed, and the delete is committed.
+
+Two methods that each answered a part of the rule no longer exist: `OrderModel::ordersWithDocuments()` and
+`PaymentLedger::orderDeleteRefusal()`. `PaymentLedger::returnOpen(int $orderId): bool` answers the other question the
+second one was used for: whether money of the order may still go back on its own, because a refund is not settled or
+the bank has not decided a dispute. [Pay now](./payments-and-shipments.md#paying-an-order-again) asks it. All of them
+are core's own.
+
+### What can go wrong
+
+| What you see | The cause |
+|---|---|
+| "This order cannot be deleted. Order #1204 has ..." | The order is a record. Cancel it. |
+| **Empty trash** deletes none of the ticked orders | One of them is a record, and the message names it. Leave it unticked and delete the others. |
+| "Order #1204 was not deleted. Alfa Commerce asks the payment or shipping plugin ... before deleting one of its orders, and that plugin ..." | The plugin recorded on a payment or a parcel is disabled, missing or cannot start. Enable or reinstall it, then delete the order again. |
+| A parcel set to **Cancelled** still keeps its order | It had left the shop before. The History holds it. |
 
 ## OrderStatusHelper
 

@@ -502,6 +502,7 @@ Your plugin carries its own texts and loads them.
 | A refund verb answers `OUTCOME_FAILED` and nothing is written | It was called inside a database transaction |
 | A refund button disappeared from a completed payment | The refund block holds: a provider reported a refund the books do not hold. Staff resolve that report first. |
 | `save()`, `settleAttempt()` or `deletePayment()` refuses a row | The row was written by another plugin. A plugin changes only its own rows. |
+| `deletePayment()` refuses your own row | The payment came in, or your provider holds its money. It stays on its order: refund or void it. |
 | Your cart panel works once and then stops | Its script was declared in the `onCartView` layout. Declare it in `onCartViewAssets`. |
 | A staff action is refused as "already submitted" | The same one-time key was posted twice. The first submit ran. |
 
