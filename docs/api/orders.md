@@ -486,17 +486,17 @@ e-mail stays required: emptying it is refused with 400. The invoice details are 
 `invoice_differs` 0 or new invoice details. A fresh installation's invoice details have no e-mail field.
 
 **Delete.** 204. An order that is a record of what happened is never deleted, whether it is in the trash or not: one
-with a sales document, a payment that came in or that the payment provider holds, a refund that is not failed or
+with a document, a payment that came in or that the payment provider holds, a refund that is not failed or
 cancelled, a chargeback or a reversal, a dispute, decided or not, or a parcel that left the shop (`shipped`,
 `delivered` or `returned`). The answer is 409, names the order and these records, and nothing is deleted. Cancel such
 an order instead, with [Change status](#the-status):
 
 ```json
-{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a sales document, a payment that came in or that the payment provider holds, a refund, a dispute or a shipment that left the shop is kept on record. Cancel the order instead.","code":409}]}
+{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that came in or that the payment provider holds, a refund (unless it failed or was cancelled), a chargeback, a dispute or a shipment that left the shop is kept on record. Cancel the order instead.","code":409}]}
 ```
 
-A payment of a payment provider or from the customer's credit that came in, and a parcel that left, keep the order also
-when their status was changed afterwards (see
+A payment that came in, one recorded by hand too, and a parcel that left keep the order also when their status was
+changed afterwards (see
 [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)).
 
 Every other order is deleted from the trash only, as in the administrator: move it there first
@@ -808,17 +808,22 @@ provider's reports name keeps its method: such a change is refused with 409 and 
 are not changed here; a payment is settled with `settle` and money is returned with `refund`. Any other field is
 refused with 422, and so is an `id_payment_method` that is not a payment method of the shop.
 
-**Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, failed or cancelled. The
-answer is 200 with the order as it now stands, and the **History** tab of the order screen keeps the removal. Refused
-with 409 and the reason, and nothing is deleted:
+**Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, failed or cancelled and
+never came in. The answer is 200 with the order as it now stands, and the **History** tab of the order screen keeps
+the removal. Refused with 409 and the reason, and nothing is deleted:
 
-- a completed or refunded payment, and one of a payment provider or from the customer's credit that came in before its
-  status was changed: refund it instead;
-- an authorized payment, whose money the payment provider holds: void it instead. One recorded by hand as authorized
-  holds nothing at a provider and is removed;
-- a refund that gave money back, and one not settled yet, which reserves its amount;
-- a reversal or a chargeback the provider reported, and a payment that one of them, a dispute, or a refund that is not
-  failed or cancelled names.
+- a completed or refunded payment, and one that came in before its status was changed, recorded by hand or not. A
+  completed one is refunded when the money goes back to the customer;
+- an authorized payment, whose money the payment provider holds: release the money with the payment's own actions, then
+  it can be removed. One recorded by hand as authorized holds nothing at a provider and is removed;
+- a refund that gave money back, and one not completed yet, which keeps its amount set aside until it is completed, or
+  set to failed or cancelled;
+- a reversal or a chargeback the provider reported, a refund that a reversal names, and a payment that a chargeback, a
+  dispute, or a refund that is not failed or cancelled names.
+
+```json
+{"errors":[{"title":"Payment #88 was not deleted: the payment provider holds its money. Release the money with the payment's own actions; then the payment can be deleted.","code":409}]}
+```
 
 #### Send payment link
 
@@ -919,12 +924,14 @@ is worked out, not kept.
 
 **Remove a parcel.** `DELETE` removes a parcel that has not left the shop, as the order screen's delete does: its lines
 are free again for another parcel, the **History** tab of the order screen keeps the removal, and the answer is 200
-with the order as it now stands. The carrier is not told: a parcel booked with a carrier is removed from the order only, so cancel the
-booking with the carrier first.
+with the order as it now stands. The carrier is not told: a parcel booked with a carrier is removed from the order
+only, so cancel the booking with the carrier first.
 
 A parcel that left (`shipped`, `delivered` or `returned`), whatever its status was changed to since, stays on the order
 as its record. The delete answers 409: "Shipment #31 was not deleted: it left the shop, so it stays on the order (its
 status now: Shipped). If it was recorded by mistake, set its status to Cancelled." Set the status with the `PATCH` above.
+A parcel with no status, or with one Alfa Commerce does not know, is refused too, since it is not known whether it left:
+when it did not, set it to `cancelled`, then delete it.
 
 What a single order carries:
 

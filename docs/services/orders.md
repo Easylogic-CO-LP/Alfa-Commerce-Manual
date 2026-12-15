@@ -755,22 +755,22 @@ Any one of these keeps the order:
 
 | What the order has | When it keeps the order |
 |---|---|
-| A document | Always, a voided one too: it holds its number in the series |
+| A document | Always, of any type, a voided one too: it holds its number in the series |
 | A payment | When the money came in (**Completed**, or **Refunded** since), through a payment provider, from the customer's credit or recorded by hand, and when the payment provider holds the money (**Authorized**) |
-| A refund | Always, except one that failed or was cancelled |
+| A refund | Always, except one that failed or was cancelled before it gave money back |
 | A chargeback or a reversal | Always |
 | A [dispute](./disputes.md) | Always, before the bank decides and after |
 | A parcel | When it left the shop: **Shipped**, **Delivered** or **Returned** |
 | The customer's credit | While the order holds money of it |
 
-A payment, a refund or a parcel in a status Alfa Commerce does not know keeps the order too, since what it did cannot
-be told.
+A payment, a refund or a parcel in a status Alfa Commerce does not know, or with no status, keeps the order too, since
+what it did cannot be told.
 
 **A status changed afterwards does not undo what happened.** A parcel that left keeps its order when it is set to
-another status later, and so does a payment that came in through a payment provider or from the customer's credit: the
-order's History holds each change. Only a payment recorded by hand (one of the Standard method, or with no plugin) is
-judged by the status it has now: one typed as completed or authorized by mistake is set to **Cancelled**, and no longer
-keeps the order.
+another status later, and so does a payment that came in, through a payment provider, from the customer's credit or
+recorded by hand (one of the Standard method, or with no plugin): the order's History holds each change. A payment typed
+as completed by mistake is still corrected, by setting it to **Cancelled**. It stays on the order, and the order can then
+only be cancelled.
 
 Every other order may be deleted: one that was never paid, or whose payment failed or was cancelled, with nothing
 sent and no document. An order that is a record may still be put in the trash: it leaves the list, and stays there.
@@ -786,10 +786,10 @@ The order goes with its lines, its payments, its parcels and its History, and it
 for it is free again, and what was taken for it returns to the shelf. It cannot be undone.
 
 When one of the ticked orders may not be deleted, none of them is. The message names each such order and what keeps
-it, for example: "None of the selected orders were deleted. Order #1204 has sales document INV-000012, payment #88
-(Completed), shipment #31 (Shipped). An order with a sales document, a payment that came in or that the payment
-provider holds, a refund, a dispute or a shipment that left the shop is kept on record. Cancel these orders instead;
-the other selected orders can be deleted on their own."
+it, for example: "None of the selected orders were deleted. Order #1204 has document INV-000012, payment #88
+(Completed), shipment #31 (Shipped). An order with a document, a payment that came in or that the payment provider
+holds, a refund (unless it failed or was cancelled), a chargeback, a dispute or a shipment that left the shop is kept on
+record. Cancel these orders instead; the other selected orders can be deleted on their own."
 
 ### To cancel an order
 
@@ -803,15 +803,15 @@ payment plugin's own button.
 ### A payment or a parcel of the order
 
 A payment or a parcel is deleted from its own window, with the permission Orders: Edit. What makes the order a record
-stays on it there too:
+stays on it there too, and the message says what stands in the way and what to do:
 
 | The row | Deleted from its order | Otherwise |
 |---|---|---|
-| A payment | When it is pending, failed or cancelled and never brought money in, or is one recorded by hand as **Authorized** | One that came in is refunded. One the provider holds is voided. |
-| A payment that a refund names | When every such refund failed or was cancelled, and the row above allows it | |
-| A refund | When it failed or was cancelled, and never gave money back | One that is not settled keeps its amount set aside until it is settled, or set to failed or cancelled |
+| A payment | When it is pending, failed or cancelled and never brought money in, or is one recorded by hand as **Authorized** | One that came in stays, whatever its status is changed to later. It is refunded when the money goes back to the customer, and set to **Cancelled** when it was recorded by mistake. One the provider holds is released with the payment's own actions, and can be deleted then. |
+| A payment that a refund names | When every such refund failed or was cancelled, and the row above allows it | A refund that did not go through is set to **Failed** or **Cancelled** first |
+| A refund | When it failed or was cancelled, and never gave money back | One that is not completed keeps its amount set aside: set it to **Failed** or **Cancelled** when it will not be completed. While a provider refund report about it is open, the report is settled first. One that gave money back stays; when the provider reports that it failed, use its action **Record failed refund**. |
 | A reversal, a chargeback, a payment one of them names, and a payment with a dispute | Never | |
-| A parcel | While it has not left: pending, on hold, or cancelled before it left | One that left stays ("Shipment #31 was not deleted: it left the shop, so it stays on the order (its status now: Shipped). ..."). One recorded by mistake is set to **Cancelled**. |
+| A parcel | While it has not left: pending, on hold, or cancelled before it left | One that left stays ("Shipment #31 was not deleted: it left the shop, so it stays on the order (its status now: Shipped). ..."). One recorded by mistake is set to **Cancelled**. One with no status, or with one Alfa Commerce does not know, stays until its status is set: when it did not leave, set it to **Cancelled**, then delete it. |
 
 A payment or a parcel also stays with the order it was recorded on: its window never saves it under another order
 ("Shipment #31 belongs to order #1204 and stays there. Nothing was saved.").
@@ -852,7 +852,7 @@ are core's own.
 | "This order cannot be deleted. Order #1204 has ..." | The order is a record. Cancel it. |
 | **Empty trash** deletes none of the ticked orders | One of them is a record, and the message names it. Leave it unticked and delete the others. |
 | "Order #1204 was not deleted. Alfa Commerce asks the payment or shipping plugin ... before deleting one of its orders, and that plugin ..." | The plugin recorded on a payment or a parcel is disabled, missing or cannot start. Enable or reinstall it, then delete the order again. |
-| A parcel set to **Cancelled** still keeps its order | It had left the shop before. The History holds it. |
+| A payment or a parcel set to **Cancelled** still keeps its order | The payment had come in, or the parcel had left the shop, before. The History holds it. Cancel the order. |
 
 ## OrderStatusHelper
 

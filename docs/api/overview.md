@@ -729,9 +729,9 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 - a category that still has sub-categories or is the default category of an item, a place that has places inside
   it or that an order or a customer's address uses;
-- an order that is a record of what happened (it has a sales document, a payment that came in or that the payment
-  provider holds, a refund, a chargeback, a dispute or a parcel that left the shop), which is only ever cancelled, an
-  order that names no currency, and one whose payment or shipping plugin cannot be asked (see
+- an order that is a record of what happened (it has a document, a payment that came in or that the payment provider
+  holds, a refund that is not failed or cancelled, a chargeback, a dispute or a parcel that left the shop), which is
+  only ever cancelled, an order that names no currency, and one whose payment or shipping plugin cannot be asked (see
   [Orders](./orders.md));
 - a payment that came in or that the payment provider holds, and a parcel that left the shop, from their order (see
   [Orders](./orders.md));

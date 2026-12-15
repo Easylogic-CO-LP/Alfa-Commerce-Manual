@@ -435,7 +435,9 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 | A refund is refused though money is left | The refund block holds: an unresolved report of a provider refund is open on the order |
 | A row you wrote with your own SQL is not counted, or breaks a total | The ledger was bypassed. Do not write these tables. |
 | "Shipment #31 was not deleted: it left the shop, so it stays on the order ..." | The parcel was shipped, delivered or returned, now or before its status was changed. One recorded by mistake is set to **Cancelled**. |
-| A payment the provider holds (**Authorized**) cannot be deleted | The money is the customer's, held at the provider. Void it with the payment plugin's button. |
+| "Shipment #31 was not deleted: it has no status ...", or "... Alfa Commerce does not know its status ..." | It cannot be told whether the parcel left. When it did not, set it to **Cancelled**, then delete it. |
+| "Payment #88 was not deleted: ..." | The message says why the payment, refund, chargeback or reversal stays on the order, and what to do. See [A payment or a parcel of the order](./orders.md#a-payment-or-a-parcel-of-the-order). |
+| "Payment #88 was not deleted: the payment provider holds its money ..." | The payment is **Authorized**. Release the money with the payment's own actions, the button its plugin shows. Then it can be deleted. |
 | The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Products** list's filter **Limited, with no published method** finds them. |
 | A shipping method cannot be deleted | An order or a parcel names it, a payment method is offered with it, or a product ships with it alone. Unpublish it instead, or give the products another method. |
 | Unpublishing, archiving or trashing a shipping method changes nothing and shows a warning | Products' lists would keep no published method. Give the products another method first, or press **Unpublish anyway** (**Archive anyway**, **Trash anyway**). |
