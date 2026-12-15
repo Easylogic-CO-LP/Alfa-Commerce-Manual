@@ -705,7 +705,7 @@ nothing is changed. It asks "Form Fields: Change State" (`alfa.formfields.edit.s
 A refusal carries its reason in words:
 
 ```json
-{"errors":[{"title":"payment 1 is completed, not pending","code":409}]}
+{"errors":[{"title":"Payment #1 is now Completed, not Pending as the request says.","code":409}]}
 ```
 
 A refusal of a request that could have saved something ends each sentence with "Nothing was saved." (a sentence that
@@ -729,12 +729,12 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
 - a category that still has sub-categories or is the default category of an item, a place that has places inside
   it or that an order or a customer's address uses;
-- an order that is a record of what happened (it has a document, a payment that came in or that the payment provider
-  holds, a refund that is not failed or cancelled, a chargeback, a dispute or a parcel that left the shop), which is
-  only ever cancelled, an order that names no currency, and one whose payment or shipping plugin cannot be asked (see
+- an order that is a record of what happened (it has a document, a payment that was completed or is authorized, a
+  refund that was completed or is still open, a chargeback, a dispute or a parcel that left the shop), which is only
+  ever cancelled, an order that names no currency, and one whose payment or shipping plugin cannot be asked (see
   [Orders](./orders.md));
-- a payment that came in or that the payment provider holds, and a parcel that left the shop, from their order (see
-  [Orders](./orders.md));
+- a payment that was completed or is authorized, a refund that was completed or is still open, and a parcel that left
+  the shop, from their order (see [Orders](./orders.md));
 - a record whose removal would widen a discount, a tax, a cart rule, a payment method or a shipping method: the last
   category, manufacturer, place or product a discount or a tax names, the last category, manufacturer or place a
   payment or shipping method names, a category a discount or a shipping method excludes, a category or manufacturer a

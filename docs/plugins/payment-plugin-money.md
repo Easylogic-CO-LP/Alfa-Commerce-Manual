@@ -122,7 +122,7 @@ $refusal = $gate::rangeRefusal(name: 'My gateway', route: (string) $type, manife
 | `dispute(int $paymentId, string $reference): DisputeLedger` | Tells Alfa a card dispute's state under the provider's dispute id; its `save()` answers a `DisputeVerdict` | Every dispute word your provider sends | One case per payment and dispute id. Alfa books the money at the bank's decision, never at a hold: a loss books the disputed amount as a chargeback, a win after a loss books its return. Answer your provider with the verdict's `providerStatus()`. See [Card disputes](./payment-plugin-disputes.md). | Another plugin's payment; a payment that collected nothing; a payment from the wallet |
 | `recordReversal(int $rowId, ?Money $amount = null, array $options = []): array` | Records that a booked refund did not stand | A refund that failed or came back at the provider | The original row is never edited. A new row names it. | Another plugin's row; a chargeback row (a chargeback follows its dispute) |
 | `failCapture(int $paymentId, string $reason): PaymentWriteVerdict` | Records that a capture your provider accepted did not stand: the money did not arrive after all (a card scheme rejected the capture later). Your completed payment moves to failed; its note starts with "Capture did not stand" and your reason. | Your provider reports it, after the payment was booked completed | The order is owed the amount again (its balance and `amountToCollect()` count it). Staff are told on the order by a notice. Bookkeeping: the order's status, its e-mails and its download access do not move; nothing is refunded; staff decide what follows. Of two calls, one writes: the other is `VERDICT_RACED`. | `REFUSAL_NOT_WRITER`: another plugin's row, or a row that is not a payment. `REFUSAL_HISTORY_LOCKED`: a refund that is not failed or cancelled, or a chargeback, names the payment; keep your own staff record, the order is settled by hand. `VERDICT_RACED`: no longer completed (the same report again). |
-| `deletePayment(int $id, int $orderId): bool` | Deletes a payment row | Rarely | Only your own rows | Another plugin's row, or one that records no plugin. A payment that came in, whatever its status was changed to since, and one your provider holds (authorized): refund or void it. A refund that gave money back or is not settled, a reversal, a chargeback, and a payment that one of these or a dispute names. |
+| `deletePayment(int $id, int $orderId): bool` | Deletes a payment row | Rarely | Only your own rows | Another plugin's row, or one that records no plugin. A payment that was completed, whatever its status was changed to since, and one that is authorized: refund or void it. A refund that was completed or is still open, a reversal, a chargeback, and a payment that one of these or a dispute names. A row with no status, or with one Alfa does not know. |
 | `orderTransition(int $orderId)` | Moves the order to a status, in your plugin's name: `->to($statusId)->save()` | Only for a moment the method's status settings cannot express | The same steps as any status change | |
 
 Every call above that changes or deletes a row acts only on a row your plugin wrote. Every call of the base class
@@ -224,7 +224,8 @@ report first.
 $result = $this->refundPayment((int) $payment->id, null, ['reason' => $reason]);
 
 if ($result['outcome'] !== self::OUTCOME_OK) {
-    $event->setError($result['reason']);
+    // "No money was returned: %s."
+    $event->setError(Text::sprintf('PLG_ALFA_PAYMENTS_MYGATEWAY_ERROR_REFUND', $result['reason']));
 }
 ```
 
@@ -239,6 +240,11 @@ if ($result['outcome'] !== self::OUTCOME_OK) {
 - **What it refuses.** Zero or a negative amount (`OUTCOME_NOT_REFUNDABLE`), a payment of another plugin
   (`OUTCOME_REFUSED`), a start while the refund block holds (`OUTCOME_BLOCKED`).
 - **What it returns.** `['outcome' => ..., 'refund_id' => int, 'reason' => string, 'amount' => float]`.
+
+**The `reason` is for people.** Where staff can meet it, it is in their language. Decide by the `outcome`, never by the
+text. It is written to follow another sentence, so it begins with a small letter and has no full stop at its end: put
+it into a sentence of your own, as above, and never show it alone. This holds for every verb of this section and for
+`recordReversal()`.
 
 `$options`: `reason`, `transaction_id` (the provider's id of **the refund**, never the payment's),
 `gateway_response`, `document` (the credit document the refund settles), and for money a provider already moved:
@@ -259,7 +265,7 @@ keeps it on a row for staff and answers `OUTCOME_UNRECONCILED`.
 | `failRefundAttempt(int $reservationId, string $providerRefundId, string $reason, array $options = []): array` | The provider failed this attempt and you will try again for the same request: the reservation keeps its amount and gets a new key | No figure moves, so the retry is never reserved twice. The same failure again is `self::OUTCOME_DUPLICATE` and writes nothing. | Returns `outcome` (`self::OUTCOME_RESERVED` when kept for the retry), `reservation`, `key` (send the retry with it), `amount` (send exactly this) and `reason`. Refuses another plugin's payment and a settled or released reservation. To give the request up instead, use `releaseRefund()`. |
 | `refundReservation(int $reservationId): ?array` | Reads one reservation: `reservation`, `payment`, `order`, `amount`, `status`, `key`, `providerRefundId` | Read only | `null` when there is none |
 | `reportOutcome(int $paymentId, string $reportId): ?array` | Reads what Alfa keeps for one of your provider refund reports | Read only. It never calls your plugin. | `null` when Alfa keeps none |
-| `unbookedProviderRefundsOfPayment(int $paymentId): array` | Reads what Alfa concluded from your reports for one of your payments: `refunds` (they hold the refund block), `reserved` (pending, their exact amount reserves the refundable pool), `unread` (what Alfa could not read of your answer, or `null`) | Read only. It asks your `unbookedProviderRefunds()` once and never calls the provider. | The empty shape for a payment that is not yours or not a payment; never call it from `unbookedProviderRefunds()` itself. |
+| `unbookedProviderRefundsOfPayment(int $paymentId): array` | Reads what Alfa concluded from your reports for one of your payments: `refunds` (they hold the refund block), `reserved` (pending, their exact amount reserves the refundable pool), `unread` (that Alfa could not read your answer, in words for staff, or `null`; what was wrong with it is in the payments log) | Read only. It asks your `unbookedProviderRefunds()` once and never calls the provider. | The empty shape for a payment that is not yours or not a payment; never call it from `unbookedProviderRefunds()` itself. |
 
 `settleRefund()`, `holdRefund()` and `releaseRefund()` each return
 `['outcome' => ..., 'refund_id' => int, 'reason' => string, 'amount' => float]`. The outcome of a call that did its
@@ -278,7 +284,7 @@ reservation still holds beyond the provider's figure is then given back. `holdRe
 $reserved = $this->reserveRefund((int) $payment->id, $amountOrNull, ['reason' => $reason]);
 
 if ($reserved['outcome'] !== self::OUTCOME_RESERVED) {
-    $event->setError($reserved['reason']);
+    $event->setError(Text::sprintf('PLG_ALFA_PAYMENTS_MYGATEWAY_ERROR_REFUND', $reserved['reason']));
 
     return;
 }

@@ -338,7 +338,7 @@ $event->setRefresh(true);
 
 | | |
 |---|---|
-| **When it fires** | When an order is deleted, by staff or over the REST API, before anything is removed. Once for each shipment row of the order that records a plugin. Core answers first: an order with a parcel that left the shop (shipped, delivered or returned, now or before its status was changed), a payment that came in or that a provider holds, a refund that is not failed or cancelled, a chargeback or a reversal, a dispute or a document is refused, and no plugin is asked. See [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it). |
+| **When it fires** | When an order is deleted, by staff or over the REST API, before anything is removed. Once for each shipment row of the order that records a plugin. Core answers first: an order with a parcel that left the shop (shipped, delivered or returned, now or before its status was changed), a payment that was completed or is authorized, a refund that was completed or is still open, a chargeback or a reversal, a dispute or a document is refused, and no plugin is asked. See [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it). |
 | **Who receives it** | The plugin recorded on that row. |
 | **What you are given** | `AdminOrderDeleteEvent`. `getOrder()` returns the order, and `getMethod()` the shipment row your plugin recorded, the one you are asked about. |
 | **What you are expected to do** | Nothing, to allow the delete. Call `setResult(false)` to forbid it, for example while a pending parcel is booked with the carrier. You need no check for a parcel on its way: core made it. You may also tidy up at the carrier here, but the delete can still be refused after your answer. |

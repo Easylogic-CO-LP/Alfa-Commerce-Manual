@@ -486,17 +486,17 @@ e-mail stays required: emptying it is refused with 400. The invoice details are 
 `invoice_differs` 0 or new invoice details. A fresh installation's invoice details have no e-mail field.
 
 **Delete.** 204. An order that is a record of what happened is never deleted, whether it is in the trash or not: one
-with a document, a payment that came in or that the payment provider holds, a refund that is not failed or
-cancelled, a chargeback or a reversal, a dispute, decided or not, or a parcel that left the shop (`shipped`,
-`delivered` or `returned`). The answer is 409, names the order and these records, and nothing is deleted. Cancel such
-an order instead, with [Change status](#the-status):
+with a document, a payment that was completed or is authorized, a refund that was completed or is still open, a
+chargeback or a reversal, a dispute, decided or not, or a parcel that left the shop (`shipped`, `delivered` or
+`returned`). The answer is 409, names the order and these records, and nothing is deleted. Cancel such an order
+instead, with [Change status](#the-status):
 
 ```json
-{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that came in or that the payment provider holds, a refund (unless it failed or was cancelled), a chargeback, a dispute or a shipment that left the shop is kept on record. Cancel the order instead.","code":409}]}
+{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that was completed or is authorized, a refund that was completed or is still open, a chargeback, a dispute or a shipment that left the shop is kept on record, also when a status was changed later. Cancel the order instead.","code":409}]}
 ```
 
-A payment that came in, one recorded by hand too, and a parcel that left keep the order also when their status was
-changed afterwards (see
+A payment or a refund that was completed, one recorded by hand too, and a parcel that left keep the order also when
+their status was changed afterwards (see
 [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)).
 
 Every other order is deleted from the trash only, as in the administrator: move it there first
@@ -770,7 +770,7 @@ state you believe the payment is in, and you are told when it is not:
 ```
 
 ```json
-{"errors":[{"title":"payment 1 is completed, not pending","code":409}]}
+{"errors":[{"title":"Payment #1 is now Completed, not Pending as the request says.","code":409}]}
 ```
 
 Settling to the state the payment already has answers 200 and changes nothing. `refunded` is refused here (409).
@@ -789,7 +789,7 @@ provider first, then record it here. `amount` left out refunds all that is left 
 Only a completed payment can be refunded:
 
 ```json
-{"errors":[{"title":"payment #1 is payment/pending; only a completed payment holds money to return","code":422}]}
+{"errors":[{"title":"Payment #1 is not completed (Pending), so there is nothing to refund.","code":422}]}
 ```
 
 After a refund of 5.00 the order read: `payment_status` "partially_refunded", `total_refunded_real` 5.00, and a
@@ -809,15 +809,19 @@ are not changed here; a payment is settled with `settle` and money is returned w
 refused with 422, and so is an `id_payment_method` that is not a payment method of the shop.
 
 **Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, failed or cancelled and
-never came in. The answer is 200 with the order as it now stands, and the **History** tab of the order screen keeps
-the removal. Refused with 409 and the reason, and nothing is deleted:
+was never completed. The answer is 200 with the order as it now stands, and the **History** tab of the order screen
+keeps the removal. Refused with 409 and the reason, and nothing is deleted:
 
-- a completed or refunded payment, and one that came in before its status was changed, recorded by hand or not. A
-  completed one is refunded when the money goes back to the customer;
-- an authorized payment, whose money the payment provider holds: release the money with the payment's own actions, then
-  it can be removed. One recorded by hand as authorized holds nothing at a provider and is removed;
-- a refund that gave money back, and one not completed yet, which keeps its amount set aside until it is completed, or
+- a completed or refunded payment, and one that was completed before its status was changed, recorded by hand or not.
+  A completed one is refunded when the money goes back to the customer;
+- an authorized payment. When the payment provider holds its money, release the money with the payment's own actions,
+  then it can be removed. One recorded by hand is settled to `cancelled` when its money will not come in, and can be
+  removed then;
+- a refund that was completed, and one that is still open, which keeps its amount set aside until it is completed, or
   set to failed or cancelled;
+- a payment or a refund with no status, or with one Alfa Commerce does not know: it is not known whether its money
+  moved. Settled to `cancelled` when it did not, it can be removed. A row with no type stays until its type is chosen
+  on the order screen;
 - a reversal or a chargeback the provider reported, a refund that a reversal names, and a payment that a chargeback, a
   dispute, or a refund that is not failed or cancelled names.
 
@@ -1206,9 +1210,11 @@ Refused with 422 at its pointer, nothing paid: no `amount` (`/amount`: "amount: 
 read or has too many decimals, an amount of 0 or less ("amount: an amount greater than zero"), and any other key
 ("not a field of this request; it takes amount"). The ledger's refusals answer 409 with its sentence: an order of a
 guest, which has no account; more than the order still owes, or than the account holds; an order in another currency
-than the shop's. An order whose customer's account was deleted is refused with 409 too: "the order's customer account
-was deleted; its credit account is kept for the books and takes no new entries." (see
-[When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)).
+than the shop's. An order whose customer's account was deleted is refused with 409 too: "The customer's account was
+deleted; its credit account is kept for the books and takes no new entries." (see
+[When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)). When the
+payment fails for another reason, the 409 says to look at the order's payments and the customer's credit first: read
+both again before you repeat the request.
 
 ### Issue Document
 
@@ -1248,9 +1254,9 @@ A credit with `"credit_destination": "credit_account"` is then paid into the cus
 [Pay in a credit note](#pay-in-a-credit-note)) or `refused`, with `reason`. The credit note is issued whichever it is.
 
 A credit sent to the customer's credit account on an order without an account is refused before it is numbered, with
-409: on a guest's order "Customer credit cannot receive this note: a guest order has no credit account.", on an order
-whose customer's account was deleted "Customer credit cannot receive this note: the order's customer account was
-deleted; its credit account is kept for the books and takes no new entries."
+409: on a guest's order "Customer credit cannot receive this note: the order was placed without a customer account, so
+it has no credit account.", on an order whose customer's account was deleted "Customer credit cannot receive this note:
+the customer's account was deleted; its credit account is kept for the books and takes no new entries."
 
 Refused with 422 at its pointer, nothing issued:
 

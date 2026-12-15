@@ -132,6 +132,10 @@ own call names a record that does not exist), `dispute_books_refused` and `dispu
 not take the booking; staff look). A code never changes; a later release may add codes, never kinds, so handle a code
 you do not know as its kind.
 
+`message` is for people: a log or your own notice to staff. Where staff can meet it, it is in their language. Decide by
+the `kind` and the `code`, never by the text. Why a save was refused is written to follow another sentence, so it begins
+with a small letter and has no full stop at its end.
+
 A payment write answers its provider the same way: `PaymentWriteVerdict::providerStatus()` gives 200 when written or
 raced (another delivery of the same word won) and 503 otherwise; a refused payment write is also written to the
 payments log as CRITICAL.

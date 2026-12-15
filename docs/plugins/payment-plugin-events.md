@@ -423,10 +423,11 @@ throws is yours: catch what you can explain and report it with `setError()`.
 Event class: `AdminOrderDeleteEvent`. Optional. The base class allows the deletion.
 
 **When it fires.** When an order is deleted, by staff or over the REST API, once for each payment row of the order that
-records your plugin. Core answers first: an order with a payment that came in or that a provider holds, a refund that is
-not failed or cancelled, a chargeback or a reversal, a dispute, a document or a parcel that left the shop is refused, and
-no plugin is asked (see [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)).
-So the rows you are asked about are pending, failed or cancelled.
+records your plugin. Core answers first: an order with a payment that was completed or is authorized, a refund that was
+completed or is still open, a chargeback or a reversal, a dispute, a document or a parcel that left the shop is refused,
+and no plugin is asked (see
+[Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)). So the rows you are
+asked about are pending, failed or cancelled.
 
 **Who receives it.** One plugin: the plugin recorded on the payment row.
 
@@ -443,7 +444,7 @@ the order, for example while a pending payment may still complete there. You nee
 may also tidy up at the provider here, but the delete can still be refused after your answer.
 
 **What happens next.** If no plugin refuses, the orders are locked, core asks its own question again, and the order is
-deleted. A payment that came in after you were asked keeps the order.
+deleted. A payment completed after you were asked keeps the order.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
 deleted and staff are told which plugin to restore.

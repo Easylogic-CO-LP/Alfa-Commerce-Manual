@@ -15922,7 +15922,7 @@
 										}
 									]
 								},
-								"description": "Deletes the order from the trash; answers 204 with no body. An order that is a record of what happened (a document, a payment that came in or that the payment provider holds, a refund that is not failed or cancelled, a chargeback or a reversal, a dispute, a parcel that left the shop) is refused in any state (409, naming these records): cancel it instead. So is an order that names no currency, and an order whose payment or shipping plugin cannot be asked is refused with the reason."
+								"description": "Deletes the order from the trash; answers 204 with no body. An order that is a record of what happened (a document, a payment that was completed or is authorized, a refund that was completed or is still open, a chargeback or a reversal, a dispute, a parcel that left the shop) is refused in any state (409, naming these records): cancel it instead. So is an order that names no currency, and an order whose payment or shipping plugin cannot be asked is refused with the reason."
 							}
 						},
 						{
@@ -18447,7 +18447,7 @@
 										}
 									]
 								},
-								"description": "Only a completed payment holds money to return: refused with the ledger's sentence (422).",
+								"description": "Only a completed payment can be refunded: refused with the reason (422).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"amount\": \"5.00\",\n  \"reason\": \"API collection refund\"\n}",
@@ -18650,7 +18650,7 @@
 										}
 									]
 								},
-								"description": "`DELETE v1/alfa/orders/:id/payments/:paymentId` removes a payment that moved no money (pending, failed or cancelled, and never completed), as the order screen does. A payment that came in, whatever its status was changed to since, and one whose money the payment provider holds (authorized), stay: 409 with the reason and what to do."
+								"description": "`DELETE v1/alfa/orders/:id/payments/:paymentId` removes a payment that moved no money (pending, failed or cancelled, and never completed), as the order screen does. A payment that was completed, whatever its status was changed to since, one that is authorized, and one with no status stay: 409 with the reason and what to do."
 							}
 						},
 						{
@@ -20439,7 +20439,7 @@
 										}
 									]
 								},
-								"description": "An order with a document, a payment that came in, a dispute or a parcel that left the shop is kept on record: 409, naming each. Cancel it instead."
+								"description": "An order with a document, a payment that was completed or is authorized, a dispute or a parcel that left the shop is kept on record: 409, naming each. Cancel it instead."
 							}
 						},
 						{

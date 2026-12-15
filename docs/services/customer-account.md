@@ -211,16 +211,16 @@ same path (see [Privacy](./privacy.md)); it leaves the account in place, which J
 - **The credit account and its entries**, under the same number, the deleted user's id, with its balance. The account
   keeps the holder's name and e-mail address as the Joomla account held them, and when the account was deleted (UTC).
   It takes no new entry: the ledger refuses every entry on it, whatever asks for it. Its customer row is gone, and
-  with it the Credit tab with **Add credit** and **Deduct credit**. **Pay from credit** on one of its orders says "the
-  order's customer account was deleted; its credit account is kept for the books and takes no new entries.", and a
-  credit note on one of its orders cannot be paid into the customer's credit: the issue refuses it with the same
-  reason, "Customer credit cannot receive this note: the order's customer account was deleted; its credit account is
-  kept for the books and takes no new entries." On the order screen, the credit movements of such an account read "Credit account of Maria Papadopoulou
-  (maria@example.com), whose account was deleted: it is kept for the books with a balance of 25,00 € and takes no new
-  entries.", marked **Account deleted**. Over the REST API it reads at `GET v1/alfa/credit-accounts/:id`, `:id` being
-  the deleted user's id (see [A customer's credit](../api/customers-and-configuration.md#a-customers-credit)). A
-  credit account whose holder was deleted before the account could keep these reads as a deleted account's too, with
-  no name and no e-mail address.
+  with it the Credit tab with **Add credit** and **Deduct credit**. **Pay from credit** on one of its orders says "The
+  customer's account was deleted; its credit account is kept for the books and takes no new entries.", and a credit
+  note on one of its orders cannot be paid into the customer's credit: the issue refuses it with the same reason,
+  "Customer credit cannot receive this note: the customer's account was deleted; its credit account is kept for the
+  books and takes no new entries." On the order screen, the credit movements of such an account read "Credit account
+  of Maria Papadopoulou (maria@example.com), whose account was deleted: it is kept for the books with a balance of
+  25,00 € and takes no new entries.", marked **Account deleted**. Over the REST API it reads at
+  `GET v1/alfa/credit-accounts/:id`, `:id` being the deleted user's id (see
+  [A customer's credit](../api/customers-and-configuration.md#a-customers-credit)). A credit account whose holder was
+  deleted before the account could keep these reads as a deleted account's too, with no name and no e-mail address.
 - **The rules, methods and price rows that name the account.** They keep naming it as staff set them, so they reach
   nobody, and a warning in the bell names the rules and counts the price rows (see
   [Notifications](./notifications.md)).
