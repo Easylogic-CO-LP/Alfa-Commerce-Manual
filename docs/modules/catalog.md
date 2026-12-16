@@ -52,8 +52,9 @@ Every tab has:
   is translated, and a label kept as one text stands for every language.
 - **Show**: **Products**, **Categories** or **Manufacturers**. The settings below it change with the choice.
 - **View all link**: a link under the tab (see [The View all link](#the-view-all-link)).
-- **Card settings**: what the tab sets for itself of the module's **Style** tab, on every screen and again for
-  **Tablet** and **Mobile**. The first of them is **Show as**: **Grid**, **Slider** or **List**, the same on every
+- **Card settings**: what the tab sets for itself of the module's **Style** tab, on all screens and again for each
+  screen of the **Advanced** tab's list (**Tablet** and **Mobile**, until the list is changed: see
+  [The screens](#the-screens)). The first of them is **Show as**: **Grid**, **Slider** or **List**, the same on every
   screen.
 
 A products tab:
@@ -98,9 +99,9 @@ A manufacturers tab:
 
 ### The Style and Advanced tabs
 
-The **Style** tab sets what every tab takes unless it sets its own: **Grid, slider or list, and cards**, on every
-screen and again for **Tablet** and **Mobile**, and the **Colours**. Each colour is a custom property of the module
-with a dark twin, and an empty one follows the storefront's palette:
+The **Style** tab sets what every tab takes unless it sets its own: **Grid, slider or list, and cards**, on all
+screens and again for each screen of the list (see [The screens](#the-screens)), and the **Colours**. Each colour is a
+custom property of the module with a dark twin, and an empty one follows the storefront's palette:
 
 | Setting | Custom property | What it colours |
 |---|---|---|
@@ -110,24 +111,24 @@ with a dark twin, and an empty one follows the storefront's palette:
 | **Lines and borders** | `--mod-alfa-catalog-hairline` | The line under the tabs, the outline of the slider's arrows |
 | **Accent** | `--mod-alfa-catalog-accent` | The active tab, the arrows, the active dot, the View all link |
 
-The **Advanced** tab holds **Best sellers period (days)** (90; 0 counts every sale ever made), **Refresh the
-best-sellers ranking every (minutes)** (60; 0 ranks again on every page view), **Layout**, **Module Class**,
-**Custom CSS** (added to the page after the module's own styles, so it wins), **Custom JavaScript** (added with the
-module, without script tags), **Caching** and **Cache Time** (900 seconds).
+The **Advanced** tab holds **Screens** (see [The screens](#the-screens)), **Best sellers period (days)** (90; 0 counts
+every sale ever made), **Refresh the best-sellers ranking every (minutes)** (60; 0 ranks again on every page view),
+**Layout**, **Module Class**, **Custom CSS** (added to the page after the module's own styles, so it wins), **Custom
+JavaScript** (added with the module, without script tags), **Caching** and **Cache Time** (900 seconds).
 
-The grid and the slider take these numbers, on every screen and per screen:
+The grid and the slider take these numbers, on all screens and per screen:
 
 | Setting | For | Bounds | Until set |
 |---|---|---|---|
-| **Columns** | A grid | 1 to 8 | 4; on tablets (up to 1023 px) 2, on phones (up to 767 px) 1, whatever wider screens show |
+| **Columns** | A grid | 1 to 8 | 4 on all screens; on an **Up to** screen 2, or 1 when its width is under 768 px, whatever wider screens show; on a **From** screen as many as narrower screens show |
 | **Gap (px)** | A grid | 0 to 64 | 16 |
-| **Cards per view** | A slider | 1 to 8 | 3; up to 1023 px 2, below 768 px 1 |
+| **Cards per view** | A slider | 1 to 8 | 3 on all screens; on an **Up to** and a **From** screen as for **Columns** |
 | **Space between slides (px)** | A slider | 0 to 64 | 16 |
 | **Autoplay (seconds)** | A slider | 0 to 60 | 0 (off) |
 | **Loop**, **Arrows**, **Dots** | A slider | On or off | Loop off, arrows on, dots off |
 
-The cards' own look is set in the same editor, on every screen and per screen, and has an effect on a grid and a
-slider only (a list is plain rows). The editor shows a setting only where it has an effect:
+The cards' own look is set in the same editor, on all screens and per screen, and has an effect on a grid and a slider
+only (a list is plain rows). The editor shows a setting only where it has an effect:
 
 | Setting | What it does | Until set |
 |---|---|---|
@@ -150,11 +151,38 @@ slider only (a list is plain rows). The editor shows a setting only where it has
 | **Shadow** | Any CSS box shadow, `0 4px 12px rgb(0 0 0 / 0.15)`, 200 characters at most | None |
 | **Shadow on hover** | The shadow while the pointer is over the card or it holds the keyboard focus, eased in, 200 characters at most | No change |
 
-A tab's own value wins over the module's, and a value set for **Tablet** or **Mobile** wins over the one for every
-screen on that screen. **Show as** is the same on every screen, since the page is built with it. **Columns** and
-**Cards per view** do not pass from a wider screen to a narrower one: until set there, a tablet shows 2 and a
-phone 1. The look is written once in the page as rules for each tab (`data-look="<module>-<tab>"` on its cards), so a
-tab read later and a card drawn again for a variant find their rules waiting.
+A tab's own value wins over the module's, and a value set for a screen of the list wins over the one for all screens
+on that screen. **Show as** is the same on every screen, since the page is built with it. The look is written once in
+the page as rules for each tab (`data-look="<module>-<tab>"` on its cards), so a tab read later and a card drawn again
+for a variant find their rules waiting.
+
+### The screens
+
+**Screens**, first on the **Advanced** tab, is the list of the screens that can have card settings of their own,
+besides **All screens**. Each has a button in the card settings, on the **Style** tab and in every tab. A module whose
+list was never changed has two: **Tablet** (**Up to** 1023) and **Mobile** (**Up to** 767). There can be six. Rows are
+added, removed and moved, and the card settings show a row's button as soon as it has a name and a width, before the
+module is saved.
+
+| Column | What it is |
+|---|---|
+| **Name** | What its button in the card settings says, 40 characters at most |
+| **Covers** | **Up to** covers the width and every narrower one. **From** covers the width and every wider one |
+| **Width (px)** | The width of the screen in pixels, from 240 to 3840 |
+
+**What a screen takes until it is set.** An **Up to** screen starts from the next wider **Up to** screen of the list,
+and the widest of them from **All screens**. A **From** screen starts from the next narrower **From** screen, and the
+narrowest of them from **All screens**. **Columns** and **Cards per view** are the exception on an **Up to** screen:
+until a number is set there, it shows 2, or 1 when its width is under 768 px.
+
+**Changing the list.** A row that gets another name, width or **Covers** keeps what was set for it. A removed row takes
+with it everything that was set for it, on the **Style** tab and in every tab, when the module is saved. With no rows in
+the list, every width shows what **All screens** has, and what was set for the removed screens is gone.
+
+**What a save refuses.** The save names the row: "Screens, row 2: the name is missing.", "Screens, row 2: the width has
+to be from 240 to 3840 pixels.", "Screens, row 2: a row above it already has this width." (for two **Up to** rows or two
+**From** rows), and "Screens, row 3: the widest Up to screen ends at 1023 pixels, so a From screen starts at 1025 or
+wider.".
 
 ## What happens next
 
@@ -292,8 +320,20 @@ Every rule of `media/mod_alfa_catalog/css/catalog.css` sits under `:where(.mod-a
 its weight, so a template's CSS, or **Custom CSS** starting with `.mod-alfa-catalog-<module id>`, wins without
 `!important`. When a tab shows products, Alfa Commerce's shared storefront styles (the price, the stock line, the buy
 form and its quantity stepper) apply inside the module as they do on the shop's pages, through the class `alfa-app`
-on the root. The stylesheet reads these
-custom properties, which a template can set:
+on the root.
+
+What changes with the screens of the list is not in `catalog.css`: each module writes it in the page, in media queries
+made from its own list. The card and grid settings are written for a screen and the ones that follow it,
+`(max-width: ...)` for an **Up to** screen and `(min-width: ...)` for a **From** screen, and the rules that hide a
+slider's arrows and dots for the widths a screen has to itself. A slider names the screens where it has none in
+`data-no-arrows` and `data-no-dots`, by key: `desktop` for **All screens**, `tablet` and `mobile` for the two rows a new
+module has, `screen-` and eight characters for an added row. A key stays when its row gets another name or width. The
+rules that hide them read `:where(.mod-alfa-catalog-<module id>) .slider[data-no-arrows~="<key>"] > .arrow` and the same
+with `data-no-dots` and `.dots`, and they match a slider that holds cards of its module (`data-look="<module>-<tab>"`),
+so an override keeps `data-look` on the cards. A module with an empty list draws no arrows or dots where they are
+switched off, and needs no rule.
+
+The stylesheet reads these custom properties, which a template can set:
 
 | Custom property | Its value until set |
 |---|---|
@@ -324,3 +364,5 @@ out as [Where a text is shown without them](../services/shortcodes.md#where-a-te
 | The best sellers lag behind the sales | The ranking is kept for **Refresh the best-sellers ranking every** minutes |
 | A product's change shows later in the module than on the shop's pages | The module cache keeps the tab's records for its **Cache Time**; a stock movement is read at once, other changes when the time is over. Set **Caching** to **No caching** to read on every page |
 | A slider shows no arrows or dots | Every card fits on that screen, or the tab switched them off there |
+| A screen has no button in the card settings | Its row under **Screens** has no name or no width yet |
+| What was set for a screen is gone | Its row was removed from **Screens** and the module was saved. A row added again starts empty |
