@@ -211,7 +211,7 @@ location on a shop with several), and below it the variants, each with its SKU, 
 
 The window edits at most 100 cells, a variant's figure at one location each (`StockWindow::CELLS`): 100 variants on a
 shop with one location, 50 with two. Every change is a stock instruction the product's save hands to the stock ledger,
-as the product form's are, never a write of a stock column. A product another user holds checked out opens read only,
+as the product form's are, never a write of a stock column. A product another user has open opens read only,
 without **Save** and **Save & Close**. The stock is read with its state: a save made on stock that moved since, at any
 location, is refused whole, and nothing of it is kept.
 

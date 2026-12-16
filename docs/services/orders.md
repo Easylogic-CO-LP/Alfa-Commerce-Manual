@@ -29,6 +29,7 @@ parcels are on [Payments and shipments](./payments-and-shipments.md).
 | `OrderHistoryHelper` (`administrator/src/Helper/OrderHistoryHelper.php`) | Turns a stored History entry into the line staff read | Core's own |
 | `StockPolicy` (`administrator/src/Service/Order/StockPolicy.php`) | What an order status asks of the stock | Core's own. Described so that you can follow the stock events. |
 | `OrderEvidence` (`administrator/src/Service/Order/OrderEvidence.php`) | Why an order may not be deleted | Core's own. Described so that you know what is refused before your plugin is asked. See [Deleting an order, or cancelling it](#deleting-an-order-or-cancelling-it). |
+| `OrderDeleteCheck` (`administrator/src/Service/Order/OrderDeleteCheck.php`) | What the delete of the ticked orders would do, for the popup of the orders list | Core's own. It reads `OrderEvidence` and asks no plugin. |
 | `OrderMoneyLock`, `ShipmentBookingLock` (`administrator/src/Service/Order/`) | One capture at a time per order, one booking at a time per shipment | Their class comments address a payment plugin and a shipping plugin, and the comment of the shipping plugins' base class shows the booking lock. Nothing in Alfa Commerce calls them, so there is no shipped example. See [The two locks](#the-two-locks). |
 
 ## When it is used
@@ -474,6 +475,7 @@ the code:
 | `exactFromArrays(...)` | The same ten figures as exact decimal texts |
 | `getBreakdown(int $orderId, ?object $order = null): object` | The same from the database, plus `cart_rules` and the shipping cost before shipping rules (`shipping_gross_tax_incl`, `shipping_gross_tax_excl`) |
 | `getExactBreakdown(int $orderId, ?object $order = null): object` | The ten figures from the database, as exact decimal texts |
+| `getExactTotals(array $orderIds): array` | The totals of several orders, tax included, each an exact decimal text keyed by the order's id: the `grand_total_tax_incl` of `getExactBreakdown()`, read with four queries however many orders there are |
 | `getOrderTotal(int $orderId, ?object $order = null): Money` | The total, tax included, in the order's currency, rounded once at the order's scale. An order that names no currency is refused with `OrderCurrencyException`. |
 | `getItemsTotal()`, `getShippingTotal()`, `getDiscountTotal()`, `getDiscountTotalExcl()` | One part each, as `Money` in the order's currency. `getShippingTotal()` is the shipping the order charges, after the shipping rules (the breakdown's `shipping_tax_incl`, the figure the order's total and its documents use). The charge before the rules stays in `getBreakdown()` as `shipping_gross_tax_incl`. |
 | `activeShipments(array $shipments): array`, `activeShipmentsWhere($db, string $prefix = ''): string` | The parcels that count: all but cancelled and returned ones |
@@ -855,19 +857,42 @@ sent and no document. An order that is a record may still be put in the trash: i
 
 ### To delete an order
 
-1. In the orders list, tick the order and choose **Trash** under **Actions**. It needs the permission Orders: Change
-   State. An order with a dispute the bank has not decided stays out of the trash.
+1. In the orders list, tick the order and choose **Move to trash** under **Actions**. It needs the permission Orders:
+   Change State. An order with a dispute the bank has not decided stays out of the trash.
 2. Show the trash: in **Filter Options**, choose **Trashed orders**.
-3. Tick the order and press **Empty trash**. It needs the permission Orders: Delete.
+3. Tick the order and press **Delete Permanently**. It needs the permission Orders: Delete.
+4. A popup says what the delete will do. Press its red button.
 
-The order goes with its lines, its payments, its parcels and its History, and its stock goes back: what was set aside
-for it is free again, and what was taken for it returns to the shelf. It cannot be undone.
+The popup has, for the orders ticked:
 
-When one of the ticked orders may not be deleted, none of them is. The message names each such order and what keeps
-it, for example: "None of the selected orders were deleted. Order #1204 has document INV-000012, payment #88
-(Completed), shipment #31 (Shipped). An order with a document, a payment that was completed or is authorized, a refund
-that was completed or is still open, a chargeback, a dispute or a shipment that left the shop is kept on record, also
-when a status was changed later. Cancel these orders instead; the other selected orders can be deleted on their own."
+- **the question**, in its header, with how many orders will be deleted ("Delete 2 orders permanently?"), and under it
+  "This cannot be undone.";
+- **"Will be deleted: 2"**, the orders that go;
+- **"Cannot be deleted: 1"**, the orders that are kept, each with the records that keep it. An order that names no
+  currency is kept too, and the popup says so;
+- **what goes with an order.** Its products, payments, shipments, notes and history go, and its files can no longer be
+  downloaded. The details a guest gave go too, unless another order or a cart uses them. Its stock goes back: what was
+  taken for it returns, and what is reserved for it is released. The customer's account stays.
+
+Each order is shown with its number, its customer, its total, its date and its status. Each of the two lists names the
+first 10 of its orders and says how many more there are.
+
+The red button says how many orders it deletes ("Delete 2 orders permanently") and deletes those alone, so an order that
+is kept does not hold back the others. When none of them can be deleted, the header says so and there is only
+**Close**. When the server does not answer, nothing is deleted, and the popup says "The server did not say which of the
+selected records can be deleted. Try again."
+
+Each order is judged again when it is deleted, and its payment and shipping plugins are asked then, not by the popup. An
+order one of them refuses is left out, with the reason. When one of the orders became a record after the popup opened,
+none is deleted, and the message names it and what keeps it: "None of the selected orders were deleted. Order #1204 has
+document INV-000012, payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that was
+completed or is authorized, a refund that was completed or is still open, a chargeback, a dispute or a shipment that
+left the shop is kept on record, also when a status was changed later. Cancel these orders instead; the other selected
+orders can be deleted on their own."
+
+**To take an order out of the trash,** show the trash, tick the order and choose **Restore from the trash** under
+**Actions** (Orders: Change State). An order whose status keeps stock reserved stays in the trash when the product of
+one of its lines stopped tracking stock meanwhile, and the message says why.
 
 ### To cancel an order
 
@@ -880,8 +905,9 @@ payment plugin's own button.
 
 ### A payment or a parcel of the order
 
-A payment or a parcel is deleted from its own window, with the permission Orders: Edit. What makes the order a record
-stays on it there too, and the message says what stands in the way and what to do:
+A payment or a parcel is deleted from its own window, with the permission Orders: Edit. The window's **Delete** asks in
+a popup first; of a parcel it says that the products in it stay on the order and are then in no shipment. What makes the
+order a record stays on it there too, and the message says what stands in the way and what to do:
 
 | The row | Deleted from its order | Otherwise |
 |---|---|---|
@@ -901,6 +927,15 @@ A payment or a parcel also stays with the order it was recorded on: its window n
 rule. It answers `null`, or the refusal with every reason of every order in one sentence: `getMessage()` is escaped for
 the back office, `plain` is the text. It only reads. It carries no `@api` line: a plugin has no need to ask it, since
 core refuses such an order before the plugin is asked.
+
+`OrderEvidence::records(array $orderIds, bool $locked = false): iterable` reads the same rule for each order: the
+records that keep it, in words, keyed by the order's id. An order that nothing keeps is not in it.
+
+The popup of the orders list is the answer of `OrderDeleteCheck::answer(array $orderIds): array`: `deletable` (the ids
+the red button sends), `title`, `confirm` (the red button's words, `''` when no order can be deleted) and `html`. The
+list asks for it with the task `orders.deleteCheck`, a POST of `cid` with the form token, by a user with Orders: View
+and Orders: Delete. It writes nothing and asks no plugin. The layout of the popup's body is the administrator layout
+`order.delete_check`.
 
 A delete of orders runs in this order, from the list and over the REST API:
 
@@ -929,7 +964,8 @@ are core's own.
 | What you see | The cause |
 |---|---|
 | "This order cannot be deleted. Order #1204 has ..." | The order is a record. Cancel it. |
-| **Empty trash** deletes none of the ticked orders | One of them is a record, and the message names it. Leave it unticked and delete the others. |
+| The popup of **Delete Permanently** lists an order under "Cannot be deleted" | The order is a record, and the popup names what keeps it. Cancel it. The red button deletes the other orders. |
+| "None of the selected orders were deleted. ..." after the popup's red button | One of the orders became a record while the popup was open, and the message names it. Press **Delete Permanently** again: the popup now lists it among the orders that are kept. |
 | "Order #1204 was not deleted. Alfa Commerce asks the payment or shipping plugin ... before deleting one of its orders, and that plugin ..." | The plugin recorded on a payment or a parcel is disabled, missing or cannot start. Enable or reinstall it, then delete the order again. |
 | A payment or a parcel set to **Cancelled** still keeps its order | The payment had come in, or the parcel had left the shop, before. The History holds it. Cancel the order. |
 

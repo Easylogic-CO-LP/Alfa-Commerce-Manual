@@ -47,27 +47,53 @@ with **Shipping list** (**Limited to the chosen methods alone**, **Limited, with
 [Payment and shipping methods](./payments-and-shipments.md)) and **Fields**. The list sorts by **Featured** too.
 
 The toolbar: **New**; **Actions** with **Publish**, **Unpublish**, **Feature**, **Unfeature**, **Archive** and
-**Trash** (**Products: Change State**), **Restore to active catalogue** on the archived products (for a user with
-Joomla's `core.admin` on Alfa Commerce), **Batch** and **Check-in** (**Products: Edit**); **Empty trash** on the trashed
-products (**Products: Delete**); **Options**.
-
-**Edit locks.** Every list of Alfa Commerce locks its records as Joomla's Articles list does. A record open in its form
-is checked out to the staff member who opened it until the form is saved or closed, and the list shows a padlock with
-who holds it and since when; the Cart rules, Fields, Checkout fields and Checkout field groups lists show it too,
-and a checkout field and a checkout field group are locked while open in their form, as every other record is. The
-padlock releases the lock for a user with the list's Edit or Create permission when the lock is the user's own, and,
-when someone else holds it, only for a user who may use **System** > **Global Check-in**; to anyone else it is shown,
-not clickable. **Check-in** in the toolbar runs the same rule on the records ticked: a lock someone else holds stops it
-there with Joomla's sentence, the records before it released. Joomla's **System** > **Global Check-in** lists and
-releases the locks of every Alfa Commerce table that has them. Over the REST API the same Check-in is
-`POST v1/alfa/<list>/checkin`, by the same rule (see
-[Change status, Feature and Check-in](../api/overview.md#change-status-feature-and-check-in)).
+**Move to trash** (**Products: Change State**), **Restore to active catalogue** on the archived products (for a user
+with Joomla's `core.admin` on Alfa Commerce), **Batch** and **Unlock** (**Products: Edit**); **Delete Permanently** on
+the trashed products (**Products: Delete**); **Options**.
 
 **Batch** adds the categories and the manufacturers chosen to the checked products, removes them, or puts them in
 place of the ones the products have, and can set their main category; it sets the users or the user groups they are
 shown to, and gives or takes labels: **Labels to add**, placed with **Their card position**,
 **Their product page position** and **Their image corner**, and **Labels to remove**. See
 [Labels](./labels.md#a-products-labels).
+
+### In every list: edit locks, the trash and deleting
+
+**Edit locks.** Every list of Alfa Commerce locks its records as Joomla's Articles list does. A record open in its form
+is locked for the staff member who opened it until the form is saved or closed, and the list shows a padlock on its
+row; the Cart rules, Fields, Checkout fields and Checkout field groups lists show it too, and a checkout field and a
+checkout field group are locked while open in their form, as every other record is. The padlock's tip says **Unlock**
+to a user who may release the lock and **Locked** to anyone else, and under that who has the record open and since when.
+
+The padlock releases the lock for a user with the list's Edit or Create permission when the lock is the user's own, and,
+when someone else holds it, only for a user who may use **System** > **Global Check-in**; to anyone else it is shown,
+not clickable. **Unlock** under **Actions** is Joomla's Check-in. It runs the same rule on the records ticked: a lock
+someone else holds stops it there, the records before it released, with "Not unlocked: another user has a selected
+record open. Only that user, or one with access to Joomla's Global Check-in, can unlock it." Joomla's **System** >
+**Global Check-in** lists and releases the locks of every Alfa Commerce table that has them. Over the REST API the
+list's **Unlock** is `POST v1/alfa/<list>/checkin`, by the same rule (see
+[Change status, Feature and Check-in](../api/overview.md#change-status-feature-and-check-in)).
+
+**The trash.** **Move to trash** under **Actions** moves the records ticked to the trash, and the **Trashed** choice of
+the list's status filter shows them there, where **Publish** and **Unpublish** bring the ones ticked back. The trash of
+the orders has **Restore from the trash** in their place (see
+[Deleting an order, or cancelling it](./orders.md#deleting-an-order-or-cancelling-it)). **Delete Permanently**, shown in
+the trash to a user with the list's Delete permission, deletes the records ticked, not the whole trash.
+
+**What a delete asks.** Every Delete of a toolbar, in the lists and in the windows of an order and of a cart, asks first
+in the administrator's own popup, and nothing is deleted before its red button is pressed. The popup's header is the
+question and names what is deleted ("Delete the selected products permanently?"). Under it stand:
+
+- in a list, how many records are ticked ("Selected: 3");
+- what goes with them or stays, where something does. Of products it says: "Their variants, prices, texts, images and
+  files go with them, and the carts that hold them lose them. A product that was sold on an order is not deleted: it is
+  archived." (While **Complete Media Deletion** is off in the **Options**, the image files stay on the server.);
+- "This cannot be undone."
+
+**Cancel** is on the left, and the red button on the right carries the word of the button that was pressed. The orders'
+**Delete Permanently** says first which of the ticked orders can be deleted (see
+[To delete an order](./orders.md#to-delete-an-order)). Whatever a record's own rules refuse is refused after the red
+button, with the reason at the top of the list.
 
 ### The product form
 

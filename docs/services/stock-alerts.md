@@ -82,7 +82,8 @@ No second e-mail is written for a request that is **Not sent**. The [Background]
 screen says why its e-mail did not go and sends it again.
 
 The list is filtered by product and by status, and searched by e-mail address, product name or code. **Delete** removes
-the requests ticked. The **Logistics** tab of a product says how many requests wait for it ("Waiting: N requests") and
+the requests ticked, after a popup that asks: "Their e-mail addresses go with them, and no e-mail is sent for a request
+that waits." The **Logistics** tab of a product says how many requests wait for it ("Waiting: N requests") and
 opens the list on them.
 
 The list is shown to staff with the permission **Inventory Movements: View**; deleting needs **Stock Locations: Delete**.

@@ -237,6 +237,10 @@ slowly.
 A place that has places inside it, or is the last place a discount, a tax, a payment method or a shipping method
 names, is not deleted either (see [REST API](../api/overview.md)).
 
+**Delete Permanently** in the list's trash asks first, and its popup says what happens to the rest: "The discounts,
+taxes, payment methods and shipping methods that name them keep their other places. A price set for one of them stays
+and applies to no customer."
+
 ## When it is used
 
 - At the checkout: the country field offers the published countries and the published places inside them, each level

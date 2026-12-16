@@ -810,9 +810,9 @@ writes nothing. The list behind the window shows the product's new figure after 
 - A refused save, by either button, leaves the window open with the reason, and keeps the price rows as they were
   typed, for this product only.
 
-The window takes no check-out of its own, like the list's other quick edits. A product another user has open opens
-read only, every control disabled and without **Save** and **Save & Close**, under "This record is checked out by
-another user.", the name of that user and since when, and "Its prices are shown here and cannot be saved until it is
+The window takes no edit lock of its own, like the list's other quick edits. A product another user has open opens
+read only, every control disabled and without **Save** and **Save & Close**, under "This record is locked: another user
+has it open.", the name of that user and since when, and "Its prices are shown here and cannot be saved until it is
 closed." A save while the other user holds it is refused. The window reads the state of the product's own price rows
 when it opens (`PricesState`) and sends it with the save. When those rows were changed elsewhere since, nothing is
 saved: "Nothing was saved: this product's prices were changed elsewhere after this window opened. The window shows them

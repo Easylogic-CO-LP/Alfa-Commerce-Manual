@@ -73,7 +73,8 @@ cards and have a position on the product page, or the other way round. See
 - the ID.
 
 The list is searched by name and filtered by status and by **Offered as a filter**. Its toolbar has **New**,
-**Actions** (publish, unpublish, archive, trash, check in) and, in the trash, **Empty trash**.
+**Actions** (**Publish**, **Unpublish**, **Archive**, **Move to trash**, **Unlock**) and, in the trash,
+**Delete Permanently**, which [asks first](./products-admin.md#in-every-list-edit-locks-the-trash-and-deleting).
 
 A label's form has the **Name** at the top and one tab, **Label**, with its fields in three groups: **Look**, **Where
 it shows** and **By category**. Beside them stand whether the label is published, whether the filters offer it, its

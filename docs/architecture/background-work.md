@@ -569,7 +569,7 @@ of work, and a date range the time of creation. Each list's first option names i
 | Button | What it does |
 |---|---|
 | **Run pending** | A split button. Its main part runs everything pending (below). Its list offers each kind on its own: **Run pending jobs** (the tasks a save left, and the tries whose wait is over), **Apply outstanding stock movements**, **Update catalog prices** (the list prices that wait to be prepared), then any other tool registered for this screen, and after a divider **Clean up completed jobs**, which asks first: "Delete the completed jobs that are old enough? Failed and held work stays, and the last run of each shop-wide job is kept." Each shows its progress and its result under the toolbar. |
-| **Delete** | Deletes the finished entries checked. Only a finished row has a box to check; anything running, waiting or needing attention is kept, and the message says how many were kept. |
+| **Delete** | Deletes the finished entries checked, after a popup that asks and says how many are checked. Only a finished row has a box to check; anything running, waiting or needing attention is kept, and the message says how many were kept. |
 | **Outgoing notifications** | Opens the screen of the outgoing notifications (below), with this page as its way back |
 
 While a tool has something waiting for it, a notice above the list says so, in the words of its Tools card: tasks
@@ -633,7 +633,7 @@ the Webhooks list, and its **Webhooks** button leads to the Webhooks list. It ne
 - **Each row** says when the change was taken ("Taken on ..."), when it was last sent and how long that took ("Last
   sent ..., in 120 ms."), and folds "What was sent", the change as it was told. A change given up, or one that waits
   out a backoff, offers **Try again now**: a change given up goes back in the queue, a waiting one is due at once.
-- **Delete** removes the finished entries checked.
+- **Delete** removes the finished entries checked, after a popup that asks.
 
 What a change holds, how a receiver answers and how the retries go are on
 [Outgoing notifications](../api/notifications.md).

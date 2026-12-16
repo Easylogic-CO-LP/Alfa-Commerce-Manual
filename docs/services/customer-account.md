@@ -199,8 +199,8 @@ same path (see [Privacy](./privacy.md)); it leaves the account in place, which J
 - the record of the one-time action keys the account has used (`#__alfa_action_once`), and the keys its REST API
   writes were made with (`#__alfa_api_keys`);
 - the account's place among the staff who receive an order status's e-mail (`#__alfa_orderstatus_recipients`);
-- the account's open edit locks: a record it had open for editing is released, as by **Check-in**, so other staff can
-  edit it.
+- the account's open edit locks: a record it had open for editing is released, as by a list's **Unlock**, so other staff
+  can edit it.
 
 **What stays:**
 

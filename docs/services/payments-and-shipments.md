@@ -393,9 +393,9 @@ are some, the **Shipping Methods** list changes nothing yet and says, as a warni
 what you chose out of the published shipping methods would leave 3 products with no published shipping method on their
 shipping lists, so they could not be shipped until one of their methods is published again or they are given another.
 Their lists stay as they are.", with **Show these products** and the button that sends the same change again,
-confirmed: **Unpublish anyway**, **Archive anyway** or **Trash anyway**. The confirmed change is made, and nothing
-about the products is said after it. Here **Show these products** opens the **Products** list filtered to the chosen
-methods that are published, with **Limited, with no published method besides the chosen ones**, in every state. A
+confirmed: **Unpublish anyway**, **Archive anyway** or **Move to trash anyway**. The confirmed change is made, and
+nothing about the products is said after it. Here **Show these products** opens the **Products** list filtered to the
+chosen methods that are published, with **Limited, with no published method besides the chosen ones**, in every state. A
 method that is not published is not counted: archiving or trashing it is never held.
 
 **The method's edit screen** says it before the save. For a published method whose products' lists keep no other
@@ -442,7 +442,7 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 | "Payment #88 was not deleted: it has no status ...", "... Alfa Commerce does not know its status ..." or "... it has no type ..." | It cannot be told whether money moved. When it did not, set the payment or refund to **Cancelled**, then delete it. One with no type: choose its type and save it first. |
 | The checkout offers no shipping method for a product | Its own list, or its variant's, names only unpublished methods, or the cart's lines share no method. The checkout names the products; the **Products** list's filter **Limited, with no published method** finds them. |
 | A shipping method cannot be deleted | An order or a parcel names it, a payment method is offered with it, or a product ships with it alone. Unpublish it instead, or give the products another method. |
-| Unpublishing, archiving or trashing a shipping method changes nothing and shows a warning | Products' lists would keep no published method. Give the products another method first, or press **Unpublish anyway** (**Archive anyway**, **Trash anyway**). |
+| Unpublishing, archiving or trashing a shipping method changes nothing and shows a warning | Products' lists would keep no published method. Give the products another method first, or press **Unpublish anyway** (**Archive anyway**, **Move to trash anyway**). |
 | Saving a shipping method answers "Nothing was saved yet" | Products came to name the method after its edit screen was opened. The screen shows the warning under **Status**: save again to go ahead. |
 
 ## Not documented yet
