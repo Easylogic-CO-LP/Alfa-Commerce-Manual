@@ -242,4 +242,5 @@ Add each one when you use its sample.
 
 Install the plugin, enable it, and type an id in its options. Open Components, Alfa Commerce, Manufacturers: the
 column is there, after the item count. Deleting is a two-step action on this list: move a kept row to the trash,
-set the Status filter to Trashed, check the row and press **Empty Trash**. The message appears and the row stays.
+set the Status filter to Trashed, check the row, press **Delete Permanently** and then the red button of the popup that
+asks. The message appears and the row stays.

@@ -280,6 +280,9 @@ sequenceDiagram
     Alfa->>Staff: Shows the result
 ```
 
+The popup in which Alfa asks staff before a delete comes before all of this. No plugin is asked while it is open, the
+popup of the orders list included: yours is asked when its red button has been pressed.
+
 ## What can go wrong
 
 What happens when your handler throws an error depends on the event.
@@ -376,6 +379,7 @@ Some things are the same on every administrator screen of Alfa Commerce, and a p
 | The action frame | A link marked `data-action-frame-link` opens in a window over the page instead of leaving it, titled by its `data-frame-title`. `data-frame-height` sets the window's height (72 % of the screen's height unless given), and `data-frame-plain` shows the page as it is (a storefront page). A page left in the window by an earlier opening stays hidden until the new one has arrived, and closing the window empties it. When the page in it is an edit form (`layout=edit`) or the Options, and it goes elsewhere (it was saved or closed), the window closes by itself. | Mark a link of yours with the same attributes. The script is the web asset `com_alfa.actions` (`Alfa.openActionFrame(url, title, fields, opts)`): the Dashboard, the orders and items lists, and the order, item and discount edit screens load it; on another screen, load it with `useScript('com_alfa.actions')`. |
 | A list's filters | Each filter's first option has an empty value and names the filter ("- Select Status -", "- Kind of work -"). | Do the same for a filter you add (see [onAlfaAdminListFilters](./admin-screen-events.md#onalfaadminlistfilters)). |
 | A list's page | A new search, or a filter changed, opens the list on its first page: a search typed on page 3 shows the first page of what it finds. A change of the order or of the number of rows a page shows keeps the page, as Joomla keeps it. The lists of the admin panels and the list of **Media maintenance** do the same. | Nothing: a filter you add is one of the list's filters, and changing it opens the first page too. |
+| A list's buttons | The **Actions** menu and the red Delete have the same words and icons in every list (**Move to trash**, **Unlock**, **Delete Permanently**), and every Delete of a toolbar asks in the administrator's own popup first. | Nothing on Alfa's own lists. For buttons of your own, see [The buttons of a list and the popup](#the-buttons-of-a-list-and-the-popup). |
 | Tables | A table stands in a box that scrolls sideways, so no list makes the page wider than its window. | Give a table of yours the same box (see [Tables and widths](#tables-and-widths)). |
 
 ### Tables and widths
@@ -409,6 +413,47 @@ panel, a tab or a slot the same way:
 - **A column you add to one of Alfa's lists** needs nothing: its cells are in a table that has its box.
 - **A template's override of a list** that has neither the box nor the class goes on working. It is drawn as it is
   written, so its table scrolls in a box only once you add the two to it.
+
+### The buttons of a list and the popup
+
+The lists of Alfa Commerce draw these buttons with a few classes of their own, under
+`Alfa\Component\Alfa\Administrator`. They are core's own and carry no `@api` line. A panel needs none of them: its
+toolbar, [PanelToolbar](./admin-panels.md#the-toolbar), draws the same Delete.
+
+| Call | What it does |
+|---|---|
+| `Toolbar\ListActions::moveToTrash(Toolbar $menu, string $task): ToolbarButton` | **Move to trash**, in the **Actions** menu of a list |
+| `Toolbar\ListActions::restoreFromTrash(Toolbar $menu, string $task): ToolbarButton` | **Restore from the trash**, for a list without Publish and Unpublish, as the orders' is |
+| `Toolbar\ListActions::unlock(Toolbar $menu, string $task): ToolbarButton` | **Unlock**, Joomla's Check-in. Its task is the controller's `checkin`. |
+| `Toolbar\DeleteButton::add(Toolbar $toolbar, string $task, string $asks, string $says = '', bool $ofList = true, string $text = 'JTOOLBAR_DELETE'): ToolbarButton` | A red Delete that asks first. `$asks` is the question and `$says` what goes with the records or stays, both language keys. `$ofList` says whether it deletes the ticked rows of a list: it then waits for a tick, and the popup says how many are ticked. `$text` is the word on it. |
+| `Toolbar\DeleteButton::fromTrash(Toolbar $toolbar, string $task, string $asks, string $says = ''): ToolbarButton` | The same for the trash of a list, with the words **Delete Permanently** |
+| `Toolbar\DeleteButton::checked(Toolbar $toolbar, string $task, string $check): ToolbarButton` | **Delete Permanently** that asks the server first. The press posts the ticked `cid` with the form token to the address `$check`, and the popup is its answer, a Joomla JSON answer whose `data` holds `deletable` (the ids that can be deleted), `title`, `confirm` and `html`. The red button sends the rows in `deletable` alone; with none there, there is no red button. When the address refuses or does not answer, nothing is deleted and the popup says so. |
+| `Button\RowLock::icon(int $index, object $row, string $list, User $user): string` | The padlock of a row, with **Unlock** or **Locked** in its tip. `$row` holds `checked_out`, `checked_out_time` and `uEditor`; `$list` names the controller and the permissions (`labels`). |
+| `Controller\Traits\UnlocksRows` | The task `checkin` of a list's controller, with a refusal in the words of the button ("Not unlocked: ...") |
+
+None of them asks for a permission: the list decides whether a button is shown. The Delete carries no task of its own,
+its popup posts it, so with no script running it does nothing. A template's override of a list that still draws the
+lock with Joomla's `jgrid.checkedout` goes on working, with Joomla's words.
+
+**The popup.** The web asset `com_alfa.dialogs` (`useScript('com_alfa.dialogs')`) gives a script the same popup, in
+place of the browser's own boxes:
+
+| Call | Answers |
+|---|---|
+| `Alfa.confirm(message, options)` | A promise: `true` when the red button was pressed, else `false` |
+| `Alfa.alert(message, options)` | A promise, once the popup is closed. It has one button, **Close**. |
+| `Alfa.prompt(message, options)` | A promise of what was typed, or `null` when it was cancelled. With `fields`, an object with each field's value under its key. |
+
+`message` is a text, or a list of texts, one paragraph each. The options, all of them optional:
+
+| Option | What it is |
+|---|---|
+| `title` | The header: "Please confirm" unless given, "Please note" for an alert |
+| `confirm`, `icon` | The red button's words, "Continue" unless given, and the class of its icon |
+| `list` | Texts listed under the message |
+| `html` | `true` when the message is markup. Escape what it holds. |
+| `width` | The popup's width, `600px` unless given |
+| `value`, `type`, `fields` | Of a prompt: the value it starts with, the type of its box, and, to ask more than one thing, a list of `{key, label}` |
 
 ## Where everything lands on the screen
 

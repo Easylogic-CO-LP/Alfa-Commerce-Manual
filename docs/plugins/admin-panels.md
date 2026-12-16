@@ -356,7 +356,8 @@ The screen name is open. `list` and `edit` are what Alfa's own buttons use. Your
 
 ### onAlfaPanelDelete
 
-- **When it fires.** When Delete is pressed on the list, after the form token and the menu entry are checked.
+- **When it fires.** When the red button of the list's Delete popup is pressed, after the form token and the menu entry
+  are checked.
 - **Who receives it.** The owner of the panel.
 - **What you are given.** `getIds()` (the ids of the checked rows), `getInput()` and `getIdentity()`.
 - **What you are expected to do.** Delete those rows from your table, with your own rules, then answer with
@@ -475,11 +476,25 @@ ones you do not want.
 |---|---|---|
 | `addNew($verb = 'add')` | New | `panel.add`, which opens the edit screen |
 | `edit($verb = 'edit')` | Edit (needs a checked row) | `panel.edit` |
-| `delete($verb = 'delete', $message = 'JGLOBAL_CONFIRM_DELETE')` | Delete, with a question first | `panel.delete`, then `onAlfaPanelDelete` |
+| `delete($verb = 'delete', $message = '')` | Delete (needs a checked row), which asks first | `panel.delete`, then `onAlfaPanelDelete` |
 | `publish()`, `unpublish()` | Joomla's Publish and Unpublish buttons (need a checked row) | `onAlfaPanelTask` |
 | `custom($verb, $icon, $label, $listCheck = false)` | A button of your own. With `$listCheck = true` it needs a checked row. | `onAlfaPanelTask` |
 | `link($label, $url, $icon = '')` | A link. Only for going somewhere, never for changing data. | The address |
 | `joomla()` | Joomla's own toolbar object | For anything the methods above do not cover |
+
+**Delete asks in the administrator's own popup,** the one Alfa draws by itself and the one you add with `delete()`:
+"Delete the selected entries permanently?", how many rows are checked, and "This cannot be undone." Its red button posts
+the task, so your handler runs only after it. `$message` is a language key of yours, shown between the two: what goes
+with the rows, or what stays. To give the list's Delete such a sentence, remove Alfa's and add your own:
+
+```php
+$event->getToolbar()
+    ->suppressNative(PanelToolbar::NATIVE_DELETE)
+    ->delete(message: 'PLG_ALFA_STORENOTES_DELETE_SAYS');
+```
+
+The popup reads how many rows are checked from the hidden `boxchecked` field of your `adminForm`, the one Joomla's
+lists have.
 
 Icon names are **bare**: `'loop'`, `'undo'`, `'trash'`. Alfa puts `icon-` before them. Passing `'icon-trash'` gives
 `icon-icon-trash` and no picture.

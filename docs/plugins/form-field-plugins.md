@@ -268,7 +268,7 @@ keeps its column.
 |---|---|
 | Save a new field | Saves the field, then adds a column of the `sql_type` your settings name |
 | Rename a field | Saves the field, then renames the column. A rename is refused while a status e-mail (`{field_<field_name>}`, in any language) names the field; the refusal lists each e-mail, and staff take the field out of them, rename it, then name it there again. A condition names a field by its number, so a rename leaves every condition as it was. |
-| Delete a field | Deletes the field. The column is dropped only when no placed order holds a value in it. Otherwise the column stays, so that old orders keep their data. |
+| Delete a field | Asks in a popup first: "The values customers entered in them go with them and cannot be recovered. A field that a placed order holds a value of keeps its values in the database: it is removed from the forms only." Then deletes the field. The column is dropped, with every value in it, only when no placed order holds a value in it. Otherwise the column stays with its values, and a message names it. |
 
 The column is added only after the field itself is saved, because a column change cannot be undone.
 
