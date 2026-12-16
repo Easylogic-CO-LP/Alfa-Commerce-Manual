@@ -515,6 +515,12 @@ without, whose form gives no default, is refused with 422 at its name, and sever
 
 A `PATCH` keeps what is stored.
 
+**A record is locked while its `PATCH` runs**, as an edit screen locks the one it opens, and the lock is given back
+however the `PATCH` ends: saved, refused or failed. A record the API's account has open on an edit screen keeps that
+lock, and one another account has open is not changed: the `PATCH` answers 400, and the lock stays with its user. When
+the record cannot be given back, the answer stays as it is, the reason is in the log, and **Unlock**
+([Change status, Feature and Check-in](#change-status-feature-and-check-in)) releases the record.
+
 **Lists of related records are kept unless you send them.** Leave out `categories`, `manufacturers`, `places`,
 `users`, `usergroups`, `taxes`, `items`, `excluded_items`, `excluded_categories`, `prices`, `related`, `sections`,
 `groups`, `allowedUsers` or `allowedUserGroups` and they stay as they were. Send `[]` to empty one. An item field's
@@ -740,13 +746,14 @@ without its `amount`, at `/amount`). A field inside another is named with its pl
 `/translations/en_gb/alias`.
 
 A save that is refused for another reason answers 400. A plugin that refuses with Alfa Commerce's own event is answered
-with its words, at most three refusals, one to a line. An order's create in a status it may not start in, and a plugin
-that refuses with Joomla's event, read "Save failed with the following error: " and the reason. A delete, a list's Batch
+with its words, at most three refusals, one to a line. A plugin that refuses with Joomla's event reads "Save failed
+with the following error: " and the reason, or, when it gave none, "The action was not done: a plugin refused it and gave
+no reason.". A delete, a list's Batch
 and its check-in that the record's rules refuse answer 409 with the sentence the screen shows, a delete's ending
 "Nothing was deleted.". This holds for every resource.
 A delete that plugins refuse answers 409 with the words of every plugin that refused, each once, and, when a plugin gave
 none, with "The action was not done: a plugin refused it and gave no reason.". An order's delete names the order and the
-payment or shipping plugin too (see [Orders](./orders.md)).
+payment or shipping plugin too, also when that plugin could not be asked (see [Orders](./orders.md)).
 
 **A failure is not a refusal.** A refusal is the shop's answer to the request: it says why, with a 4xx. When the work
 itself fails, as when the database stops it or a plugin throws an error, the answer is 500 with a plain sentence, and

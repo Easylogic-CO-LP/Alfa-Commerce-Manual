@@ -454,7 +454,8 @@ Example Pay refused: " and the reason, or "... refused and gave no reason.", and
 sentence.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
-deleted and staff are told which plugin to restore. An error you throw ends the whole delete, and none of its orders is
+deleted and staff are told which plugin to restore, or, when the plugin's **Access** is a view level their account does
+not hold, to give it one it holds. An error you throw ends the whole delete, and none of its orders is
 deleted: staff and the REST API (500) read "Could not delete the order. No changes were made.", and the error's text is
 in the orders log.
 

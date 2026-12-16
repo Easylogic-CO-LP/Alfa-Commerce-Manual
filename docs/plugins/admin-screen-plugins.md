@@ -296,10 +296,13 @@ To refuse on purpose, do not throw: call `addError()` in `onAlfaAdminValidate` o
 lets the other plugins have their say too. Over the REST API a save answers 400 and a `DELETE` 409, with your words.
 When several plugins refuse, a save shows up to three of their messages, and a delete every reason, each once.
 
-A listener of Joomla's own `onContentBeforeChangeState` or `onContentBeforeDelete` refuses by answering `false`, and
-nothing is changed or deleted. When it gives no reason, the list says "The action was not done: a plugin refused it and
-gave no reason.", and a delete or a change of state over the REST API answers 409 with the same sentence. To say why a
-delete is refused, call `addError()` in `onAlfaAdminBeforeDelete`.
+A listener of Joomla's own `onContentBeforeSave`, `onContentBeforeChangeState` or `onContentBeforeDelete` refuses by
+answering `false`, and nothing is saved, changed or deleted. When it gives no reason, staff read "The action was not
+done: a plugin refused it and gave no reason.", in the list and, for a save, on the edit screen after "Save failed with
+the following error: ". Over the REST API a save answers 400 with the two together, and a delete or a change of state
+409 with the first. To say why a save is refused, set the error of the record the event gives
+(`$event->getItem()->setError()`) or queue a message before you answer. To say why a delete is refused, call
+`addError()` in `onAlfaAdminBeforeDelete`.
 
 :::warning Two pieces of your code run later, without this protection
 The function you hand to `setData()` and the layout file you name with `setLayout()` run while the page is being

@@ -518,7 +518,9 @@ route: a `DELETE` names one order and is answered by the same rules.
 An order that names no currency is never deleted either, whether it is in the trash or not: 409 with the reason. From
 the trash, an order is refused with 409 when its payment or shipping plugin refuses, the answer naming the order and the
 plugin with the plugin's reason ("Order #1204 was not deleted. The plugin Example Pay refused: ...", or "... refused and
-gave no reason."), when that plugin cannot be asked, and when a payment or a parcel of it changed meanwhile: "Nothing
+gave no reason."). So it is when that plugin cannot be asked: it is disabled, missing or cannot start, or its **Access**
+(Extensions, Plugins) is a view level the API's account does not hold. The answer names the order and the plugin, and
+says what to change. It is refused too when a payment or a parcel of it changed meanwhile: "Nothing
 was deleted: a payment or shipment changed while the delete was running. Check the order and try again.". A delete that
 failed, a plugin that throws an error while it is asked included, answers 500, "Could not delete the order. No changes
 were made.", and deletes nothing; its reason is in the orders log. With the order go its lines, payments, parcels and
