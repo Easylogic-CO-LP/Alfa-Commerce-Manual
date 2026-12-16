@@ -211,8 +211,8 @@ An alias may be a number too, as that of a product called 501. A part of an addr
 
 When a record with no alias has the number that another one uses as its alias at the same place (in the same category,
 or a product below it; at the top, any product; among the manufacturers, another manufacturer), the address is the
-other's. A category is looked for before a product, so the address of a product with no alias opens the category that
-has its number, where there is one. Give such a record an alias.
+other's. Where a category with no alias and a product with none have the same number at one place, the address is the
+category's. Give such a record an alias.
 
 Two categories under different parents may have one alias. The address at the top opens the one at the top, and the
 other opens under its parent.
@@ -447,7 +447,7 @@ that owns it was removed. A plugin builds such a text with `NotificationText`
 | An exception says a language table "is not changed inside an open transaction" | A table or column was missing and a transaction was open. Call `ensureLangSchemaForData()` before you open it |
 | A save is refused with a message about an alias | The typed alias, or the alias the record falls back to, is already another record's address in that language. Type another alias, or clear the field to let Alfa generate one |
 | A link has a number where the name of a product, a category or a manufacturer is expected | The record has no alias in that language, nor in the default one (see [Aliases](#aliases)). Give it a name with a letter in it, or type an alias |
-| The link of a product, a category or a manufacturer opens another one | It has no alias, and its number is the alias of the one that opens, or, for a product, the number of a category (see [Aliases](#aliases)). Give it an alias |
+| The link of a product, a category or a manufacturer opens another one | It has no alias, and its number is the alias of the one that opens, or, for a product, the number of a category at the same place that has no alias either (see [Aliases](#aliases)). Give it an alias |
 | Text shows in another language than expected | The reader's language has no text for that field, so the default content language is shown. Translate it, or run **Backfill empty translations** |
 | A description or a section's text is missing on the storefront in one language, while the administrator shows it in the default language | **When a translation is missing in a text** is set to **Leave it empty**, and that text has no translation in that language. Translate it, or choose **Show the default language's text** |
 | A key such as `note_en_gb` posted with a save is not stored | The component's forms do not translate that field for that table, so the save writes it nowhere. Declare the field in the form with `multilingual_table` and `multilingual_pk` |
