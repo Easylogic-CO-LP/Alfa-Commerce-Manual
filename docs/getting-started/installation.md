@@ -300,8 +300,9 @@ What else an update does:
   created over the REST API with its names alone was stored before 3.0.0, is given one made from its name in that
   language, unique as a save makes it. A stored alias is never changed, and a second run finds nothing to do. The
   update page says how many it filled, for example "Alfa Commerce 3.0.0: 12 products and 3 categories had no web
-  address; each now has one made from its name.", and nothing when there were none. A failure is a warning, never a
-  failed update: saving such a record with its name then gives it its address.
+  address; each now has one made from its name.", and nothing when there were none. A name with no letter or digit
+  makes no alias, and such a record keeps its number in its address. A failure is a warning, never a failed update:
+  saving the record with its name then gives it its address.
 - **Products of an unpublished category.** The new setting **Options** > **General** > **Catalog** > **Products of
   an unpublished category** is **Hidden** for a shop updated from 2.2, as for a new one: a product whose categories
   are all unpublished, or inside an unpublished category, is hidden from visitors from now on (see

@@ -199,6 +199,10 @@ The alias rule:
 A record answers in each language at its own alias, or at its default language alias when it has none in that
 language. Both count when Alfa looks for a clash.
 
+A product, a category or a manufacturer with neither is named in its links by its number (`/shop/tops/6`), and that
+address opens it, its subcategories' and its products' addresses under it too. A record has no alias in a language when
+its name there has no letter or digit to make one from, and when it has no name there.
+
 Where an alias must be unique is set in `administrator/src/Helper/MultilingualAliasConfig.php`:
 
 | Table | Unique within |
@@ -428,6 +432,7 @@ that owns it was removed. A plugin builds such a text with `NotificationText`
 |---|---|
 | An exception says a language table "is not changed inside an open transaction" | A table or column was missing and a transaction was open. Call `ensureLangSchemaForData()` before you open it |
 | A save is refused with a message about an alias | The typed alias, or the alias the record falls back to, is already another record's address in that language. Type another alias, or clear the field to let Alfa generate one |
+| A link has a number where the name of a product, a category or a manufacturer is expected | The record has no alias in that language, nor in the default one (see [Aliases](#aliases)). Give it a name with a letter in it, or type an alias |
 | Text shows in another language than expected | The reader's language has no text for that field, so the default content language is shown. Translate it, or run **Backfill empty translations** |
 | A description or a section's text is missing on the storefront in one language, while the administrator shows it in the default language | **When a translation is missing in a text** is set to **Leave it empty**, and that text has no translation in that language. Translate it, or choose **Show the default language's text** |
 | A key such as `note_en_gb` posted with a save is not stored | The component's forms do not translate that field for that table, so the save writes it nowhere. Declare the field in the form with `multilingual_table` and `multilingual_pk` |

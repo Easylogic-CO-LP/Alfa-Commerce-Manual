@@ -94,7 +94,9 @@ It keeps these too, or a part stops working:
   script rewrites it after every change and re-read of the drawer, counting what `data-counter-mode` names (`items`
   or `quantity`);
 - `data-on-add` on the outer element: the setting **When an item is added**;
-- `data-module-id` on the outer element: which module asks, so a redraw keeps that module's own price settings;
+- `data-module-id` on the outer element: which module asks, so a redraw keeps that module's own price settings, while
+  the module is published, its **Start Publishing** and **Finish Publishing** included, and its **Access** admits the
+  visitor. Any other number, or none, gets the settings of the first cart module on the site's home page;
 - the classes `mod-alfa-cart` and the animation's (`zoomIn`, `fromTop`, `fromLeft` or `fromRight`) on the outer
   element, and `mod-alfa-cart-data` on the dialog: the stylesheet draws the drawer and its movement on them;
 - the class `alfa-app` on the outer element, first in the shipped layout (`alfa-app mod-alfa-cart`): the shop's shared
