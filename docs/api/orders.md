@@ -85,11 +85,11 @@ A create or a change that failed, as when the database stops it, is not refused:
 saved. Nothing was changed.", the reason in the orders log (`com_alfa_orders.php`).
 
 An order does not start in a status that requires payment, unless the status allows an unpaid exception (see
-[Order statuses](#order-statuses)), nor in one that is gone or not published. The answer is 400, says why and what to
-do, and nothing is created, also when the body carries a `payment`:
+[Order statuses](#order-statuses)), nor in one that is gone or not published. The answer is 422 at `/id_order_status`,
+says why and what to do, and nothing is created, also when the body carries a `payment`:
 
 ```json
-{"errors":[{"title":"Save failed with the following error: The order was not saved: the status \"Shipped\" requires payment, and an order that is being created has none yet. Choose another status, and change it once the payment is recorded.","code":400}]}
+{"errors":[{"title":"id_order_status: The order was not saved: the status \"Shipped\" requires payment, and an order that is being created has none yet. Choose another status, and change it once the payment is recorded. Nothing was saved.","code":422,"source":{"pointer":"/id_order_status"}}]}
 ```
 
 The status the order opens in sends its e-mail once the order is created, as a status change does: to the customer
@@ -601,8 +601,12 @@ it is after the change, so one answer shows the new totals. An order id that doe
 shipment, dispute or coupon of another order, answers 404. They do what the order screen does, with its rules, and ask the
 permission it asks: Orders: Edit, and for the status Orders: Change State with Orders: View.
 
-What the shop refuses answers 409 with the reason. A line whose write or removal failed answers 500, "The order could
-not be saved. Nothing was changed.", the reason in the orders log (`com_alfa_orders.php`).
+What the shop refuses answers 409 or 422 with the reason. What failed, as when the database does not take it, is not a
+refusal: a line, a payment, a settle, a refund, a parcel, a change of the status or a coupon that could not be written
+answers 500, "The order could not be saved. Nothing was changed.", and the reason is in the orders log
+(`com_alfa_orders.php`) or in the payments log (`alfa_payments.php`). A refund that was written, and whose payment could
+not be marked refunded after it, answers 500 with "This could not be finished, and part of it may have been done. The
+log says why. Check what stands before you try again.": read the order's payments before you send it again.
 
 | Method and address | What it does |
 |---|---|
@@ -798,7 +802,8 @@ state you believe the payment is in, and you are told when it is not:
 {"errors":[{"title":"Payment #1 is now Completed, not Pending as the request says.","code":409}]}
 ```
 
-Settling to the state the payment already has answers 200 and changes nothing. `refunded` is refused here (409).
+Settling to the state the payment already has answers 200 and changes nothing. `refunded` is refused here (409), and a
+`to_status` that is no payment status answers 422 at `/to_status`, with the list of them.
 
 After the payment above was settled, the order read: `payment_status` "partial", `payment_percentage` "50.25",
 `balance` 19.80, `total_paid_real` 20.00.
@@ -943,10 +948,11 @@ A line asked for more units than it still has to send is given what is left, and
 
 **Change a parcel.** `status`, `tracking_number`, `carrier`, `id_shipment_method`, `weight`, the charge fields,
 `items`. A parcel has no note: a `note` is refused with 422. For `items`: left out keeps the parcel's lines, `[]`
-empties the parcel, a list replaces them. The status `cancelled` cancels the parcel. A charge field the body leaves out
-is the parcel's own, judged with the entry mode and the rates the parcel froze; a parcel whose charge was split over
-several rates is split again as it was, by the items' value each part froze, and the cost or rate the body leaves out
-is worked out, not kept.
+empties the parcel, a list replaces them. The parcel and its lines are written together: when the lines cannot be
+written, a new parcel is not added, and a changed one keeps all it had. The status `cancelled` cancels the parcel. A
+charge field the body leaves out is the parcel's own, judged with the entry mode and the rates the parcel froze; a
+parcel whose charge was split over several rates is split again as it was, by the items' value each part froze, and the
+cost or rate the body leaves out is worked out, not kept.
 
 ```json
 {"status": "shipped", "tracking_number": "TRK-1002"}
@@ -1461,8 +1467,8 @@ asks more than Orders: Edit, such as a refund report form, which also asks the p
 with 403 to a caller without it.
 
 An error the plugin throws while it runs the action answers 500, "This could not be finished, and part of it may have
-been done. The log says why. Check what stands before you try again.". The payment provider or the carrier may have done
-its part already.
+been done. The log says why. Check what stands before you try again.", and so does an action that was not done because
+its payment or its parcel could not be written. The payment provider or the carrier may have done its part already.
 
 ## Order statuses
 

@@ -14644,7 +14644,7 @@
 										"orders"
 									]
 								},
-								"description": "Creates an order (source `api`) and answers 201 with it. The customer's details go in `alfa_form_fields` (the shop's checkout fields: name, email and country are required by the seeded fields, and on a fresh installation address, city and postcode too); `country` is a published place. An `id_order_status` that requires payment, is not published or is gone answers 400 with the reason and what to do, and nothing is created.",
+								"description": "Creates an order (source `api`) and answers 201 with it. The customer's details go in `alfa_form_fields` (the shop's checkout fields: name, email and country are required by the seeded fields, and on a fresh installation address, city and postcode too); `country` is a published place. An `id_order_status` that requires payment, is not published or is gone answers 422 at `/id_order_status` with the reason and what to do, and nothing is created.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"id_order_status\": {{initialStatusId}},\n  \"id_currency\": 47,\n  \"alfa_form_fields\": {\n    \"name\": \"API Collection Customer {{run}}\",\n    \"email\": \"api-collection-{{runLower}}@example.invalid\",\n    \"country\": {{countryId}},\n    \"address\": \"1 Example Street\",\n    \"city\": \"Larisa\",\n    \"postcode\": \"412 22\"\n  }\n}",
@@ -18515,7 +18515,7 @@
 										}
 									]
 								},
-								"description": "`POST v1/alfa/orders/:id/payments/:paymentId/settle` `{to_status, from_status?, transaction_id?, note?}`.\n\nMoves a payment to another transaction status exactly once (compare and set). `from_status` asks to be told when reality disagrees (409). Settling to the status it already has answers 200 and changes nothing; `refunded` is refused (409: use the refund verb). A refusal of the ledger answers 422 with its sentence.",
+								"description": "`POST v1/alfa/orders/:id/payments/:paymentId/settle` `{to_status, from_status?, transaction_id?, note?}`.\n\nMoves a payment to another transaction status exactly once (compare and set). `from_status` asks to be told when reality disagrees (409). Settling to the status it already has answers 200 and changes nothing; `refunded` is refused (409: use the refund verb), and a `to_status` that is no payment status answers 422 at `/to_status`. A refusal of the ledger answers 422 with its sentence, and a write that failed 500, its reason in the log.",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"to_status\": \"completed\",\n  \"from_status\": \"pending\"\n}",
