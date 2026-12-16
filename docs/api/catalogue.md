@@ -385,7 +385,7 @@ prices are written as sent. `prices_state` sent on a create, without `prices`, o
 [A product with its graph](./variants.md#a-product-with-its-graph). The read's `fields` and the item form's own lists
 (`combinations_default`, `deleted_combination_ids`, `deleted_option_value_ids`, `deleted_info_value_ids`,
 `info_values`, `item_downloads`) are not keys of the API: a create or change that carries one answers 422 naming it,
-and nothing is saved; the item is not checked out. The downloads have routes of their own ([Downloads](#downloads)).
+and nothing is saved; the item is not locked. The downloads have routes of their own ([Downloads](#downloads)).
 
 **The field order and Required.** A change also takes the product's field order and its **Required** choices, as its
 Variants tab posts them with the product's save:
@@ -1195,7 +1195,7 @@ The card's price, image, SKU and stock are those of the combination it shows eit
 
 **Related lists you can send:** `categories`. A field's values have routes of their own: see
 [Item field values](./variants.md#item-field-values). A create or change of the field that carries `values` or
-`deleted_value_ids` answers 422 naming them, and nothing is saved; the field is not checked out.
+`deleted_value_ids` answers 422 naming them, and nothing is saved; the field is not locked.
 
 **Delete.** Only an item field in the trash is deleted; any other answers 409 and nothing is deleted. Move it to the
 trash first (`PATCH` with `state` -2). Deleting an item field that items still use (their combinations, offered

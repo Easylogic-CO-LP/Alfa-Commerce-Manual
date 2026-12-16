@@ -898,10 +898,10 @@ says how many in `meta.warnings`, `{code, title}`:
 ```
 
 The back office asks before such a change; a `PATCH` over REST does not ask, and the answer says it. The list's
-**Unpublish**, **Archive** and **Trash** over REST, `POST v1/alfa/shipmentmethods/state`, ask as the back office does:
-a change that would leave products with no published method changes nothing and answers 409 with the count's
-sentence, then "Nothing was saved. Send the change again with force=1 to confirm."; the same request with `?force=1` in
-its address makes it. See [Payments and shipments](../services/payments-and-shipments.md).
+**Unpublish**, **Archive** and **Move to trash** over REST, `POST v1/alfa/shipmentmethods/state`, ask as the back
+office does: a change that would leave products with no published method changes nothing and answers 409 with the
+count's sentence, then "Nothing was saved. Send the change again with force=1 to confirm."; the same request with
+`?force=1` in its address makes it. See [Payments and shipments](../services/payments-and-shipments.md).
 
 **Delete and the products' shipping lists.** A product, or one of its variants, can ship with chosen methods only. A
 `DELETE` of a method no such list names deletes it, once it is in the trash. One that lists name beside other methods
@@ -985,6 +985,10 @@ field's form saves them:
 
 `role` is the shop's: a write leaves it as it is. The `name` and `email` fields are the shop's own: a write keeps their
 `type`, `field_name` and published state, so they cannot be moved to the trash or deleted.
+
+**Delete.** A form field is deleted only from the trash, and the values customers entered in it go with it. A field that
+a placed order holds a value of keeps its values in the database: it is removed from the forms only (see
+[Form field plugins](../plugins/form-field-plugins.md)).
 
 **Related lists you can send:** `users`, `usergroups`.
 

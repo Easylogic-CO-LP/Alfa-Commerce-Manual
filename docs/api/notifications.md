@@ -68,7 +68,8 @@ and sent when it is enabled again. A save that drops a topic discards the change
 with the reason "The consumer no longer takes this topic".
 
 Who may do what is set in **Options**, **Permissions**, **Webhooks**: View, Create, Edit (which covers the test and a
-new secret), Change State and Delete. Deleting a webhook deletes every change still waiting for it.
+new secret), Change State and Delete. Deleting a webhook deletes every change still waiting for it, and the popup of the
+list's **Delete** says so first.
 
 ### The secret
 

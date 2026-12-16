@@ -449,10 +449,11 @@ those of the check before it), `complete`, `stale` (an order changed after the c
 list answers from finished, null when none has; both times are UTC. A check is asked at once with
 [Check the reconciliation again](#check-the-reconciliation-again).
 
-`state` is the order's trash flag, not its status. The Orders list's **Trash** and **Restore** change it, over the API
-their route: `POST v1/alfa/orders/state` with `{"cid": [2], "state": -2}` moves order 2 to the trash, and `"state": 1`
-takes it out (see [Change status, Feature and Check-in](./overview.md#change-status-feature-and-check-in)). It needs
-Orders: Change State, as the list's buttons do. A `PATCH` that sends `state` is refused with 422:
+`state` is the order's trash flag, not its status. The Orders list's **Move to trash** and **Restore from the trash**
+change it, over the API their route: `POST v1/alfa/orders/state` with `{"cid": [2], "state": -2}` moves order 2 to the
+trash, and `"state": 1` takes it out (see
+[Change status, Feature and Check-in](./overview.md#change-status-feature-and-check-in)). It needs Orders: Change State,
+as the list's buttons do. A `PATCH` that sends `state` is refused with 422:
 
 ```json
 {"errors":[{"title":"state cannot be changed via PATCH; use POST v1/alfa/orders/state with {\"cid\": [<order id>], \"state\": -2} to move the order to the trash, or 1 to take it out, as the Orders list's Trash and Restore do. Nothing was saved.","code":422}]}
@@ -509,6 +510,8 @@ their status was changed afterwards (see
 
 Every other order is deleted from the trash only, as in the administrator: move it there first
 (`POST v1/alfa/orders/state` with `"state": -2`); an order that is not in the trash answers 409 and nothing is deleted.
+The popup the Orders list shows before a delete, with the orders that can be deleted and the ones that are kept, has no
+route: a `DELETE` names one order and is answered by the same rules.
 An order that names no currency, and an order whose payment or shipping plugin cannot be asked, are refused with 409
 and the reason too. With the order go its lines, payments, parcels and history, and its stock goes back.
 

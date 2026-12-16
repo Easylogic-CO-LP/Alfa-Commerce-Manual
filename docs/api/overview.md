@@ -113,7 +113,7 @@ The Webhooks folder sends its paused webhook one test, at an address on example.
 | Folder | What it holds |
 |---|---|
 | Catalogue (storefront) | The read-only view the shop shows a shopper: published items only, with their computed prices. |
-| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, the light list of stock and prices, and a product's copy, price preview, Batch and downloadable files. Each list's Change status, Feature and Check-in act on records the run made. |
+| Catalogue (back office) | The editable catalogue: items, categories, manufacturers, labels, sections and item fields, every row visible, the prices and stock of many units, the light list of stock and prices, and a product's copy, price preview, Batch and downloadable files. Each list's Change status, Feature and Unlock (`/checkin`) act on records the run made. |
 | Customers | Customer records, a customer's credit account and saved addresses, and the price settings of user groups. |
 | Commerce configuration | Currencies, taxes, discounts with their reach, cart rules, places, and the payment and shipping methods. |
 | Checkout & registration forms | The form fields and their groups. |
@@ -202,12 +202,12 @@ it. A batch asks the resource's **Edit** permission, names at most 1000 records,
 nothing written, or 409 with the sentence when the commands refuse the batch whole. The fields of each dialog are in
 [Batch](#batch).
 
-**Change status, Feature and Check-in.** A list's **Publish**, **Unpublish**, **Archive** and **Trash** (its Change
-status), its **Feature** and **Unfeature**, and its **Check-in** run over the API the same way, by the records ticked:
-`POST v1/alfa/<resource>/state`, `/featured` and `/checkin`. One class, `ApiListActions`, reads from the resource's
-record model which of these buttons its list has, and the webservices plugin registers the routes of those alone, so a
-list that gains a button gains its route. Each runs the model method the button runs, with the permission the button
-asks. See [Change status, Feature and Check-in](#change-status-feature-and-check-in).
+**Change status, Feature and Check-in.** A list's **Publish**, **Unpublish**, **Archive** and **Move to trash** (its
+Change status), its **Feature** and **Unfeature**, and its **Unlock** run over the API the same way, by the records
+ticked: `POST v1/alfa/<resource>/state`, `/featured` and `/checkin`. One class, `ApiListActions`, reads from the
+resource's record model which of these buttons its list has, and the webservices plugin registers the routes of those
+alone, so a list that gains a button gains its route. Each runs the model method the button runs, with the permission
+the button asks. See [Change status, Feature and Check-in](#change-status-feature-and-check-in).
 
 ## The routes at a glance
 
@@ -282,7 +282,7 @@ The other routes are single purpose:
 | The price check and the stock check | [Shop tools and health](./shop-tools.md#price-check) |
 | Media, extensions, the bell's notifications and the carts' purge | [Shop tools and health](./shop-tools.md#media) |
 | A list's Batch | [Batch](#batch) |
-| A list's Change status, Feature and Check-in | [Change status, Feature and Check-in](#change-status-feature-and-check-in) |
+| A list's Change status, Feature and Unlock (`/checkin`) | [Change status, Feature and Check-in](#change-status-feature-and-check-in) |
 | The Options' Permissions tab, read | [Permissions](#permissions) |
 | A checkout field's visibility in a section, as the list's chip sets it | [Change status, Feature and Check-in](#a-checkout-fields-visibility) |
 
@@ -623,9 +623,9 @@ method the button runs, with the permission the button asks:
 
 | Route | The list's buttons | Body | Permission |
 |---|---|---|---|
-| `POST v1/alfa/<resource>/state` | **Publish** 1, **Unpublish** 0, **Archive** 2, **Trash** -2, as the list offers them (`AdminModel::publish()`) | `{"cid": [12, 14], "state": 0}` | The list's Change State, for example "Items: Change State" (`alfa.items.edit.state`) |
+| `POST v1/alfa/<resource>/state` | **Publish** 1, **Unpublish** 0, **Archive** 2, **Move to trash** -2, as the list offers them (`AdminModel::publish()`) | `{"cid": [12, 14], "state": 0}` | The list's Change State, for example "Items: Change State" (`alfa.items.edit.state`) |
 | `POST v1/alfa/<resource>/featured` | **Feature** 1, **Unfeature** 0 (the model's `featured()`) | `{"cid": [12, 14], "featured": 1}` | The list's Change State |
-| `POST v1/alfa/<resource>/checkin` | **Check-in**: the edit locks left on the records released (`AlfaAdminModel::checkin()`); a record locked by someone else only for a user who may use Global Check-in, as on the list | `{"cid": [12, 14]}` | The list's Edit, for example "Items: Edit" (`alfa.items.edit`) |
+| `POST v1/alfa/<resource>/checkin` | **Unlock**: the edit locks left on the records released (`AlfaAdminModel::checkin()`); a record locked by someone else only for a user who may use Global Check-in, as on the list | `{"cid": [12, 14]}` | The list's Edit, for example "Items: Edit" (`alfa.items.edit`) |
 
 The lists and what each offers:
 
@@ -634,7 +634,7 @@ The lists and what each offers:
 | `items`, `categories`, `manufacturers` | 1, 0, 2, -2 | Yes | Yes |
 | `labels`, `pagesections`, `itemfields`, `currencies`, `taxes`, `discounts`, `places`, `paymentmethods`, `shipmentmethods`, `formfields`, `orderstatuses` | 1, 0, 2, -2 | No | Yes |
 | `cartrules`, `formfieldgroups` | 1, 0, -2 | No | Yes |
-| `orders` | -2 (**Trash**) and 1 (**Restore**) | No | Yes |
+| `orders` | -2 (**Move to trash**) and 1 (**Restore from the trash**) | No | Yes |
 | `locations`, `documenttypes`, `documentseries` | 1, 0 | No | No |
 | `webhooks` | 1 (**Enable**) and 0 (**Pause**) | No | No |
 
@@ -658,7 +658,7 @@ what the model said, as the list shows it after the button:
 ```
 
 A check-in answers 200 with `meta.checkin`, the records named and how many of them were locked and are released now,
-and `meta.message`, the list's sentence.
+and `meta.message`, which says that number ("2 items unlocked.", "No items unlocked.").
 
 Refused with 422 at its pointer, nothing changed:
 
@@ -670,7 +670,7 @@ Refused with 422 at its pointer, nothing changed:
 | `/cid/0` | Not an id ("send an id, a whole number above 0."), or no record of the list ("there is no record 99 to name here.") |
 
 A change the model refuses whole, or one that leaves every record it names as it was, answers 409 with the model's
-sentence, else "Nothing was changed."; a check-in of a record locked by someone else answers 409 with the list's
+sentence, else "Nothing was changed."; a check-in of a record locked by someone else answers 409 with Joomla's
 sentence. A key the body has and the route does not take is named in `meta.warnings` and left out.
 
 #### A checkout field's visibility
@@ -698,7 +698,7 @@ nothing is changed. It asks "Form Fields: Change State" (`alfa.formfields.edit.s
 | 406 | A core route asked without `Accept: application/vnd.api+json` (or `*/*`). A route an extension adds under `v1/alfa/ext/` takes that header, its own type, `*/*` and no header, and answers 406 to any other type. |
 | 404 | No such record, no such route, or a page past the end. Where Alfa Commerce knows what is missing, the 404 says so in its own sentence, as its `title`: a product field, an option, a field or its value, a combination that is no longer current, a download, a product the storefront hides, a dashboard tile, an extension the screen does not list, a webhook's change, a delivery change or a consumer that is gone. A 404 that has only "not found" to say (no record with that id, no task, no document) keeps Joomla's "Resource not found". |
 | 409 | A rule of the shop refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
-| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` in a `PATCH` (its Trash and Restore are `POST v1/alfa/orders/state`), a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
+| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` in a `PATCH` (its **Move to trash** and **Restore from the trash** are `POST v1/alfa/orders/state`), a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
 | 500 | A fault on the server. The server's log says what. |
 | 503 | The shop is being maintained (Clear everything), a PDF is asked for and the dompdf library, which ships with Alfa Commerce, or a library it needs, is missing or disabled, or the plugin that answers an address under `v1/alfa/ext/` cannot be loaded now (with `Retry-After`). The answer says so in words. |
 
@@ -723,7 +723,7 @@ to confirm."
 Where the record's own rules refuse a write as its screen does, with a message at the top of the screen, the answer
 carries that message: a save answers 400 "Save failed with the following error: " and the message (a currency whose
 `format_pattern` lacks `{number}` reads `Format pattern is required to contain '{number}'.`), and a delete, a list's
-Batch and its Check-in answer 409 with it, a delete's ending "Nothing was deleted.". This holds for every resource.
+Batch and its check-in answer 409 with it, a delete's ending "Nothing was deleted.". This holds for every resource.
 
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
@@ -761,11 +761,11 @@ Two more rules:
   {"errors":[{"title":"Only a record in the trash is deleted, as in the administrator: move it to the trash first (POST v1/alfa/items/state with {\"cid\": [12], \"state\": -2}), then delete it. Nothing was deleted.","code":409}]}
   ```
 
-  Move it to the trash first with the list's Trash, `POST v1/alfa/<resource>/state` with `"state": -2` (a `PATCH` with
-  `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed above are
-  given once the record is in the trash, except what makes an order a record (its documents, payments, refunds,
-  disputes and parcels) and its missing currency, which are named in any state. An id that names no record still
-  answers 404. Stock locations, customers and user groups have no trash step and are deleted in one call.
+  Move it to the trash first with the list's **Move to trash**, `POST v1/alfa/<resource>/state` with `"state": -2` (a
+  `PATCH` with `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed
+  above are given once the record is in the trash, except what makes an order a record (its documents, payments,
+  refunds, disputes and parcels) and its missing currency, which are named in any state. An id that names no record
+  still answers 404. Stock locations, customers and user groups have no trash step and are deleted in one call.
 - **A sold item answers 200.** The delete of an item that order lines were sold as answers 200 with the item as it
   now stands, `state` 2 (archived), and `meta.note` saying that it was archived instead of deleted. The item stays,
   for the orders that hold it. An item without order history is deleted and answered 204.
@@ -782,7 +782,7 @@ What is bounded is how much one request does:
 |---|---|---|
 | A page of a list read by `page[offset]` | 100 records | Served with 100, and `meta.warnings` says so (`page_limit`) |
 | A page of `stockprices`, of the flat list of variants (`v1/alfa/combinations`) and of the stock records (`v1/alfa/inventory/stock`), read by `page[after]` | 1 to 1,000 records | 400 |
-| The records one Batch, Change status, Feature or Check-in names | 1,000 | 422 at `/cid`, nothing changed |
+| The records one Batch, Change status, Feature or check-in names | 1,000 | 422 at `/cid`, nothing changed |
 | The units of one `PATCH v1/alfa/items/units` | 1 to 100 | 422, nothing written |
 | The matches one search of `v1/alfa/catalog/items` reads | 1,000 | The list is made from the first 1,000, and `meta.warnings` says so (`search_limit`) |
 | The work one `POST v1/alfa/tasks/:id/process` does on a job | 2 seconds | 202, with `Location` and `Retry-After: 5` |
