@@ -426,8 +426,8 @@ Event class: `AdminOrderDeleteEvent`. Optional. The base class allows the deleti
 records your plugin. Core answers first: an order with a payment that was completed or is authorized, a refund that was
 completed or is still open, a chargeback or a reversal, a dispute, a document or a parcel that left the shop is refused,
 and no plugin is asked (see
-[Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)). So the rows you are
-asked about are pending, failed or cancelled.
+[Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)). So is an order that is
+not in the trash. The rows you are asked about are pending, failed or cancelled.
 
 **Who receives it.** One plugin: the plugin recorded on the payment row.
 
@@ -443,8 +443,8 @@ asked about are pending, failed or cancelled.
 the order, for example while a pending payment may still complete there. You need no check for money: core made it. You
 may also tidy up at the provider here, but the delete can still be refused after your answer.
 
-**What happens next.** If no plugin refuses, the orders are locked, core asks its own question again, and the order is
-deleted. A payment completed after you were asked keeps the order.
+**What happens next.** If no plugin refuses, the orders are locked, core asks its own questions again, and the order is
+deleted. A payment completed after you were asked keeps the order, and so does a restore from the trash.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
 deleted and staff are told which plugin to restore.

@@ -29,7 +29,8 @@ parcels are on [Payments and shipments](./payments-and-shipments.md).
 | `OrderHistoryHelper` (`administrator/src/Helper/OrderHistoryHelper.php`) | Turns a stored History entry into the line staff read | Core's own |
 | `StockPolicy` (`administrator/src/Service/Order/StockPolicy.php`) | What an order status asks of the stock | Core's own. Described so that you can follow the stock events. |
 | `OrderEvidence` (`administrator/src/Service/Order/OrderEvidence.php`) | Why an order may not be deleted | Core's own. Described so that you know what is refused before your plugin is asked. See [Deleting an order, or cancelling it](#deleting-an-order-or-cancelling-it). |
-| `OrderDeleteCheck` (`administrator/src/Service/Order/OrderDeleteCheck.php`) | What the delete of the ticked orders would do, for the popup of the orders list | Core's own. It reads `OrderEvidence` and asks no plugin. |
+| `OrderTrash` (`administrator/src/Service/Order/OrderTrash.php`) | Whether an order is in the trash, the only place it is deleted from | Core's own |
+| `OrderDeleteCheck` (`administrator/src/Service/Order/OrderDeleteCheck.php`) | What the delete of the ticked orders would do, for the popup of the orders list | Core's own. It reads `OrderEvidence` and `OrderTrash`, and asks no plugin. |
 | `OrderMoneyLock`, `ShipmentBookingLock` (`administrator/src/Service/Order/`) | One capture at a time per order, one booking at a time per shipment | Their class comments address a payment plugin and a shipping plugin, and the comment of the shipping plugins' base class shows the booking lock. Nothing in Alfa Commerce calls them, so there is no shipped example. See [The two locks](#the-two-locks). |
 
 ## When it is used
@@ -869,7 +870,8 @@ The popup has, for the orders ticked:
   "This cannot be undone.";
 - **"Will be deleted: 2"**, the orders that go;
 - **"Cannot be deleted: 1"**, the orders that are kept, each with the records that keep it. An order that names no
-  currency is kept too, and the popup says so;
+  currency is kept too, and so is one that somebody restored from the trash after it was ticked ("Order #1204 is no
+  longer in the trash."): an order is deleted from the trash only;
 - **what goes with an order.** Its products, payments, shipments, notes and history go, and its files can no longer be
   downloaded. The details a guest gave go too, unless another order or a cart uses them. Its stock goes back: what was
   taken for it returns, and what is reserved for it is released. The customer's account stays.
@@ -887,8 +889,11 @@ order one of them refuses is left out, with the reason. When one of the orders b
 none is deleted, and the message names it and what keeps it: "None of the selected orders were deleted. Order #1204 has
 document INV-000012, payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that was
 completed or is authorized, a refund that was completed or is still open, a chargeback, a dispute or a shipment that
-left the shop is kept on record, also when a status was changed later. Cancel these orders instead; the other selected
-orders can be deleted on their own."
+left the shop is kept on record, also when a status was changed later. It can be cancelled, not deleted. The other
+selected orders can be deleted on their own."
+
+None is deleted either when somebody restored one of the orders from the trash after the popup opened, and the message
+names it: "None of the selected orders were deleted. Order #1204 is no longer in the trash."
 
 **To take an order out of the trash,** show the trash, tick the order and choose **Restore from the trash** under
 **Actions** (Orders: Change State). An order whose status keeps stock reserved stays in the trash when the product of
@@ -923,13 +928,18 @@ A payment or a parcel also stays with the order it was recorded on: its window n
 
 ### For developers
 
-`OrderEvidence::refusal(array $orderIds, int $selected = 1, bool $locked = false): ?DeleteRefusedException` is the one
-rule. It answers `null`, or the refusal with every reason of every order in one sentence: `getMessage()` is escaped for
-the back office, `plain` is the text. It only reads. It carries no `@api` line: a plugin has no need to ask it, since
-core refuses such an order before the plugin is asked.
+`OrderEvidence::refusal(array $orderIds, int $selected = 1, bool $locked = false): ?DeleteRefusedException` is the
+rule of the records. It answers `null`, or the refusal with every reason of every order in one sentence: `getMessage()`
+is escaped for the back office, `plain` is the text. It only reads. It carries no `@api` line: a plugin has no need to
+ask it, since core refuses such an order before the plugin is asked.
 
 `OrderEvidence::records(array $orderIds, bool $locked = false): iterable` reads the same rule for each order: the
 records that keep it, in words, keyed by the order's id. An order that nothing keeps is not in it.
+
+`OrderTrash::refusal(array $orderIds, int $selected = 1, bool $locked = false): ?DeleteRefusedException` is the other
+rule, that an order is deleted from the trash only. It answers `null`, or the refusal that names the orders outside the
+trash. `OrderTrash::outside(array $orderIds, bool $locked = false): array` gives the ids of those orders. Both only
+read, and both are core's own.
 
 The popup of the orders list is the answer of `OrderDeleteCheck::answer(array $orderIds): array`: `deletable` (the ids
 the red button sends), `title`, `confirm` (the red button's words, `''` when no order can be deleted) and `html`. The
@@ -941,16 +951,18 @@ A delete of orders runs in this order, from the list and over the REST API:
 
 1. The permission Orders: Delete.
 2. `OrderEvidence::refusal()`. An order that is a record is refused here, with the whole selection, and no plugin is
-   asked. An order that names no currency is refused next.
+   asked. An order that names no currency is refused next, and then, by `OrderTrash::refusal()`, one that is not in the
+   trash.
 3. `onAdminOrderDelete`, for each payment and each parcel of each order, at the plugin recorded on it (see
    [Payment plugins](../plugins/payment-plugin-events.md#onadminorderdelete) and
    [Shipping plugins](../plugins/shipment-plugin-events.md#onadminorderdelete)). An order a plugin refuses is left
    out, and the others go on.
 4. `onAlfaAdminBeforeDelete`, then Joomla's `onContentBeforeDelete` for each order. A refusal here stops the whole
    delete.
-5. The orders are locked, and `OrderEvidence::refusal()` is asked again, so that a payment completed meanwhile keeps
-   its order. A payment or a parcel written or changed since its plugin was asked stops the delete ("Nothing was
-   deleted: a payment or shipment changed while the delete was running. Check the order and try again.").
+5. The orders are locked, and `OrderEvidence::refusal()` and `OrderTrash::refusal()` are asked again, so that a payment
+   completed meanwhile keeps its order, and an order restored meanwhile is not deleted. A payment or a parcel written or
+   changed since its plugin was asked stops the delete ("Nothing was deleted: a payment or shipment changed while the
+   delete was running. Check the order and try again.").
 6. The stock goes back, the order's rows are removed, and the delete is committed.
 
 Two methods that each answered a part of the rule no longer exist: `OrderModel::ordersWithDocuments()` and
@@ -964,8 +976,8 @@ are core's own.
 | What you see | The cause |
 |---|---|
 | "This order cannot be deleted. Order #1204 has ..." | The order is a record. Cancel it. |
-| The popup of **Delete Permanently** lists an order under "Cannot be deleted" | The order is a record, and the popup names what keeps it. Cancel it. The red button deletes the other orders. |
-| "None of the selected orders were deleted. ..." after the popup's red button | One of the orders became a record while the popup was open, and the message names it. Press **Delete Permanently** again: the popup now lists it among the orders that are kept. |
+| The popup of **Delete Permanently** lists an order under "Cannot be deleted" | The order is a record, and the popup names what keeps it: cancel it. Or somebody restored it from the trash after it was ticked, and the popup says so. The red button deletes the other orders. |
+| "None of the selected orders were deleted. ..." after the popup's red button | One of the orders became a record while the popup was open, or somebody restored it from the trash, and the message names it. Tick the other orders and press **Delete Permanently** again. |
 | "Order #1204 was not deleted. Alfa Commerce asks the payment or shipping plugin ... before deleting one of its orders, and that plugin ..." | The plugin recorded on a payment or a parcel is disabled, missing or cannot start. Enable or reinstall it, then delete the order again. |
 | A payment or a parcel set to **Cancelled** still keeps its order | The payment had come in, or the parcel had left the shop, before. The History holds it. Cancel the order. |
 
