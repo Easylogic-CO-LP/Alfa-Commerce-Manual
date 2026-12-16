@@ -80,8 +80,9 @@ system takes, and hand the system the webhook's secret, which the shop makes and
 What the address must be and do:
 
 - **Reachable.** https, its host resolving to public addresses only (an IPv6 address that carries an IPv4 address is
-  refused), with a certificate the shop verifies against the host name. The shop connects through no proxy. A redirect
-  is never followed: the webhook is held, its changes waiting, until staff save it with its right address.
+  refused, but for the translation that [Set up a webhook](./notifications.md#set-up-a-webhook) names), with a
+  certificate the shop verifies against the host name. The shop connects through no proxy. A redirect is never
+  followed: the webhook is held, its changes waiting, until staff save it with its right address.
 - **Check the signature.** `X-Alfa-Signature` holds `t` and a `v1` for each secret that signs: the HMAC-SHA256, keyed
   with the secret, of `t`, a full stop and the body as received. One secret signs, except for the 24 hours after staff
   replace a secret as a planned change, when the header carries two, the new one first. Accept the request when any

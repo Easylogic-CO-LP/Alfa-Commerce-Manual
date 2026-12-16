@@ -544,9 +544,10 @@ What is fetched, and what is not:
 
 - Only an `http` or `https` address, with no user name or password, whose host resolves only to public addresses; a
   loopback, private, link-local, unique-local, shared or reserved address is refused, and so is an IPv6 address that
-  carries an IPv4 address, and a redirect to any of them. The shop connects to the address it checked, through no
-  proxy. At most three redirects are followed, each checked as a new address, and an answer that is not a success is
-  refused.
+  carries an IPv4 address (but for the translation that
+  [Set up a webhook](./notifications.md#set-up-a-webhook) names), and a redirect to any of them. The shop connects to
+  the address it checked, through no proxy. At most three redirects are followed, each checked as a new address, and an
+  answer that is not a success is refused.
 - The file must arrive within the size and the time Options, Images, Images by URL sets (10 MB and 15 seconds by
   default), and its content, not its name or the type the server states, must be an image of a type the shop takes.
 - An address the record already holds an image from is not fetched again: sending the same list again changes
