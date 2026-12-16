@@ -193,7 +193,8 @@ With a series in place, an invoice issued by a status change reads like this in 
 ```
 
 After a void, `status` is 2 and `voided_at`, `voided_by` and `void_reason` are filled. A refusal of the void itself
-answers 409 in the words the **Documents** panel shows: what was not done, why, and what to do. Two refusals:
+answers 409 in the words the **Documents** panel shows: what was not done, why, and what to do. A void that failed
+answers 500, as [Issue Document](./orders.md#issue-document) does. Two refusals:
 
 ```json
 {"errors":[{"title":"reason is required to void a document","code":400}]}
@@ -268,7 +269,8 @@ Refused with 422 at its pointer, nothing changed: no `reason` (`/reason`: "Voidi
 (`/fingerprint`: "send fingerprint, the one of the preview read at GET .../replacement."), `buyer` that is not an object
 of the five buyer fields as text (`/buyer/<key>`), and any other key. A refusal of the act answers 409 in the window's
 words, among them a fingerprint that is no longer the preview's (the document or its order changed). A shop whose
-documents are issued by an external system answers 409. A document that does not exist answers 404.
+documents are issued by an external system answers 409. A document that does not exist answers 404. An act that failed
+answers 500, as [Issue Document](./orders.md#issue-document) does.
 
 ## Document types
 

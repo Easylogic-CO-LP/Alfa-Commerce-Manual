@@ -960,7 +960,8 @@ A delete of orders runs in this order, from the list and over the REST API:
    [Shipping plugins](../plugins/shipment-plugin-events.md#onadminorderdelete)). An order a plugin refuses is left
    out, and the others go on.
 4. `onAlfaAdminBeforeDelete`, then Joomla's `onContentBeforeDelete` for each order. A refusal here stops the whole
-   delete.
+   delete, and so does a listener that fails: "Could not delete the order. No changes were made.", its reason in the
+   orders log.
 5. The orders are locked, and `OrderEvidence::refusal()` and `OrderTrash::refusal()` are asked again, so that a payment
    completed meanwhile keeps its order, and an order restored meanwhile is not deleted. A payment or a parcel written or
    changed since its plugin was asked stops the delete ("Nothing was deleted: a payment or shipment changed while the

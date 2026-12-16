@@ -151,6 +151,7 @@ writes the document.
 |---|---|
 | Staff, on the order's screen | Nothing is issued. Staff see your exception's message as the error. |
 | The automatic issue after a status change | Nothing is issued and the status stays changed. Your message is written to the log (category `com_alfa.documents`), staff get a notice that the automatic issue failed for that order and type, and Alfa does not try again by itself. |
+| A request over the REST API | Nothing is issued. Your `DocumentRefusedException`, or a plain `RuntimeException`, is a refusal: 409 with its words. An exception of any other class is a failure: 500 in plain words, with your message in the documents log. |
 
 To show staff a translated sentence, throw
 `Alfa\Component\Alfa\Administrator\Service\Document\DocumentRefusedException`. Its constructor takes the technical

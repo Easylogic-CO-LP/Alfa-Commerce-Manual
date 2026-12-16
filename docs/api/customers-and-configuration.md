@@ -133,8 +133,8 @@ number in the shop's currency."), one of 0 or below ("send a positive amount; th
 decimals than the currency has; no `reason` (`/reason`: "send reason, the text the entry is shown with."). The ledger's
 own refusals answer 409 with its sentence: more than 10,000 in one entry ("Manual credit entries are capped at 10,000
 per entry."), a deduction of more than the account holds. A profile without a Joomla user answers 409 ("This profile
-has no linked account; there is no credit account to adjust."), and so does an entry that could not be written ("The
-credit entry could not be recorded just now; nothing was changed."). A customer that does not exist answers 404.
+has no linked account; there is no credit account to adjust."). A customer that does not exist answers 404. An entry
+that could not be written answers 500, "The credit entry could not be recorded just now; nothing was changed.".
 
 `GET v1/alfa/credit-accounts/:id` reads an account by the Joomla user id it is kept under, the `id_user` of the
 answers above, so it needs no customer row. It is how the account of a deleted customer is read: the account stays
@@ -337,7 +337,7 @@ A fresh installation comes with a list of currencies. In it the euro has the id 
 
 Deleting a currency that orders, item prices or places use is refused with 409 and the reason, and nothing is
 deleted. The shop's default currency and its last published currency stay in service: a change that gives one of them
-another `state` is refused with 400 and the reason.
+another `state` is refused with 400 and the reason, and its `DELETE` with 409 and the reason.
 
 Currencies, taxes, discounts, places, payment and shipping methods, form fields, form field groups, cart rules and
 orders are deleted only while they are in the trash, as in the administrator. Move the record
@@ -507,7 +507,7 @@ above with the new check. A large one is worked out by the rule's background job
 with the job's full address in `Location` (`https://your-shop.example/api/index.php/v1/alfa/tasks/40`), `Retry-After` in seconds, and
 `"meta": {"reach": {"state": "working", "job_id": 40, "percent": 40}}`. Send the `POST` again after `Retry-After`: each
 ask moves the job on, joins it rather than starting another, and answers 200 once the check is done. A check that cannot
-be done answers 409 ("The reach check could not be done; the log says why."). A rule that does not exist answers 404.
+be done answers 500 ("The reach check could not be done; the log says why."). A rule that does not exist answers 404.
 
 ## Cart rules
 
@@ -640,8 +640,8 @@ the place take its parent's.
   reason.
 - `filter[search]` finds the places whose name, in the request's language, holds it, or whose code is it; a
   country's two letters followed by a hyphen, and more, find the regions whose ISO 3166-2 code begins with it.
-- A place that an order or a customer's address uses is never deleted: the `DELETE` answers 409 naming each such place
-  with how many orders and customer addresses use it, and nothing is deleted; unpublish it instead. Deleting a place
+- A place that an order or a customer's address uses is never deleted: the `DELETE` answers 409 in any state, saying how
+  many orders and customer addresses use it, and nothing is deleted; unpublish it instead. Deleting a place
   that has places inside it is refused with 409, naming them, unless they are deleted with it. Deleting the last place
   a discount, a tax, a payment method or a shipping method names (the rule would then apply in every place, the method
   would serve every place once it is saved again) is refused with 409, naming them.
@@ -770,8 +770,8 @@ percentage above 100, is refused with the reason and nothing is saved. See
 {"fee_amount": "2.00", "fee_percent": "0", "fee_entry_mode": "tax_included", "fee_taxes": [3]}
 ```
 
-Deleting a method that an order used is refused with 409 and the reason, and nothing is deleted. See
-[Status codes](./overview.md#status-codes) for the cases.
+A method that an order, or a payment of one, names is never deleted: the `DELETE` answers 409 with the reason in any
+state. See [Status codes](./overview.md#status-codes) for the other cases.
 
 The payments of one order are not here. They are under the order: see
 [Orders](./orders.md#payments).
@@ -903,7 +903,8 @@ office does: a change that would leave products with no published method changes
 count's sentence, then "Nothing was saved. Send the change again with force=1 to confirm."; the same request with
 `?force=1` in its address makes it. See [Payments and shipments](../services/payments-and-shipments.md).
 
-**Delete and the products' shipping lists.** A product, or one of its variants, can ship with chosen methods only. A
+**Delete and the products' shipping lists.** A method that an order or a parcel names is never deleted: the `DELETE`
+answers 409 with the reason in any state. A product, or one of its variants, can ship with chosen methods only. A
 `DELETE` of a method no such list names deletes it, once it is in the trash. One that lists name beside other methods
 is refused with 409, saying how many products ship with it, until the request confirms it with `force=1`
 (`DELETE v1/alfa/shipmentmethods/9?force=1`): it is then taken off those lists, and the products keep their other
@@ -989,8 +990,11 @@ field's form saves them:
 **Delete.** A form field is deleted only from the trash, and the values customers entered in it go with it. A field that
 a placed order holds a value of keeps its values in the database: it is removed from the forms only (see
 [Form field plugins](../plugins/form-field-plugins.md)). A system field (`name`, `email`) is never deleted: its `DELETE`
-answers 409, and so does moving it to the trash by itself with `POST v1/alfa/formfields/state`: "System fields (the
-customer's identity) are always published and cannot be trashed or deleted. Nothing was saved."
+answers 409 in any state, "System fields (the customer's identity) are always published and cannot be trashed or
+deleted.", and moving it to the trash by itself with `POST v1/alfa/formfields/state` answers 409 with the same sentence.
+A delete that waited too long for the customers' details, because other requests had them in use, answers 409 too:
+nothing was deleted, and it can be sent again. One that failed answers 500 with a sentence that says what stands
+("Nothing was deleted: ...").
 
 **Related lists you can send:** `users`, `usergroups`.
 
@@ -1052,8 +1056,8 @@ with `include=translations` its `translations`. It has no `stock_units`, `stock_
 There is always one default location. A location saved with `is_default` 1 takes the role from the one that had it,
 and is enabled with it. The default location cannot give the role up or be disabled: make another location the
 default first. `POST v1/alfa/locations/state` with `"state": 0` that names it answers 409 with the reason, and the other
-locations it names stay as they are too. A location that holds stock records, reservations or movements is not deleted;
-disable it instead.
+locations it names stay as they are too. Its `DELETE` answers 409, "The default location cannot be deleted.". A location
+that holds stock records, reservations or movements is not deleted either, 409 with the reason; disable it instead.
 
 ## Stock movements
 

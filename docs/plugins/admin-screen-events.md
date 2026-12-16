@@ -328,9 +328,11 @@ this point, so write your own rows in `onAlfaAdminAfterSave`.
 - **What you are expected to do.** If they must stay, call `$context->addError($message)`. This is also the last
   moment the records can still be read.
 - **What happens next.** With no error, the delete goes on. With an error, **none** of the records is deleted and
-  staff see a message.
-- **If you are missing or you fail.** If you are missing, the delete goes on. If you throw an error, the delete is
-  refused with the error's text.
+  staff see a message. A `DELETE` over the REST API answers 409 with your words.
+- **If you are missing or you fail.** If you are missing, the delete goes on. If you throw an error, nothing is
+  deleted: staff see the error's text, and the REST API answers 500 in plain words ("Nothing was deleted: a plugin that
+  is asked before a delete failed. The log says why."). For orders, staff and the REST API read "Could not delete the
+  order. No changes were made.", and the error's text is in the orders log.
 
 ### onAlfaAdminAfterDelete
 

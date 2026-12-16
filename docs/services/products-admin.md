@@ -104,11 +104,12 @@ question and names what is deleted ("Delete the selected products permanently?")
 [To delete an order](./orders.md#to-delete-an-order)). Whatever a record's own rules refuse is refused after the red
 button, with the reason at the top of the list.
 
-**What the list says after a button.** **Publish**, **Unpublish**, **Archive**, **Move to trash** and
-**Delete Permanently**, and the buttons that stand for them in the orders, the stock locations and the webhooks, say how
-many records changed ("2 items published.", "2 orders moved to the trash.", "1 location disabled."). A record that was
-so already is not counted: when none changed and nothing was refused, the list says nothing. Only a delete says it
-("No items deleted."), as when the product deleted was sold and is archived instead.
+**What the list says after a button.** **Publish**, **Unpublish**, **Feature**, **Unfeature**, **Archive**,
+**Move to trash** and **Delete Permanently**, and the buttons that stand for them in the orders, the stock locations and
+the webhooks, say how many records changed ("2 items published.", "2 items featured.", "2 orders moved to the trash.",
+"1 location disabled."). A record that was so already is not counted: when none changed and nothing was refused, the
+list says nothing. Only a delete says it ("No items deleted."), as when the product deleted was sold and is archived
+instead.
 
 What was refused is said with its reason:
 
@@ -119,7 +120,7 @@ What was refused is said with its reason:
   none. With the default location among them no location is disabled: "The default location cannot be disabled; make
   another location the default first."
 - A plugin that refuses says why in its own words. One that gives no reason is said to have given none: "The action was
-  not done, and its plugin gave no reason."
+  not done: a plugin refused it and gave no reason."
 
 ### The product form
 
@@ -202,7 +203,7 @@ the list's **Actions**, the **Featured** filter and sort, and a **Featured** swi
 in the form. Featuring is a change of state: the star, the actions and the switch ask the list's **Change State**
 permission (**Products: Change State**, **Categories: Change State**, **Manufacturers: Change State**). Without it the
 switch is read only and a posted value is dropped. **Feature** and **Unfeature** write only the records whose flag
-changes, in one transaction, and say how many were selected ("3 items featured.").
+changes, in one transaction, and say how many changed ("3 items featured.").
 
 A featured product is shown where a menu item or a module is set to featured products only, and first where the
 catalogue is sorted **Featured first**. A featured category is shown where a tab of the Alfa Catalog module is set to

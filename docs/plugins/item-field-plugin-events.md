@@ -445,7 +445,8 @@ Read and write the row's settings with `$this->getConfig($event)` and `$this->sa
 the action page only with a one time key, so a reloaded page cannot run it twice.
 
 **If you are missing or you fail.** Staff see an error saying that the plugin is not available. An error you
-throw is shown to staff as the action's failure.
+throw is shown to staff as the action's failure. Over the REST API, `setError()` is answered with 422 and your words,
+and an error you throw with 500 in plain words, its reason in the log.
 
 ## onClearData
 

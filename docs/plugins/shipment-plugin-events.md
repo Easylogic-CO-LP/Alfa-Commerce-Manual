@@ -307,7 +307,7 @@ $event->add('mark_shipped', Text::_('PLG_ALFA_SHIPMENTS_STANDARD_MARK_SHIPPED'))
 | **What you are given** | `ExecuteShipmentActionEvent`: `getAction()` (the button's id), `getShipment()`, `getOrderShipment()`, `getOrder()`. `getData()` is always empty for shipments. |
 | **What you are expected to do** | Do the action, then say what happened on the event. Check first that the row is yours: compare `$shipment->shipment_method_type` with your element. A booking with the carrier runs whole inside the shipment's booking lock (see [One booking at a time](./shipment-plugins.md#one-booking-at-a-time)). |
 | **What happens next** | Staff see your message, your popup, or the reloaded order page. |
-| **If you are missing or you fail** | When the plugin of record cannot be used the action is refused, staff are told which plugin and how to restore it, and no other plugin is asked. If you do not write the method, the base class answers "Unknown action". |
+| **If you are missing or you fail** | When the plugin of record cannot be used the action is refused, staff are told which plugin and how to restore it, and no other plugin is asked. If you do not write the method, the base class answers "Unknown action". Over the REST API, `setError()` is answered with 422 and your words, and an error you throw with 500 in plain words, its reason in the orders log. |
 
 | Method of the event | Meaning |
 |---|---|
@@ -343,7 +343,7 @@ $event->setRefresh(true);
 | **What you are given** | `AdminOrderDeleteEvent`. `getOrder()` returns the order, and `getMethod()` the shipment row your plugin recorded, the one you are asked about. |
 | **What you are expected to do** | Nothing, to allow the delete. Call `setResult(false)` to forbid it, for example while a pending parcel is booked with the carrier. You need no check for a parcel on its way: core made it. You may also tidy up at the carrier here, but the delete can still be refused after your answer. |
 | **What happens next** | If no plugin forbids it, the orders are locked, core asks its own questions again, and the order is deleted. If one does, that order is kept. |
-| **If you are missing or you fail** | The base class allows the delete. If the plugin of record is disabled, missing or cannot start, the order is **not** deleted and staff are told which plugin to restore. |
+| **If you are missing or you fail** | The base class allows the delete. If the plugin of record is disabled, missing or cannot start, the order is **not** deleted and staff are told which plugin to restore. An error you throw stops the delete, and nothing is deleted. |
 
 ## onClearData
 

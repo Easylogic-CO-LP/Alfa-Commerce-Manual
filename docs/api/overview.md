@@ -677,9 +677,11 @@ Refused with 422 at its pointer, nothing changed:
 | `/cid/0` | Not an id ("send an id, a whole number above 0."), or no record of the list ("there is no record 99 to name here.") |
 
 A change the model refuses whole, or one that leaves every record it names as it was, answers 409 with the model's
-sentence, else "Nothing was changed.". A check-in answers 409 only when it released nothing and something stood in the
-way, as when the one record locked is open with another user, with the list's sentence ("Not unlocked: ..."). A key the
-body has and the route does not take is named in `meta.warnings` and left out.
+sentence. When a plugin refused it and gave no words, the sentence is "The action was not done: a plugin refused it and
+gave no reason.". A change that failed answers 500 (see [Status codes](#status-codes)). A check-in answers 409 only when
+it released nothing and something stood in the way, as when the one record locked is open with another user, with the
+list's sentence ("Not unlocked: ..."). A key the body has and the route does not take is named in `meta.warnings` and
+left out.
 
 #### A checkout field's visibility
 
@@ -707,9 +709,9 @@ not be set; the log says why.". None of them changes anything. It asks "Form Fie
 | 403 | The token's user lacks the permission. |
 | 406 | A core route asked without `Accept: application/vnd.api+json` (or `*/*`). A route an extension adds under `v1/alfa/ext/` takes that header, its own type, `*/*` and no header, and answers 406 to any other type. |
 | 404 | No such record, no such route, or a page past the end. Where Alfa Commerce knows what is missing, the 404 says so in its own sentence, as its `title`: a product field, an option, a field or its value, a combination that is no longer current, a download, a product the storefront hides, a dashboard tile, an extension the screen does not list, a webhook's change, a delivery change or a consumer that is gone. A 404 that has only "not found" to say (no record with that id, no task, no document) keeps Joomla's "Resource not found". |
-| 409 | A rule of the shop refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
+| 409 | A rule of the shop or a plugin refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
 | 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` in a `PATCH` (its **Move to trash** and **Restore from the trash** are `POST v1/alfa/orders/state`), a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
-| 500 | A fault on the server. The server's log says what. |
+| 500 | The work failed on the server: this is a failure, not a refusal. The answer says so in a plain sentence, and the reason is in the log (see below). |
 | 503 | The shop is being maintained (Clear everything), a PDF is asked for and the dompdf library, which ships with Alfa Commerce, or a library it needs, is missing or disabled, or the plugin that answers an address under `v1/alfa/ext/` cannot be loaded now (with `Retry-After`). The answer says so in words. |
 
 A refusal carries its reason in words:
@@ -734,8 +736,22 @@ Where the record's own rules refuse a write as its screen does, with a message a
 carries that message: a save answers 400 "Save failed with the following error: " and the message (a currency whose
 `format_pattern` lacks `{number}` reads `Format pattern is required to contain '{number}'.`), and a delete, a list's
 Batch and its check-in answer 409 with it, a delete's ending "Nothing was deleted.". This holds for every resource.
-A delete that a plugin refuses without a reason answers 409 too: "The action was not done, and its plugin gave no
-reason.".
+A delete that a plugin refuses answers 409 with the plugin's words, and, when the plugin gave none, with "The action was
+not done: a plugin refused it and gave no reason.".
+
+**A failure is not a refusal.** A refusal is the shop's answer to the request: it says why, with a 4xx. When the work
+itself fails, as when the database stops it or a plugin throws an error, the answer is 500 with a plain sentence, and
+the reason is in Alfa Commerce's logs, in Joomla's log folder. Many routes have a sentence of their own for it, given on
+their page ("The reach check could not be done; the log says why."). A delete, a change of state, **Feature**, a
+**Batch**, a tool and a plugin's action answer this one:
+
+```json
+{"errors":[{"title":"This could not be finished, and part of it may have been done. The log says why. Check what stands before you try again.","code":500}]}
+```
+
+A plugin that fails while it is asked about a delete stops the delete: the answer is 500, "Nothing was deleted: a plugin
+that is asked before a delete failed. The log says why.". For an order it is "Could not delete the order. No changes
+were made.".
 
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
@@ -743,21 +759,22 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
   it or that an order or a customer's address uses;
 - an order that is a record of what happened (it has a document, a payment that was completed or is authorized, a
   refund that was completed or is still open, a chargeback, a dispute or a parcel that left the shop), which is only
-  ever cancelled, an order that names no currency, and one whose payment or shipping plugin cannot be asked (see
-  [Orders](./orders.md));
+  ever cancelled, an order that names no currency, one whose payment or shipping plugin refuses or cannot be asked, and
+  one whose payment or shipment changed while the delete was running (see [Orders](./orders.md));
 - a payment that was completed or is authorized, a refund that was completed or is still open, and a parcel that left
   the shop, from their order (see [Orders](./orders.md));
 - a record whose removal would widen a discount, a tax, a cart rule, a payment method or a shipping method: the last
   category, manufacturer, place or product a discount or a tax names, the last category, manufacturer or place a
   payment or shipping method names, a category a discount or a shipping method excludes, a category or manufacturer a
   cart rule's "is not one of" condition names, and the variant a discount's Products names alone;
-- an order status that orders are in, or the last published status that holds the Initial, Cancellation or Completed
-  role;
+- an order status that orders are in, and the last status, or the last published one, that holds the Initial,
+  Cancellation or Completed role;
 - a payment or shipping method that orders, payments, parcels or stored payment references use, and a shipping
   method that a payment method's list of shipping methods names;
 - a shipping method that products' own shipping lists name beside other methods, until the `DELETE` confirms it with
   `force=1`, and one that is the only method a product's list names, whatever is sent;
-- a currency that orders, item prices or places use;
+- a currency that orders, item prices or places use, the shop's default currency and the last published one;
+- the default stock location, and a location that holds stock records, reservations or movements;
 - a system checkout field, which is not moved to the trash either (see
   [Form fields](./customers-and-configuration.md#form-fields));
 - an item that still holds stock, has open reservations or open order lines to deliver, or whose stock figures
@@ -777,9 +794,12 @@ Two more rules:
 
   Move it to the trash first with the list's **Move to trash**, `POST v1/alfa/<resource>/state` with `"state": -2` (a
   `PATCH` with `"state": -2` does the same for every resource but an order), then send the `DELETE`. The refusals listed
-  above are given once the record is in the trash, except what makes an order a record (its documents, payments,
-  refunds, disputes and parcels) and its missing currency, which are named in any state. An id that names no record
-  still answers 404. Stock locations, customers and user groups have no trash step and are deleted in one call.
+  above are given once the record is in the trash, except for a record that is kept for good: its `DELETE` answers 409
+  with the rule that keeps it in any state, and does not send you to the trash first. Kept for good are an order that is
+  a record or names no currency, a place that an order or a customer's address uses, a payment or shipping method that
+  an order, a payment or a parcel names, the shop's default currency and its last published one, the last status, or the
+  last published one, of a role, and a system checkout field. An id that names no record still answers 404. Stock
+  locations, customers and user groups have no trash step and are deleted in one call.
 - **A sold item answers 200.** The delete of an item that order lines were sold as answers 200 with the item as it
   now stands, `state` 2 (archived), and `meta.note` saying that it was archived instead of deleted. The item stays,
   for the orders that hold it. An item without order history is deleted and answered 204.

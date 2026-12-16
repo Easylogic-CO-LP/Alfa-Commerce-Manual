@@ -290,15 +290,15 @@ What happens when your handler throws an error depends on the event.
 | The event | If your handler throws an error |
 |---|---|
 | A list, toolbar, form, data or slot event, and the two "after" events | The error is written to Joomla's log (category `com_alfa.plugins`) with the event and your method. The next plugin still runs and the screen is still shown, without your part. |
-| `onAlfaAdminValidate`, `onAlfaAdminBeforeSave`, `onAlfaAdminBeforeDelete` | The save or the delete is refused. Staff see the text of your error as the message, on the normal screen, not on an error page. The error is also written to the log (category `com_alfa.admin`). Plugins after yours are not asked. |
+| `onAlfaAdminValidate`, `onAlfaAdminBeforeSave`, `onAlfaAdminBeforeDelete` | The save or the delete is refused. Staff see the text of your error as the message, on the normal screen, not on an error page. The error is also written to the log (category `com_alfa.admin`). Plugins after yours are not asked. A `DELETE` over the REST API answers 500 in plain words, without your text. |
 
 To refuse on purpose, do not throw: call `addError()` in `onAlfaAdminValidate` or `onAlfaAdminBeforeDelete`. That
-lets the other plugins have their say too.
+lets the other plugins have their say too, and a `DELETE` over the REST API answers 409 with your words.
 
 A listener of Joomla's own `onContentBeforeChangeState` or `onContentBeforeDelete` refuses by answering `false`, and
-nothing is changed or deleted. When it gives no reason, the list says "The action was not done, and its plugin gave no
-reason.", and a `DELETE` over the REST API answers 409 with the same sentence. To say why a delete is refused, call
-`addError()` in `onAlfaAdminBeforeDelete`.
+nothing is changed or deleted. When it gives no reason, the list says "The action was not done: a plugin refused it and
+gave no reason.", and a delete or a change of state over the REST API answers 409 with the same sentence. To say why a
+delete is refused, call `addError()` in `onAlfaAdminBeforeDelete`.
 
 :::warning Two pieces of your code run later, without this protection
 The function you hand to `setData()` and the layout file you name with `setLayout()` run while the page is being
@@ -541,6 +541,12 @@ entry answers the entry, so its settings chain on it (`$event->item('group.eleme
 a registry answers the event, so a plugin's contributions chain on it
 (`$event->addProvider('alfa.mypack', $invoices, '1.0.0')->addProvider('alfa.mypack', $credits, '1.0.0')`). There is one
 way to make each call; passing the object first is refused with a type error.
+
+**A tool that did not finish.** In `onExecuteToolAction`, `setMessage()` says what the tool did and `setError()` that it
+did not finish, both in words for the person who ran it: the Tools page shows them, and the REST API answers
+`setError()` with 409 and your words. `setError()` is for what that person can act on; let any other error be thrown.
+The Tools page then shows its text, and the REST API answers 500 in plain words with the reason in the log
+(`com_alfa_tools.php`).
 
 How stock is allocated is not one of these. It belongs to a plugin family of its own, the group `alfa-inventory` (see
 [Stock events](../events/stock-events.md#oncollectstockallocationproviders)).

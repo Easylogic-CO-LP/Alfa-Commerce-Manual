@@ -416,7 +416,8 @@ Event class: `ExecutePaymentActionEvent`. Optional. The base class answers "Unkn
 **If you are missing or you fail.** Before your plugin runs, Alfa refuses the request when the plugin is
 unavailable, when the button is no longer offered for the row, when an action that changes something is not a POST
 with an unused one-time key, or when the refund block holds for an action that starts a refund. An error your method
-throws is yours: catch what you can explain and report it with `setError()`.
+throws is yours: catch what you can explain and report it with `setError()`. Over the REST API, `setError()` is answered
+with 422 and your words, and an error you throw with 500 in plain words, its reason in the payments log.
 
 ## onAdminOrderDelete
 
@@ -447,7 +448,7 @@ may also tidy up at the provider here, but the delete can still be refused after
 deleted. A payment completed after you were asked keeps the order, and so does a restore from the trash.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
-deleted and staff are told which plugin to restore.
+deleted and staff are told which plugin to restore. An error you throw stops the delete, and nothing is deleted.
 
 ## onPaymentCheckup
 

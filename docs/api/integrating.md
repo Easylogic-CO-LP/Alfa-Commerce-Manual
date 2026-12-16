@@ -164,6 +164,7 @@ See [The light list of stock and prices](./catalogue.md#the-light-list-of-stock-
 | 403 | Grant the account the route's Alfa Commerce permission. |
 | 406 | Send `Accept: application/vnd.api+json`. |
 | 409 | The shop's data refuses the request as it stands: read again, then decide. After a `prices_state` refusal, merge and send again; after a pair another order carries, read that order (`meta.existing_id`). A refused coupon or dispute act carries its stable code in `meta.code`: branch on it, never on the sentence. |
+| 500 | The work failed, and part of it may have been done: read what stands, then decide whether to send it again. The shop's log holds the reason. |
 | 503 | The shop is being maintained, or a part the answer needs is missing: send the same request again later. A `Retry-After` header, when there is one, says after how many seconds. |
 
 Every status is on [Status codes](./overview.md#status-codes).

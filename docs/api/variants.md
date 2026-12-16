@@ -374,8 +374,8 @@ own rule), `inherited` (the field's rule applies), `none` or `invalid`; `summary
 The `PUT` takes `{"rule": {...}}`, the rule as an object or its JSON text, or `{"rule": null}` to remove the product's
 rule, so that the field's own applies again (`ItemFieldsAdminHelper::saveVisibility()`). It answers 200 with the
 visibility as it now stands. A body without `rule`, or a rule that is not JSON (an object), is refused with 422 at
-`/rule`, and so is a rule the save refuses, with its sentence. A product or a field that is not saved answers 409
-("The rule was not saved: the product and the field must both be saved ones.").
+`/rule`. A product or a field that is not saved answers 409 ("The rule was not saved: the product and the field must
+both be saved ones."). A save that failed answers 500, "Where the field shows could not be set; the log says why.".
 
 **Actions.** A field's plugin may offer buttons on the product's rows (its
 [onGetFieldActions](../plugins/item-field-plugin-events.md#ongetfieldactions), run by its
@@ -387,9 +387,10 @@ visibility as it now stands. A body without `rule`, or a rule that is not JSON (
 `POST .../actions/:actionId` runs one through the field's plugin (`ItemFieldActions::run()`, the code of the screen's
 action buttons). The body is the action's data, `{"scope": "item", "scope_id": 42}` with the plugin's own keys; the
 product is the route's. The answer is 200 with `meta.action`, the plugin's answer: `success`, and as the plugin gives
-them `message`, `refresh`, `html`, `redirect` and `payload`. The plugin's refusal answers 422 with its sentence, and an
-action that cannot be run (no such action, a field whose plugin takes none) 409 or the status the plugin gives. A
-caller without Orders: Edit asking an action on an order's line is refused with 403.
+them `message`, `refresh`, `html`, `redirect` and `payload`. The plugin's refusal answers 422 with its sentence. A
+field whose plugin is not there, or takes no actions, answers 409. An error the plugin throws while it runs the action
+answers 500, "This could not be finished, and part of it may have been done. The log says why. Check what stands before
+you try again.". A caller without Orders: Edit asking an action on an order's line is refused with 403.
 
 ## A product with its graph
 

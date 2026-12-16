@@ -690,9 +690,9 @@ none."), a quantity that is not whole (`/quantity_start`), `categories` or `manu
 and a `variant_rules` or `discount_rules` other than the values above. A product not saved yet without a default
 category answers 422 with the editor's sentence, "Choose the item's default category first: its price with tax
 depends on the taxes of its categories and manufacturer. Until then, enter the price without tax.". A variant that is
-not the product's answers 422. A saved product whose preview cannot be worked out answers 409 with the reason; a product
-not saved yet, 422 with "The price with tax could not be worked out; the details are in the prices log
-(com_alfa_prices.php). Until then, enter the price without tax.". A saved product that does not exist answers 404.
+not the product's answers 422. A preview that could not be worked out answers 500, for a saved product and for one not
+saved yet: "The price with tax could not be worked out; the details are in the prices log (com_alfa_prices.php). Until
+then, enter the price without tax.". A saved product that does not exist answers 404.
 
 ### Downloads
 
@@ -754,8 +754,8 @@ base64 or are empty (`/file`); a title of no or too many characters (`/title`); 
 (`/max_downloads`, `/days_valid`: "send a whole number, 0 for no limit."); a state other than 1 or 0 (`/state`); a
 variant that is not a current variant of the product (`/combination_id`: "send a current variant of this product, or
 null for every variant."); a `file` in a `PATCH` (`/file`, naming the Replace route). A file that is not the
-product's answers 404 ("Download file not found."), and so does a product that does not exist. A file the store
-cannot take answers 500 with "The upload failed: no file received or the item id is missing.".
+product's answers 404 ("Download file not found."), and so does a product that does not exist. A file that could not be
+stored answers 500 with "The file could not be stored; the log says why.", and the product's files stay as they were.
 
 ## Many units in one request
 

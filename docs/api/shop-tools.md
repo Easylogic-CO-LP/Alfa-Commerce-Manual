@@ -20,8 +20,8 @@ What they have in common:
   route takes. A key the route does not take is left out, with a `not_a_field` warning in `meta.warnings`.
 - A refusal below is quoted as the code words it. A 422, and a 409 the route answers itself, add "Nothing was
   saved." to it, unless it already says that nothing was saved or changed (see
-  [Status codes](./overview.md#status-codes)). The 409 of a tool that is disabled or reports a failure, a 403, a 404,
-  a 500 and a 503 are given as they are.
+  [Status codes](./overview.md#status-codes)). The 409 of a tool that says it did not finish, a 403, a 404, a 500 and a
+  503 are given as they are.
 - A route that starts background work answers 202, and `Location` names the task at its full address
   (`https://your-shop.example/api/index.php/v1/alfa/tasks/41`), read at that address (see
   [Tasks](./documents-and-tasks.md#tasks)). No route on this page sends `Retry-After`.
@@ -300,8 +300,8 @@ Refused:
 | 422 | `/once` | "a state-changing action must carry a one-time key." |
 | 409 | `/once` | "this action was already submitted; it has not been run again." |
 | 409 | | "Tool action is disabled: ...", for a tool that cannot run now |
-| 409 | | The tool's own sentence, when it reports a failure. It may have done part of its work, so nothing is added to it. |
-| 503 | | "Tool provider unavailable: ...", when the plugin that adds the tool cannot be loaded now |
+| 409 | | The tool's own sentence, when it says that it did not finish. It may have done part of its work, so nothing is added to it. |
+| 500 | | "This could not be finished, and part of it may have been done. The log says why. Check what stands before you try again.", when the tool failed, or the plugin that adds it cannot be loaded now. The log is `com_alfa_tools.php`, in Joomla's log folder. A rebuild of the search index that failed says "The search index could not be rebuilt: the log says why. The previous index is untouched and customers are unaffected.", its reason in `com_alfa_search.php`. |
 
 ## The Tools page's own buttons
 
@@ -457,14 +457,15 @@ Two empty lists mean that every setting already has its default.
 `{"id": 1, "options": 3, "groups": 1, "keys": ["cart_added_pos", "..."]}`: how many Options and user groups
 changed, and the Options' keys. `meta.message` is "Reset to default: 3 Options and the price display of 1 customer
 groups have their default values." When the audit record could not be written the settings are reset all the same,
-with the warning `audit_not_written`, "The settings were reset, but the audit record could not be written: ...".
+with the warning `audit_not_written`, "The settings were reset, but the audit record could not be written; the log says
+why.".
 Refused:
 
 | Status | Pointer | Sentence |
 |---|---|---|
 | 422 | `/confirm` | "the reset of the settings GET v1/alfa/reset-defaults lists was not confirmed. Nothing was saved. Send "confirm": true to reset them." |
 | 409 | | "Alfa Commerce is in maintenance: Clear everything is running, paused or did not finish. Nothing was changed." |
-| 500 | | "The settings were not reset: ..." |
+| 500 | | "This could not be finished, and part of it may have been done. The log says why. Check what stands before you try again." The Options and the groups' price display are saved one after the other: read them again. |
 
 While Clear everything runs or is paused, every route answers 503 first (see
 [Maintenance during Clear everything](../architecture/integrity-and-security.md#maintenance-during-clear-everything)).
@@ -620,8 +621,9 @@ it." A check that could not be queued answers 500, "The inventory audit could no
 Each action is recorded under the account's name, answers 200 with what it did and the page's sentence in
 `meta.message`, and asks the check again. An id that is not a whole number above 0 answers 422 at its key, "send an
 id." (for `combination_id`, "send an id, or 0 for the product itself."); a `reason` that is not text answers 422 at
-`/reason`, "send the reason as text."; a refusal for the state of the stock answers 409, in the page's words; any
-other failure answers 500.
+`/reason`, "send the reason as text."; a refusal for the state of the stock answers 409, in the page's words. An action
+that failed answers 500, "This could not be finished, and part of it may have been done. The log says why. Check what
+stands before you try again.", its reason in the log `com_alfa_inventory.php`.
 
 **Repair stock figures**, `{"item_id": 12}`: the product's and its variants' stock figures set to what the stock
 records say, and any hold that keeps them from sale ended. The answer is

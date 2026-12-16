@@ -527,15 +527,18 @@ was not done, why, and what to do. The second travels as a language key with its
 A listener of `onDocumentBeforeIssue` that wants staff to read a translated sentence throws this exception. See
 [onDocumentBeforeIssue](../events/document-events.md#ondocumentbeforeissue).
 
-**What staff read of any failure.** Every screen and REST answer about a document shows what was thrown in one way:
+**What staff and the REST API read of any failure.** Every screen about a document shows what was thrown in one way.
+The REST API tells a refusal, which is a 409 with its words, from a failure, which is a 500 in plain words with the
+reason in the documents log:
 
-| What was thrown | What staff read |
-|---|---|
-| A `DocumentRefusedException`, wherever it stands in the chain | Its sentence |
-| A refusal of the stock service | The sentence it has for staff: the goods, the location and the quantities |
-| A database failure | "A database error stopped this. Check the order's documents before you try again. The detail is in the documents log." Its text names tables and columns, so it goes to the log alone. |
-| Anything else, an exception of your listener among them | Its own message, without what the issuer puts before it ("DocumentIssuer: issue failed:") and without the site's secrets |
-| An exception without a message | "This stopped without a reason. Check the order's documents before you try again. Where it stopped is in the documents log." |
+| What was thrown | What staff read | REST |
+|---|---|---|
+| A `DocumentRefusedException`, wherever it stands in the chain | Its sentence | 409, the same |
+| A refusal of the stock service | The sentence it has for staff: the goods, the location and the quantities | 409, the same |
+| A plain `RuntimeException` at the start of the chain: the issuer's own refusals, and one your listener throws | Its own message, without what the issuer puts before it ("DocumentIssuer: issue failed:") and without the site's secrets | 409, the same |
+| A database failure | "A database error stopped this. Check the order's documents before you try again. The detail is in the documents log." Its text names tables and columns, so it goes to the log alone. | 500, the same |
+| An exception without a message | "This stopped without a reason. Check the order's documents before you try again. Where it stopped is in the documents log." | 500, the same |
+| An exception of any other class, one that extends `RuntimeException` among them | Its own message, as above | 500, "This could not be finished, and part of it may have been done. The log says why. Check what stands before you try again." |
 
 The classes that do it, `DocumentWords` (`administrator/src/Service/Document/DocumentWords.php`) and `StaffWords`
 (`administrator/src/Helper/StaffWords.php`), are core's own. An extension does not call them: it throws its exception,

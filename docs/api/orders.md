@@ -512,8 +512,12 @@ Every other order is deleted from the trash only, as in the administrator: move 
 (`POST v1/alfa/orders/state` with `"state": -2`); an order that is not in the trash answers 409 and nothing is deleted.
 The popup the Orders list shows before a delete, with the orders that can be deleted and the ones that are kept, has no
 route: a `DELETE` names one order and is answered by the same rules.
-An order that names no currency, and an order whose payment or shipping plugin cannot be asked, are refused with 409
-and the reason too. With the order go its lines, payments, parcels and history, and its stock goes back.
+An order that names no currency is never deleted either, whether it is in the trash or not: 409 with the reason. From
+the trash, an order is refused with 409 when its payment or shipping plugin refuses ("Could not delete the order. No
+changes were made.") or cannot be asked, and when a payment or a parcel of it changed meanwhile: "Nothing was deleted: a
+payment or shipment changed while the delete was running. Check the order and try again.". A delete that failed answers
+500 and deletes nothing; its reason is in the log. With the order go its lines, payments, parcels and history, and its
+stock goes back.
 
 ### Where an order comes from
 
@@ -752,7 +756,7 @@ quantity ("id_item is required", "quantity is required: a whole number of 1 or m
 number of 1 or more") and for a price field that cannot be read; 422 at the pointer of a choice that is not one; 409
 with the sentence for a line the order refuses, a required option missing included, and for another product on a line
 ("A line's product cannot be changed; remove the line and add the new product"); 404 for an order that does not exist
-or a line of another order.
+or a line of another order. A preview that failed answers 500, "The preview could not be calculated.".
 
 ### Payments
 
@@ -1235,9 +1239,9 @@ read or has too many decimals, an amount of 0 or less ("amount: an amount greate
 guest, which has no account; more than the order still owes, or than the account holds; an order in another currency
 than the shop's. An order whose customer's account was deleted is refused with 409 too: "The customer's account was
 deleted; its credit account is kept for the books and takes no new entries." (see
-[When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)). When the
-payment fails for another reason, the 409 says to look at the order's payments and the customer's credit first: read
-both again before you repeat the request.
+[When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted)). A payment
+that failed answers 500, "The order was not paid from the customer's credit. The reason is in the customer credit log.
+Look at the order's payments and the customer's credit before you try again.".
 
 ### Issue Document
 
@@ -1304,10 +1308,19 @@ buyer's fields as the form does:
 {"errors":[{"title":"A document of the type Invoice needs more of the buyer's details. Missing: Tax/VAT number. Nothing was issued or changed. Enter what is missing, then try again.","code":409}]}
 ```
 
-When the database stopped the issue, the 409 says so without its text: "A database error stopped this. Check the
-order's documents before you try again. The detail is in the documents log." Read the order's documents before you
-repeat the request. A shop whose documents are issued by an external system (Options, Sales Documents) answers 409
-("Documents are issued by your external system (see Options > Sales Documents).").
+So does what a plugin that is asked before the issue refuses, in its words (see
+[onDocumentBeforeIssue](../events/document-events.md#ondocumentbeforeissue)). A shop whose documents are issued by an
+external system (Options, Sales Documents) answers 409 ("Documents are issued by your external system (see Options >
+Sales Documents).").
+
+An issue that failed answers 500, its reason in the documents log. Read the order's documents before you repeat the
+request:
+
+| What failed | The sentence |
+|---|---|
+| The database | "A database error stopped this. Check the order's documents before you try again. The detail is in the documents log." |
+| Something that gave no reason | "This stopped without a reason. Check the order's documents before you try again. Where it stopped is in the documents log." |
+| Anything else | "This could not be finished, and part of it may have been done. The log says why. Check what stands before you try again." |
 
 ### Pay in a credit note
 
@@ -1376,8 +1389,8 @@ nothing is issued and the answer is 409 with `meta.code` `preview_changed` and t
 since it was previewed, because the order changed in the meantime. Nothing was issued. Review it again."; any other
 reason the correction is not available answers 409 the same way, with its code. Refused with 422, nothing issued: no
 `fingerprint` (`/fingerprint`: "required: the fingerprint of the preview read at GET .../correction"), an `id_source`
-that is not a whole number, and any other key. The issuer's refusals and an external issuer answer 409, as for
-[Issue Document](#issue-document).
+that is not a whole number, and any other key. The issuer's refusals and an external issuer answer 409, and a failure
+500, as for [Issue Document](#issue-document).
 
 ### Plugin actions
 
@@ -1427,11 +1440,16 @@ name of a page of the plugin's own, when the action answers with one (a form who
 
 Refused with 422 at its pointer: no `once`, or one longer than 200 characters (`/once`: "send once, a key of your
 own for this action (up to 200 characters): a request repeated with the same key is not run again."), and `fields`
-that is not an object (`/fields`). The plugin's refusal answers 422 with its sentence ("The plugin refused the action."
-when it gives none); a key already used answers 422 with "This action was not run again: it had already been
-submitted, or it was not started from its button. ...". A payment or parcel of another order answers 404. An action
-that asks more than Orders: Edit, such as a refund report form, which also asks the permission to resolve refunds, is
-refused with 403 to a caller without it.
+that is not an object (`/fields`). The plugin's refusal answers 422 with its sentence ("The action was not done: a
+plugin refused it and gave no reason." when it gives none); a key already used answers 422 with "This action was not run
+again: it had already been submitted, or it was not started from its button. ...". A payment or a parcel that records no
+method type has no plugin to act on it and answers 409. A payment or parcel of another order answers 404. An action that
+asks more than Orders: Edit, such as a refund report form, which also asks the permission to resolve refunds, is refused
+with 403 to a caller without it.
+
+An error the plugin throws while it runs the action answers 500, "This could not be finished, and part of it may have
+been done. The log says why. Check what stands before you try again.". The payment provider or the carrier may have done
+its part already.
 
 ## Order statuses
 
@@ -1529,10 +1547,10 @@ A status can issue sales documents when an order reaches it: a create or a `PATC
 
 An order status is deleted only while it is in the trash, as in the administrator. Move it to the trash first with a
 `PATCH` of `state` -2, then delete it; a status in any other state answers 409 and nothing is deleted. A status that
-orders are in, and the last published status that holds the Initial, Cancellation or Completed role, are refused with
-409 and the reason; such a status cannot be moved to the trash either, so its delete answers 409. The Customer cancel
-status role has no such guard: its holder may give it up, be unpublished or be deleted, and then customers cannot
-cancel.
+orders are in is refused with 409 and the reason. The last status that holds the Initial, Cancellation or Completed
+role, and the last published one, are kept for good: their `DELETE` answers 409 with the role's rule in any state, and
+the last published one cannot be moved to the trash either. The Customer cancel status role has no such guard: its
+holder may give it up, be unpublished or be deleted, and then customers cannot cancel.
 
 ### Preview email and Send test
 
