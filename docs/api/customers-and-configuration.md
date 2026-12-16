@@ -988,7 +988,9 @@ field's form saves them:
 
 **Delete.** A form field is deleted only from the trash, and the values customers entered in it go with it. A field that
 a placed order holds a value of keeps its values in the database: it is removed from the forms only (see
-[Form field plugins](../plugins/form-field-plugins.md)).
+[Form field plugins](../plugins/form-field-plugins.md)). A system field (`name`, `email`) is never deleted: its `DELETE`
+answers 409, and so does moving it to the trash by itself with `POST v1/alfa/formfields/state`: "System fields (the
+customer's identity) are always published and cannot be trashed or deleted. Nothing was saved."
 
 **Related lists you can send:** `users`, `usergroups`.
 
@@ -1049,7 +1051,9 @@ with `include=translations` its `translations`. It has no `stock_units`, `stock_
 
 There is always one default location. A location saved with `is_default` 1 takes the role from the one that had it,
 and is enabled with it. The default location cannot give the role up or be disabled: make another location the
-default first. A location that holds stock records, reservations or movements is not deleted; disable it instead.
+default first. `POST v1/alfa/locations/state` with `"state": 0` that names it answers 409 with the reason, and the other
+locations it names stay as they are too. A location that holds stock records, reservations or movements is not deleted;
+disable it instead.
 
 ## Stock movements
 

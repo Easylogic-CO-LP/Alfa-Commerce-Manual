@@ -690,8 +690,9 @@ hidden, 1 optional, 2 required): `{"section": "shipping", "level": 2}`. A system
 needs, so the level stored can be higher than the one sent. The answer is the field as a read gives it, with
 `meta.visibility` (the section and the level stored) and `meta.message`, the list's sentence. A section or a level the
 chips do not offer answers 422 at its pointer; a field that is not there 404; a field another user has open 409, "This
-record is locked: another user has it open. Nothing was changed.". None of them changes anything. It asks "Form Fields:
-Change State" (`alfa.formfields.edit.state`), as the chip does.
+record is locked: another user has it open. Nothing was saved."; a write that fails 500, "Where the field shows could
+not be set; the log says why.". None of them changes anything. It asks "Form Fields: Change State"
+(`alfa.formfields.edit.state`), as the chip does.
 
 ## Status codes
 
@@ -733,6 +734,8 @@ Where the record's own rules refuse a write as its screen does, with a message a
 carries that message: a save answers 400 "Save failed with the following error: " and the message (a currency whose
 `format_pattern` lacks `{number}` reads `Format pattern is required to contain '{number}'.`), and a delete, a list's
 Batch and its check-in answer 409 with it, a delete's ending "Nothing was deleted.". This holds for every resource.
+A delete that a plugin refuses without a reason answers 409 too: "The action was not done, and its plugin gave no
+reason.".
 
 Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 
@@ -755,6 +758,8 @@ Deletes that a rule refuses with 409, with the reason, and nothing is deleted:
 - a shipping method that products' own shipping lists name beside other methods, until the `DELETE` confirms it with
   `force=1`, and one that is the only method a product's list names, whatever is sent;
 - a currency that orders, item prices or places use;
+- a system checkout field, which is not moved to the trash either (see
+  [Form fields](./customers-and-configuration.md#form-fields));
 - an item that still holds stock, has open reservations or open order lines to deliver, or whose stock figures
   disagree with its stock records (bring its stock to zero first);
 - an item field that items still use.

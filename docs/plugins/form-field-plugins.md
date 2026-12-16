@@ -407,6 +407,11 @@ A new installation creates seven fields:
 | `country` | `country` | An ordinary field that staff may change or delete |
 | `address`, `city`, `postcode` | `text` | Ordinary fields that staff may change or delete |
 
+In the list of the checkout fields, **Unpublish**, **Archive** and **Move to trash** leave a system field as it is and
+say so: "System fields (the customer's identity) are always published and cannot be trashed or deleted." When other
+fields are ticked with it, those change, and the sentence ends "cannot be trashed or deleted; the selection was applied
+to the other fields only."
+
 Two consequences for a form built for a customer:
 
 - The e-mail field is not shown to a logged in customer outside registration. The account's own address is used.
