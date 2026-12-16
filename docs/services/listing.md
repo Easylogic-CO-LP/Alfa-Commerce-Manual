@@ -293,10 +293,42 @@ The search module (`mod_alfa_search`) sends its words to the shop's listing of t
 find under its box while the shopper types. Its settings, its list and its layouts are on
 [The search module](../modules/search.md).
 
+## For a template override
+
+### The forms that open a list
+
+Three forms of the storefront open a list with what the visitor chose, and are sent by GET: the filter bar above the
+products and the manufacturers, the filters module's panel and the search module's box. A browser drops the query of
+the address such a form opens and sends the form's own fields in its place. With Joomla's **Search Engine Friendly
+URLs** (Global Configuration) off, that query is what names the page, so the form sends it as hidden fields.
+`GetForm::addressFields()` gives them ready to print, and nothing when the address has no query. An override of the
+form's layout prints them inside the form:
+
+```php
+<?php use Alfa\Component\Alfa\Site\Helper\GetForm; ?>
+
+<form method="get" action="<?php echo htmlspecialchars($address, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php echo GetForm::addressFields($address); ?>
+```
+
+Without them, sending the form on a shop with friendly URLs off opens the site's home page, and what the visitor typed
+or ticked is lost. The address is the one the form opens, with plain ampersands (`Route::_()` with `false`):
+
+| The form | Its override, in the template | The address |
+|---|---|---|
+| The filter bar (`site/layouts/list/filter_form.php`) | `html/layouts/com_alfa/list/filter_form.php` | `$view->getModel()->getAddress()`, the list's own address |
+| The filters module's panel | `html/mod_alfa_filters/default.php` | `$formAction`, built in the layout |
+| The search module's box | `html/mod_alfa_search/default.php` | `$formAction`, which the module gives to the layout |
+
+The filter bar takes the list's address and not the page's (`Uri::getInstance()`): the filters module draws the list
+again in a request of its own, whose address carries `tmpl=component`, and a bar that sent that field would open the
+list without the site's template.
+
 ## What can go wrong
 
 | What you see | Why |
 |---|---|
+| Sending the filter bar opens the home page | Joomla's **Search Engine Friendly URLs** is off, and a template override of the bar does not print the address's fields (see [The forms that open a list](#the-forms-that-open-a-list)). |
 | A category's page answers 404 | The category, or one above it, is not published, or is for other access levels. Staff who may edit categories still open an unpublished one. |
 | A published product is missing from the lists and its page answers 404 | Each of its categories is unpublished, inside an unpublished category, or for other customers or user groups, and **Products of an unpublished category** is **Hidden**. Publish one of them, add the product to a category that is shown, or choose **Shown**. Staff who may edit products still open its page. |
 | A page size asked in the address is ignored | It is not among the **Page Sizes** the page offers. |

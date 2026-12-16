@@ -71,23 +71,37 @@ An update of Alfa Commerce takes the cache setting off a search module that was 
 
 ### More than one search module
 
-Each module on a page has its own box, list, loading image and colours. What the list holds (the descriptions, the
-categories, the manufacturers, the suggestions and their limits) is read in a request of its own, and that request
-does not say which module asks: it takes the settings of the first search module shown to the visitor on the site's home
-page, in the order of the positions' names and of the modules in a position. With no search module on the home page, it
-takes the defaults of the table above.
+A site can have several search modules, on one page too. Each has its own box, list, loading image and colours, and
+each list follows the settings of its own module: the request that reads it names the module. A module answers while it
+is published, its **Start Publishing** and **Finish Publishing** included, to the visitors its **Access** admits,
+whatever pages it is assigned to.
 
 ## What happens next
 
 The list is read from the module's own address, with the words as `query`:
 
 ```text
-index.php?option=com_ajax&module=alfa_search&method=get&format=json
+index.php?option=com_ajax&module=alfa_search&method=get&format=json&module_id=<module id>
 ```
 
 The answer's `data` holds the words searched (`query`), the list as the layout `result.php` drew it (`html`), the
-number of products, categories and manufacturers in it (`count`) and the `suggestions`. A search that failed answers
-500, and the list says "An error occurred during search".
+number of products, categories and manufacturers in it (`count`) and the `suggestions`. A request that names no module
+is answered with the settings of the first search module shown to the visitor on the site's home page, in the order of
+the positions' names and of the modules in a position, and with the defaults of the tables above when the home page
+has none.
+
+A request the module does not answer says why in its `message`, and the list shows that sentence:
+
+| Status | `message` | When |
+|---|---|---|
+| 400 | "Please enter a search term" | Nothing in `query` can be searched |
+| 400 | "Search term must be at least 3 characters" | Fewer characters than the module asks for, the number it asks for in the sentence |
+| 400 | "Search term is too long" | More than 100 characters |
+| 400 | "The search could not be read: the request sent a list where one value is expected." | `query` or `module_id` is a list |
+| 404 | "Search module not found" | `module_id` is no search module, or one that is not published now or not for this visitor |
+
+These are refusals, and the log says nothing of them. A search that failed answers 500, and the list says "An error
+occurred during search".
 
 The module writes such a failure to a file of its own in Joomla's log folder,
 `administrator/logs/mod_alfa_search.php`, with the reason. When one part of the search fails, the products or the
@@ -105,11 +119,16 @@ An override of `default.php` keeps these, or the box does nothing while the shop
 - the class `alfasearch-wrapper` on the outer element, with the rest inside it: the script wires every such element
   on the page, each on its own;
 - the class `searchbar` on the field, inside the `<form>`, and `searchbar-popup` on the element the list is drawn in;
-- `data-action` on the form, the address the list is read from.
+- `data-action` on the form, the address the list is read from. The module gives it to the layout as `$ajaxAction`,
+  with the module's number in it.
 
 It keeps these too, or a part stops working:
 
-- `method="get"` and `action` on the form, and the field's name `filter[search]`: where Enter leads;
+- `method="get"` and `action` on the form (the module gives the address to the layout as `$formAction`), and the
+  field's name `filter[search]`: where Enter leads;
+- `GetForm::addressFields($formAction)` printed inside the form: with Joomla's **Search Engine Friendly URLs** off,
+  Enter opens the home page without it (see
+  [The forms that open a list](../services/listing.md#the-forms-that-open-a-list));
 - `data-minchars`, `data-error` and `data-too-long` on the form: the characters to wait for and the two messages;
 - `loading-img` on the element of the loading image, which gets the class `show` while the search runs;
 - `data-search-status` on the line a screen reader reads;
@@ -138,7 +157,8 @@ their weight, so a template's own CSS restyles the box and the list without `!im
 |---|---|
 | Nothing opens while typing | Fewer characters are typed than the module asks for |
 | No suggestions | The shop's own search offers none: they come from a search engine plugin that does |
-| The list does not follow the module's settings | It follows the first search module of the home page (see [More than one search module](#more-than-one-search-module)) |
+| The list does not follow the module's settings | A template override of `default.php` prints an address of its own in `data-action`, with no `module_id` (see [What happens next](#what-happens-next)) |
+| The list says "Search module not found" | Since the page was opened, the module was unpublished, its **Finish Publishing** passed, or the visitor is no longer one its **Access** admits |
 | The list says "An error occurred during search" | The search failed, or an override of `result.php` did: the module's log says why |
 | The list says "The shop is preparing its search: some products may not show here yet." | The shop's search index is being built (see [The shop's own search index](../plugins/search-plugins.md#the-shops-own-search-index)) |
-| Enter opens the home page, not the listing | Joomla's **Search Engine Friendly URLs** (Global Configuration) is off: the browser puts the search words in the place of the listing's address |
+| Enter opens the home page, not the listing | Joomla's **Search Engine Friendly URLs** (Global Configuration) is off, and a template override of `default.php` does not print the address's fields (see [For a template override](#for-a-template-override)) |

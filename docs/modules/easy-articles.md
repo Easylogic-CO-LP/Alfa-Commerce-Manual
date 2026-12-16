@@ -97,12 +97,12 @@ place of the module's own.
 ### The Advanced tab
 
 After **Screens**, the **Advanced** tab holds **Layout**, **Module Class**, **Custom CSS** (added to the page after the
-module's own styles), **Custom JavaScript** (added with the module, without script tags), **Caching** and **Cache
-Time** (900 seconds).
+module's own styles and the card settings, so it wins over both), **Custom JavaScript** (added with the module, without
+script tags), **Caching** and **Cache Time** (900 seconds).
 
-A **Custom CSS** rule that starts with `.mod-easy-articles-<module id>` reaches this module only. A property that one
-of the card settings writes is written for the cards of one tab, and a rule for it names the card's attribute too:
-`.mod-easy-articles-<module id> .teaser[data-look] .teaser-title`.
+A **Custom CSS** rule that starts with `.mod-easy-articles-<module id>` reaches this module only, and
+`.mod-easy-articles-<module id> .teaser-title` wins over what a card setting says for the titles, on every tab and
+every screen.
 
 ## What happens next
 
@@ -181,10 +181,11 @@ attributes and changes their state.
 | The rest | `.empty` (the empty tab's message), `.view-all` |
 
 The rules of `media/mod_easy_articles/css/articles.css` are written as `.mod-easy-articles .teaser-title`, two classes
-each, so a template's rule wins with one class more. What changes with the screens of the list is written in the page
-by each module, in media queries made from its own list, as the catalogue module does (see
-[For a template override](./catalog.md#for-a-template-override)): keep `data-look` on the cards and `data-panel` on the
-panels, which those rules name, and `data-no-arrows` and `data-no-dots` on a slider.
+each, and the rules the card settings write in the page weigh the same, so a template's rule wins over both with one
+class more. What changes with the screens of the list is written in the page by each module, in media queries made from
+its own list, as the catalogue module does (see [For a template override](./catalog.md#for-a-template-override)): keep
+`data-look` on the cards and `data-panel` on the panels, which those rules name, and `data-no-arrows` and
+`data-no-dots` on a slider.
 
 Besides the colours, a template can set these custom properties, in a rule that reaches the module's root with more
 weight than one class, such as `body .mod-easy-articles`:
@@ -210,4 +211,4 @@ weight than one class, such as `body .mod-easy-articles`:
 | No View all link | The switch is off, or the tab has nowhere to lead |
 | A new article shows later than on the category's page | The cache keeps the list for its **Cache Time** |
 | A slider shows no arrows or dots | Every card fits on that screen, or they are switched off there |
-| A **Custom CSS** rule changes nothing | A card setting writes the same property: the rule names the card with `[data-look]` (see [The Advanced tab](#the-advanced-tab)) |
+| A **Custom CSS** rule changes nothing | It weighs less than the module's own rule for that part: write it as the stylesheet does, with `.mod-easy-articles-<module id>` in the place of `.mod-easy-articles` (see [For a template override](#for-a-template-override)) |

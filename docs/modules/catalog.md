@@ -113,8 +113,9 @@ custom property of the module with a dark twin, and an empty one follows the sto
 
 The **Advanced** tab holds **Screens** (see [The screens](#the-screens)), **Best sellers period (days)** (90; 0 counts
 every sale ever made), **Refresh the best-sellers ranking every (minutes)** (60; 0 ranks again on every page view),
-**Layout**, **Module Class**, **Custom CSS** (added to the page after the module's own styles, so it wins), **Custom
-JavaScript** (added with the module, without script tags), **Caching** and **Cache Time** (900 seconds).
+**Layout**, **Module Class**, **Custom CSS** (added to the page after the module's own styles and the card settings,
+so it wins over both), **Custom JavaScript** (added with the module, without script tags), **Caching** and **Cache
+Time** (900 seconds).
 
 The grid and the slider take these numbers, on all screens and per screen:
 
@@ -318,9 +319,11 @@ rest). The script builds no markup: it reads data attributes and changes their s
 
 Every rule of `media/mod_alfa_catalog/css/catalog.css` sits under `:where(.mod-alfa-catalog)`, which adds nothing to
 its weight, so a template's CSS, or **Custom CSS** starting with `.mod-alfa-catalog-<module id>`, wins without
-`!important`. When a tab shows products, Alfa Commerce's shared storefront styles (the price, the stock line, the buy
-form and its quantity stepper) apply inside the module as they do on the shop's pages, through the class `alfa-app`
-on the root.
+`!important`. The rules the card settings write in the page come after the template's stylesheets and weigh what
+`.item-card .item-card-title` does: **Custom CSS** comes after them and wins over them too, and a template's rule for
+the same property wins with one class more. When a tab shows products, Alfa Commerce's shared storefront styles (the
+price, the stock line, the buy form and its quantity stepper) apply inside the module as they do on the shop's pages,
+through the class `alfa-app` on the root.
 
 What changes with the screens of the list is not in `catalog.css`: each module writes it in the page, in media queries
 made from its own list. The card and grid settings are written for a screen and the ones that follow it,

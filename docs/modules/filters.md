@@ -232,6 +232,15 @@ A template override (`html/mod_alfa_filters/` in the template) replaces any of t
 module's layouts, the template's first: on the page and in every refresh of the panel alike, so a change of a filter
 redraws the form with the override's `default_form_content.php`, `default_filters.php` and `default_field.php`.
 
+A refresh names its module by the number in `data-module-id` and follows that module's settings, while the module is
+published, its **Start Publishing** and **Finish Publishing** included, and its **Access** admits the visitor. Any other
+number, or none, gets the settings of the first filters module on the page, or the default ones when the page has none.
+
+An override of `default.php` prints `GetForm::addressFields($formAction)` inside the form, with `$formAction` built as
+the shipped layout builds it. With Joomla's **Search Engine Friendly URLs** off, the results button opens the home
+page without it (see [The forms that open a list](../services/listing.md#the-forms-that-open-a-list)). The script
+leaves these fields out of the requests it makes as the shopper ticks.
+
 The script and the stylesheet work through the module's class names and these attributes; an override that keeps them
 keeps the behaviour. The script finds each module by its outer element, `.mod-alfa-filters-wrapper` with
 `data-module-id` (the element also carries the instance class `mod-alfa-filters-<module id>`, and `alfa-app`, the class
@@ -264,8 +273,9 @@ after the panel. A group's search reads an option's name from `.af-item > .af-op
 | `data-af-applies="live"` or `"submit"` | the foot | How the results apply. |
 | `data-af-results-status` with `role="status"` | the status line (printed with **Filter without reloading the page** enabled) | Written by the script after each swap: the results' count, for screen readers. |
 
-An item field's ShowOn state name (`data-showon-name`, the field's number) sits on the group's options (`.af-group-options`), not on the
-group: the ShowOn engine reads every input inside it as the field's value, and the search box is not one.
+An item field's ShowOn state name (`data-showon-name`, the field's number) sits on the group's options
+(`.af-group-options`), not on the group: the ShowOn engine reads every input inside it as the field's value, and the
+search box is not one.
 
 The stylesheet (`media/mod_alfa_filters/css/filters.css`) keys these states on the same attributes, with class and
 attribute selectors and no ids. Every rule sits under `:where(.mod-alfa-filters-wrapper)`, which adds nothing to its
@@ -276,6 +286,8 @@ while the dialog lies over the page (`.filters-offcanvas:modal`).
 
 | What you see | Why |
 |---|---|
+| The results button opens the home page | Joomla's **Search Engine Friendly URLs** (Global Configuration) is off, and a template override of `default.php` does not print the address's fields (see [For a template override](#for-a-template-override)). |
+| After a tick the panel has other sections or groups than the page was opened with | Since the page was opened, the module was unpublished, its **Finish Publishing** passed, or the visitor is no longer one its **Access** admits: the refresh follows the first filters module on the page. |
 | A button with the attribute does nothing | The number is not this module's, or the module is not on that page. |
 | A group shows no search box | It has fewer options than **From how many options**, or it is shown as a dropdown. |
 | A group shows no Show more | It holds at most one option more than its number, its number is 0, or it is shown as a dropdown. |
