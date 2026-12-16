@@ -159,6 +159,8 @@ const sidebars: SidebarsConfig = {
         'modules/filters',
         'modules/cart',
         'modules/catalog',
+        'modules/easy-articles',
+        'modules/search',
       ],
     },
     {

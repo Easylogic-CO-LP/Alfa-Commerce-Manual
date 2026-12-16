@@ -158,7 +158,9 @@ order's amounts take the decimals of the order's currency and no more.
 The catalogue module (`mod_alfa_catalog`, **Alfa Catalog**, Content > Site Modules > New) shows the shop's products,
 categories or manufacturers in any template position: a showcase of new arrivals, the best sellers of a category, a
 slider of brands, a category tree in a sidebar. Each of its tabs shows one kind as a grid, a slider or a list. See
-[The catalogue module](../modules/catalog.md).
+[The catalogue module](../modules/catalog.md). The shop's search box is
+[the search module](../modules/search.md), and [the Easy Articles module](../modules/easy-articles.md) shows the
+site's articles.
 
 ## Take the guided tours
 

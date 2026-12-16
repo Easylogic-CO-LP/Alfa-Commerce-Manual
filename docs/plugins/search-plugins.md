@@ -877,14 +877,10 @@ The base class loads the plugin's language file by itself (`$autoloadLanguage`).
 
 ## The search module's results
 
-The search module shows each product's first picture, as the catalogue's cards do, or the shop's placeholder for a
-product without one when the shop shows placeholders for products. Its results are drawn by the layout
-`result.php`: copy `modules/mod_alfa_search/tmpl/result.php` to `templates/<your template>/html/mod_alfa_search/result.php`
-to change them. The layout receives `products` (each with `name`, `link`, `short_desc` and `medias`, its pictures,
-the first one being `medias[0]->thumbnail_url`), `categories`, `manufacturers`, `suggestions`, `partial` (`true` while
-the shop's own search could not read every product, when the layout says so above the results) and the module's
-`params`. The layout shows a description as plain words through the storefront's `AlfaHelper::metaDescription()`
-(`Alfa\Component\Alfa\Site\Helper\AlfaHelper`), which takes out markup and the tokens of content plugins.
+The list that opens under the search module's box while the shopper types shows what the chosen engine answers: its
+products, its categories and manufacturers when the module shows them, and its suggestions above them. The module's
+settings, and the layout `result.php` that draws the list and what it receives, are on
+[The search module](../modules/search.md).
 
 ## Not documented yet
 
@@ -893,8 +889,7 @@ the shop's own search could not read every product, when the layout says so abov
 - The inside of `SearchDocument`'s parts (`FacetRef`, `FieldValue`, `SearchCombination`, `SearchDescriptions`) and
   the helper classes `LanguageTag`, `SearchScope`, `QueryNormalizer`, `QueryExpander` (the transliteration of each
   content language) and `PlainText`.
-- The rest of the search module (`mod_alfa_search`), and the JSON format of the search endpoint beyond its `partial`
-  key.
+- The JSON format of the search endpoint beyond its `partial` key.
 - Running a rebuild from the command line, of an engine's index or of the shop's own. No console command for either
   ships.
 - How large the shop's own search index grows on a large catalogue, and how long its first build takes there.

@@ -137,7 +137,7 @@ state it had (see [Updating](#updating)).
 | Form fields | Text, Textarea, Phone, Choice and Country (`alfa-form-fields`: `text`, `textarea`, `tel`, `choice`, `country`) |
 | Item fields | Choice (`alfa-item-fields/choice`) |
 | Platform | `system/alfasync`, which also draws the shortcodes of a text (`{afield 3}` and the others, see [Shortcodes in texts](../services/shortcodes.md)); `webservices/alfa` (the REST API); `console/alfa` (the console commands) |
-| Modules | `mod_alfa_cart`, `mod_alfa_search`, `mod_alfa_filters`, `mod_alfa_catalog` (see [The catalogue module](../modules/catalog.md)), `mod_easy_articles` |
+| Modules | `mod_alfa_cart` ([The cart module](../modules/cart.md)), `mod_alfa_search` ([The search module](../modules/search.md)), `mod_alfa_filters` ([The filters module](../modules/filters.md)), `mod_alfa_catalog` ([The catalogue module](../modules/catalog.md)), `mod_easy_articles` ([The Easy Articles module](../modules/easy-articles.md)) |
 | Libraries | libphonenumber and its locale data; dompdf and the four libraries it needs (php-font-lib, php-svg-lib, masterminds/html5, sabberworm/php-css-parser) |
 
 Alfa Commerce ships in English. Every other language is a separate language pack.

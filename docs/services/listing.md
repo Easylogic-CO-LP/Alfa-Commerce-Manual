@@ -289,11 +289,9 @@ Manufacturers list shows it to him; an archived or trashed one answers 404 to hi
 
 ### The search module
 
-The search module (`mod_alfa_search`) is never cached, as Joomla never caches its own search module: what it draws
-holds the visitor's own search words, and Joomla's module cache would serve one visitor's copy to the next. Its
-manifest declares no cache setting, and an update of Alfa Commerce takes the cache setting off a search module saved
-with one, as it does off a filters module. Its field's placeholder reads **Search**, and where the field is narrower
-than its text the text ends with an ellipsis. Its form sends the search to the shop's listing of the whole catalogue.
+The search module (`mod_alfa_search`) sends its words to the shop's listing of the whole catalogue, and shows what they
+find under its box while the shopper types. Its settings, its list and its layouts are on
+[The search module](../modules/search.md).
 
 ## What can go wrong
 
