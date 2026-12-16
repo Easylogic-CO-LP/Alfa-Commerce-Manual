@@ -264,12 +264,12 @@ keeps it safe:
   before every request. The connection goes to the address checked, so a name that changes its answer in between
   cannot point inside the shop's network, and a redirect is not followed. A picture the shop fetches from its address
   ([Images given by their address](../api/catalogue.md#images-given-by-their-address)) and a link added with **Add
-  URL** where a form takes images are asked under the same check, with two differences: http is taken too, and up to
-  three redirects are followed, each checked as a new address. A link is shown from its address and never fetched, so
-  the shop asks only whether it answers: it judges neither the type nor the size of what is there, and takes a link that
-  redirects further than three times, since a browser follows it. **Add URL** refuses what is not a web address, a host
-  that is not found or is private or reserved, an answer with an error status, and an address that could not be
-  reached, with the reason.
+  URL** to a product's or a variant's images are asked under the same check, with two differences: http is taken too,
+  and up to three redirects are followed, each checked as a new address. A link is shown from its address and never
+  fetched, so the shop asks only whether it answers: it judges neither the type nor the size of what is there, and
+  takes a link that redirects further than three times, since a browser follows it. **Add URL** refuses what is not a
+  web address, a host that is not found or is private or reserved, an answer with an error status, and an address that
+  could not be reached, with the reason.
 - **The secret.** The shop makes it, shows it once after the save that made it, and never again: no screen, list,
   card, log line or API route returns it, and the admin events of a webhook's save are not handed it. It is kept
   sealed with a key drawn from the site's own secret (the secret of the Global Configuration), so a copy of the
