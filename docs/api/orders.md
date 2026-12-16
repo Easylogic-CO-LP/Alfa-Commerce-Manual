@@ -107,7 +107,7 @@ answered 409 and creates nothing (see [Where an order comes from](#where-an-orde
 
 Give it a status and the customer's details, and if it is not to be in the shop's default currency, `id_currency`:
 the id of a currency the shop publishes. An `id_currency` the shop does not publish (unpublished, unknown, or not an
-id) is refused with 400 naming the field, and no order is made. The details go in `alfa_form_fields`, keyed by the
+id) is refused with 422 at `/id_currency`, and no order is made. The details go in `alfa_form_fields`, keyed by the
 names of the shop's checkout fields. On a fresh installation `name`, `email`, `country`, `address`, `city` and
 `postcode` are needed, unless the shop sets some of them Optional in Form Fields, and `country` is the id of a
 published place. A shop that was installed earlier keeps its own fields (an update adds none), and needs those its
@@ -118,11 +118,11 @@ stored value; the name, e-mail, phone, country, address, city and postcode are n
 A phone number is read with the order's country when it has no country code: a number typed as the country's own
 people write it, with spaces or hyphens or without, is stored in one international shape, `+`, the country's calling
 code and the number. `00` at the start is read as `+`, and a number with `+` keeps its own country. A number that is
-not valid for that country is refused with 400.
+not valid for that country is refused with 422 at its field.
 
 A choice field takes one of its values, as `GET v1/alfa/formfields/:id` lists them in `params.options` (see
-[Form fields](./customers-and-configuration.md#form-fields)); any other value is refused with 400 naming the
-choices. A field the shop's display rules hide for the details you send, and a key that is no field of the section,
+[Form fields](./customers-and-configuration.md#form-fields)); any other value is refused with 422 at the field, naming
+the choices. A field the shop's display rules hide for the details you send, and a key that is no field of the section,
 are not saved; `meta.warnings` names each (`hidden_by_rule`, `not_a_field`) with a pointer to it (see
 [The shape of an answer](./overview.md#the-shape-of-an-answer)).
 
@@ -475,9 +475,9 @@ its downloads answer as for an order that is not there.
 A `PATCH` writes the order's internal `note`, its `customer_note`, its delivery and invoice details (`alfa_form_fields`, and
 `alfa_form_fields_billing` with `invoice_differs`) and, once, `external_source` with `external_reference`, and
 nothing else. Each details section is an object of field name to value: a field left out keeps its value, and
-`{}` changes nothing. A section sent as `null`, a string or a number is answered 400 naming it, and nothing is
-saved. A body that carries any other field the order publishes, such as `customer_email`, `id_address_delivery`,
-`created` or `order_total`, is refused with 422 before anything is saved, and the answer names the fields:
+`{}` changes nothing. A section sent as `null`, a string or a number is answered 422 at its name, and nothing is saved.
+A body that carries any other field the order publishes, such as `customer_email`, `id_address_delivery`, `created` or
+`order_total`, is refused with 422 before anything is saved, and the answer names the fields:
 
 ```json
 {"errors":[{"title":"customer_email cannot be written through the API: an order's update writes its internal note (note), its customer_note and its delivery and invoice details (alfa_form_fields, and alfa_form_fields_billing with invoice_differs); its status changes through POST v1/alfa/orders/:id/status, its lines, payments and shipments through the order operations, and the other fields are worked out from them or fixed when the order is placed. Nothing was saved.","code":422}]}
@@ -486,12 +486,12 @@ saved. A body that carries any other field the order publishes, such as `custome
 A `PATCH` changes only the detail fields it sends: in `alfa_form_fields` and `alfa_form_fields_billing`, a field
 left out keeps its value, and the details are then checked whole, so a `PATCH` can be refused for a stored value it
 did not send. The invoice details are written with `invoice_differs`, with or without the delivery details: send
-`invoice_differs` with the invoice details; invoice details without it answer 400 naming `invoice_differs`, and
-nothing is saved. `invoice_differs` 1 without the invoice details keeps the order's own invoice details (400 naming
-`alfa_form_fields_billing` when it has none); `invoice_differs` 0 invoices to the delivery details.
+`invoice_differs` with the invoice details; invoice details without it answer 422 at `/invoice_differs`, and
+nothing is saved. `invoice_differs` 1 without the invoice details keeps the order's own invoice details (422 at
+`/alfa_form_fields_billing` when it has none); `invoice_differs` 0 invoices to the delivery details.
 
 Change the delivery details through `alfa_form_fields`, never by the id of an address record. A guest order's
-e-mail stays required: emptying it is refused with 400. The invoice details are kept unless the body sends
+e-mail stays required: emptying it is refused with 422 at its field. The invoice details are kept unless the body sends
 `invoice_differs` 0 or new invoice details. A fresh installation's invoice details have no e-mail field.
 
 **Delete.** 204. An order that is a record of what happened is never deleted, whether it is in the trash or not: one
@@ -658,7 +658,7 @@ You may also send `custom_unit_price_tax_incl` (your own unit price), `manual_di
 The calculated figures cannot be sent:
 
 ```json
-{"errors":[{"title":"unit_price_tax_incl is derived and cannot be written; send custom_unit_price_tax_incl (a number to set, null to clear, omitted to leave unchanged)","code":400}]}
+{"errors":[{"title":"unit_price_tax_incl is derived and cannot be written; send custom_unit_price_tax_incl (a number to set, null to clear, omitted to leave unchanged). Nothing was saved.","code":422,"source":{"pointer":"/unit_price_tax_incl"}}]}
 ```
 
 **The product's choices.** The line's configuration is chosen as the order line popup chooses it, each part an object
@@ -686,7 +686,7 @@ product's choices (`selection`, `options`, `payloads`). For `custom_unit_price_t
 it is, `null` removes your price, a number sets it. Each part of the choices sent replaces that part whole (an option
 left out of `options` is no option chosen); a part not sent keeps the line's own. A change that makes the choices
 differ from those sold needs `custom_unit_price_tax_incl`, a price or `null` to price the line again, and is refused
-with 409 without it. The item of a line cannot be swapped (409).
+with 409 without it. The item of a line cannot be swapped (422 at `/id_item`).
 
 ```json
 {"quantity": 3, "manual_discount_percent": "10"}
@@ -751,12 +751,12 @@ The answer is 200, shortened:
 | `manual_discount_percent` | string | The manual discount |
 | `manual_discount_scope` | string | "applies to the custom price" or "does not apply to the custom price"; `""` without your own price |
 
-Refused as the add and the change refuse, nothing written: 400 for an `id_item` or a `quantity` missing or not a
-quantity ("id_item is required", "quantity is required: a whole number of 1 or more", "quantity must be a whole
-number of 1 or more") and for a price field that cannot be read; 422 at the pointer of a choice that is not one; 409
-with the sentence for a line the order refuses, a required option missing included, and for another product on a line
-("A line's product cannot be changed; remove the line and add the new product"); 404 for an order that does not exist
-or a line of another order. A preview that failed answers 500, "The preview could not be calculated.".
+Refused as the add and the change refuse, nothing written: 422 at its field for an `id_item` or a `quantity` missing
+or not a quantity ("id_item is required", "quantity is required: a whole number of 1 or more", "quantity must be a whole
+number of 1 or more"), for a price field that cannot be read, for another product on a line ("A line's product cannot be
+changed; remove the line and add the new product") and for a choice that is not one; 409 with the sentence for a line
+the order refuses, a required option missing included; 404 for an order that does not exist or a line of another
+order. A preview that failed answers 500, "The preview could not be calculated.".
 
 ### Payments
 
@@ -872,8 +872,8 @@ delivered. `meta.message` is the screen's sentence.
 ### Shipments
 
 **Add a parcel.** `id_shipment_method`, the parcel's shipping method, is needed: a parcel without one is refused with
-400. Optional: `tracking_number`, `carrier` (the carrier company's name, read back as `carrier_name`), `status`,
-`weight`, the charge, and `items`, the order lines in the parcel with their quantities.
+422 at `/id_shipment_method`. Optional: `tracking_number`, `carrier` (the carrier company's name, read back as
+`carrier_name`), `status`, `weight`, the charge, and `items`, the order lines in the parcel with their quantities.
 
 ```json
 {
@@ -1602,6 +1602,6 @@ The answer is 200:
 | Answer | When |
 |---|---|
 | 404 | The status does not exist |
-| 409 | The e-mail chosen has no texts in that language (at `/recipient`: "This recipient variant has no positions filled in for the chosen language."), or Joomla's mail is switched off (Joomla's sentence) |
-| 422 | At its pointer: a `recipient` that is not `customer` or `admin`, a language the shop does not have, an `order_id` that is not a positive whole number sent as a JSON number, no `destination` or one that is not an address ("Please provide a valid destination email address."), an order that does not exist ("Order #12 was not found."), a body that is not a JSON object. A key the route does not take is left out and named in `meta.warnings` (`not_a_field`). |
+| 409 | Joomla's mail is switched off (Joomla's sentence) |
+| 422 | At its pointer: a `recipient` that is not `customer` or `admin`, or whose e-mail has no texts in that language ("This recipient variant has no positions filled in for the chosen language."), a language the shop does not have, an `order_id` that is not a positive whole number sent as a JSON number, no `destination` or one that is not an address ("Please provide a valid destination email address."), an order that does not exist ("Order #12 was not found."), a body that is not a JSON object. A key the route does not take is left out and named in `meta.warnings` (`not_a_field`). |
 | 502 | The mail could not be sent: "Could not send the test" and the mailer's error |

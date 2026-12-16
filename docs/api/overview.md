@@ -474,7 +474,7 @@ Rates and stored prices are exact decimal text too (`"24"`, `"19.90"`).
 ## Writing
 
 **Send money and rates as text.** `"19.90"`, not `19.90`. A figure with more decimals than the order's currency
-has is refused: with 400 by an operation on an order, with 422 in a part of an order's create.
+has is refused with 422 at its field.
 
 **Texts in several languages.** Translated texts are not columns of the record. A write gives the texts in the same
 `translations` object a read gives, so what you read you can send back:
@@ -497,7 +497,7 @@ translated field in no language keeps the stored texts of that field, so `{"stat
 without the name, and a `PATCH` that sends the name empty, are refused:
 
 ```json
-{"errors":[{"title":"Field required: Name"}]}
+{"errors":[{"title":"name: Field required: Name. Nothing was saved.","code":422,"source":{"pointer":"/name"}}]}
 ```
 
 **A create starts from the edit screen's defaults.** Each field a create leaves out takes the value the record's edit
@@ -507,10 +507,10 @@ product without `stock_action` gets -1 **Use Global**, an order status without `
 **Remove from stock**, a checkout field or a field group without `state` is published. A field the screen does not
 let the account change (hidden, read only or disabled, `state` for an account without Change State among them), and
 a setting kept inside a group such as `params`, get the database's own value instead. A field the record cannot do
-without, whose form gives no default, is refused with 400, naming it:
+without, whose form gives no default, is refused with 422 at its name, and several are one error each:
 
 ```json
-{"errors":[{"title":"Field required: Value"}]}
+{"errors":[{"title":"value: Field required: Value. Nothing was saved.","code":422,"source":{"pointer":"/value"}}]}
 ```
 
 A `PATCH` keeps what is stored.
@@ -527,9 +527,9 @@ account (its own Time Zone setting, else the site's) and stored as UTC. Send the
 no part. The date order of the shop's language, which the edit screens' calendars follow, plays no part over the API.
 A price row's `publish_up` and `publish_down` are UTC text, `Y-m-d H:i:s`, stored as sent. A period whose end is not
 after its start is refused: a price row's, a discount's, a tax's, a label's, a section's and a product's own label's.
-So is a price row's sale above its price. A record's save refuses them with 400 and the sentence (Joomla's "Save
-failed with the following error: ..."), a variant's write and a unit of `PATCH v1/alfa/items/units` with 422 at the
-row's pointer.
+So is a price row's sale above its price. The answer is 422: a record's period at `/publish_down`, a product's price
+rows at `/prices` and its own labels at `/own_labels`, the price rows of a variant's write and of a unit of
+`PATCH v1/alfa/items/units` at the row's pointer.
 
 **Featured and state.** `state` and `featured` are written by an account that holds the record's Change State
 permission; for any other account a value sent for them is dropped, and the record keeps its own. An order's `state`
@@ -548,10 +548,11 @@ An entry you do not send stays. To remove one, send it with `"delete": 1`. A `pa
 site; to upload a new file, send it to Joomla's own route `v1/media/files` first, or give its address for the shop to
 fetch (`{"type": "image", "url": "https://..."}`, see [Images given by their address](./catalogue.md#images-given-by-their-address)).
 `"type": "url"` is an outside link, shown from its address and never fetched. An `alt` longer than 75 characters is
-refused.
+refused with 422 at its entry (`/media/0/alt`).
 
 An entry's `thumbnail` must be an image file, of a type Joomla's Media allows, inside one of the Media folders (or
-Alfa Commerce's own image folder). Otherwise the write is refused with 400 and the reason, and nothing is written.
+Alfa Commerce's own image folder). Otherwise the write is refused with 422 at `/media` and the reason, and nothing is
+written.
 
 **Background work.** When a save leaves work for later (a price rebuild, an e-mail, a document), the answer lists
 it under `meta.tasks`, each with its state and its own address. See
@@ -704,13 +705,13 @@ not be set; the log says why.". None of them changes anything. It asks "Form Fie
 | 201 | Created: the answer to a create, and to Save as Copy, a variant, a value, an option, a download and the other records a route makes. The body is the new record, and the header `Location` holds its address, in the form the request was made in: `https://your-shop.example/api/index.php/v1/alfa/items/57` for a request to `api/index.php/v1/...`, the same without `index.php` behind a rewrite that leaves it out. A request that made a task of its own (an order's status e-mail, a task's Resend or Run again) also answers 201, `Location` naming the task at its full address, in the same form: `https://your-shop.example/api/index.php/v1/alfa/tasks/41`. The operations on an order keep 200. |
 | 202 | Accepted: the request queued work that follows on its own (a discount's reach check, a stock or price check, a Dashboard tile's **Check again**, the plan of a tool that queued a job), or a task is still working when asked to process. `Location` names the task at its full address, as for a 201 (`https://your-shop.example/api/index.php/v1/alfa/tasks/40`), and `Retry-After`, when sent, says in how many seconds to ask it. The Dashboard's **Update all** answers 202 with the Dashboard and no `Location`, since it may queue several. See [Tasks](./documents-and-tasks.md#tasks) and [Shop tools and health](./shop-tools.md). |
 | 204 | Deleted. No body. |
-| 400 | The input cannot be used: a required field is missing, an amount is finer than the currency, a list is sent where one value is expected, a filter's value the list does not take (`filter[featured]`, `filter[changed_since]`, `filter[sku]`), a field outside its choices (an item field's unknown `placement`, for example), or a save the record's own rules refuse (a period that ends before it starts, a sale above its price), in Joomla's words "Save failed with the following error: ...". |
+| 400 | The input cannot be used: a list is sent where one value is expected, a filter's value the list does not take (`filter[featured]`, `filter[changed_since]`, `filter[sku]`), a `to_status` no payment can have; or a save a plugin refuses, or an order's create in a status an order may not start in. A refused field of a write is 422. |
 | 401 | No token, a token that is not valid, or an account without Web Services Login or outside the token plugin's Allowed User Groups. |
 | 403 | The token's user lacks the permission. |
 | 406 | A core route asked without `Accept: application/vnd.api+json` (or `*/*`). A route an extension adds under `v1/alfa/ext/` takes that header, its own type, `*/*` and no header, and answers 406 to any other type. |
 | 404 | No such record, no such route, or a page past the end. Where Alfa Commerce knows what is missing, the 404 says so in its own sentence, as its `title`: a product field, an option, a field or its value, a combination that is no longer current, a download, a product the storefront hides, a dashboard tile, an extension the screen does not list, a webhook's change, a delivery change or a consumer that is gone. A 404 that has only "not found" to say (no record with that id, no task, no document) keeps Joomla's "Resource not found". |
 | 409 | A rule of the shop or a plugin refuses the request, or a delete names a record that must be in the trash first. The answer says which. A refused coupon or card dispute act carries its stable code in `meta.code`. |
-| 422 | The request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` in a `PATCH` (its **Move to trash** and **Restore from the trash** are `POST v1/alfa/orders/state`), a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
+| 422 | A field of the write is refused, its name in `source.pointer`: a required field left out or empty, a value its rule does not take, an amount finer than the currency, a period that ends before it starts, a sale above its price, a SKU or an alias another record holds. Or the request is understood but cannot be carried out: a key the route does not write (an item read's `fields` or a list of the item edit form, its downloads among them, an item field's values, a field an order's `PATCH` does not write, an order's `state` in a `PATCH` (its **Move to trash** and **Restore from the trash** are `POST v1/alfa/orders/state`), a payment or shipping method or the lists `payments`, `shipments` or `items` at the top level of an order's create, a parcel's `note`, a payment's field other than its method, reference and note), a payment method that is not one of the shop's, a text key with a language suffix, an order's `source` or the other system's id in a shape it does not take, or a change of that id once written, a part of an order's create in a shape the create does not take, prices or stock in a shape the item does not take, a related link the item cannot take (each refusal led by its row, `related[n]`), `label_corners`, `label_list_slots` or `label_item_slots` sent without `labels`, an item's `shipments`, an order's internal `note`, a coupon's or a dispute act's field (with its pointer), evidence on a decided dispute without `"reopen": true`, a `PATCH v1/alfa/items/units` that does not send 1 to 100 units, an unknown status, a refund of a payment that holds no money, a settle that would change what a payment's gateway recorded, an image given by its address that the shop could not store (the record is saved, and `meta.id` holds its id). The answer says which. |
 | 500 | The work failed on the server: this is a failure, not a refusal. The answer says so in a plain sentence, and the reason is in the log (see below). |
 | 503 | The shop is being maintained (Clear everything), a PDF is asked for and the dompdf library, which ships with Alfa Commerce, or a library it needs, is missing or disabled, or the plugin that answers an address under `v1/alfa/ext/` cannot be loaded now (with `Retry-After`). The answer says so in words. |
 
@@ -732,10 +733,17 @@ Send the change again with force=1 to confirm.", Reset to default without `"conf
 to reset them.", and Clear data or Remove with its data without the phrase ends "Send phrase, DELETE EXTENSION DATA,
 to confirm."
 
-Where the record's own rules refuse a write as its screen does, with a message at the top of the screen, the answer
-carries that message: a save answers 400 "Save failed with the following error: " and the message (a currency whose
-`format_pattern` lacks `{number}` reads `Format pattern is required to contain '{number}'.`), and a delete, a list's
-Batch and its check-in answer 409 with it, a delete's ending "Nothing was deleted.". This holds for every resource.
+**A refused field of a write answers 422 with the field's name in `source.pointer`**, whichever rule refuses it: the
+form's, one error for each field; the record's own, as its screen says it (a currency whose `format_pattern` lacks
+`{number}`, at `/format_pattern`: `Format pattern is required to contain '{number}'`); or the API's own check (a payment
+without its `amount`, at `/amount`). A field inside another is named with its place, `/alfa_form_fields/postcode` or
+`/translations/en_gb/alias`.
+
+A save that is refused for another reason answers 400. A plugin that refuses with Alfa Commerce's own event is answered
+with its words, at most three refusals, one to a line. An order's create in a status it may not start in, and a plugin
+that refuses with Joomla's event, read "Save failed with the following error: " and the reason. A delete, a list's Batch
+and its check-in that the record's rules refuse answer 409 with the sentence the screen shows, a delete's ending
+"Nothing was deleted.". This holds for every resource.
 A delete that a plugin refuses answers 409 with the plugin's words, and, when the plugin gave none, with "The action was
 not done: a plugin refused it and gave no reason.".
 

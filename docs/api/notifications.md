@@ -451,8 +451,8 @@ Refused with 422, nothing saved: a key of the secret (`secret`, `previous_secret
 `end_overlap`), which the shop alone makes, the sentence naming the two routes that do; `topics` that is not a list
 ("topics: send a list of the topics the webhook is told of, ..."), an empty list ("topics: Choose at least one
 topic."), and a topic the shop does not have ("topics: these are not topics of the shop: stok. The topics are ...").
-An address that is not https, or whose host is not public, is refused with the screen's sentence, and so is anything
-else the form or the save refuses. A webhook that does not exist answers 404.
+An address that is not https, or whose host is not public, is refused with 422 at `/url` and the screen's sentence, and
+anything else the form refuses with 422 at its field. A webhook that does not exist answers 404.
 
 ### New secret, and stopping the old one
 
@@ -465,8 +465,8 @@ else the form or the save refuses. A webhook that does not exist answers 404.
 
 `overlap`, the default, keeps the secret replaced signing beside the new one for 24 hours, until `overlap_until`; `now`
 stops it at once, when it may have leaked. The answer is 200 with the webhook and the new secret in `secret`, that one
-time. Another `rotation` answers 422 at `/rotation` and changes nothing; a save the screen would refuse (an address no
-longer usable, a secret that cannot be sealed) answers 409 with its sentence.
+time. Another `rotation` answers 422 at `/rotation` and changes nothing; a stored address the shop no longer sends to
+answers 422 at `/url`, and a secret that cannot be sealed 409, each with the screen's sentence.
 
 `DELETE v1/alfa/webhooks/:id/secret/previous` stops the replaced secret now, without making another: 200 with the
 webhook, `overlap_until` now `null`. When no replaced secret signs, the answer is 409 ("No secret this webhook replaced

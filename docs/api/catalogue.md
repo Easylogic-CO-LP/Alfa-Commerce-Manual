@@ -366,8 +366,8 @@ section the shop does not have or one an earlier row already replaces. Rows not 
 them, and the storefront's view does not carry them: the product's page on the site draws them.
 
 **Prices.** A price row whose period ends at or before it starts, and one whose sale on the price is above the price
-(`override_value` above `value` when `override_type` is `start`), are refused, naming the row, and nothing is saved
-(400). The dates of a price row are UTC.
+(`override_value` above `value` when `override_type` is `start`), are refused with 422 at `/prices`, naming the row, and
+nothing is saved. The dates of a price row are UTC.
 
 **Publish dates.** `publish_up` and `publish_down` sent with `Z` or an offset are that moment; sent without one, they
 are read in the API account's time zone. The same holds for a product's own labels (`own_labels`), and for a
@@ -520,10 +520,10 @@ the next one takes its place.
 ### SKUs and variants
 
 A SKU names one product or one variant: a write that gives a product a SKU another product or variant holds answers
-409 naming the holder, nothing saved. A copy made with Save as Copy in the item screen is saved with its SKU empty, and
-the screen says so, while the SKU it carries is held by another product or variant, as its original's is; the copy
-takes none of its original's variants, so none of their SKUs. A product's variants, options, specifications and item
-field values, and stock set or corrected by SKU or by id, have routes of their own: see
+422 at `/sku` naming the holder, nothing saved. A copy made with Save as Copy in the item screen is saved with its SKU
+empty, and the screen says so, while the SKU it carries is held by another product or variant, as its original's is; the
+copy takes none of its original's variants, so none of their SKUs. A product's variants, options, specifications and
+item field values, and stock set or corrected by SKU or by id, have routes of their own: see
 [Variants and stock](./variants.md).
 
 ### Images given by their address
@@ -1119,11 +1119,12 @@ either list, that is archived or trashed, or inside one that is, is refused.
 `placement` is where the product page shows the section: `sections` (with the sections under the product, the default)
 or `title`, `price`, `short-description`, `full-description`, `near-add-to-cart` or `specifications` (the buy box),
 where it is a small block of its title and its content, or `manual`, **Not shown automatically**: it shows only where
-a text writes its code, `{asection 12}`, or a template override prints it; any other value is refused with 400. `access` is the id of a
-Joomla viewing access level, 1 for Public; a level the site does not have is refused with 400, and a create that sends
-none takes the Global Configuration's default access level. `publish_up` and `publish_down` bound when it shows, read as
-the publish dates of [Items](#items) are, answered in UTC and `null` for no bound; an end at or before the start is
-refused with 400. A `PATCH` that leaves any of them out keeps it.
+a text writes its code, `{asection 12}`, or a template override prints it; any other value is refused with 422 at
+`/placement`. `access` is the id of a Joomla viewing access level, 1 for Public; a level the site does not have is
+refused with 422 at `/access`, and a create that sends none takes the Global Configuration's default access level.
+`publish_up` and `publish_down` bound when it shows, read as the publish dates of [Items](#items) are, answered in UTC
+and `null` for no bound; an end at or before the start is refused with 422 at `/publish_down`. A `PATCH` that leaves any
+of them out keeps it.
 
 The list takes `filter[state]`; `filter[search]` finds the sections whose title or key holds it. A section is deleted
 only from the trash; the products' own sections that replace it go with it.
@@ -1177,12 +1178,12 @@ leaves either out keeps the stored one.
 `price` (under the price), `short-description` (under the short description), `full-description` (in the description,
 after its text), `near-add-to-cart` (beside add to cart), `specifications` (in the buy box, as a specification: the
 default), `specifications-section` (in the Specifications section) or `manual` (not shown automatically: a template
-override prints it). Another value is refused with 400 and nothing is saved; an empty one is the default. A field the
-customer chooses (`informational` 0) has no placement: a write keeps the value on its row, and this resource reads it
-back, but the product page never reads it. Such a field is drawn in the buy form while the shop sells online; while
-the shop shows its catalogue only, its values are listed read only as a row of the Specifications section, and a card
-lists them where its buy form would be. To show a field's values in a section of their own, a section's text holds
-the shortcode `{afield 3}` (see [Sections](#sections)).
+override prints it). Another value is refused with 422 at `/placement` and nothing is saved; an empty one is the
+default. A field the customer chooses (`informational` 0) has no placement: a write keeps the value on its row, and this
+resource reads it back, but the product page never reads it. Such a field is drawn in the buy form while the shop sells
+online; while the shop shows its catalogue only, its values are listed read only as a row of the Specifications section,
+and a card lists them where its buy form would be. To show a field's values in a section of their own, a section's text
+holds the shortcode `{afield 3}` (see [Sections](#sections)).
 
 **Show on listings** (`show_on_listing`) decides what a product card draws: a field with it on is drawn on the cards of
 the lists, the catalogue module and the related products, unless its display rule depends on a field the card does not draw;

@@ -55,9 +55,9 @@ holder's name and e-mail address and the time of the deletion, and read at `GET 
 [A customer's credit](#a-customers-credit)). See
 [When a customer's account is deleted](../services/customer-account.md#when-a-customers-account-is-deleted).
 
-`id_user` is required, and a create or change is refused with 400 and the reason when it names a Joomla user that
-does not exist, the id 0, or a user that another customer record already names. The administrator's customer form
-follows the same rule.
+`id_user` is required, and a create or change is refused with 422 at `/id_user` when it names a Joomla user that does
+not exist, the id 0, or a user that another customer record already names. The administrator's customer form follows the
+same rule.
 
 ### A customer's credit
 
@@ -329,15 +329,16 @@ rules, methods and price rows still name it; they keep naming it, so they reach 
 | `ordering` | integer | The currency's ordering number |
 
 A create that leaves out `decimal_place`, a separator or `format_pattern` gets the value the edit screen starts with,
-as above. A `decimal_place` outside 0 to 8, or a pattern without `{number}`, is refused with 400 and the sentence the
-screen shows: `Decimal places must be a whole number between 0 and 8; got 12`, or
-`Format pattern is required to contain '{number}'`. A `PATCH` that leaves any of them out keeps the currency's own.
+as above. A `decimal_place` outside 0 to 8 is refused with 422 at `/decimal_place`, and a pattern without `{number}` at
+`/format_pattern`, each with the sentence the screen shows: `Decimal places must be a whole number between 0 and 8`,
+naming the figure sent, or `Format pattern is required to contain '{number}'`. A `PATCH` that leaves any of them out
+keeps the currency's own.
 
 A fresh installation comes with a list of currencies. In it the euro has the id 47.
 
 Deleting a currency that orders, item prices or places use is refused with 409 and the reason, and nothing is
 deleted. The shop's default currency and its last published currency stay in service: a change that gives one of them
-another `state` is refused with 400 and the reason, and its `DELETE` with 409 and the reason.
+another `state` is refused with 422 at `/state` and the reason, and its `DELETE` with 409 and the reason.
 
 Currencies, taxes, discounts, places, payment and shipping methods, form fields, form field groups, cart rules and
 orders are deleted only while they are in the trash, as in the administrator. Move the record
@@ -362,7 +363,7 @@ See [Status codes](./overview.md#status-codes).
 |---|---|---|
 | `id` | integer | The tax's id |
 | `name` | string | The tax's name, in the request's language |
-| `value` | decimal text | The rate in percent, exact, `"24"`; needed on a create, which without it is refused with 400, `Field required: Value` |
+| `value` | decimal text | The rate in percent, exact, `"24"`; needed on a create, which without it is refused with 422 at `/value`, `Field required: Value` |
 | `behavior` | integer | **Behavior**: 0 **Only this tax**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); 0 when a create leaves it out |
 | `state` | integer | 1 published, what a create that leaves it out stores; 0 unpublished, 2 archived, -2 in the trash |
 | `ordering` | integer | The tax's place in the **Taxes** list, the order the taxes are read in |
@@ -378,8 +379,8 @@ manufacturers; none, every product the other parts take in. To give one product 
 tax names it and comes before the category's tax in the Taxes list's order. Deleting the only product a tax names is
 refused, naming the tax.
 
-A period whose end is not after its start is refused (400). A change that alters prices can leave work for the price
-index; the answer's `meta.tasks` lists it.
+A period whose end is not after its start is refused (422 at `/publish_down`). A change that alters prices can leave
+work for the price index; the answer's `meta.tasks` lists it.
 
 Reading a tax that does not exist answers 404.
 
@@ -409,7 +410,7 @@ Reading a tax that does not exist answers 404.
 |---|---|---|
 | `id` | integer | The rule's id |
 | `name` | string | The rule's name, in the request's language |
-| `value` | decimal text | With `is_amount` 0 the percentage, exact (`"10"`); with 1 the amount taken off each unit, in the shop's default currency at its decimals (`"5.00"`); needed on a create, which without it is refused with 400, `Field required: Value` |
+| `value` | decimal text | With `is_amount` 0 the percentage, exact (`"10"`); with 1 the amount taken off each unit, in the shop's default currency at its decimals (`"5.00"`); needed on a create, which without it is refused with 422 at `/value`, `Field required: Value` |
 | `is_amount` | integer | **Type**: 0 **Percentage**, what a create that leaves it out stores; 1 **Amount** |
 | `behavior` | integer | **Behavior**: 0 **Only this discount**, 1 **Combined**, 2 **One after another** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); 0 when a create leaves it out |
 | `apply_before_tax` | integer | **Apply before tax**, the stage the rule is taken in: 1 **Before Tax**, 0 **After Tax** (see [the behaviour](../services/pricing.md#when-several-discounts-or-taxes-apply-the-behaviour)); 1 when a create leaves it out |
@@ -465,8 +466,8 @@ default), `tag_corner` (`top-left`, the default, `top-right`, `bottom-left` or `
 sits in the image), `tag_bg` and `tag_color` (the background and the text colour, CSS colours, `""` for the layout's
 own; a create that leaves them out takes `#c0392b` and `#ffffff`, as the form starts) and `tag_class` (classes of the shop's own on the tag). A single record returns them as it keeps them.
 
-A period whose end is not after its start is refused (400). Deleting the only product or the only variant a discount
-names under Products is refused, naming the rule.
+A period whose end is not after its start is refused (422 at `/publish_down`). Deleting the only product or the only
+variant a discount names under Products is refused, naming the rule.
 
 Reading a discount that does not exist answers 404.
 

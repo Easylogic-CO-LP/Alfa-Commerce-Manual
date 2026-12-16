@@ -163,9 +163,10 @@ that the print view shows the document; the notification centre tells the admini
 another reason, the answer is 500, "This document could not be made into a PDF. The reason is in the documents log. The
 print view shows the document."
 
-**Void.** The document and its number stay; it is marked void with your reason. A reason is needed (400 without one, 500 characters at most). Only an issued document can be voided:
-a second void is refused with 409, and so is a void of a document that corrective documents not voided name (void
-those first). The token's user needs the documents' Change State permission.
+**Void.** The document and its number stay; it is marked void with your reason. A reason is needed, of 500 characters at
+most (422 at `/reason` without one, or for a longer one). Only an issued document can be voided: a second void is
+refused with 409, and so is a void of a document that corrective documents not voided name (void those first). The
+token's user needs the documents' Change State permission.
 
 ```json
 {"reason": "Issued to the wrong customer"}
@@ -197,7 +198,7 @@ answers 409 in the words the **Documents** panel shows: what was not done, why, 
 answers 500, as [Issue Document](./orders.md#issue-document) does. Two refusals:
 
 ```json
-{"errors":[{"title":"reason is required to void a document","code":400}]}
+{"errors":[{"title":"reason is required to void a document. Nothing was saved.","code":422,"source":{"pointer":"/reason"}}]}
 ```
 
 ```json
@@ -329,10 +330,10 @@ each year, and the issuer its documents print. `v1/alfa/documentseries` has the 
 **Document series** screen's list and the series form's model, under the documents' permissions.
 
 A new series needs `code` (printed on its documents, at most 20 characters) and `seller_name` (the issuer its
-documents print), as the form requires; one without them is refused with 400, `Field required: Series code` or
-`Field required: Seller name`. The rest take the form's defaults: `doc_type` `core.invoice` (a type's alias),
-`padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A retail receipt
-series, unpublished:
+documents print), as the form requires; one without them is refused with 422, `Field required: Series code` at `/code`
+and `Field required: Seller name` at `/seller_name`. The rest take the form's defaults: `doc_type` `core.invoice` (a
+type's alias), `padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A retail receipt series,
+unpublished:
 
 ```json
 {"doc_type": "core.retail_receipt", "code": "R", "seller_name": "Example Ltd", "state": 0}

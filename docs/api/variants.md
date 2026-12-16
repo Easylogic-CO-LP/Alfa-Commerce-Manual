@@ -13,9 +13,9 @@ through the same services the administrator's screens use: a variant through `Co
 specification through `ItemOptionService`, a value through `ItemFieldValueService`, stock through `InventoryCommands`. The
 rules, the refusals and their sentences are the screens' own.
 
-Every refusal answers 409 when the shop's data stands in the way (a SKU in use, a figure below what open orders
-reserve), 422 when the request itself is wrong, or 404 for a product that does not exist or a variant that is not one
-of its current variants, with one error a refusal and, where it points into the request, its JSON pointer:
+Every refusal answers 409 when the shop's data stands in the way (a figure below what open orders reserve), 422 when a
+field of the request is refused (a SKU in use among them), or 404 for a product that does not exist or a variant that is
+not one of its current variants, with one error a refusal and, where it points into the request, its JSON pointer:
 
 ```json
 {"errors": [{"title": "lines[1]: The stock at location Default location cannot go below zero. Nothing was changed.",
@@ -28,20 +28,19 @@ the request is applied.
 ## SKUs
 
 A SKU names one product or one variant: no two hold the same SKU, letter case aside, archived ones included. A write
-that gives a product or a variant a SKU another one holds answers 409 naming the holder, and nothing is saved:
+that gives a product or a variant a SKU another one holds answers 422 at `/sku` naming the holder, and nothing is saved:
 
 ```json
 {"errors": [{"title": "sku: SMX-WHT-512 is the SKU of Smartphone X (Black / 512 GB): a SKU names one product or variant. Nothing was saved.",
-  "code": 409}]}
+  "code": 422, "source": {"pointer": "/sku"}}]}
 ```
 
-A variant's write adds `"source": {"pointer": "/sku"}`, and so does a product written with its graph, where a
-variant's SKU points at its place (`/combinations/0/sku`). A product or variant that keeps the SKU it held before the
-write is never refused for it, even when another one holds the same SKU: such a SKU stays out of the SKU registry, a
-stock adjustment and the stock records' `filter[sku]` find no unit by it (409), and the setup checklist names it until
-each has its own. A product saved with Save as Copy in the item screen is saved with its SKU empty when another product
-or variant holds that SKU, as its original does, and the screen says so; the copy takes none of the original's
-variants, so none of their SKUs.
+In a product written with its graph a variant's SKU points at its place (`/combinations/0/sku`). A product or variant
+that keeps the SKU it held before the write is never refused for it, even when another one holds the same SKU: such a
+SKU stays out of the SKU registry, a stock adjustment (422 at the line's `sku`) and the stock records' `filter[sku]`
+(409) find no unit by it, and the setup checklist names it until each has its own. A product saved with Save as Copy in
+the item screen is saved with its SKU empty when another product or variant holds that SKU, as its original does, and
+the screen says so; the copy takes none of the original's variants, so none of their SKUs.
 
 ## Variants
 
