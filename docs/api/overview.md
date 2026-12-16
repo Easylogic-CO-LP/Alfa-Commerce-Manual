@@ -625,7 +625,7 @@ method the button runs, with the permission the button asks:
 |---|---|---|---|
 | `POST v1/alfa/<resource>/state` | **Publish** 1, **Unpublish** 0, **Archive** 2, **Move to trash** -2, as the list offers them (`AdminModel::publish()`) | `{"cid": [12, 14], "state": 0}` | The list's Change State, for example "Items: Change State" (`alfa.items.edit.state`) |
 | `POST v1/alfa/<resource>/featured` | **Feature** 1, **Unfeature** 0 (the model's `featured()`) | `{"cid": [12, 14], "featured": 1}` | The list's Change State |
-| `POST v1/alfa/<resource>/checkin` | **Unlock**: the edit locks left on the records released (`AlfaAdminModel::checkin()`); a record locked by someone else only for a user who may use Global Check-in, as on the list | `{"cid": [12, 14]}` | The list's Edit, for example "Items: Edit" (`alfa.items.edit`) |
+| `POST v1/alfa/<resource>/checkin` | **Unlock**: the edit locks left on the records released (`AlfaAdminModel::unlock()`), as on the list. A record another user has open stays locked and the others are released; a user who may use Global Check-in releases it too. | `{"cid": [12, 14]}` | The list's Edit, for example "Items: Edit" (`alfa.items.edit`) |
 
 The lists and what each offers:
 
@@ -657,8 +657,15 @@ what the model said, as the list shows it after the button:
                     "messages": [{"type": "warning", "title": "..."}]}}}
 ```
 
-A check-in answers 200 with `meta.checkin`, the records named and how many of them were locked and are released now,
-and `meta.message`, which says that number ("2 items unlocked.", "No items unlocked.").
+A check-in answers 200 with `meta.checkin`: the records named (`cid`), how many of them were locked and are released now
+(`checked_in`), and the ones another user has open, which stay locked (`kept`). `meta.message` is the list's sentence,
+which says both; with nothing locked it says "No items unlocked.", and an order's answer speaks of orders ("2 orders
+unlocked."):
+
+```json
+{"meta": {"checkin": {"cid": [12, 14], "checked_in": 1, "kept": [14]},
+          "message": "1 item unlocked. Not unlocked: another user has a selected record open. Only that user, or one with access to Joomla's Global Check-in, can unlock it."}}
+```
 
 Refused with 422 at its pointer, nothing changed:
 
@@ -670,8 +677,9 @@ Refused with 422 at its pointer, nothing changed:
 | `/cid/0` | Not an id ("send an id, a whole number above 0."), or no record of the list ("there is no record 99 to name here.") |
 
 A change the model refuses whole, or one that leaves every record it names as it was, answers 409 with the model's
-sentence, else "Nothing was changed."; a check-in of a record locked by someone else answers 409 with Joomla's
-sentence. A key the body has and the route does not take is named in `meta.warnings` and left out.
+sentence, else "Nothing was changed.". A check-in answers 409 only when it released nothing and something stood in the
+way, as when the one record locked is open with another user, with the list's sentence ("Not unlocked: ..."). A key the
+body has and the route does not take is named in `meta.warnings` and left out.
 
 #### A checkout field's visibility
 
@@ -681,8 +689,9 @@ section, through the model the chip runs (`FormfieldModel::setVisibility()`). Th
 hidden, 1 optional, 2 required): `{"section": "shipping", "level": 2}`. A system field is never set below what its role
 needs, so the level stored can be higher than the one sent. The answer is the field as a read gives it, with
 `meta.visibility` (the section and the level stored) and `meta.message`, the list's sentence. A section or a level the
-chips do not offer answers 422 at its pointer; a field that is not there 404; a field another user has open 409;
-nothing is changed. It asks "Form Fields: Change State" (`alfa.formfields.edit.state`), as the chip does.
+chips do not offer answers 422 at its pointer; a field that is not there 404; a field another user has open 409, "This
+record is locked: another user has it open. Nothing was changed.". None of them changes anything. It asks "Form Fields:
+Change State" (`alfa.formfields.edit.state`), as the chip does.
 
 ## Status codes
 

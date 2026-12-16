@@ -67,11 +67,16 @@ to a user who may release the lock and **Locked** to anyone else, and under that
 
 The padlock releases the lock for a user with the list's Edit or Create permission when the lock is the user's own, and,
 when someone else holds it, only for a user who may use **System** > **Global Check-in**; to anyone else it is shown,
-not clickable. **Unlock** under **Actions** is Joomla's Check-in. It runs the same rule on the records ticked: a lock
-someone else holds stops it there, the records before it released, with "Not unlocked: another user has a selected
-record open. Only that user, or one with access to Joomla's Global Check-in, can unlock it." Joomla's **System** >
-**Global Check-in** lists and releases the locks of every Alfa Commerce table that has them. Over the REST API the
-list's **Unlock** is `POST v1/alfa/<list>/checkin`, by the same rule (see
+not clickable.
+
+**Unlock** under **Actions** is Joomla's Check-in, by the same rule, for the records ticked. The list then says how many
+of them were locked and are released now ("2 items unlocked.", on the orders "2 orders unlocked."). A record another
+user has open stays locked, the others are released, and both are said: "1 item unlocked. Not unlocked: another user has
+a selected record open. Only that user, or one with access to Joomla's Global Check-in, can unlock it." Of several such
+records it says how many they are.
+
+Joomla's **System** > **Global Check-in** lists and releases the locks of every Alfa Commerce table that has them. Over
+the REST API the list's **Unlock** is `POST v1/alfa/<list>/checkin`, with the same rule and the same sentence (see
 [Change status, Feature and Check-in](../api/overview.md#change-status-feature-and-check-in)).
 
 **The trash.** **Move to trash** under **Actions** moves the records ticked to the trash, and the **Trashed** choice of
@@ -85,9 +90,13 @@ in the administrator's own popup, and nothing is deleted before its red button i
 question and names what is deleted ("Delete the selected products permanently?"). Under it stand:
 
 - in a list, how many records are ticked ("Selected: 3");
-- what goes with them or stays, where something does. Of products it says: "Their variants, prices, texts, images and
-  files go with them, and the carts that hold them lose them. A product that was sold on an order is not deleted: it is
-  archived." (While **Complete Media Deletion** is off in the **Options**, the image files stay on the server.);
+- what goes with them or stays, where something does. What it says of products follows **Complete Media Deletion**
+  (**Options**, **Images**); the downloadable files go either way:
+  - while it is on: "Their variants, prices, texts, images and files go with them, and the carts that hold them lose
+    them. A product that was sold on an order is not deleted: it is archived.";
+  - while it is off: "Their variants, prices, texts and downloadable files go with them, and the carts that hold them
+    lose them. The files of their images stay on the server. A product that was sold on an order is not deleted: it is
+    archived.";
 - "This cannot be undone."
 
 **Cancel** is on the left, and the red button on the right carries the word of the button that was pressed. The orders'

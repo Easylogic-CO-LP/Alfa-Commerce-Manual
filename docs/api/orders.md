@@ -456,7 +456,7 @@ trash, and `"state": 1` takes it out (see
 as the list's buttons do. A `PATCH` that sends `state` is refused with 422:
 
 ```json
-{"errors":[{"title":"state cannot be changed via PATCH; use POST v1/alfa/orders/state with {\"cid\": [<order id>], \"state\": -2} to move the order to the trash, or 1 to take it out, as the Orders list's Trash and Restore do. Nothing was saved.","code":422}]}
+{"errors":[{"title":"state cannot be changed via PATCH; use POST v1/alfa/orders/state with {\"cid\": [<order id>], \"state\": -2} to move the order to the trash, or 1 to take it out, as the Orders list's Move to trash and Restore from the trash do. Nothing was saved.","code":422}]}
 ```
 
 An order another user has open in
@@ -501,7 +501,7 @@ chargeback or a reversal, a dispute, decided or not, or a parcel that left the s
 instead, with [Change status](#the-status):
 
 ```json
-{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that was completed or is authorized, a refund that was completed or is still open, a chargeback, a dispute or a shipment that left the shop is kept on record, also when a status was changed later. Cancel the order instead.","code":409}]}
+{"errors":[{"title":"This order cannot be deleted. Order #1204 has payment #88 (Completed), shipment #31 (Shipped). An order with a document, a payment that was completed or is authorized, a refund that was completed or is still open, a chargeback, a dispute or a shipment that left the shop is kept on record, also when a status was changed later. It can be cancelled, not deleted.","code":409}]}
 ```
 
 A payment or a refund that was completed, one recorded by hand too, and a parcel that left keep the order also when

@@ -1447,7 +1447,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/items/checkin`, `{\"cid\": [ids]}`: the Products list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own product here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Items: Edit (alfa.items.edit).",
+								"description": "`POST v1/alfa/items/checkin`, `{\"cid\": [ids]}`: the Products list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own product here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Items: Edit (alfa.items.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{itemId}}\n  ]\n}",
@@ -3334,7 +3334,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/categories/checkin`, `{\"cid\": [ids]}`: the Categories list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own category here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Categories: Edit (alfa.categories.edit).",
+								"description": "`POST v1/alfa/categories/checkin`, `{\"cid\": [ids]}`: the Categories list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own category here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Categories: Edit (alfa.categories.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{categoryId}}\n  ]\n}",
@@ -4131,7 +4131,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/manufacturers/checkin`, `{\"cid\": [ids]}`: the Manufacturers list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own manufacturer here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Manufacturers: Edit (alfa.manufacturers.edit).",
+								"description": "`POST v1/alfa/manufacturers/checkin`, `{\"cid\": [ids]}`: the Manufacturers list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own manufacturer here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Manufacturers: Edit (alfa.manufacturers.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{manufacturerId}}\n  ]\n}",
@@ -4999,7 +4999,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/labels/checkin`, `{\"cid\": [ids]}`: the Labels list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own label here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Labels: Edit (alfa.labels.edit).",
+								"description": "`POST v1/alfa/labels/checkin`, `{\"cid\": [ids]}`: the Labels list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own label here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Labels: Edit (alfa.labels.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{labelId}}\n  ]\n}",
@@ -5857,7 +5857,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/pagesections/checkin`, `{\"cid\": [ids]}`: the Sections list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own section here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Sections: Edit (alfa.pagesections.edit).",
+								"description": "`POST v1/alfa/pagesections/checkin`, `{\"cid\": [ids]}`: the Sections list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own section here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Sections: Edit (alfa.pagesections.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{pageSectionId}}\n  ]\n}",
@@ -6601,7 +6601,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/itemfields/checkin`, `{\"cid\": [ids]}`: the Item Fields list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own item field here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Item Fields: Edit (alfa.itemfields.edit).",
+								"description": "`POST v1/alfa/itemfields/checkin`, `{\"cid\": [ids]}`: the Item Fields list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own item field here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Item Fields: Edit (alfa.itemfields.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{itemfieldId}}\n  ]\n}",
@@ -8893,7 +8893,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/currencies/checkin`, `{\"cid\": [ids]}`: the Currencies list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own currency here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Currencies: Edit (alfa.currencies.edit).",
+								"description": "`POST v1/alfa/currencies/checkin`, `{\"cid\": [ids]}`: the Currencies list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own currency here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Currencies: Edit (alfa.currencies.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{currencyId}}\n  ]\n}",
@@ -9509,7 +9509,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/taxes/checkin`, `{\"cid\": [ids]}`: the Taxes list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own tax here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Taxes: Edit (alfa.taxes.edit).",
+								"description": "`POST v1/alfa/taxes/checkin`, `{\"cid\": [ids]}`: the Taxes list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own tax here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Taxes: Edit (alfa.taxes.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{taxId}}\n  ]\n}",
@@ -10131,7 +10131,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/discounts/checkin`, `{\"cid\": [ids]}`: the Discounts list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own discount here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Discounts: Edit (alfa.discounts.edit).",
+								"description": "`POST v1/alfa/discounts/checkin`, `{\"cid\": [ids]}`: the Discounts list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own discount here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Discounts: Edit (alfa.discounts.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{discountId}}\n  ]\n}",
@@ -10850,7 +10850,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/cartrules/checkin`, `{\"cid\": [ids]}`: the Cart Rules list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own cart rule here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Cart Rules: Edit (alfa.cartrules.edit).",
+								"description": "`POST v1/alfa/cartrules/checkin`, `{\"cid\": [ids]}`: the Cart Rules list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own cart rule here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Cart Rules: Edit (alfa.cartrules.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{cartruleId}}\n  ]\n}",
@@ -11458,7 +11458,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/places/checkin`, `{\"cid\": [ids]}`: the Places list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own place here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Places: Edit (alfa.places.edit).",
+								"description": "`POST v1/alfa/places/checkin`, `{\"cid\": [ids]}`: the Places list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own place here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Places: Edit (alfa.places.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{placeId}}\n  ]\n}",
@@ -12135,7 +12135,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/paymentmethods/checkin`, `{\"cid\": [ids]}`: the Payment Methods list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own payment method here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Payment Methods: Edit (alfa.payments.edit).",
+								"description": "`POST v1/alfa/paymentmethods/checkin`, `{\"cid\": [ids]}`: the Payment Methods list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own payment method here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Payment Methods: Edit (alfa.payments.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{paymentmethodId}}\n  ]\n}",
@@ -12814,7 +12814,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/shipmentmethods/checkin`, `{\"cid\": [ids]}`: the Shipping Methods list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own shipping method here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Shipping Methods: Edit (alfa.shipments.edit).",
+								"description": "`POST v1/alfa/shipmentmethods/checkin`, `{\"cid\": [ids]}`: the Shipping Methods list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own shipping method here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Shipping Methods: Edit (alfa.shipments.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{shipmentmethodId}}\n  ]\n}",
@@ -13442,7 +13442,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/formfields/checkin`, `{\"cid\": [ids]}`: the Form Fields list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own form field here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Form Fields: Edit (alfa.formfields.edit).",
+								"description": "`POST v1/alfa/formfields/checkin`, `{\"cid\": [ids]}`: the Form Fields list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own form field here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Form Fields: Edit (alfa.formfields.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{formfieldId}}\n  ]\n}",
@@ -14187,7 +14187,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/formfieldgroups/checkin`, `{\"cid\": [ids]}`: the Form Field Groups list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own form field group here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Form Fields: Edit (alfa.formfields.edit).",
+								"description": "`POST v1/alfa/formfieldgroups/checkin`, `{\"cid\": [ids]}`: the Form Field Groups list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own form field group here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Form Fields: Edit (alfa.formfields.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{formfieldgroupId}}\n  ]\n}",
@@ -15195,7 +15195,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/orders/checkin`, `{\"cid\": [ids]}`: the Orders list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own order here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Orders: Edit (alfa.orders.edit).",
+								"description": "`POST v1/alfa/orders/checkin`, `{\"cid\": [ids]}`: the Orders list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own order here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Orders: Edit (alfa.orders.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{orderId}}\n  ]\n}",
@@ -16346,7 +16346,7 @@
 										"checkin"
 									]
 								},
-								"description": "`POST v1/alfa/orderstatuses/checkin`, `{\"cid\": [ids]}`: the Order Statuses list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`, and `checked_in`, how many were released) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own order status here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. Needs Order Statuses: Edit (alfa.orderstatuses.edit).",
+								"description": "`POST v1/alfa/orderstatuses/checkin`, `{\"cid\": [ids]}`: the Order Statuses list's Unlock for the records ticked: it releases the edit locks left on them (opened in an edit form that was never closed). Answers 200 with `meta.checkin` (`cid`; `checked_in`, how many were locked and are released now; `kept`, the ones another user has open, which stay locked) and `meta.message`, the list's sentence. A record that is not locked is left as it is and not counted, so `checked_in` may be 0, as it is for the run's own order status here when nobody has it open. An id that is no record of the list answers 422 at `/cid/<n>`, and nothing is released. 409 only when nothing was released and something stood in the way, as when the one record locked is open with another user. Needs Order Statuses: Edit (alfa.orderstatuses.edit).",
 								"body": {
 									"mode": "raw",
 									"raw": "{\n  \"cid\": [\n    {{orderstatusId}}\n  ]\n}",
@@ -20439,7 +20439,7 @@
 										}
 									]
 								},
-								"description": "An order with a document, a payment that was completed or is authorized, a dispute or a parcel that left the shop is kept on record: 409, naming each. Cancel it instead."
+								"description": "An order with a document, a payment that was completed or is authorized, a dispute or a parcel that left the shop is kept on record: 409, naming each. It can be cancelled, not deleted."
 							}
 						},
 						{
