@@ -143,8 +143,9 @@ one.
 
 The store's default currency, and the last currency that is published, always stay in service. **Unpublish**,
 **Archive**, **Move to trash** and **Delete Permanently** in the list refuse them, and so does the Status on a
-currency's own edit screen; the message names the currency by its name and code, such as Euro (EUR), and says why. To
-retire the default currency, choose another default first in **Options**, **Currency**.
+currency's own edit screen; the message names the currency by its name and code, such as Euro (EUR), and says why. Other
+currencies ticked with it in the list change, and their number is said beside the message. To retire the default
+currency, choose another default first in **Options**, **Currency**.
 
 **Monetary Decimal Places**, on a currency's edit screen, says how many decimals its amounts are worked out, rounded
 and written with. Every amount of the shop follows it: the prices on the pages, the cart, the orders, the documents

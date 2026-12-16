@@ -104,6 +104,23 @@ question and names what is deleted ("Delete the selected products permanently?")
 [To delete an order](./orders.md#to-delete-an-order)). Whatever a record's own rules refuse is refused after the red
 button, with the reason at the top of the list.
 
+**What the list says after a button.** **Publish**, **Unpublish**, **Archive**, **Move to trash** and
+**Delete Permanently**, and the buttons that stand for them in the orders, the stock locations and the webhooks, say how
+many records changed ("2 items published.", "2 orders moved to the trash.", "1 location disabled."). A record that was
+so already is not counted: when none changed and nothing was refused, the list says nothing. Only a delete says it
+("No items deleted."), as when the product deleted was sold and is archived instead.
+
+What was refused is said with its reason:
+
+- Where a rule keeps some of the records ticked and the others change, the number of those that changed stands beside a
+  warning for the ones kept. The currencies, the order statuses, the checkout fields and the orders' trash work this
+  way. With every one of them kept, the reason stands alone.
+- A change of state of the stock locations, the products or the webhooks is made for all the records ticked or for
+  none. With the default location among them no location is disabled: "The default location cannot be disabled; make
+  another location the default first."
+- A plugin that refuses says why in its own words. One that gives no reason is said to have given none: "The action was
+  not done, and its plugin gave no reason."
+
 ### The product form
 
 The name and the alias stand above the tabs. The tabs, in this order:

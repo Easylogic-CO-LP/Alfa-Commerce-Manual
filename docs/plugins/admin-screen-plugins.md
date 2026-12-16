@@ -295,6 +295,11 @@ What happens when your handler throws an error depends on the event.
 To refuse on purpose, do not throw: call `addError()` in `onAlfaAdminValidate` or `onAlfaAdminBeforeDelete`. That
 lets the other plugins have their say too.
 
+A listener of Joomla's own `onContentBeforeChangeState` or `onContentBeforeDelete` refuses by answering `false`, and
+nothing is changed or deleted. When it gives no reason, the list says "The action was not done, and its plugin gave no
+reason.", and a `DELETE` over the REST API answers 409 with the same sentence. To say why a delete is refused, call
+`addError()` in `onAlfaAdminBeforeDelete`.
+
 :::warning Two pieces of your code run later, without this protection
 The function you hand to `setData()` and the layout file you name with `setLayout()` run while the page is being
 drawn, after your handler has returned. An error there is not caught and can break the page. Keep the function to a
@@ -430,6 +435,7 @@ toolbar, [PanelToolbar](./admin-panels.md#the-toolbar), draws the same Delete.
 | `Toolbar\DeleteButton::checked(Toolbar $toolbar, string $task, string $check): ToolbarButton` | **Delete Permanently** that asks the server first. The press posts the ticked `cid` with the form token to the address `$check`, and the popup is its answer, a Joomla JSON answer whose `data` holds `deletable` (the ids that can be deleted), `title`, `confirm` and `html`. The red button sends the rows in `deletable` alone; with none there, there is no red button. When the address refuses or does not answer, nothing is deleted and the popup says so. |
 | `Button\RowLock::icon(int $index, object $row, string $list, User $user): string` | The padlock of a row, with **Unlock** or **Locked** in its tip. `$row` holds `checked_out`, `checked_out_time` and `uEditor`; `$list` names the controller and the permissions (`labels`). |
 | `Controller\Traits\UnlocksRows` | The task `checkin` of a list's controller, through `AlfaAdminModel::unlock()` of its record model. It says, in the words of the button, how many of the records ticked were locked and are released now, and how many another user has open ("Not unlocked: ..."). |
+| `Controller\Traits\AnswersListTasks` | The tasks `publish`, `unpublish`, `archive`, `trash` and `delete` of a list's controller, whose record model is an `AlfaAdminModel`. It says how many records changed, read before and after the task, and, when the model refused, why. `statePrefix()` gives a change of state texts of its own (a stock location is enabled, not published). |
 
 None of them asks for a permission: the list decides whether a button is shown. The Delete carries no task of its own,
 its popup posts it, so with no script running it does nothing. A template's override of a list that still draws the

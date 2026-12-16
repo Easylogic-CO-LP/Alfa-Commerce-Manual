@@ -859,7 +859,8 @@ sent and no document. An order that is a record may still be put in the trash: i
 ### To delete an order
 
 1. In the orders list, tick the order and choose **Move to trash** under **Actions**. It needs the permission Orders:
-   Change State. An order with a dispute the bank has not decided stays out of the trash.
+   Change State. An order with a dispute the bank has not decided stays out of the trash: a warning names it, and the
+   other orders ticked go.
 2. Show the trash: in **Filter Options**, choose **Trashed orders**.
 3. Tick the order and press **Delete Permanently**. It needs the permission Orders: Delete.
 4. A popup says what the delete will do. Press its red button.
@@ -897,7 +898,8 @@ names it: "None of the selected orders were deleted. Order #1204 is no longer in
 
 **To take an order out of the trash,** show the trash, tick the order and choose **Restore from the trash** under
 **Actions** (Orders: Change State). An order whose status keeps stock reserved stays in the trash when the product of
-one of its lines stopped tracking stock meanwhile, and the message says why.
+one of its lines stopped tracking stock meanwhile: the message names it and says why, and the other orders ticked are
+restored.
 
 ### To cancel an order
 
