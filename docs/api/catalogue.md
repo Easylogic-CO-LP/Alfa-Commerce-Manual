@@ -619,7 +619,9 @@ The answer is 201 with the copy as a read gives it, and its address in `Location
 
 (shortened). A body is refused with 422 ("A copy takes no body: it copies the product as stored; change the copy with a
 PATCH. Nothing was saved."). A product that does not exist answers 404. A copy the item form does not validate answers
-422 with the form's sentences, and one the save refuses answers 409 with its sentence; nothing is saved either way.
+422 with the form's sentences, and one the save refuses answers 409 with its sentence; nothing is saved either way. A
+copy whose save failed answers 500, "The item was not saved: the save stopped before it could finish, and nothing of it
+was kept. Please try again.".
 
 ### The price preview
 
@@ -755,7 +757,8 @@ base64 or are empty (`/file`); a title of no or too many characters (`/title`); 
 variant that is not a current variant of the product (`/combination_id`: "send a current variant of this product, or
 null for every variant."); a `file` in a `PATCH` (`/file`, naming the Replace route). A file that is not the
 product's answers 404 ("Download file not found."), and so does a product that does not exist. A file that could not be
-stored answers 500 with "The file could not be stored; the log says why.", and the product's files stay as they were.
+stored answers 500 with "The file could not be stored; the log says why.", and the product's files stay as they were: a
+file whose record could not be written leaves the shop's store again, and a Replace keeps the file it had.
 
 ## Many units in one request
 

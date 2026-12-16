@@ -81,6 +81,9 @@ the part with a JSON pointer into your body, and no order is created:
 {"errors":[{"title":"/lines/1: Item not found in catalog (ID: 99). The order was not created.","code":409}]}
 ```
 
+A create or a change that failed, as when the database stops it, is not refused: it answers 500, "The order could not be
+saved. Nothing was changed.", the reason in the orders log (`com_alfa_orders.php`).
+
 An order does not start in a status that requires payment, unless the status allows an unpaid exception (see
 [Order statuses](#order-statuses)), nor in one that is gone or not published. The answer is 400, says why and what to
 do, and nothing is created, also when the body carries a `payment`:
@@ -513,11 +516,13 @@ Every other order is deleted from the trash only, as in the administrator: move 
 The popup the Orders list shows before a delete, with the orders that can be deleted and the ones that are kept, has no
 route: a `DELETE` names one order and is answered by the same rules.
 An order that names no currency is never deleted either, whether it is in the trash or not: 409 with the reason. From
-the trash, an order is refused with 409 when its payment or shipping plugin refuses ("Could not delete the order. No
-changes were made.") or cannot be asked, and when a payment or a parcel of it changed meanwhile: "Nothing was deleted: a
-payment or shipment changed while the delete was running. Check the order and try again.". A delete that failed answers
-500 and deletes nothing; its reason is in the log. With the order go its lines, payments, parcels and history, and its
-stock goes back.
+the trash, an order is refused with 409 when its payment or shipping plugin refuses, the answer naming the order and the
+plugin with the plugin's reason ("Order #1204 was not deleted. The plugin Example Pay refused: ...", or "... refused and
+gave no reason."), when that plugin cannot be asked, and when a payment or a parcel of it changed meanwhile: "Nothing
+was deleted: a payment or shipment changed while the delete was running. Check the order and try again.". A delete that
+failed, a plugin that throws an error while it is asked included, answers 500, "Could not delete the order. No changes
+were made.", and deletes nothing; its reason is in the orders log. With the order go its lines, payments, parcels and
+history, and its stock goes back.
 
 ### Where an order comes from
 
@@ -593,6 +598,9 @@ An existing order is changed with these twenty routes, one change each. Each ans
 it is after the change, so one answer shows the new totals. An order id that does not exist, or a line, payment,
 shipment, dispute or coupon of another order, answers 404. They do what the order screen does, with its rules, and ask the
 permission it asks: Orders: Edit, and for the status Orders: Change State with Orders: View.
+
+What the shop refuses answers 409 with the reason. A line whose write or removal failed answers 500, "The order could
+not be saved. Nothing was changed.", the reason in the orders log (`com_alfa_orders.php`).
 
 | Method and address | What it does |
 |---|---|
@@ -867,7 +875,8 @@ delivered. `meta.message` is the screen's sentence.
 | 404 | The order does not exist |
 | 409 | The order is not one its customer may pay again: "The payment link was not sent:" and the reason (the shop shows its catalogue only, the order owes nothing, its status is cancelled or completed, a payment is authorised and not captured, a refund or a card dispute is not settled, its payment method cannot be paid again online, it is in the trash) |
 | 409 | Sending mail is switched off for the site, or the order has no customer e-mail address, with the screen's sentence |
-| 502 | The mail could not be sent: "The payment link was not sent:" and the mailer's error |
+| 502 | The mail server refused the e-mail: "The payment link was not sent:" and the mail server's words |
+| 500 | The shop's own work stopped the e-mail: "The payment link was not sent: the log says why." |
 
 ### Shipments
 
@@ -1211,8 +1220,10 @@ An order without a customer e-mail address is still sent to the staff the status
 `no_address` ("The order has no customer e-mail address, so its status e-mail cannot be sent."). A body that is not a
 JSON object is refused with 422 ("Send a JSON object, `{"note": "Your parcel leaves today."}`. Nothing was saved."), a
 `note` that is not text or null with 422 at `/note`; another key is left out and named in `meta.warnings`
-(`not_a_field`). An order that does not exist, or has no status, answers 404. Any other failure answers 500, "The
-status e-mail was not sent:" and the reason.
+(`not_a_field`). An order that does not exist, or has no status, answers 404. An e-mail the mail server refuses is not
+an error of the route: the answer is 201, with the reason in `failure`. When the shop's own work fails the answer is
+500, "This could not be finished, and part of it may have been done. The log says why. Check what stands before you try
+again.".
 
 ### Pay from credit
 
@@ -1604,4 +1615,5 @@ The answer is 200:
 | 404 | The status does not exist |
 | 409 | Joomla's mail is switched off (Joomla's sentence) |
 | 422 | At its pointer: a `recipient` that is not `customer` or `admin`, or whose e-mail has no texts in that language ("This recipient variant has no positions filled in for the chosen language."), a language the shop does not have, an `order_id` that is not a positive whole number sent as a JSON number, no `destination` or one that is not an address ("Please provide a valid destination email address."), an order that does not exist ("Order #12 was not found."), a body that is not a JSON object. A key the route does not take is left out and named in `meta.warnings` (`not_a_field`). |
-| 502 | The mail could not be sent: "Could not send the test" and the mailer's error |
+| 502 | The mail server refused the e-mail: "Could not send the test" and the mail server's words |
+| 500 | The shop's own work stopped the e-mail: "Could not send the test: the log says why." |

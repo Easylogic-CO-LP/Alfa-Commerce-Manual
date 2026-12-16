@@ -290,10 +290,11 @@ What happens when your handler throws an error depends on the event.
 | The event | If your handler throws an error |
 |---|---|
 | A list, toolbar, form, data or slot event, and the two "after" events | The error is written to Joomla's log (category `com_alfa.plugins`) with the event and your method. The next plugin still runs and the screen is still shown, without your part. |
-| `onAlfaAdminValidate`, `onAlfaAdminBeforeSave`, `onAlfaAdminBeforeDelete` | The save or the delete is refused. Staff see the text of your error as the message, on the normal screen, not on an error page. The error is also written to the log (category `com_alfa.admin`). Plugins after yours are not asked. A `DELETE` over the REST API answers 500 in plain words, without your text. |
+| `onAlfaAdminValidate`, `onAlfaAdminBeforeSave`, `onAlfaAdminBeforeDelete` | The save or the delete is refused. Staff see the text of your error as the message, on the normal screen, not on an error page. The error is also written to the log (category `com_alfa.admin`). Plugins after yours are not asked. A save or a `DELETE` over the REST API answers 500 in plain words, without your text. |
 
 To refuse on purpose, do not throw: call `addError()` in `onAlfaAdminValidate` or `onAlfaAdminBeforeDelete`. That
-lets the other plugins have their say too, and a `DELETE` over the REST API answers 409 with your words.
+lets the other plugins have their say too. Over the REST API a save answers 400 and a `DELETE` 409, with your words.
+When several plugins refuse, a save shows up to three of their messages, and a delete every reason, each once.
 
 A listener of Joomla's own `onContentBeforeChangeState` or `onContentBeforeDelete` refuses by answering `false`, and
 nothing is changed or deleted. When it gives no reason, the list says "The action was not done: a plugin refused it and
@@ -557,4 +558,3 @@ How stock is allocated is not one of these. It belongs to a plugin family of its
   controller of Alfa Commerce, and this page documents only tasks Alfa Commerce itself has.
 - The details of dashboard cards, setup checks, tools, document types and clearing data. This page gives only their
   events and calls.
-- How many refusal messages staff see when several plugins refuse the same save or delete.

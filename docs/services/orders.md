@@ -958,7 +958,9 @@ A delete of orders runs in this order, from the list and over the REST API:
 3. `onAdminOrderDelete`, for each payment and each parcel of each order, at the plugin recorded on it (see
    [Payment plugins](../plugins/payment-plugin-events.md#onadminorderdelete) and
    [Shipping plugins](../plugins/shipment-plugin-events.md#onadminorderdelete)). An order a plugin refuses is left
-   out, and the others go on.
+   out, and the others go on. The list and the REST API name the order, the plugin and the plugin's reason. A plugin
+   that throws an error ends the whole delete and nothing is deleted: "Could not delete the order. No changes were
+   made.", its reason in the orders log.
 4. `onAlfaAdminBeforeDelete`, then Joomla's `onContentBeforeDelete` for each order. A refusal here stops the whole
    delete, and so does a listener that fails: "Could not delete the order. No changes were made.", its reason in the
    orders log.
@@ -982,6 +984,8 @@ are core's own.
 | The popup of **Delete Permanently** lists an order under "Cannot be deleted" | The order is a record, and the popup names what keeps it: cancel it. Or somebody restored it from the trash after it was ticked, and the popup says so. The red button deletes the other orders. |
 | "None of the selected orders were deleted. ..." after the popup's red button | One of the orders became a record while the popup was open, or somebody restored it from the trash, and the message names it. Tick the other orders and press **Delete Permanently** again. |
 | "Order #1204 was not deleted. Alfa Commerce asks the payment or shipping plugin ... before deleting one of its orders, and that plugin ..." | The plugin recorded on a payment or a parcel is disabled, missing or cannot start. Enable or reinstall it, then delete the order again. |
+| "Order #1204 was not deleted. The plugin ... refused: ..." | The payment or shipping plugin recorded on the order refused the delete, and the message gives its reason, or says that it gave none. The other orders you ticked are deleted. |
+| "Could not delete the order. No changes were made." | A plugin that is asked before a delete failed, or the delete itself did. Nothing is deleted, none of the other orders you ticked either. The orders log (`com_alfa_orders.php`) has the reason. |
 | A payment or a parcel set to **Cancelled** still keeps its order | The payment had come in, or the parcel had left the shop, before. The History holds it. Cancel the order. |
 
 ## OrderStatusHelper

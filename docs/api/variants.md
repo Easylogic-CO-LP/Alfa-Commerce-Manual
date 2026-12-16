@@ -201,8 +201,9 @@ kept by its id, a row left out removed; `state` as the read gives it) and `stock
 is stored; `""` clears an identifier. A variant's values are what it is: `values` in a `PATCH` answers 422; make the
 variant with the new values and remove this one. A stock figure the stock records refuse leaves the rest of the change
 saved and is named in `meta.warnings`. A price row whose period ends at or before it starts, or whose sale on the price
-is above the price, is refused with 422 at `/prices`, naming the row, and nothing is saved. The answer is 200 with the
-variant.
+is above the price, is refused with 422 at `/prices`, naming the row, and nothing is saved. A variant the database does
+not take answers 500, "The database refused this change, so nothing was saved. The details are in the site's log.". The
+answer is 200 with the variant.
 
 **Remove.** `DELETE` answers 204. A variant that order history names is archived instead, kept as the stock identity its
 orders are fulfilled against: 200 with the variant and `meta.note`. A variant that still holds stock answers 409, and so
@@ -238,7 +239,8 @@ the Generate panel does not offer for the product, which is a published field of
 informational (`/values/7`); a field without a list of one value or more (`/values/5`); a value that is not a published
 value of its field (`/values/5/1`: "not a published value of this field."). The generator's own refusals answer 409
 with its sentence: an archived product, a field that is one of the product's options, another set of fields than its
-variants already have, and stock the product still holds.
+variants already have, and stock the product still holds. Variants the database does not take answer 500, with the
+sentence of a change.
 
 ## Item field values
 
@@ -562,6 +564,11 @@ key answers the first one's lines with `"meta": {"replayed": true}` and changes 
 lost is sent again safely. The same key with another body answers 422. A request whose key's first request is still
 running waits for it and answers its result, or answers 409 with `Retry-After` after ten seconds. A refused request
 keeps no key: send it again, corrected, with the same key. Keys are each API user's own and are kept 30 days.
+
+**An adjustment that failed.** When the database stops a line, the answer is 500 and names the line: "lines[0]: A
+database error stopped it. The detail is in the inventory log or the orders log. Nothing was changed.". No line is
+applied and the request keeps no key. Stock records another change keeps busy answer 409, and the request can be sent
+again in a few seconds.
 
 **Permission.** Items: Edit, the permission of the stock editors.
 

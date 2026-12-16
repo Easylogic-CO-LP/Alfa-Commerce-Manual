@@ -118,7 +118,7 @@ Alfa creates these jobs. The name in quotes is the one the Background screen sho
 | `search.rebuild`, "Rebuild the search index" | Rebuilds the index of the search engine set in Options | When staff ask for it on Tools, one job an engine |
 | `search.words`, "Build the shop's search index" | Writes the words of every product the shop's own search index owes | Every hour, after a change of the search settings, and from Tools |
 | `stock.effects.drain`, "Apply outstanding stock movements" | Applies the stock movements that are still owed | Whenever a movement is found owed |
-| `stock.repair`, "Repair the stock figures of the products a stock audit section lists" | Repairs the stock figures of the products an Inventory audit section lists, one after the other | Repair all on the Inventory audit page |
+| `stock.repair`, "Repair the stock figures of the products a stock audit section lists" | Repairs the stock figures of the products an Inventory audit section lists, one after the other. It stops at the first product that refuses; a repair the database stopped is tried again | Repair all on the Inventory audit page |
 | `media.thumbnails.recreate`, "Recreate thumbnails" | Makes the gallery's thumbnails again, missing ones or all | From Tools |
 | `media.fetch`, "Fetch images given by address" | Fetches the images a REST API write gave by their address (see [Catalogue](../api/catalogue.md#images-given-by-their-address)) | One job a write |
 | `tasks.prune`, "Delete finished tasks" | Deletes the finished tasks and jobs that are old enough | Every hour |

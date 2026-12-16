@@ -226,8 +226,9 @@ each question its `choices` list, the `value` chosen, by the question's `name`. 
 checklist, and the checklist's run is due at once (`job`). Refused: no `check` (422 at `/check`, "check: send the
 step's id, as GET v1/alfa/setup names it."), `answers` that is not an object of texts (422 at `/answers`, "answers:
 send an object of the step's questions (choices, by name) and the value chosen for each."), no step with a fix of that
-id (422 at `/check`, "check: no step of the checklist has a fix with this id."), and a fix that failed (409, with its
-own reason).
+id (422 at `/check`, "check: no step of the checklist has a fix with this id."), and a fix that says why it cannot be
+done (409, in its own words). A fix that failed is not refused: it answers 500 in plain words, the reason in the log
+(see [Status codes](./overview.md#status-codes)).
 
 ## Tools
 

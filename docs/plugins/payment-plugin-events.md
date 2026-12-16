@@ -438,17 +438,25 @@ not in the trash. The rows you are asked about are pending, failed or cancelled.
 |---|---|
 | `getOrder()` | The order, as an `Order` object |
 | `getMethod()` | In this event, the **payment row**, not the method |
-| `setResult(bool)` | `false` refuses the deletion. The default is `true`. |
+| `setResult(bool)` | `false` refuses the deletion. The default is `true`, and `setResult(true)` takes an earlier refusal back, with its reason. |
+| `setError(string)` | Refuses the deletion and gives the reason: plain text in the language of the person who deletes. An empty text gives none. |
+| `getError()` | The reason given, `''` for none |
 
-**What you are expected to do.** Nothing, to allow the delete. Call `setResult(false)` when your provider still needs
-the order, for example while a pending payment may still complete there. You need no check for money: core made it. You
-may also tidy up at the provider here, but the delete can still be refused after your answer.
+**What you are expected to do.** Nothing, to allow the delete. Call `setError()` with the reason when your provider
+still needs the order, for example while a pending payment may still complete there; `setResult(false)` alone refuses
+without one. You need no check for money: core made it. You may also tidy up at the provider here, but the delete can
+still be refused after your answer.
 
 **What happens next.** If no plugin refuses, the orders are locked, core asks its own questions again, and the order is
-deleted. A payment completed after you were asked keeps the order, and so does a restore from the trash.
+deleted. A payment completed after you were asked keeps the order, and so does a restore from the trash. If a plugin
+refuses, that order is kept and the others of the same delete go on. Staff read "Order #1204 was not deleted. The plugin
+Example Pay refused: " and the reason, or "... refused and gave no reason.", and the REST API answers 409 with the same
+sentence.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
-deleted and staff are told which plugin to restore. An error you throw stops the delete, and nothing is deleted.
+deleted and staff are told which plugin to restore. An error you throw ends the whole delete, and none of its orders is
+deleted: staff and the REST API (500) read "Could not delete the order. No changes were made.", and the error's text is
+in the orders log.
 
 ## onPaymentCheckup
 

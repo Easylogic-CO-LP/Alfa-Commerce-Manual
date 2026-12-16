@@ -332,8 +332,9 @@ each year, and the issuer its documents print. `v1/alfa/documentseries` has the 
 A new series needs `code` (printed on its documents, at most 20 characters) and `seller_name` (the issuer its
 documents print), as the form requires; one without them is refused with 422, `Field required: Series code` at `/code`
 and `Field required: Seller name` at `/seller_name`. The rest take the form's defaults: `doc_type` `core.invoice` (a
-type's alias), `padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A retail receipt series,
-unpublished:
+type's alias), `padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A `code` another series of the
+same document type has is refused with 422 at `/code`, on a create and on a change: "Another series of this document
+type already has the code A. Nothing was saved.". A retail receipt series, unpublished:
 
 ```json
 {"doc_type": "core.retail_receipt", "code": "R", "seller_name": "Example Ltd", "state": 0}
@@ -439,7 +440,8 @@ screen says. A key the body of Mark resolved or Cancel does not take is left out
 `meta.warnings`. A refusal is the screen's sentence: 422 at `/reason` when a reason is needed and missing, 409 when
 the task is no longer in a state the action takes, when its work does not offer the action (an e-mail offers
 **Resend**, other work **Run again**), when another job of the same work already waits or runs (**Retry**), and for a
-Delete of an entry that is not finished.
+Delete of an entry that is not finished. An action that failed answers 500, "The action stopped with an unexpected
+error; the details are in the tasks log (com_alfa_tasks.php).".
 
 **A task holds:** `id`, `type`, `handler`, `owner`, `scope`, `state`, `done_units`, `total_units`, `percent`,
 `run_after`, `created_at`, `started_at`, `finished_at`, `updated_at`, `origin`, `last_error`, `result`.

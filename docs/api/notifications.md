@@ -466,7 +466,8 @@ anything else the form refuses with 422 at its field. A webhook that does not ex
 `overlap`, the default, keeps the secret replaced signing beside the new one for 24 hours, until `overlap_until`; `now`
 stops it at once, when it may have leaked. The answer is 200 with the webhook and the new secret in `secret`, that one
 time. Another `rotation` answers 422 at `/rotation` and changes nothing; a stored address the shop no longer sends to
-answers 422 at `/url`, and a secret that cannot be sealed 409, each with the screen's sentence.
+answers 422 at `/url`, and a secret that cannot be sealed 409, each with the screen's sentence. A save that failed
+answers 500 in plain words (see [Status codes](./overview.md#status-codes)).
 
 `DELETE v1/alfa/webhooks/:id/secret/previous` stops the replaced secret now, without making another: 200 with the
 webhook, `overlap_until` now `null`. When no replaced secret signs, the answer is 409 ("No secret this webhook replaced

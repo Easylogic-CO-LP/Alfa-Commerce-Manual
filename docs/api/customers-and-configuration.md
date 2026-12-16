@@ -332,7 +332,8 @@ A create that leaves out `decimal_place`, a separator or `format_pattern` gets t
 as above. A `decimal_place` outside 0 to 8 is refused with 422 at `/decimal_place`, and a pattern without `{number}` at
 `/format_pattern`, each with the sentence the screen shows: `Decimal places must be a whole number between 0 and 8`,
 naming the figure sent, or `Format pattern is required to contain '{number}'`. A `PATCH` that leaves any of them out
-keeps the currency's own.
+keeps the currency's own. A `code` another currency has is refused with 422 at `/code`, on a create and on a change:
+"Another currency already has the code EUR. Nothing was saved.".
 
 A fresh installation comes with a list of currencies. In it the euro has the id 47.
 
@@ -512,8 +513,9 @@ be done answers 500 ("The reach check could not be done; the log says why."). A 
 
 ## Cart rules
 
-`v1/alfa/cartrules`. A cart rule is a promotion applied in the cart. `code` is unique in the shop; a rule without
-a code applies by itself.
+`v1/alfa/cartrules`. A cart rule is a promotion applied in the cart. `code` is unique in the shop: a code another rule
+has, letter case aside, is refused with 422 at `/code`, on a create and on a change ("Another cart rule already has the
+code SUMMER. Nothing was saved."). A rule without a code applies by itself.
 
 ```json
 {"translations": {"en_gb": {"name": "Summer offer"}}, "code": "SUMMER", "discount_class": "order", "state": 0}
@@ -987,6 +989,12 @@ field's form saves them:
 
 `role` is the shop's: a write leaves it as it is. The `name` and `email` fields are the shop's own: a write keeps their
 `type`, `field_name` and published state, so they cannot be moved to the trash or deleted.
+
+**A save that failed.** A field's save makes or renames its column in the customers' details. When that fails the answer
+is 500, "Nothing was saved: ..." with what stands: the field and the customers' details are as they were. When the
+column could not be put back, the answer says that the field was not saved and names the column. The reason is in the
+log. A save that waited too long for the customers' details, because other requests had them in use, answers 409 and can
+be sent again.
 
 **Delete.** A form field is deleted only from the trash, and the values customers entered in it go with it. A field that
 a placed order holds a value of keeps its values in the database: it is removed from the forms only (see

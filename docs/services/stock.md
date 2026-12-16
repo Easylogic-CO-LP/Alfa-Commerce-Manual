@@ -551,7 +551,8 @@ figure or available figure that differs from the records, stock figure that diff
 unavailable until their figures are repaired) offer **Repair all N products**, which asks first. It sets the stock
 figures of every product the section lists to what their stock records say, one product after the other, each repair
 recorded under the name of the person who asked; the stock records are not changed, and the run stops at the first
-product that refuses. A selection of up to 50 listed products (`StockRepairJob::INLINE_MAX`) is repaired in the
+product that refuses. A repair the database stopped is not a refusal of the product: the job's step is tried again, as
+any step of a job that failed. A selection of up to 50 listed products (`StockRepairJob::INLINE_MAX`) is repaired in the
 request; more, and a whole section, is the background job `stock.repair` ("Repair the stock figures of the products a
 stock audit section lists"), which walks the shop's products by id and repairs the ones the section lists. Its
 progress opens on the Background screen, whose **Back** returns to the audit page.

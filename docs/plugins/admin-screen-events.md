@@ -285,9 +285,11 @@ Three things to know:
 - **What you are expected to do.** Check, and if the save must not happen call `$context->addError($message)` with a
   translated message. Do not write to the database and do not change the data here.
 - **What happens next.** With no error from any plugin, the save goes on. With an error, nothing is saved, staff see
-  the message and the form opens again with what they typed.
-- **If you are missing or you fail.** If you are missing, the save goes on. If you throw an error, the save is
-  refused with the error's text.
+  the message and the form opens again with what they typed. When several plugins refuse, up to three of their messages
+  are shown. A save over the REST API answers 400 with the same messages.
+- **If you are missing or you fail.** If you are missing, the save goes on. If you throw an error, nothing is saved:
+  staff see the error's text, and the REST API answers 500 in plain words ("Nothing was saved: a plugin that is asked
+  before a save failed. The log says why.").
 
 ### onAlfaAdminBeforeSave
 
@@ -298,7 +300,8 @@ Three things to know:
 - **What you are expected to do.** Adjust `$context->data` if you need to, for example tidy a value.
 - **What happens next.** Alfa writes the record with the data as you left it.
 - **If you are missing or you fail.** If you are missing, the record is written unchanged. If you throw an error,
-  the save is refused with the error's text.
+  nothing is saved: staff see the error's text, and the REST API answers 500 with the sentence given under
+  `onAlfaAdminValidate`.
 
 :::warning `addError()` does nothing here
 Alfa does not read the errors after this event. Refuse a save in `onAlfaAdminValidate`. A new record has no id yet at
@@ -328,7 +331,8 @@ this point, so write your own rows in `onAlfaAdminAfterSave`.
 - **What you are expected to do.** If they must stay, call `$context->addError($message)`. This is also the last
   moment the records can still be read.
 - **What happens next.** With no error, the delete goes on. With an error, **none** of the records is deleted and
-  staff see a message. A `DELETE` over the REST API answers 409 with your words.
+  staff see the message. When several plugins refuse, the message holds every reason, one after the other, each once. A
+  `DELETE` over the REST API answers 409 with the same words.
 - **If you are missing or you fail.** If you are missing, the delete goes on. If you throw an error, nothing is
   deleted: staff see the error's text, and the REST API answers 500 in plain words ("Nothing was deleted: a plugin that
   is asked before a delete failed. The log says why."). For orders, staff and the REST API read "Could not delete the

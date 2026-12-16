@@ -153,7 +153,7 @@ request without the form token sends nothing. What the operator reads:
 | Handed to the mail server with no answer | "The payment link was handed to the mail server for (address), which did not answer: it may have been delivered." |
 | Mail switched off for the site | "The payment link was not sent: sending mail is switched off for the site (Global Configuration, Send Mail: No)." |
 | The order names no customer address | "The payment link was not sent: the order has no customer e-mail address." |
-| The mail could not be sent | "The payment link was not sent:" and the mailer's error |
+| The mail could not be sent | "The payment link was not sent:" and the reason |
 | The shop shows its catalogue only | "The payment link was not sent: the shop shows its catalogue only (Options, Cart, Online sales), so no order can be paid online." |
 | The order may no longer be paid | "The payment link was not sent:" and the reason (the order owes nothing, its status is cancelled or completed, a payment is authorised, a refund is not settled (said for an undecided dispute too), its payment method cannot be paid again online, it is in the trash) |
 

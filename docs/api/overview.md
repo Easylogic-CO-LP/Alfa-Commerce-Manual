@@ -744,18 +744,26 @@ with its words, at most three refusals, one to a line. An order's create in a st
 that refuses with Joomla's event, read "Save failed with the following error: " and the reason. A delete, a list's Batch
 and its check-in that the record's rules refuse answer 409 with the sentence the screen shows, a delete's ending
 "Nothing was deleted.". This holds for every resource.
-A delete that a plugin refuses answers 409 with the plugin's words, and, when the plugin gave none, with "The action was
-not done: a plugin refused it and gave no reason.".
+A delete that plugins refuse answers 409 with the words of every plugin that refused, each once, and, when a plugin gave
+none, with "The action was not done: a plugin refused it and gave no reason.". An order's delete names the order and the
+payment or shipping plugin too (see [Orders](./orders.md)).
 
 **A failure is not a refusal.** A refusal is the shop's answer to the request: it says why, with a 4xx. When the work
 itself fails, as when the database stops it or a plugin throws an error, the answer is 500 with a plain sentence, and
 the reason is in Alfa Commerce's logs, in Joomla's log folder. Many routes have a sentence of their own for it, given on
-their page ("The reach check could not be done; the log says why."). A delete, a change of state, **Feature**, a
+their page ("The reach check could not be done; the log says why."). A save, a delete, a change of state, **Feature**, a
 **Batch**, a tool and a plugin's action answer this one:
 
 ```json
 {"errors":[{"title":"This could not be finished, and part of it may have been done. The log says why. Check what stands before you try again.","code":500}]}
 ```
+
+A save that failed and left nothing behind says so instead: a product, its copy and a product written with its graph
+answer 500, "The item was not saved: the save stopped before it could finish, and nothing of it was kept. Please try
+again.", and an order "The order could not be saved. Nothing was changed.".
+
+A plugin that fails while it is asked about a save, before anything is written, stops the save: the answer is 500,
+"Nothing was saved: a plugin that is asked before a save failed. The log says why.".
 
 A plugin that fails while it is asked about a delete stops the delete: the answer is 500, "Nothing was deleted: a plugin
 that is asked before a delete failed. The log says why.". For an order it is "Could not delete the order. No changes
