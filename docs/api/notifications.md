@@ -59,9 +59,12 @@ also stays at or under 262,144 bytes (256 KB): the changes past that go in the n
 The address must be https and its host must resolve to public addresses only: an address inside the shop's own network
 (loopback, private, link-local, unique-local, shared address space or reserved) is refused when it is saved and again
 before every request, and so is an IPv6 address that carries an IPv4 address, whatever it carries (IPv4-mapped,
-IPv4-compatible, IPv4-translated, NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 and Teredo). The shop connects to the
-address it checked and to no other, through no proxy, whatever proxy the server's environment names. A redirect is
-never followed (see [Answer the request](#answer-the-request)).
+IPv4-compatible, IPv4-translated, NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 and Teredo). One is passed over
+instead. On a server whose network adds an IPv6 translation of every IPv4 address to a host's name (DNS64 with NAT64),
+the `64:ff9b::/96` translation of an address the name has itself is left out, and that IPv4 address is the one checked
+and connected to, so a server with no IPv4 route cannot reach such a receiver. The shop connects to the address it
+checked and to no other, through no proxy, whatever proxy the server's environment names. A redirect is never followed
+(see [Answer the request](#answer-the-request)).
 
 A webhook is **Enabled** or **Paused**. A paused webhook is told nothing new, and what was waiting for it is kept
 and sent when it is enabled again. A save that drops a topic discards the changes still waiting for that topic, each
