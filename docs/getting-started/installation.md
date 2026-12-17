@@ -220,6 +220,11 @@ Before updating:
   which opens the **Alfa extensions** page (the **Extensions** tab of **Tools**), and in the maintenance log. See
   [The Alfa Commerce lines your extension is built for](../plugins/overview.md#the-alfa-commerce-lines-your-extension-is-built-for).
 
+A language pack belongs to one line of Alfa Commerce. On a shop updated from 2.2.1, Joomla does not offer the pack of
+3.0: after the update of core, download the pack under **Languages**, **For Alfa Commerce 3**, on
+[alfacommerce.gr](https://www.alfacommerce.gr) and install it in **System**, **Install**, **Extensions**. Joomla offers
+the next packs of the line as it does every other update.
+
 The same Joomla and PHP checks run on an update as on an installation. An update also cleans the caches of the
 bundled catalog and search modules (`mod_alfa_catalog`, `mod_alfa_search`), takes the cache
 setting off every filters and search module saved with one (what they draw depends on the request, so Joomla never
