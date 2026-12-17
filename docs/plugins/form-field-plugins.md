@@ -8,7 +8,7 @@ description: How to write a plugin that adds a new type of field to the customer
 
 <CreatePluginButton type="formfield" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 A **form field** is one field of the customer's details: a name, a phone number, a country, a tax office. Staff
 define the fields of their shop, and each field has a **type**. A form field plugin adds one type.
@@ -43,15 +43,15 @@ sequenceDiagram
 ```
 
 The plugin group is `alfa-form-fields`. There is one plugin per type, and the plugin's element is the type's name.
-Alfa Commerce ships five:
+Alfa Commerce ships five, each named by its type alone in **Extensions: Plugins**:
 
-| Type (element) | What it draws |
-|---|---|
-| `text` | A one line input. Its Validation setting can turn it into an e-mail or a web address input. |
-| `textarea` | A multi line input |
-| `tel` | A telephone input with a country selector. The number is stored in one international shape. |
-| `choice` | A list, radio buttons, checkboxes or buttons to pick from |
-| `country` | A list of places, whose value is the id of a place |
+| Type (element) | Its name | What it draws |
+|---|---|---|
+| `text` | Text | A one line input. Its Validation setting can turn it into an e-mail or a web address input. |
+| `textarea` | Textarea | A multi line input |
+| `tel` | Phone | A telephone input with a country selector. The number is stored in one international shape. It is checked with libphonenumber, which ships with Alfa Commerce: while that library is missing or disabled, a typed number is refused with a message that it cannot be checked. |
+| `choice` | Choice | A list, radio buttons, checkboxes or buttons to pick from |
+| `country` | Country | A list of places, whose value is the id of a place |
 
 The types staff can pick from are the enabled plugins of the group. There is no event for this: Alfa reads Joomla's
 list of enabled plugins, and the Type list of the field's edit screen shows each plugin's element.
@@ -112,8 +112,8 @@ When step 8 becomes final (the commit) depends on the form:
 | The customer's saved details on the storefront, and registration | The row is written on its own, outside any transaction. It is final as soon as it is written. |
 
 At registration, steps 6 and 7 decide whether the form is accepted, and registration stores what the filters
-returned, as the other forms do, and nothing for a field that a condition hides. "System - Alfa Commerce Sync" does not read customer details from the
-request when a Joomla account is saved.
+returned, as the other forms do, and nothing for a field that a condition hides. "System - Alfa Commerce Sync" does
+not read customer details from the request when a Joomla account is saved.
 
 ## What you must provide
 
@@ -161,7 +161,7 @@ directly, as an **operation** of the base class, the only one this family has. T
 
 | Getter | What it returns |
 |---|---|
-| `getField(): object` | The field as staff defined it. The properties the base class reads are `field_name`, `type`, `params` (the field's settings, as JSON text), `field_label`, `field_description`, `default_value` and `role`. |
+| `getField(): object` | The field as staff defined it. The properties the base class reads are `field_name`, `type`, `params` (the field's settings, as JSON text), `field_label`, `field_description`, `default_value`, `role`, and `registration`, `shipping` and `billing` (where the field shows, and whether it is required there). |
 | `getFieldset(): DOMElement` | The XML element of the form that your field's description is added to |
 | `getForm(): Form` | The Joomla form being built |
 | `getContext(): string` | Which form is being built, for example `cart.shipping` or `user.register`. An empty string means unknown. |
@@ -182,7 +182,7 @@ The base class has already set these on the element:
 | A `<default>` child | The field's default value, when it has one |
 | `class`, `labelclass`, `hint`, `layout` | The settings of those names, when filled |
 | One attribute per other setting | Every setting of your `params.xml`, by its name. A list of plain values is joined with commas. Empty settings are skipped. |
-| `showonname`, `showontype`, `showonrule` | What the field conditions need (see below) |
+| `showonname`, `showontype`, `showonrule` | What the field conditions need (see below): `showonname` is the field's number (its id), `showontype` its type, `showonrule` its own condition when it has one |
 
 Leave `name`, `required` and the three `showon` attributes alone.
 
@@ -197,7 +197,7 @@ the `filter` and the `validate` attributes you left on the element.
 
 | What is wrong | What Alfa does |
 |---|---|
-| Your `prepareDom()` throws an error | The error is written to Joomla's log (category `com_alfa.cart`) with your plugin's name, the field and the form. The form is still shown. If the error came after `parent::prepareDom()` returned, the field is in the form as the base class described it, without your changes. If it came before, the field is missing. |
+| Your `prepareDom()` throws an error | The error is written to Joomla's log (category `com_alfa.cart`) with your plugin's name, the field and the form. The form is still shown. If the error came after `parent::prepareDom()` returned, the field is in the form as the base class described it, with only the changes you made before the error. If it came before, the field is handled as a field whose plugin cannot be used (below). |
 
 A field whose plugin cannot be used (missing, disabled, not loaded for the visitor because of its Access, failing to
 start, or a `prepareDom()` that threw before the field was added) is handled by whether the form must ask for it:
@@ -254,18 +254,28 @@ used. A layout of your plugin is chosen as `_:<name>`, a template's override as 
 Every form field is one column of the table `#__alfa_user_info`. One row of that table is one set of customer
 details: a delivery record or an invoice record. The column's name is the field's `field_name`.
 
+A field name is lowercase letters, digits, underscores and hyphens, at most 64 characters, since it names the
+column. Any other run of characters becomes one hyphen, with none at either end, and letters of other alphabets are
+spelled in Latin letters of the site's default language, so `VAT number` is saved as `vat-number` and `vat_number`
+stays `vat_number`. A name that leaves nothing for the column, or is longer than 64 characters, is refused before
+anything is saved. When the name is left empty, it is made from the field's title by the same rule. A name whose
+column already exists (another field's, or one kept for old orders after its field was deleted) is saved with `-2`,
+`-3` after it, the first that is free, after the whole name, so a number the name ends in is its own: a second field
+titled `Field 2026` gets the column `field-2026-2`, cut if need be to stay within 64 characters. Saving a field again
+keeps its column.
+
 | When staff | Alfa |
 |---|---|
 | Save a new field | Saves the field, then adds a column of the `sql_type` your settings name |
-| Rename a field | Saves the field, then renames the column |
-| Delete a field | Deletes the field. The column is dropped only when no placed order holds a value in it. Otherwise the column stays, so that old orders keep their data. |
+| Rename a field | Saves the field, then renames the column. A rename is refused while a status e-mail (`{field_<field_name>}`, in any language) names the field; the refusal lists each e-mail, and staff take the field out of them, rename it, then name it there again. A condition names a field by its number, so a rename leaves every condition as it was. |
+| Delete a field | Asks in a popup first: "The values customers entered in them go with them and cannot be recovered. A field that a placed order holds a value of keeps its values in the database: it is removed from the forms only." Then deletes the field. The column is dropped, with every value in it, only when no placed order holds a value in it. Otherwise the column stays with its values, and a message names it. |
 
 The column is added only after the field itself is saved, because a column change cannot be undone.
 
 `sql_type` must be one of the types Alfa accepts, written exactly:
 
 - `tinyint`, `smallint`, `mediumint`, `int`, `bigint`, each also with a length such as `int(11)`
-- `float`, `double`, `real`, `decimal(M,N)`, `numeric(M,N)`
+- `float`, `double`, each also with a precision such as `double(10,2)`, `real`, `decimal(M,N)`, `numeric(M,N)`
 - `date`, `datetime`, `timestamp`, `time`, `year`
 - `char(N)`, `varchar(N)`, `binary(N)`, `varbinary(N)`
 - `tinytext`, `text`, `mediumtext`, `longtext`, `json`
@@ -295,6 +305,10 @@ The shipped `tel` plugin is the model. In `prepareDom()` it sets `filter="teleph
 `TelephoneFilter`. It sets `validate="alfatel"` and calls `FormHelper::addRulePrefix()` with its own rule
 namespace. A filter should never refuse: what it cannot read it passes on untouched, and the rule refuses it.
 
+**The `tel` field's region.** A number typed without its country code is read with the country of the address it
+belongs to, else the field's Default region, else the shop's default country; with none of them it is refused. `00`
+at the start is read as `+`. The phone widget starts on the field's Default region, else the shop's default country.
+
 Two more things to know:
 
 - Joomla's script that checks a form in the browser finds a rule by the CSS class `validate-<name>`, not by the
@@ -307,19 +321,21 @@ Two more things to know:
 Staff can give a field a condition: "show this field only when another field has this value". The code calls it
 **showon**. Your plugin does not evaluate conditions. It only has to keep the three attributes the base class sets.
 
-The condition is stored with the field's settings, under the key `showon`, as JSON of this shape:
+The condition is stored with the field's settings, under the key `showon`, as JSON of this shape (here: shown when
+field 4, the country a new installation creates, is place 84 or 12, and either field 3, its phone, is filled or field
+9, a company field the shop added, starts with A):
 
 ```json
 {
     "match": "all",
     "action": "show",
     "rules": [
-        { "operand": "country.value", "operator": "in", "value": [84, 12] },
+        { "operand": "4.value", "operator": "in", "value": [84, 12] },
         {
             "match": "any",
             "rules": [
-                { "operand": "phone.value", "operator": "!empty" },
-                { "operand": "company.value", "operator": "starts_with", "value": "A" }
+                { "operand": "3.value", "operator": "!empty" },
+                { "operand": "9.value", "operator": "starts_with", "value": "A" }
             ]
         }
     ]
@@ -331,7 +347,7 @@ The condition is stored with the field's settings, under the key `showon`, as JS
 | `match` | `all`: every rule of the list must hold. `any`: one is enough. |
 | `action` | `show`: the field is shown when the rules hold. `hide`: it is hidden when they hold. Only on the outer level. |
 | `rules` | A list. Each entry is one comparison, or a nested group with its own `match` and `rules`. |
-| `operand` | What is compared: the other field's `field_name`, a dot, and `value` |
+| `operand` | What is compared: the other field's number (its id, which never changes), a dot, and `value`: `4.value` reads field 4. The one operand that is not a field's number is `invoice_differs.value`, the checkout's choice of a different invoice address. |
 | `operator` | One of the operators below |
 | `value` | What it is compared with. A list for `in`, `!in` and `between`. Not used by `empty` and `!empty`. |
 
@@ -375,13 +391,13 @@ it, and announce changes:
 input.dispatchEvent(new CustomEvent('alfa:field-change', { bubbles: true }));
 ```
 
-`type` is your plugin's element. The function receives the field's name, the form (or the section) being read
-and the element that wraps this field. It returns the current value, a list of values, or `null` for none. The
+`type` is your plugin's element. The function receives the field's number (its `data-showon-name`, as text), the
+form (or the section) being read and the element that wraps this field. It returns the current value, a list of values, or `null` for none. The
 shipped `tel` plugin does both in `media/js/tel.js`.
 
 ### System fields
 
-A new installation creates four fields:
+A new installation creates seven fields:
 
 | Field | Type | Kind |
 |---|---|---|
@@ -389,6 +405,12 @@ A new installation creates four fields:
 | `email` | `text` with the e-mail validation | A system field, with the same limits |
 | `phone` | `tel` | An ordinary field that staff may change or delete |
 | `country` | `country` | An ordinary field that staff may change or delete |
+| `address`, `city`, `postcode` | `text` | Ordinary fields that staff may change or delete |
+
+In the list of the checkout fields, **Unpublish**, **Archive** and **Move to trash** leave a system field as it is and
+say so: "System fields (the customer's identity) are always published and cannot be trashed or deleted." When other
+fields are ticked with it, those change, and the sentence ends "cannot be trashed or deleted; the selection was applied
+to the other fields only."
 
 Two consequences for a form built for a customer:
 
@@ -399,8 +421,8 @@ In both cases `parent::prepareDom()` returns `null`. This is why your override m
 
 ## A complete minimal plugin
 
-This plugin adds a type named `reference`: a one line text input. It is modelled on the shipped `text` plugin.
-Every file is printed in full.
+This plugin adds a type named `reference`: a one line text input. It is modelled on the shipped `text` plugin, and
+named by its type as the shipped plugins are. Every file is printed in full.
 
 `plugins/alfa-form-fields/reference/reference.xml`
 
@@ -413,6 +435,7 @@ Every file is printed in full.
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later; see LICENSE</license>
     <version>1.0.0</version>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_FORM_FIELDS_REFERENCE_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaFormFields\Reference</namespace>
     <files>
@@ -556,7 +579,7 @@ echo htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 `plugins/alfa-form-fields/reference/language/en-GB/plg_alfa-form-fields_reference.ini`
 
 ```ini
-PLG_ALFA_FORM_FIELDS_REFERENCE="Alfa Fields - Reference"
+PLG_ALFA_FORM_FIELDS_REFERENCE="Reference"
 PLG_ALFA_FORM_FIELDS_REFERENCE_XML_DESCRIPTION="Adds the field type 'reference' to the form fields of Alfa Commerce."
 PLG_ALFA_FORM_FIELDS_REFERENCE_PARAMS_TAB="Field settings"
 PLG_ALFA_FORM_FIELDS_REFERENCE_PARAMS_FILTER_LABEL="Filter"
@@ -567,7 +590,7 @@ PLG_ALFA_FORM_FIELDS_REFERENCE_PARAMS_MAXLENGTH_LABEL="Maximum length (character
 `plugins/alfa-form-fields/reference/language/en-GB/plg_alfa-form-fields_reference.sys.ini`
 
 ```ini
-PLG_ALFA_FORM_FIELDS_REFERENCE="Alfa Fields - Reference"
+PLG_ALFA_FORM_FIELDS_REFERENCE="Reference"
 PLG_ALFA_FORM_FIELDS_REFERENCE_XML_DESCRIPTION="Adds the field type 'reference' to the form fields of Alfa Commerce."
 ```
 
@@ -596,9 +619,9 @@ The label, the description and the group title of a field are not the plugin's. 
 | The type is not in the Type list | The plugin is not enabled, or its Access is a level the member of staff does not hold |
 | The class is never called | It does not extend `FormFieldsPlugin` |
 | The field shows for staff and not for guests | The plugin's Access is not Public |
-| The field is in the form without your changes, or is missing, with no message | Your `prepareDom()` threw an error. Look in Joomla's log, category `com_alfa.cart`. |
+| The field is in the form without some of your changes, or is missing, with no message | Your `prepareDom()` threw an error. Look in Joomla's log, category `com_alfa.cart`. |
 | An error in the log for the e-mail field of logged in customers, or for `name` and `email` at registration | The override used the result of `parent::prepareDom()` without checking for `null`. Those fields are left out there on purpose (see System fields). |
-| The field is missing from a form and the log says nothing | The plugin is unavailable. Alfa logs this only for the two system fields. |
+| The field is missing from a form and the log says nothing | The field is hidden in that section, limited to other users or user groups, or in a disabled field group. A field whose plugin cannot be used is logged (category `com_alfa`). |
 | Saving a field fails with "Invalid sql_type for form field" | `sql_type` in `params.xml` is not one of the accepted types |
 | The column of a new field is `text` | `params.xml` has no `sql_type` field |
 | The settings do not appear under the field | They are not inside `<fields name="formfieldsparams">` |
@@ -612,7 +635,8 @@ Rules every form field plugin follows:
 
 - `prepareDom()` is called through Alfa's plugin helper as an operation of the base class. A plugin that does not
   extend `FormFieldsPlugin` is not called at all.
-- A disabled form field plugin is never started.
+- A disabled form field plugin is never started, except by Clear Data (Tools: Extensions, or Clear everything), which
+  starts it, enabled or not, to ask for its `onClearData`.
 - The field condition format is `{match, action, rules}` with the operators listed above. No other format is
   read.
 - Do not pass a dispatcher to the plugin's constructor in `services/provider.php`. Joomla marks it as deprecated.

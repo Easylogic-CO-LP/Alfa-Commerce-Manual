@@ -8,7 +8,7 @@ description: How a plugin of the alfa group adds a whole administrator screen of
 
 <CreatePluginButton type="adminpanel" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -46,6 +46,13 @@ plugin that owns the panel, through six events:
 Two more events make the panel reachable: `onAlfaBuildMenu` (its menu entry) and `onAlfaGetAccessActions` (its
 permission).
 
+The page is drawn as every Alfa Commerce screen is, inside `<div id="alfa-app" class="alfa-app" data-view="panel">`.
+Alfa's administrator styles are scoped to the class `alfa-app`, so your list and form look like Alfa's own (see
+[The shop's looks](./overview.md#the-shops-looks-the-class-alfa-app)). Inside it, the panel's body is
+`<div class="panel panel--<your screen>">`, and the form of Alfa's own edit page carries the class `panel-form`, so
+your stylesheet can reach one panel alone. A panel's edit page takes no return address: Save and Close and Cancel go
+back to the panel's list, or wherever your handler sends them.
+
 ## When it is used
 
 Use a panel when your feature needs a screen of its own, with its own table. A panel can be owned only by a plugin of
@@ -56,11 +63,11 @@ The set of classes a panel plugin uses is versioned on its own: `PanelFramework:
 
 ## What you must provide
 
-### The two lists of events
+### The events and their methods
 
-The six panel events are **addressed to one plugin** (targeted): only the owner of the panel is called. They are
-declared in `getTargetedHandlers()`, from `TargetedHandlersInterface`, each event with the method that handles it.
-The menu and permission events are **announced to everyone** (broadcast) and are listed in `getSubscribedEvents()`.
+The six panel events are **addressed to one plugin** (targeted): only the owner of the panel is called, on its public
+method with the event's name. Nothing lists them. The menu and permission events are **announced to everyone**
+(broadcast) and are listed in `getSubscribedEvents()`.
 
 ```php
 public static function getSubscribedEvents(): array
@@ -71,21 +78,20 @@ public static function getSubscribedEvents(): array
     ];
 }
 
-public function getTargetedHandlers(): array
-{
-    return [
-        'onAlfaPanelToolbar'   => 'onAlfaPanelToolbar',
-        'onAlfaPanelListQuery' => 'onAlfaPanelListQuery',
-        'onAlfaPanelView'      => 'onAlfaPanelView',
-        'onAlfaPanelSave'      => 'onAlfaPanelSave',
-        'onAlfaPanelDelete'    => 'onAlfaPanelDelete',
-        'onAlfaPanelTask'      => 'onAlfaPanelTask',
-    ];
-}
+// The panel events, addressed to this plugin alone. Write only the ones you handle.
+public function onAlfaPanelToolbar(PanelToolbarEvent $event): void {}
+public function onAlfaPanelListQuery(PanelListQueryEvent $event): void {}
+public function onAlfaPanelView(PanelViewEvent $event): void {}
+public function onAlfaPanelSave(PanelSaveEvent $event): void {}
+public function onAlfaPanelDelete(PanelDeleteEvent $event): void {}
+public function onAlfaPanelTask(PanelTaskEvent $event): void {}
 ```
 
-Declare only the events you handle. A panel event is never called because a method has its name, and it is never
-delivered from `getSubscribedEvents()`. A name in both lists is written to Joomla's log as an error.
+The event classes are in `Alfa\Component\Alfa\Administrator\Event\Panel`. Write only the methods you handle: an
+event without its method is skipped or refused, as [What can go wrong](#what-can-go-wrong) says. A method that is not
+public, or whose name is not the event's, is never called, and listing a panel event in `getSubscribedEvents()` does
+not deliver it: Alfa calls the method of the event's name. When Alfa addresses a panel event to a plugin that also lists it there, it writes an error to
+Joomla's log.
 
 ### A menu entry, which is also the gate
 
@@ -113,7 +119,7 @@ if ($event->getIdentity()->panel !== 'notes') {
 plugins/alfa/<yourplugin>/
 ├── <yourplugin>.xml               the manifest, group="alfa"
 ├── services/provider.php          starts the plugin
-├── src/Extension/<YourPlugin>.php the two lists and the handlers
+├── src/Extension/<YourPlugin>.php the event list and the handlers
 ├── forms/filter_<panel>.xml       the list's search, filters and sort order (found by its name)
 ├── forms/<record>.xml             the edit form
 ├── layouts/<panel>/list.php       your list screen
@@ -175,7 +181,7 @@ and opens no transaction around your handler. It only carries your message and y
 
 Alfa treats the display events and the write events differently.
 
-| The event | Not declared in `getTargetedHandlers()` | Your handler throws an error |
+| The event | No public method with the event's name | Your handler throws an error |
 |---|---|---|
 | `onAlfaPanelToolbar`, `onAlfaPanelListQuery`, `onAlfaPanelView` (display) | Skipped, without a message | Written to Joomla's log (category `com_alfa.panel`). The page is still drawn, without that part. |
 | `onAlfaPanelSave`, `onAlfaPanelDelete`, `onAlfaPanelTask` (writes) | Staff see: "This screen's extension does not support this action, so nothing was changed. Update the extension, or ask its developer." | Staff see: "The action could not be completed. Please try again, and if it keeps failing contact your administrator." The error is logged. |
@@ -190,8 +196,8 @@ could not be completed, even when your code did its work.
 |---|---|
 | "Not authorised" (403) on the panel's address | No menu entry for this exact group, element and panel (compare `->panel('alfa', 'storenotes', 'notes')` with the address), `onAlfaBuildMenu` is not in `getSubscribedEvents()`, the `group.element` argument of `item()` is missing, or the person lacks the entry's permission |
 | "This panel does not exist" (404) | The group in the address is not `alfa`, or the plugin is disabled or not installed |
-| A title and a toolbar with nothing under them | `onAlfaPanelView` is not declared, it returned early (wrong panel name), or `setLayout('notes.list')` names a file that is not at `layouts/notes/list.php` |
-| The list does not show your rows | `onAlfaPanelListQuery` is not declared, or it returned before building the query |
+| A title and a toolbar with nothing under them | The plugin has no public `onAlfaPanelView()` method, it returned early (wrong panel name), or `setLayout('notes.list')` names a file that is not at `layouts/notes/list.php` |
+| The list does not show your rows | The plugin has no public `onAlfaPanelListQuery()` method, or it returned before building the query |
 | An empty list with "This list could not be read" | Your list query failed. The database's message is in the administrator logs, `com_alfa_panel.php`. |
 | An error about an undefined variable in your layout | The layout did not take its values out of `$displayData` first |
 | The edit screen has no fields | `useForm('note')` names a file that is not at `forms/note.xml` |
@@ -207,7 +213,8 @@ could not be completed, even when your code did its work.
 ### onAlfaBuildMenu
 
 - **When it fires.** Whenever Alfa builds its administrator menu: on every Alfa Commerce administrator page that
-  shows the menu, and as the access check of every panel request. It is built once for each request.
+  shows the menu, and as the access check of every panel request. It is built once for each request. The event also
+  fires when the Permissions tab of the Options screen puts its rows in the menu's order.
 - **Who receives it.** Announced to everyone: every loaded plugin that listed the event.
 - **What you are given.** The event, with `item()`, `add()` and `section()`.
 - **What you are expected to do.** Declare your entry. `item('group.element', $id)` returns the entry, and you chain
@@ -218,24 +225,38 @@ could not be completed, even when your code did its work.
 | `title($languageKey)` | The text of the entry. It is also the title of the panel's page. Required. |
 | `panel($group, $element, $panel)` | Point the entry at your panel. (`view($view)` points at a screen of Alfa Commerce, `link($url, $activeWhen)` at any address.) |
 | `section($languageKey)` | The heading the entry sits under. Leave it out for the group at the top, which has no heading. |
-| `ordering($number)` | The position under the heading. Alfa's own entries are spaced by 100. |
+| `ordering($number)` | The position under the heading. Alfa's own entries mostly use steps of 100. |
 | `icon($path)` | The path of an SVG file, from the site's root. Not an icon class. |
 | `access($action, $asset = 'com_alfa')` | The permission needed to see the entry and to use the panel |
 | `lookups(...$tasks)` | The tasks of the panel that only read, which may arrive by GET (see "Tasks arrive by POST") |
 
 - **What happens next.** Alfa drops the entries the person may not see, sorts the rest and draws the menu.
 - `all()` hands copies of the entries, so changing an entry you read
-  through it changes nothing in the menu. A plugin changes only the entries `item()` and `add()` returned to it.
+  through it changes nothing in the menu. A plugin changes only the entries `item()` returned to it and the ones it
+  passed to `add()`.
 - **If you are missing or you fail.** There is no entry, and the panel answers "not authorised". An error in your
   handler is written to the log (category `com_alfa.plugins`) and the rest of the menu is drawn.
 
-To put your entry under one of Alfa's headings, pass that heading's key: `COM_ALFA_MENU_SALES` (ordering 100),
-`COM_ALFA_MENU_PROMOTIONS` (200), `COM_ALFA_MENU_INVENTORY` (300), `COM_ALFA_MENU_MARKET` (500),
-`COM_ALFA_MENU_CONFIG` (600) or `COM_ALFA_MENU_SYSTEM` (900). To have a heading of your own, name it on your entries
-and place it among the others:
+Alfa's menu has a group at the top with no heading, then its headings in this order:
+
+| Heading | Its key | Its place | Alfa's entries under it, with their places |
+|---|---|---|---|
+| (none) | | first | Dashboard (50), Items (100), Categories (200), Manufacturers (300) |
+| Product data | `COM_ALFA_MENU_PRODUCT_DATA` | 60 | Labels (350), Sections (375), Fields (400) |
+| Sales | `COM_ALFA_MENU_SALES` | 100 | Orders (100), Sales Documents (300), Carts (900) |
+| Promotions | `COM_ALFA_MENU_PROMOTIONS` | 200 | Cart Rules (100), Discounts (200) |
+| Inventory | `COM_ALFA_MENU_INVENTORY` | 300 | Stock Locations (100), Stock Movements (200) |
+| Customers | `COM_ALFA_MENU_CUSTOMERS` | 350 | Users (100), User Groups (200) |
+| Market | `COM_ALFA_MENU_MARKET` | 500 | Countries/Regions (100), Currencies (200), Taxes (300) |
+| Configuration | `COM_ALFA_MENU_CONFIG` | 600 | Payment Methods (100), Shipping Methods (200), Form Fields (300), Order Statuses (400) |
+| System | `COM_ALFA_MENU_SYSTEM` | 900 | Notifications (300), Webhooks (350), Background (375), Tools (400) |
+
+To put your entry under one of Alfa's headings, pass that heading's key; leave the heading out to join the group at
+the top. The entry's ordering places it among the entries already there. To have a heading of your own, name it on
+your entries and place it among the others:
 
 ```php
-$event->section('alfa.storenotes', 'PLG_ALFA_STORENOTES_HEADING', 450);   // between Inventory and Market
+$event->section('alfa.storenotes', 'PLG_ALFA_STORENOTES_HEADING', 450);   // between Customers and Market
 ```
 
 A heading that nobody places is drawn after all the placed ones. A plugin cannot move one of Alfa's headings.
@@ -265,7 +286,7 @@ All six are addressed to the plugin that owns the panel. No other plugin sees th
 ### onAlfaPanelToolbar
 
 - **When it fires.** On every screen of the panel, before the rows or the form are loaded.
-- **Who receives it.** The owner of the panel, through `getTargetedHandlers()`.
+- **Who receives it.** The owner of the panel, on its public method `onAlfaPanelToolbar()`.
 - **What you are given.** `getToolbar()` (the panel toolbar), `getScreen()` (`'list'`, `'edit'` or a name of your
   own), `getState()` (the list's state on the list screen, `null` elsewhere) and `getIdentity()`.
 - **What you are expected to do.** Add your buttons and, if needed, remove Alfa's (see "The toolbar").
@@ -326,7 +347,7 @@ The screen name is open. `list` and `edit` are what Alfa's own buttons use. Your
 |---|---|
 | `addMessage($text, $type = 'message')` | A message for staff. The type is `message`, `error`, `warning` or `notice`. |
 | `setRedirect($url)` | Where to go next. Without it, Alfa goes to the panel's list. |
-| `keepInput()` | After a refused save: keep what was typed and hand it back to `onAlfaPanelView` as `getData()['form']` |
+| `keepInput()` | After a refused save: keep what was typed and hand it back to `onAlfaPanelView` as `getData()['form']` when the edit screen opens again. Send staff there with `setRedirect()`, or they land on the list. |
 | `markHandled()` | Say that you handled the request. Needed in `onAlfaPanelTask`. |
 
 - **What happens next.** Alfa shows your messages and goes where you said.
@@ -335,7 +356,8 @@ The screen name is open. `list` and `edit` are what Alfa's own buttons use. Your
 
 ### onAlfaPanelDelete
 
-- **When it fires.** When Delete is pressed on the list, after the form token and the menu entry are checked.
+- **When it fires.** When the red button of the list's Delete popup is pressed, after the form token and the menu entry
+  are checked.
 - **Who receives it.** The owner of the panel.
 - **What you are given.** `getIds()` (the ids of the checked rows), `getInput()` and `getIdentity()`.
 - **What you are expected to do.** Delete those rows from your table, with your own rules, then answer with
@@ -405,7 +427,8 @@ $event->item('alfa.storenotes', 'storenotes-notes')
 
 Put the search box, the filters and the sort order in `forms/filter_<panel>.xml`. Alfa finds the file by its name.
 It has a `filter` group and a `list` group, like the filter form of any Joomla list. What staff choose is remembered
-for that panel alone, and reaches your query as `filter.<name>` in the state.
+for that panel alone, and reaches your query as `filter.<name>` in the state. A new search or a changed filter opens
+the list on its first page; a change of the sort or of the page size keeps the page.
 
 ### Sorting
 
@@ -436,7 +459,9 @@ Using `$identity` or `$items` without these lines is an error about an undefined
 carries `screen`, `filterForm`, `activeFilters`, `form` (`null` on a list) and everything you passed to
 `setLayoutData()`.
 
-The layout draws a form named `adminForm`, because the toolbar buttons submit that form. The plugin of
+The layout draws a form named `adminForm`, because the toolbar buttons submit that form. Its table stands in a
+scrolling box, as every table of the administrator does: [Tables and widths](./admin-screen-plugins.md#tables-and-widths)
+says how the box and the cells are written. The plugin of
 [A complete admin panel plugin](./admin-panel-example.md) has a full list layout.
 
 ## The toolbar
@@ -451,11 +476,25 @@ ones you do not want.
 |---|---|---|
 | `addNew($verb = 'add')` | New | `panel.add`, which opens the edit screen |
 | `edit($verb = 'edit')` | Edit (needs a checked row) | `panel.edit` |
-| `delete($verb = 'delete', $message = 'JGLOBAL_CONFIRM_DELETE')` | Delete, with a question first | `panel.delete`, then `onAlfaPanelDelete` |
+| `delete($verb = 'delete', $message = '')` | Delete (needs a checked row), which asks first | `panel.delete`, then `onAlfaPanelDelete` |
 | `publish()`, `unpublish()` | Joomla's Publish and Unpublish buttons (need a checked row) | `onAlfaPanelTask` |
 | `custom($verb, $icon, $label, $listCheck = false)` | A button of your own. With `$listCheck = true` it needs a checked row. | `onAlfaPanelTask` |
 | `link($label, $url, $icon = '')` | A link. Only for going somewhere, never for changing data. | The address |
 | `joomla()` | Joomla's own toolbar object | For anything the methods above do not cover |
+
+**Delete asks in the administrator's own popup,** the one Alfa draws by itself and the one you add with `delete()`:
+"Delete the selected entries permanently?", how many rows are checked, and "This cannot be undone." Its red button posts
+the task, so your handler runs only after it. `$message` is a language key of yours, shown between the two: what goes
+with the rows, or what stays. To give the list's Delete such a sentence, remove Alfa's and add your own:
+
+```php
+$event->getToolbar()
+    ->suppressNative(PanelToolbar::NATIVE_DELETE)
+    ->delete(message: 'PLG_ALFA_STORENOTES_DELETE_SAYS');
+```
+
+The popup reads how many rows are checked from the hidden `boxchecked` field of your `adminForm`, the one Joomla's
+lists have.
 
 Icon names are **bare**: `'loop'`, `'undo'`, `'trash'`. Alfa puts `icon-` before them. Passing `'icon-trash'` gives
 `icon-icon-trash` and no picture.

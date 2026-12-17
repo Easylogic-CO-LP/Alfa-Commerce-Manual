@@ -7,18 +7,20 @@ description: "Every event a payment plugin receives: when it fires, what it is g
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
 - [Payment plugins](./payment-plugins.md): start here
 - **Payment plugin events** (this page)
 - [Payments, refunds and webhooks](./payment-plugin-money.md)
+- [Card disputes](./payment-plugin-disputes.md)
 - [A complete payment plugin](./payment-plugin-example.md)
 
-All sixteen events of `PaymentsPlugin::TARGETED_EVENTS` are addressed to one plugin. Which plugin depends on the
-event: the plugin of an offered method, the plugin recorded on the order, the plugin recorded on the payment row, or
-the plugin named in the address. If that plugin cannot be used, Alfa never asks another one:
+The nineteen events under this page's headings are each addressed to one plugin, on its public method of the event's
+name. Which plugin depends on the event: the plugin of an offered method, the plugin recorded on the order, the plugin
+recorded on the payment row, or the plugin named in the address. If that plugin cannot be used, Alfa never asks
+another one:
 
 | What was asked | What Alfa does when your plugin is unavailable |
 |---|---|
@@ -42,8 +44,8 @@ loading. The other events are yours to type.
 
 Event class: `ItemViewEvent`. You must write this method.
 
-**When it fires.** While the item page is built, once for each payment method of the item that is set to show on
-the item page.
+**When it fires.** While the item page is built, once for each payment method of the item that has **Show on the
+product page** switched on.
 
 **Who receives it.** One plugin: the plugin of that method.
 
@@ -54,23 +56,37 @@ the item page.
 | `getItem()` | The item being shown |
 | `getMethod()` | The method's record: `id`, `name`, `description`, and `params` already decoded to an array |
 
-**What you are expected to do.** Call `setLayout('<file in tmpl, without .php>')` and `setLayoutData([...])`. To draw
-somewhere else on the page, ask for a place and set its layout: `paymentMethods()` (the default place),
-`title()` (beside the item's title) or `nearAddToCart()`; each returns a builder with `setLayout()` and `setData()`.
-Change nothing on the item.
+**What you are expected to do.** The item page shows its payment methods in a framed block, **Payment methods**, one
+row per method. Alfa always draws the method's row: the method's image when the shop set one, its title and the
+description the shop wrote. Your part in the place `paymentMethods()`,
+`$event->paymentMethods()->setLayout('<file in tmpl, without .php>')->setData([...])`, is what the method adds: it is
+drawn right below the method's row, inside the block, once, wherever the block is drawn, and nowhere else. Draw only
+your addition, never the method's title or description again. With nothing of your own to show, draw nothing. The
+other places are `title()`
+(beside the item's title) and `nearAddToCart()`. Each place returns a builder with `setLayout()` and `setData()`; the
+layout belongs to your plugin unless you name another with `setPluginType()` and `setPluginName()`. The event has no
+layout of its own. Change nothing on the item.
 
-**What happens next.** Alfa draws your layout in the payment methods area of the item page.
+**What happens next.** Alfa draws your layout in the place you asked for: as the method's row in the payment methods
+block, beside the title, or next to the add to cart button. While the shop sells nothing online (catalogue only), a
+part next to the add to cart button is not drawn. The block is drawn while at least one payment method shows on the
+item, once on a page: where the first text that holds `{apayment}` (no method's number, no `show=`) is printed, a
+section of the shop's, one of the item's own or its description, else in the buy box (see
+[The product page](../services/product-page.md#the-payment-and-shipping-blocks)). A shortcode that names one method,
+`{apayment 2}`, draws Alfa's row of that method alone, without your part.
 
-**If you are missing or you fail.** Nothing is drawn for your method, the error is written to Joomla's log (category
-`com_alfa`), and the page is shown.
+**If you are missing or you fail.** A method whose plugin is disabled or not installed is not shown on the item page.
+A plugin that cannot be loaded, that has no `onItemView`, or that throws before it draws, adds nothing, and Alfa draws
+the method's row as always; the page is shown. A thrown error is written to Joomla's log (category `com_alfa`); a place or
+a redirect you set before it still counts.
 
 ## onCartViewAssets
 
 Event class: `CartViewAssetsEvent`. Optional.
 
-**When it fires.** Once per plugin while the cart page, or the administrator's order builder, is built as HTML. It
-fires for every plugin that owns a published method, whether the cart offers that method now or not. It never fires
-inside a JSON answer.
+**When it fires.** Once per plugin while the cart page, or the administrator's order builder, is built as HTML for a
+cart that holds something. It fires for every plugin that owns a published method, whether the cart offers that method
+now or not. It never fires inside a JSON answer.
 
 **Who receives it.** One plugin at a time: each plugin that owns a published payment method.
 
@@ -89,7 +105,8 @@ registry file you add here, or Alfa's own.
 
 **What happens next.** Your assets are in the page's head before the shopper's first click.
 
-**If you are missing or you fail.** Nothing is declared, the failure is logged, and the page is shown.
+**If you are missing or you fail.** Nothing is declared, the failure is logged as a warning (category `com_alfa.cart`),
+and the page is shown. With Joomla's Debug System on, the error is thrown instead of logged.
 
 ## onCartView
 
@@ -108,15 +125,35 @@ that replace the methods block after the shopper changes something.
 | `getCart()` | The cart as it is now, read only. It cannot change the cart. |
 | `getRequest()` | Both of the above as one `MethodViewRequest` object (`->method`, `->cart`) |
 
-**What you are expected to do.** Call `setLayout()` and `setLayoutData()`. Pass only what the layout prints. The
+**What you are expected to do.** Draw your panel through the event's place:
+`$event->paymentMethods()->setLayout('default_cart_view')->setData([...])`. Pass only what the layout prints. The
 layout must be markup and `data-` attributes only: a script declared or printed there is lost the first time the
-block arrives as JSON. Declare scripts in `onCartViewAssets`.
+block arrives as JSON. Declare scripts in `onCartViewAssets`. With nothing to add, draw nothing.
 
-**What happens next.** Alfa draws your layout beside the method in the cart.
+Every offered method is asked, and every panel drawn is shown under its own method, the chosen one and the others. A
+panel that belongs to the chosen method only, such as a card form or a "you will be sent to the provider" note, checks
+`$event->getMethod()->isSelected()` first and draws nothing for the others.
 
-**If you are missing or you fail.** Your markup is left out and the failure is logged as a warning (category
-`com_alfa.cart`). The method stays offered and the cart is shown. With Joomla's Debug System on, the error is thrown
-instead of logged.
+```php
+public function onCartView($event): void
+{
+    if (!$event->getMethod()->isSelected()) {
+        return;
+    }
+
+    $event->paymentMethods()->setLayout('default_cart_view')->setData([
+        'method' => $event->getMethod(),
+    ]);
+}
+```
+
+**What happens next.** Alfa draws your layout under the method in the cart, after the method's radio, image, title
+and description.
+
+**If you are missing or you fail.** A method whose plugin is disabled or not installed is not offered. When you
+throw, your markup is left out, a panel you set before the error included, and the failure is logged as a warning
+(category `com_alfa.cart`). The method stays offered and the cart is shown. With Joomla's Debug System on, the error
+is thrown instead of logged.
 
 ## onOrderBeforePlace
 
@@ -145,7 +182,7 @@ Event class: `OrderAfterPlaceEvent`. Optional, but this is where almost every ga
 **Who receives it.** One plugin: the plugin of the order's payment method.
 
 **What you are given.** `getOrder()` returns the order as an `Order` object. Read it with methods, not properties:
-`id()`, `reference()`, `total()`, `currency()`, `paymentMethodId()`.
+`id()`, `total()`, `currency()`, `paymentMethodId()`.
 
 **What you are expected to do.** Record the first payment attempt, as pending:
 
@@ -181,8 +218,10 @@ Event class: `OrderProcessViewEvent`. You must write this method.
 
 **When it fires.** When the order process page is shown, right after placement, and again each time the shopper
 opens that page. The page opens only the order the shopper placed in this
-browser session, or one a payment plugin stated with `authenticatedReturnFor()` (see
-[onPaymentResponse](#onpaymentresponse)). Any other order is refused before it is read.
+browser session, one a payment plugin stated with `authenticatedReturnFor()` (see
+[onPaymentResponse](#onpaymentresponse)), or one whose Pay now address the buyer opened while it may still be paid
+(see [Payment plugins](./payment-plugins.md#what-happens-next-the-life-of-a-payment)). Any other order is refused
+before it is read.
 
 **Who receives it.** One plugin: the plugin recorded on the order.
 
@@ -191,7 +230,7 @@ browser session, or one a payment plugin stated with `authenticatedReturnFor()` 
 | Getter | Meaning |
 |---|---|
 | `getOrder()` | The order, as an `Order` object |
-| `getMethod()` | The order's method record (`params` decoded to an array), or `null` |
+| `getMethod()` | The order's method record (`params` decoded to an array), or `false` when the method no longer exists |
 
 **What you are expected to do.** One of three things:
 
@@ -199,9 +238,11 @@ browser session, or one a payment plugin stated with `authenticatedReturnFor()` 
 |---|---|
 | Nothing | Goes straight to the completed page. Right for an offline method, and when there is nothing to collect. |
 | `setRedirectUrl($url)` | Is sent to that address, for example the provider's payment page |
-| `setLayout()` and `setLayoutData()` | Sees your layout on the process page: a form that posts to the provider, or a "payment was cancelled" message with a retry button |
+| `$event->orderProcess()->setLayout(...)->setData([...])` | Sees your layout on the process page: a form that posts to the provider, or a "payment was cancelled" message with a retry button |
 
-**What happens next.** As in the table. A redirect uses the code you set with `setRedirectCode()`, or 303.
+**What happens next.** As in the table. A redirect uses the code you set with `setRedirectCode()`, or 303. A payment
+you settle here moves the order as any settle does, and the status e-mail of that move is left to the background
+runner: the page never waits for the mail server.
 
 **If you are missing or you fail.** The page shows a neutral line with the order's number and a link to try again.
 It does not move on to the completed page, because that would read as a payment taken.
@@ -210,17 +251,21 @@ It does not move on to the completed page, because that would read as a payment 
 
 Event class: `OrderCompleteViewEvent`. You must write this method.
 
-**When it fires.** When the order completed page is shown.
+**When it fires.** When the order completed page is shown, and when the customer opens the order's page in their
+account.
 
 **Who receives it.** One plugin: the plugin recorded on the order.
 
 **What you are given.** `getOrder()` (an `Order` object) and `getMethod()` (the method record, or `null` when the
 method no longer exists).
 
-**What you are expected to do.** Call `setLayout()` and `setLayoutData()` to add your part, such as bank details for
-a transfer. You may redirect with `setRedirectUrl()` instead.
+**What you are expected to do.** Add your part through the event's place, such as bank details for a transfer:
+`$event->orderComplete()->setLayout('default_order_completed')->setData([...])`. With nothing to add, draw nothing.
+You may redirect with `setRedirectUrl()` instead.
 
-**What happens next.** Alfa draws your layout on the completed page.
+**What happens next.** Alfa draws your layout on the completed page, and on the order's page in the customer's
+account. A payment you settle here moves the order, and the status e-mail of that move is left to the background
+runner, as on the process page.
 
 **If you are missing or you fail.** The page is shown without your part, with a neutral line. It never states a
 payment the order does not hold.
@@ -239,7 +284,6 @@ Event class: `PaymentResponseEvent`. Optional. Write it when your provider sends
 | Getter | Meaning |
 |---|---|
 | `getMethod()` | Your plugin's element, as the address named it |
-| `getOrder()` | Always `null`: Alfa does not load an order from an untrusted address. Deprecated: do not use it, it will be removed. |
 
 Everything else you read from the request yourself. The request is untrusted: anyone can type the address.
 
@@ -259,15 +303,19 @@ What the session's order needs from you:
   before the return is authenticated. A valid signed return link (`orderFromReturnLink()`) grants the same right, so
   a return it authenticates may be stated too.
 - **Send a failed or cancelled return to the process page** (`getProcessPageUrl()` with a flag of your own), which
-  asks your plugin again and offers the retry. The completed page offers none.
+  asks your plugin again and offers the retry. The completed page draws no retry of yours: it shows Pay now while the
+  order may still be paid, which leads back to the process page.
 - **Do not write `com_alfa.order_id` yourself.** The process page and the completed page open only an order the
-  shopper placed in this session or one your plugin stated this way. An order id written without that mark is
-  refused.
+  shopper placed in this session, one your plugin stated this way, or one whose Pay now address the buyer opened. An
+  order id written without that mark is refused.
 - **If you set no redirect**, the shopper is sent to the cart with the message that the result of the payment could
   not be confirmed there. Set a redirect all the same: only you know where the shopper belongs.
 
 **What happens next.** Alfa redirects the shopper to the address you set. A plain `index.php?...` address of this
-site is turned into a friendly address for you.
+site is routed by the site's router at that moment, so the shopper lands on the page under its menu item's alias and
+never stays on the return address. A payment your handler recorded moves the order, and the status e-mail
+of that move is left to the background runner, due at once: the shopper's return never waits for the mail server (see
+[Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)).
 
 **If you are missing or you fail.** If the plugin is unavailable, the shopper sees the home page with the message
 that the payment method for this return could not be identified. If your plugin has no `onPaymentResponse`, the
@@ -290,7 +338,6 @@ page.
 | Getter or setter | Meaning |
 |---|---|
 | `getMethod()` | Your plugin's element |
-| `getOrder()` | Always `null`. Deprecated: do not use it, it will be removed. |
 | `setResponseCode(int)` | The HTTP status answered to the provider. Default 200. |
 | `setResponseBody(string)` | The body. Default `OK`. Plain machine text, never translated. |
 | `setContentType(string)` | Default `text/plain; charset=utf-8` |
@@ -300,7 +347,9 @@ page.
 by the provider's reference, check the amount against that row, settle once, answer. A full example is under
 [Authenticating a callback](./payment-plugin-money.md#authenticating-a-callback).
 
-**What happens next.** Alfa sends your code, body and content type to the provider and ends the request.
+**What happens next.** Alfa sends your code, body and content type to the provider and ends the request. A status
+e-mail the order's move owes is not sent in the provider's request: it is left to the background runner, due at once,
+so the provider never waits for the mail server, nor times out on it.
 
 **If you are missing or you fail.**
 
@@ -367,14 +416,19 @@ Event class: `ExecutePaymentActionEvent`. Optional. The base class answers "Unkn
 **If you are missing or you fail.** Before your plugin runs, Alfa refuses the request when the plugin is
 unavailable, when the button is no longer offered for the row, when an action that changes something is not a POST
 with an unused one-time key, or when the refund block holds for an action that starts a refund. An error your method
-throws is yours: catch what you can explain and report it with `setError()`.
+throws is yours: catch what you can explain and report it with `setError()`. Over the REST API, `setError()` is answered
+with 422 and your words, and an error you throw with 500 in plain words, its reason in the payments log.
 
 ## onAdminOrderDelete
 
 Event class: `AdminOrderDeleteEvent`. Optional. The base class allows the deletion.
 
-**When it fires.** When staff delete an order, once for each payment row of the order that records your plugin.
-Rows that record a reversal, a chargeback or store credit are not asked about.
+**When it fires.** When an order is deleted, by staff or over the REST API, once for each payment row of the order that
+records your plugin. Core answers first: an order with a payment that was completed or is authorized, a refund that was
+completed or is still open, a chargeback or a reversal, a dispute, a document or a parcel that left the shop is refused,
+and no plugin is asked (see
+[Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)). So is an order that is
+not in the trash. The rows you are asked about are pending, failed or cancelled.
 
 **Who receives it.** One plugin: the plugin recorded on the payment row.
 
@@ -384,15 +438,26 @@ Rows that record a reversal, a chargeback or store credit are not asked about.
 |---|---|
 | `getOrder()` | The order, as an `Order` object |
 | `getMethod()` | In this event, the **payment row**, not the method |
-| `setResult(bool)` | `false` refuses the deletion. The default is `true`. |
+| `setResult(bool)` | `false` refuses the deletion. The default is `true`, and `setResult(true)` takes an earlier refusal back, with its reason. |
+| `setError(string)` | Refuses the deletion and gives the reason: plain text in the language of the person who deletes. An empty text gives none. |
+| `getError()` | The reason given, `''` for none |
 
-**What you are expected to do.** Call `setResult(false)` when the order must stay, for example while it holds money
-you captured.
+**What you are expected to do.** Nothing, to allow the delete. Call `setError()` with the reason when your provider
+still needs the order, for example while a pending payment may still complete there; `setResult(false)` alone refuses
+without one. You need no check for money: core made it. You may also tidy up at the provider here, but the delete can
+still be refused after your answer.
 
-**What happens next.** If no plugin refuses, the order is deleted.
+**What happens next.** If no plugin refuses, the orders are locked, core asks its own questions again, and the order is
+deleted. A payment completed after you were asked keeps the order, and so does a restore from the trash. If a plugin
+refuses, that order is kept and the others of the same delete go on. Staff read "Order #1204 was not deleted. The plugin
+Example Pay refused: " and the reason, or "... refused and gave no reason.", and the REST API answers 409 with the same
+sentence.
 
 **If you are missing or you fail.** While your plugin is unavailable its answer cannot be asked, so the order is not
-deleted and staff are told which plugin to restore.
+deleted and staff are told which plugin to restore, or, when the plugin's **Access** is a view level their account does
+not hold, to give it one it holds. An error you throw ends the whole delete, and none of its orders is
+deleted: staff and the REST API (500) read "Could not delete the order. No changes were made.", and the error's text is
+in the orders log.
 
 ## onPaymentCheckup
 
@@ -415,7 +480,7 @@ Event class: `PaymentCheckupEvent`. Optional.
 | `offerCheck()` | Shows the "Check connection" button |
 | `addStep(string $title, string $status, string $help = '', string $detail = '')` | Adds a step. `$status` is `PaymentCheckupEvent::DONE`, `TODO`, `FAILED`, `MANUAL` or `UNAVAILABLE`. In `$help`, `{webhook}` and `{return}` are replaced by this site's addresses. `{webhook}` is the plain address, the one your plugin's `$this->webhookUrl()` builds for the card's set. |
 | `setLastChecked(string)` | One line shown beside the button |
-| `webhookUrl()`, `returnUrl()` | Your addresses in the form a provider can reach. `webhookUrl()` names the card's set (sandbox or live) when the card has one. `webhookUrl()` is the plain address of [Return and webhook addresses](./payment-plugin-money.md#return-and-webhook-addresses), and `returnUrl()` is unchanged. |
+| `webhookUrl()`, `returnUrl()` | Your addresses in the form a provider can reach. `webhookUrl()` names the card's set (sandbox or live) when the card has one. `webhookUrl()` is the plain address of [Return and webhook addresses](./payment-plugin-money.md#return-and-webhook-addresses), and `returnUrl()` is the return address in the form a buyer's browser reaches without a redirect, in the site's default language, the address `returnUrl($order)` builds for an order placed in it (see [The return address](./payment-plugin-money.md#the-return-address)). |
 
 **What you are expected to do.** Add your setup steps in order. A checkup only reads: it never moves money and never
 changes the method.
@@ -427,30 +492,192 @@ changes the method.
 
 ## onPaymentStoreReference and onPaymentChargeReference
 
-Event classes: `StoreReferenceEvent` and `ChargeReferenceEvent`. Optional. They are for a gateway that can charge a
-saved card or mandate without the shopper present, and that says so by returning `true` from `supportsRecurring()`.
+Event classes: `StoreReferenceEvent` and `ChargeReferenceEvent` (`ChargeReferenceEvent::NAME` is
+`onPaymentChargeReference`). Optional. They are for a gateway that can charge a saved card or mandate without the
+shopper present, and that says so by returning `true` from `supportsRecurring()`.
 
-**When they fire.** The core repository defines both events and their contract, but contains no code that
-sends them. See [Not documented yet](./payment-plugins.md#not-documented-yet).
+**When they fire.** Alfa Commerce itself sends neither: an extension that bills again (a subscriptions extension)
+sends them to the gateway of the stored credential, through `AlfaPluginHelper::bootSingle()`, `declares()` and
+`dispatchTo()`.
 
-**Who receives them.** One plugin.
+**Who receives them.** One plugin: the gateway that stored the reference.
 
 **What you are given.**
 
 | Event | Getters | Setters |
 |---|---|---|
 | `StoreReferenceEvent` | `getOrder()`, `getPayment()` (the completed payment row) | `setReference(array $reference, string $label = '', ?string $expiresAt = null)` |
-| `ChargeReferenceEvent` | `getOrder()`, `getAmount()` (`Money`), `getCurrencyCode()`, `getReference()` (the array you stored), `getOperation()`, and `getAttempt()`, the attempt's number from 1, the same number for the same attempt sent again; build your idempotency key from it. | Exactly one of `setSuccess(string $transactionId)`, `setFailure(string $error)`, `setPending(string $reference, string $reason)` |
+| `ChargeReferenceEvent` | `getOrder()`, `getAmount()` (`Money`), `getCurrencyCode()`, `getReference()` (the array you stored), `getOperation()`, and `getAttempt()`, the attempt's number from 1: the same number for the same attempt sent again, a new number for a new attempt | Exactly one of `setSuccess(string $transactionId, int $paymentId)`, `setPending(string $reference, string $reason, int $paymentId)`, `setFailure(string $error, string $decline = ChargeReferenceEvent::DECLINE_NOW)`, `setNotSent(string $reason, string $why = ChargeReferenceEvent::NOT_SENT_RETRY)` |
 
 **What you are expected to do.** In the first, hand back whatever you need to charge again later. You do not store
-it. In the second, charge the amount against the stored reference and answer exactly once: success when the provider
-confirmed this charge, failure when you know no money moved, pending whenever the request may have reached the
-provider and you hold no definite answer. Never throw, and never return without answering.
+it: the extension that asked keeps it in the shop's vault (`PaymentReferenceVault`) and holds its row's id. The row goes
+with its customer: when the customer's account is deleted, or a removal request of Joomla's privacy tools is carried out,
+the customer's rows are deleted, active and revoked, and `PaymentReferenceVault::findActive()` answers `null` for them,
+as it does for a revoked one. Your gateway is not told.
 
-**What happens next.** The caller keeps the reference, and writes the payment row for a charge.
+In the second, the attempt's payment row is yours, written before the provider is called, as a checkout payment's is.
+The caller books nothing: it reads the row your answer names.
+
+1. **An earlier attempt unresolved.** When an earlier attempt of this order is still unresolved (your own pending row
+   of the order under another reference, which `latestPendingPayment()` answers, or one your provider still holds),
+   book nothing and send nothing: answer `setNotSent($why, ChargeReferenceEvent::NOT_SENT_EARLIER_UNRESOLVED)`.
+2. **Book the attempt.** `$verdict = $this->chargeAttempt($event)->saveWithVerdict();` writes a pending payment of
+   your gateway for `getAmount()`, its reference `renewalReference()` of the order, the credential and the attempt's
+   number. The same attempt sent again answers the same row and writes nothing new. Only `VERDICT_WRITTEN` goes on to
+   the provider:
+
+   | The verdict | Your answer |
+   |---|---|
+   | `VERDICT_LOCK_NOT_TAKEN`, `VERDICT_WRITE_FAILED` | `setNotSent($why)`: nothing was sent; the same attempt may be sent again |
+   | `VERDICT_REFUSED` with `REFUSAL_OPEN_ATTEMPT` | `setNotSent($why, ChargeReferenceEvent::NOT_SENT_EARLIER_UNRESOLVED)` |
+   | `VERDICT_REFUSED` with any other code (`REFUSAL_OVER_TOTAL`: the order is covered; `REFUSAL_REFERENCE_TAKEN`: this attempt's row is already closed, so its number is spent) | `setFailure($why, ChargeReferenceEvent::DECLINE_CONFIGURATION)` |
+
+3. **Call the provider** with the row's reference as the merchant reference and the idempotency key. A provider that
+   cannot take it as it is may be sent a form made from it alone; your webhook and Reconcile still find the row by the
+   row's own reference, or by the provider's id once you write it on the row.
+4. **Settle your row and answer**, naming it (`$verdict->rowId`):
+
+| Answer | When | Your row |
+|---|---|---|
+| `setSuccess($transactionId, $paymentId)` | The provider confirmed this charge as taken, for exactly the amount and currency asked | Settled completed with the provider's id (`settleAttemptVerdict()`); the method's `status_on_completed` moves the order |
+| `setPending($reference, $reason, $paymentId)` | The request may have reached the provider and you hold no definite answer: a timeout or dropped connection after sending, HTTP 0 or 5xx, an unreadable body, a status the provider calls pending, or a "success" whose amount, currency or identity does not match what was asked | Stays pending. `$reference` is what your webhook and Reconcile find it by: the provider's id when it gave one (write it on the row), else the row's reference. They settle it later with `settleAttempt()`, `->expectStatus(self::STATUS_PENDING)` and `->completed()` or `->failed()`. The caller never charges that attempt again. |
+| `setFailure($error, $decline)` | The provider definitely refused, or you refused to send. No money moved; the attempt is spent. | Closed failed first |
+| `setNotSent($reason, $why)` | Nothing reached the provider; no money moved | `NOT_SENT_RETRY` (the default): left pending as it is; the caller sends the same attempt again, with the same number, and finds it. `NOT_SENT_EARLIER_UNRESOLVED`: you booked nothing. |
+
+`setSuccess()` and `setPending()` without a row (an id under 1) throw `InvalidArgumentException`. A failure's kind
+says when the caller may try a new attempt:
+
+| Kind | Meaning |
+|---|---|
+| `DECLINE_NOW` (the default) | Declined for now: insufficient funds, a generic decline. A new attempt may follow later. |
+| `DECLINE_FINAL` | Declined for good: a stolen card, a closed account, a revoked mandate, an expired card. No new attempt until the customer gives a new credential. |
+| `DECLINE_AUTHENTICATE` | The customer must confirm the payment (the bank asks for authentication). |
+| `DECLINE_NEW_CREDENTIAL` | The customer must give a new credential. |
+| `DECLINE_CONFIGURATION` | The method's settings, the currency or its scale, a credential of the other credential set, or the order's books refuse it. No new attempt until staff act. |
+
+An unknown kind or reason throws `InvalidArgumentException`. The event keeps exactly one answer: a later answer
+replaces an earlier one whole, except that neither a failure nor a not-sent answer ever replaces a success or a pending
+answer. The caller reads `getOutcome()` (`OUTCOME_SUCCESS`, `OUTCOME_PENDING`, `OUTCOME_FAILURE`,
+`OUTCOME_NOT_SENT`), `getPaymentId()`, `getTransactionId()`, `getPendingReference()`, `getDecline()`,
+`getNotSentReason()` and `getError()` (the reason of a failure or of a not-sent answer).
+
+```php
+public function onPaymentChargeReference(ChargeReferenceEvent $event): void
+{
+    $verdict = $this->chargeAttempt($event)->saveWithVerdict();
+
+    if ($verdict->kind === self::VERDICT_REFUSED && $verdict->code === self::REFUSAL_OPEN_ATTEMPT) {
+        $event->setNotSent('An earlier attempt of this order is unresolved.', ChargeReferenceEvent::NOT_SENT_EARLIER_UNRESOLVED);
+
+        return;
+    }
+
+    if ($verdict->kind === self::VERDICT_REFUSED) {
+        $event->setFailure('The books refuse this charge (' . $verdict->code . ').', ChargeReferenceEvent::DECLINE_CONFIGURATION);
+
+        return;
+    }
+
+    if ($verdict->kind !== self::VERDICT_WRITTEN) {
+        $event->setNotSent('The attempt could not be recorded yet.');
+
+        return;
+    }
+
+    // ...call the provider with the row's reference, settle the row, then answer naming $verdict->rowId
+}
+```
+
+**What happens next.** The caller keeps the reference from the first event. For a charge it reads your answer and the
+row it names; the method's status settings move the order when the row completes.
 
 **If you are missing or you fail.** For a charge, a handler that throws or does not answer is treated as an unknown
-outcome: nothing is booked and nothing is charged again.
+outcome: the caller never charges again and asks an operator to review, or asks you first with `onPaymentChargeQuery`.
+A gateway without `supportsRecurring()` answering `true` is never asked: a renewal on its method is not charged, and
+its order stays owed, for the customer to pay and staff to collect.
+
+**Whether a method may renew.** `renewalsAllowed(int $methodId)` (final, public) answers `true` only when your gateway
+can renew (`supportsRecurring()`), the method is published, and its settings allow it (`methodAllowsRenewals()`). An
+unpublished, archived or trashed method, another gateway's method, or none, answers `false`. A caller that is not a
+payment plugin asks it through `AlfaPluginHelper::get()->invoke($plugin, 'renewalsAllowed', $methodId)`, and reads a
+method's state itself with `MethodState::of(MethodState::PAYMENT, $methodId)` (`PUBLISHED`, `UNPUBLISHED`,
+`ARCHIVED`, `TRASHED` or `MISSING`; `MethodState::SHIPMENT` for a shipping method).
+
+**Asking for a stored credential.** Right before it creates its checkout order, a gateway that can charge stored
+credentials asks whether the order needs one, for every plugin that listens:
+
+```php
+$intent = AlfaPluginHelper::get()->dispatch(new StoredCredentialIntentEvent(StoredCredentialIntentEvent::NAME, ['order' => $order]));
+
+if ($intent->isRequired()) {
+    // ask the provider to keep the card or mandate, with the customer's consent
+}
+```
+
+`StoredCredentialIntentEvent::NAME` is `onPaymentCredentialIntent`. A plugin that sells something recurring answers
+`setRequired()` when the order qualifies; with no listener the answer is `false`.
+
+## onPaymentChargeQuery
+
+Event class: `ChargeQueryEvent` (`ChargeQueryEvent::NAME` is `onPaymentChargeQuery`). Optional, for a gateway that
+answers `onPaymentChargeReference`.
+
+**When it fires.** When the caller of a charge does not know an attempt's outcome (your handler threw or answered
+nothing) and asks before it sends the attempt again.
+
+**Who receives it.** One plugin: the gateway of the stored credential, on its public method `onPaymentChargeQuery`. A
+gateway without the method cannot be asked; the caller leaves the attempt to staff.
+
+**What you are given.** `getOrder()`, `getReference()` (the stored credential), `getAttempt()` and `getAmount()`
+(`Money`): what the charge carried. Each is required; a question without one, or with one of the wrong kind, throws
+`InvalidArgumentException` when it is made.
+
+**What you are expected to do.** Find the attempt at your provider by what you keyed the request on (the order, the
+credential, the attempt and its amount; your Reconcile lookup) and answer exactly one of `setSuccess($transactionId)`
+(the provider holds it as charged), `setPending($reference, $reason)` (still unresolved), `setFailure($error,
+$decline)` (held as refused, with the kinds above), or `setNotSent($reason)` (the provider has no record of it: the
+same attempt may be sent again). Charge nothing and write nothing.
+
+**What happens next.** The caller acts on your answer: a charge your provider holds is not sent again.
+
+**If you are missing or you fail.** A thrown error leaves the attempt to staff.
+
+## onAlfaDisputeRefresh and onAlfaDisputeAccept
+
+Event classes: `DisputeRefreshEvent` and `DisputeAcceptEvent` (their `NAME` is `onAlfaDisputeRefresh` and
+`onAlfaDisputeAccept`). Optional.
+
+**When they fire.** When staff press **Ask the provider again** (refresh) or **Accept at the provider** (accept) on a
+dispute's card on the order screen. Both are offered only for a case that carries the provider's dispute id. Accept is
+offered while the case is an inquiry or open, and is sent once staff have typed that id to confirm.
+
+**Who receives them.** One plugin: the plugin recorded on the disputed payment. A plugin without the method takes no
+part, and the card offers no button for it.
+
+**What you are given.**
+
+| Getter or setter | Meaning |
+|---|---|
+| `getDispute()` | The record: `id`, `id_order`, `id_payment`, `reference`, `state`, `stage`, `amount`, `stated_amount`, `stated_currency`, `evidence_due_by` |
+| `getReference()`, `getPaymentId()`, `getOrderId()` | The provider's dispute id, the disputed payment, its order |
+| `setVerdict(DisputeVerdict $verdict)` | Your answer: the verdict your own `$this->dispute(...)->...->save()` answered |
+| `setError(string $sentence)` | Your answer when the provider could not be asked or refused, in your own words for staff |
+
+**What you are expected to do.** Refresh: read the case at your provider and apply it with
+`$this->dispute($paymentId, $reference)`. Accept: tell your provider the shop accepts and, once it confirms, record
+the loss yourself with `->lost()->save()`; your provider's later notification of the same loss is then a repeat and
+writes nothing new. Answer with one of the two setters.
+
+**What happens next.** Staff read that the dispute was saved, or why your verdict was refused, or your sentence. Alfa
+records in the User Actions Log that staff asked. It writes nothing of the dispute itself on Accept: the money moves
+only when the loss is recorded. See
+[Card disputes](./payment-plugin-disputes.md#two-optional-handlers).
+
+**If you are missing or you fail.** Without the method, or while your plugin is unavailable, the card offers no
+button for it. A thrown error is written to the payments log (category `com_alfa.payments`, a warning naming the
+dispute and the event), and staff read that the provider could not be asked, nothing was saved, and the reason is in
+the payments log. A handler that answers neither shows "The payment provider gave no answer; nothing was saved."
+Nothing of the dispute is written in either case.
 
 ## onClearData
 
@@ -469,4 +696,5 @@ Extensions, or run Clear everything.
 **What happens next.** Staff see your line on the result page.
 
 **If you are missing or you fail.** A plugin without this method is shown as "Automatic Clear Data not supported" and
-none of its data is touched. A thrown error, or a transaction left open, is reported as a failure.
+none of its data is touched. A thrown error, or a transaction left open, is reported as a failure. A transaction you
+leave open is rolled back, and everything you deferred until a commit inside it is discarded with it.

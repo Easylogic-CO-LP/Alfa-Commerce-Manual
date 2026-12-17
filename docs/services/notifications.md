@@ -6,7 +6,7 @@ description: How an extension raises, updates and clears a notification for staf
 
 # Notifications
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 A **notification** is a line for staff in the bell at the top of Alfa Commerce's administrator screens: a new
 order, low stock, a plugin that cannot be used. This page is about the helper that writes and clears them,
@@ -18,7 +18,7 @@ of the order of steps.
 
 ## What it does
 
-All notifications live in one table, `#__alfa_notifications`, and one class writes it:
+All notifications live in one table, `#__alfa_notifications`, and every producer writes it through one class:
 `Alfa\Component\Alfa\Administrator\Helper\NotificationHelper` (`administrator/src/Helper/NotificationHelper.php`).
 Every method is static.
 
@@ -34,12 +34,13 @@ notification: pushing the same key again updates it and never makes a second one
 | `markRead()`, `dismiss()`, `find()`, `canView()`, `canChangeState()`, `canSee()`, `canUseLink()`, `summary()`, `toolbarBadge()`, `renderBadge()`, `safeUrl()` | Core's own screens: the bell, its panel and the Notifications list. Described so that you understand who sees what. |
 | `applyJournal()`, `purge()`, `purgeThrottled()`, `pluginUnavailable()`, `unexpired()`, `visiblePairs()`, `visibilityCondition()` | Core's own. Do not call them. |
 
-What this rests on: the changelog names `push()`, `NotificationText` and `NotificationText::from()` under "For
-plugins", and the class comment says that any code pushes and that plain text is kept for third parties. The
-comments of `clear()`, `exists()`, `isOpen()` and `keys()` address "a producer", which is whoever pushed the key.
-The value builders of `NotificationText` are not named in the changelog. The comment of `key()` covers a key of
-another extension, and the comments of the others do not say who may use them. No shipped plugin calls any of
-these.
+What this rests on: `push()`, `clear()`, `exists()` and `isOpen()` each carry an `@api` line, so they are calls of
+the contract on [Calling core](../plugins/calling-core.md#the-orders-history-and-the-notification-bell). `keys()` and
+`NotificationText` carry none. The changelog names `push()`, `NotificationText` and `NotificationText::from()` under
+"For plugins", and the class comment says that any code pushes and that plain text is kept for third parties. The
+comments of `exists()`, `isOpen()` and `keys()` address "a producer", which is whoever pushed the key. The value
+builders of `NotificationText` are not named in the changelog. The comment of `key()` covers a key of another
+extension, and the comments of the others do not say who may use them. No shipped plugin calls any of these.
 
 ## When it is used
 
@@ -97,7 +98,7 @@ A plugin does the same with its own key and its own language file. Use `Notifica
 | What `push()` guarantees | What it refuses |
 |---|---|
 | One key is one notification, also when two requests push the same key at the same moment | A title and a message that are keys of two different extensions: `InvalidArgumentException`, raised when the notification is written. For a push inside a save that is after the save, not at your call. |
-| Pushing a key that is already there updates its text, severity and link, and keeps whether it was read or dismissed | A `NotificationText` whose extension name is not made of `a` to `z`, `0` to `9`, `_`, `.` and `-`: `InvalidArgumentException` |
+| Pushing a key that is already there updates its text, severity and link, and keeps whether it was read or dismissed | A `NotificationText` whose extension name is not made of `a` to `z`, `0` to `9`, `_`, `.` and `-`, or holds `..`: `InvalidArgumentException` |
 | A push made inside a save that is later undone writes nothing | |
 | An error while writing reaches your code. An error in a plugin that listens to the notification never does. | |
 
@@ -124,7 +125,7 @@ An extension may use one of them, a language key of its own, or plain text.
 ### The words: NotificationText
 
 A notification's title and message are stored as a **language key with its values**, not as finished
-text. Each member of staff then reads the notification in their own language. Plain text is still accepted, and is
+text. Each member of staff then reads the notification in their own language. Plain text is accepted too, and is
 shown as written to every reader.
 
 `Alfa\Component\Alfa\Administrator\Helper\NotificationText` (`administrator/src/Helper/NotificationText.php`):
@@ -145,7 +146,8 @@ a name) or one of these, so that it too is shown in the reader's language:
 | `NotificationText::number(int\|float $number, int $decimals = 0): array` | A number, grouped as the reader's language groups it |
 | `NotificationText::date(string $utc): array` | A date and time given in UTC (`Y-m-d H:i:s`), shown in the reader's time zone. |
 | `NotificationText::content(array $byLanguage): array` | A text that exists in several content languages, such as an item's name: `['en_gb' => 'Shirt']` |
-| `NotificationText::join(array $items, string $separator = ' ', ?string $and = null): array` | Several values joined, with an optional word before the last |
+| `NotificationText::join(array $items, string $separator = ' ', ?string $and = null): array` | Several values joined. `$and` is a language key whose text, such as "and", stands before the last value. |
+| `NotificationText::items(array $items): array` | Several values that may hold commas of their own, as one list. Between two stands the mark the reader's language uses there (`COM_ALFA_LIST_SEPARATOR`): a semicolon in English. |
 
 ```php
 $message = NotificationText::from(
@@ -165,8 +167,12 @@ Two rules:
 - Alfa also stores the text once in the shop's default administrator language. That copy is shown only when the
   key can no longer be found, for example after your plugin was uninstalled.
 
-The class has more public methods (`pack()`, `unpack()`, `columns()`, `snapshot()`, `renderIn()`, `title()`,
-`message()`, `group()`, `arguments()` and others). They are how core stores and prints a text. Do not call them.
+`NotificationText::pack(mixed $text): mixed` is yours for one use: to keep such a text as a fact of an order's History
+entry (`OrderModel::logOrderActivity()`), which the entry's **Details** read in each reader's language (see
+[Notes and the History](./orders.md#notes-and-the-history)).
+
+The class has more public methods (`unpack()`, `columns()`, `snapshot()`, `renderIn()`, `title()`, `message()`,
+`group()`, `arguments()` and others). They are how core stores and prints a text. Do not call them.
 
 ### clear() and the three questions
 
@@ -210,9 +216,8 @@ Plugins hear `onAlfaNotificationPushed` only after the notification is written a
 | History | In the Notifications list only | Staff dismiss it, or `clear()` without `$hard` |
 | Gone | Nowhere | Its `expires` time has passed, or `clear()` with `$hard = true` |
 
-The Notifications list names these two scopes "Not dismissed" and "All,
-dismissed ones included" (its default), and the bell's figure counts the unread notifications that are not
-dismissed. The numbers are unchanged.
+The Notifications list names these two scopes "Not dismissed" and "All, dismissed ones included" (its default), and
+the bell's figure counts the unread notifications that are not dismissed.
 
 - A dismissed or cleared notification is kept as history for 7 days by default. The shop owner changes that in the
   component's options (`notifications_history_days`, 1 to 365), and `$historyDays` of `clear()` sets it for one
@@ -222,11 +227,62 @@ dismissed. The numbers are unchanged.
 - Pushing the key of a notification that has expired makes a new one.
 - Expired rows are deleted at most once an hour, from the bell's background refresh. No page waits for it.
 
+### What Alfa Commerce tells you
+
+Alfa Commerce raises some notifications of its own about the site, in the Setup group, for administrators. They tell
+you something you may want to know; none is a step to complete. Each follows what it reports: it appears when the
+condition starts, appears again, unread, when something new or worse holds, and goes when nothing does. When things
+get better it is brought up to date in place and stays read or dismissed as you left it. Dismiss one and it stays
+dismissed until something new or worse holds.
+
+| Notification | When |
+|---|---|
+| Joomla page cache | System - Page Cache is enabled. A note while System - Alfa Commerce Sync runs for visitors who are not logged in, a warning while it does not: the plugin is disabled or missing, or visitors who are not logged in do not hold its Access. It comes back unread when it turns into a warning, or from one of these warnings into the other; put right, the note replaces the warning in place. |
+| PDF library for sales documents | dompdf, or a library it needs, is missing or disabled. Sales documents are not made into PDFs until it is back. |
+| Phone number library | libphonenumber is missing or disabled. Until it is back, phone numbers are refused at the checkout, at sign-up, in the account forms and in the telephone fields of the back office's settings (a shipping method's contact phone). |
+| Alfa Commerce extensions to update | An installed Alfa extension needs a build for this version of Alfa Commerce, or does not say which versions it works with. It names them, comes back unread when an extension is newly named or another line of Alfa Commerce is installed, and opens the Extensions tab of Tools. |
+| Online sales | The shop shows its catalogue only (Options, Cart, Online sales). A note; it opens the Options. |
+| Products priced at the quantity they sell from | Published products sell from a minimum quantity no price covers for every shopper of a currency. It names how many and the first ten, which show no price at the quantity they sell from; raise their minimum or add a price from it. |
+| Sections the site template's product pages do not show | A published section is placed where an override of the product page in the site template prints nothing. It names each such page and the places it leaves out, opens the Sections list, and is seen by staff who may view the sections. It follows each save, delete, change of state or order of the sections, and the setup checklist's run every six hours; dismissed, it stays dismissed while the same pages leave out the same places, and it is withdrawn when none is left. See [The product page](./product-page.md#when-the-site-templates-product-page-leaves-a-place-out). |
+
+A card dispute has one notice of its own, `payments.dispute.<id>` in the Payments group, said again at each step of
+the case (an inquiry, a chargeback to answer by its deadline, under review, won, lost, closed, the question staff must
+answer). At each step it comes back unread while the case needs staff. A provider's dispute word that Alfa did not
+record is kept for staff as `payments.dispute.refused.<payment>.<key>`. See [Card disputes](./disputes.md#telling-staff).
+
+### What the checks and the background work tell you
+
+The checks that keep their results (see [Stored results](../architecture/stored-results.md)) and the background work
+have notices of their own. A check's notice is written by its job from the result it has just kept, never by a page:
+it is raised when the kept result has something to act on or its last run failed, brought up to date when that
+changes, and withdrawn when neither is left, and a check that never ran raises nothing. Its words name the kinds of
+finding, not their counts, so a count that moves within the same kinds does not ring the bell again; a new kind, or a
+failure, does, unread, also when the last notice was dismissed.
+
+| Notification | Key | Who sees it | Weight | When, and where it leads |
+|---|---|---|---|---|
+| "The prices need a look" | `price-audit` | Whoever holds `core.admin` on Alfa Commerce (Super Users, and a group given **Configure ACL & Options**) | Warning | The price check found something, or its last run failed. Opens the price check. |
+| "The stock figures need a look" | `stock-audit` | Whoever holds `core.admin` on Alfa Commerce | Warning | The inventory audit found something, or its last run failed. Opens the Inventory audit. |
+| "Orders need a look against their documents and payments" | `order-reconciliation` | Staff who may view orders | Danger while orders need reconciliation, else warning (orders overpaid) | The reconciliation check found orders, or its last run failed. Opens the orders list with the filter of the first kind found. |
+| "Store setup incomplete: 2 required step(s) remaining" | the setup checklist's | Everyone; the link to the Dashboard for staff with the Tools permission | Warning, cannot be dismissed | A required step of the setup checklist is not done. It comes back unread only when the number of steps changes, and is deleted when none remains. See [Your first shop](../getting-started/store-setup.md). |
+| "Background work needs attention" | `alfa.tasks.attention` | Staff with the Tools permission | Danger while a failed or held task is an order's or a dispute's e-mail, the announcement of an order's status or of a dispute to plugins, or a plugin's urgent task, or while a failed job is a plugin's urgent one; else warning. Cannot be dismissed. | Background work failed or is held and waits for staff. Opens the Background screen. See [Background work](../architecture/background-work.md). |
+| "Background work is waiting" | `alfa.runner.health` | Staff with the Tools permission | Warning, cannot be dismissed | Due work has waited more than a day and no turn of the engine ran for a day: nobody visited the shop or used the administrator, and no cron runs. Opens the Background tab of Tools, with the cron command and the web-cron address. |
+| "A deleted account (#15) is still named by rules or prices" | `scope.account_deleted.<id>` | Everyone who may open the bell | Warning | A deleted user account is still named by the customer scope of a rule, or by price rows of its own. It names them; each form shows the account as deleted until it is changed. |
+
+A record opened from the bell's panel or from the Notifications list carries the page it was opened from as its way
+back, so its Save & Close and Close return there.
+
+**The orders list's mark.** Beside the number of an order that needs a look, the orders list shows one badge with the
+number of reasons and, in its title, the reasons: "No currency", "Reconciliation drift", "Overpaid", "Unsettled credit
+note". It is red for a defect (an order that names no currency, or needs reconciliation) and amber for work (overpaid,
+or a credit note not settled).
+
 ### The bell and the Notifications list
 
-The dashboard and the list screens of Alfa Commerce show the bell in their toolbar. Its number is the count of unread notifications the
-member of staff may see. Its panel lists the first 10 (`NotificationHelper::PANEL_LIMIT`), the most urgent and
-newest first, with a link to the full list. The Notifications list shows the active ones and the history.
+The dashboard and the list screens of Alfa Commerce show the bell in their toolbar. Its number is the count of
+unread notifications the member of staff may see. Its panel lists the first 10 (`NotificationHelper::PANEL_LIMIT`),
+the most urgent and newest first, with a link to the full list. The Notifications list shows the active ones and the
+history.
 
 ### Who sees a notification
 

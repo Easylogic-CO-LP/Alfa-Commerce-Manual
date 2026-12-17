@@ -7,7 +7,7 @@ description: "A complete small plugin of the alfa group for Alfa Commerce, file 
 
 <CreatePluginButton type="adminscreen" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -47,6 +47,7 @@ plugins/alfa/keeplist/
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later</license>
     <version>1.0.0</version>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_KEEPLIST_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\Alfa\Keeplist</namespace>
     <files>
@@ -212,7 +213,7 @@ use Joomla\CMS\Language\Text;
 
 /** @var array $displayData What the column's data function returned for this row. */
 ?>
-<span class="badge bg-info"><?php echo Text::_('PLG_ALFA_KEEPLIST_BADGE'); ?></span>
+<span class="badge text-bg-info"><?php echo Text::_('PLG_ALFA_KEEPLIST_BADGE'); ?></span>
 ```
 
 **`language/en-GB/plg_alfa_keeplist.ini`**
@@ -241,4 +242,5 @@ Add each one when you use its sample.
 
 Install the plugin, enable it, and type an id in its options. Open Components, Alfa Commerce, Manufacturers: the
 column is there, after the item count. Deleting is a two-step action on this list: move a kept row to the trash,
-set the Status filter to Trashed, check the row and press **Empty Trash**. The message appears and the row stays.
+set the Status filter to Trashed, check the row, press **Delete Permanently** and then the red button of the popup that
+asks. The message appears and the row stays.

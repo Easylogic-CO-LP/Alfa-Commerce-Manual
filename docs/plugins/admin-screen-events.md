@@ -7,7 +7,7 @@ description: "The list, edit, save and delete events a feature plugin hears on A
 
 <CreatePluginButton type="adminscreen" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -19,6 +19,11 @@ description: "The list, edit, save and delete events a feature plugin hears on A
 ## The list screen events
 
 All eight events below are announced to everyone. Each card says "you" for your handler.
+
+The events fire on all 31 list screens, but five draw less of what you add. The carts list draws no bulk action and
+has no `before-grid` slot. The lists of webhooks (`webhook`), of a webhook's deliveries (`webhookdelivery`), of the
+Background screen (`task`) and of the outgoing notifications (`delivery`) draw no contributed column, no row or bulk
+action and no slot.
 
 ### onAlfaAdminListQuery
 
@@ -40,6 +45,9 @@ All eight events below are announced to everyone. Each card says "you" for your 
   `$context->form->load('<form><fields name="filter"><field name="risk" type="list" label="...">...</field></fields></form>')`.
 - **What happens next.** The field appears under Filter Options. What staff choose arrives in the state as
   `filter.risk`, where your `onAlfaAdminListQuery` reads it. You need no other code to carry the value.
+- **Its first option.** Give a list field a first option with an empty value whose text names the filter, as every
+  filter of Alfa's lists does ("- Select Status -", "- State -", "- Kind of work -"): the field shows it while nothing
+  is chosen, and choosing it again clears the filter.
 - **If you are missing or you fail.** The field is not shown. Your error is logged.
 
 ### onAlfaAdminListRowData
@@ -62,8 +70,9 @@ All eight events below are announced to everyone. Each card says "you" for your 
   `rowData()` and `rowValues()`.
 - **What you are expected to do.** Declare your column (see "Declaring a column" below). Do not run a query for each
   row. Read what `onAlfaAdminListRowData` stored.
-- **What happens next.** The list gets one more header cell and one more cell on every row. Each of your cells carries your column's title as `data-alfa-label`, so that on a phone
-  the row folds and your value is shown under its name.
+- **What happens next.** The list gets one more header cell and one more cell on every row. Each of your cells
+  carries your column's title as `data-cell-label`. The orders list folds its rows on a phone (below 480 pixels
+  wide), and there your value is shown under that name.
 - **If you are missing or you fail.** The column is not shown. Your error is logged.
 
 ### onAlfaAdminListRowActions
@@ -82,8 +91,8 @@ All eight events below are announced to everyone. Each card says "you" for your 
 - **Who receives it.** Every loaded plugin that listed the event.
 - **What you are given.** `bulkActions` (the same builder), `items`, `ids`, `state`, `token`.
 - **What you are expected to do.** Declare a button for the checked rows, the same way as a row action.
-- **What happens next.** Staff who hold the permission see a labelled button in a bar above the table. It refuses to
-  run when no row is checked.
+- **What happens next.** Staff who hold the permission see a labelled button in a bar above the table. A button
+  with a task refuses to run when no row is checked.
 - **If you are missing or you fail.** The button is not shown. Your error is logged.
 
 ### onAlfaAdminToolbar
@@ -128,11 +137,11 @@ These slots exist:
 
 | Slot | Where | Guard |
 |---|---|---|
-| `before-grid` | Above the table, on 24 of the 25 list screens. The carts list has none. | `$event->isListScreen() && $event->at('before-grid')` |
+| `before-grid` | Above the table, on 26 of the 31 list screens. The lists of carts, webhooks, a webhook's deliveries, the Background screen and the outgoing notifications have none. | `$event->isListScreen() && $event->at('before-grid')` |
 | `order-details` | Order edit screen, right column, under Order Details | `$event->targets('order') && $event->at('order-details')` |
-| `order-main` | Order edit screen, full width, under the totals | `$event->targets('order') && $event->at('order-main')` |
+| `order-main` | Order edit screen of a saved order, full width, at the end of the Order tab | `$event->targets('order') && $event->at('order-main')` |
 | `cartrule-sidebar` | Cart rule edit screen, in the side column | `$event->targets('cartrule') && $event->at('cartrule-sidebar')` |
-| `cart-main` | The screen of one cart, under its tabs | `$event->targets('cart') && $event->at('cart-main')` |
+| `cart-main` | The screen of one cart, after its sections | `$event->targets('cart') && $event->at('cart-main')` |
 
 The screen of one cart is an edit screen. `isListScreen()` is false there, and no row or bulk action event is raised on it.
 
@@ -153,7 +162,7 @@ can replace your layout with its own file in `html/plg_<group>_<element>/<name>.
 
 :::note Where `after()` works
 A screen honours `after()` only for the column keys its template declares. Everywhere else, and for a key the screen
-does not know, your column is placed after the last column. Five lists declare keys:
+does not know, your column is placed after the last column. Seven lists declare keys:
 
 | List | Keys you may pass to `after()` |
 |---|---|
@@ -161,7 +170,9 @@ does not know, your column is placed after the last column. Five lists declare k
 | Currencies | `state`, `name`, `code`, `id` |
 | Cart rules | `priority` |
 | Manufacturers | `item_count` |
+| Labels | `item_count` |
 | Items | `available` |
+| Sections | `categories` |
 :::
 
 ### Declaring a row or bulk action
@@ -233,7 +244,10 @@ $event->getAdminContext()->form->load(
 ```
 
 - **What happens next.** A fieldset with a name of its own becomes a tab of its own, after the screen's tabs. Your
-  fields are posted with the form like any other field and arrive in `$context->data` in the save events.
+  fields are posted with the form like any other field and arrive in `$context->data` in the save events. The screen
+  of one cart (the order builder) is one page: there the fieldset becomes a section at the end of the page, headed by
+  its label, and its fields are shown but never posted, since that screen has no save of its own (each part of it
+  posts its own small form).
 - **If you are missing or you fail.** The fields are not shown. Your error is logged.
 
 Three things to know:
@@ -242,11 +256,12 @@ Three things to know:
   record is written, without a message. Store it yourself: read it from `$context->data` in `onAlfaAdminAfterSave`
   and write it to your own table, then put it back in `onAlfaAdminPrepareData` when the form opens.
 - **A name that is taken.** A fieldset that uses a name the screen already uses is not drawn as a tab. On the item
-  screen those names are `general`, `identity`, `inventory`, `prices`, `Images`, `publish` and `meta`. On the order
-  screen they are `user_details` and `order_details`. Give your fieldset a name that is clearly yours.
-- **Two screens show no extra tabs.** Contributed tabs are drawn on 18 edit screens and on the screen of one cart.
-  The edit screens of **Document Types** and **Stock Locations** do not draw them. There your fields are still part
-  of the form and still arrive in the save events, but staff cannot see them.
+  screen those names are `general`, `identity`, `inventory`, `prices`, `Images`, `publish`, `meta`, `related` and
+  `sections`. On the order screen they are `user_details` and `order_details`; on the screen of one cart, `builder`.
+  Give your fieldset a name that is clearly yours.
+- **Three screens show no extra tabs.** Contributed tabs are drawn on 20 edit screens, and contributed sections on the
+  screen of one cart. The edit screens of **Document Types**, **Stock Locations** and **Webhooks** do not draw them.
+  There your fields are still part of the form, but staff cannot see them and nothing posts a value for them.
 
 ### onAlfaAdminPrepareData
 
@@ -270,9 +285,11 @@ Three things to know:
 - **What you are expected to do.** Check, and if the save must not happen call `$context->addError($message)` with a
   translated message. Do not write to the database and do not change the data here.
 - **What happens next.** With no error from any plugin, the save goes on. With an error, nothing is saved, staff see
-  the message and the form opens again with what they typed.
-- **If you are missing or you fail.** If you are missing, the save goes on. If you throw an error, the save is
-  refused with the error's text.
+  the message and the form opens again with what they typed. When several plugins refuse, up to three of their messages
+  are shown. A save over the REST API answers 400 with the same messages.
+- **If you are missing or you fail.** If you are missing, the save goes on. If you throw an error, nothing is saved:
+  staff see the error's text, and the REST API answers 500 in plain words ("Nothing was saved: a plugin that is asked
+  before a save failed. The log says why.").
 
 ### onAlfaAdminBeforeSave
 
@@ -283,7 +300,8 @@ Three things to know:
 - **What you are expected to do.** Adjust `$context->data` if you need to, for example tidy a value.
 - **What happens next.** Alfa writes the record with the data as you left it.
 - **If you are missing or you fail.** If you are missing, the record is written unchanged. If you throw an error,
-  the save is refused with the error's text.
+  nothing is saved: staff see the error's text, and the REST API answers 500 with the sentence given under
+  `onAlfaAdminValidate`.
 
 :::warning `addError()` does nothing here
 Alfa does not read the errors after this event. Refuse a save in `onAlfaAdminValidate`. A new record has no id yet at
@@ -313,9 +331,12 @@ this point, so write your own rows in `onAlfaAdminAfterSave`.
 - **What you are expected to do.** If they must stay, call `$context->addError($message)`. This is also the last
   moment the records can still be read.
 - **What happens next.** With no error, the delete goes on. With an error, **none** of the records is deleted and
-  staff see a message.
-- **If you are missing or you fail.** If you are missing, the delete goes on. If you throw an error, the delete is
-  refused with the error's text.
+  staff see the message. When several plugins refuse, the message holds every reason, one after the other, each once. A
+  `DELETE` over the REST API answers 409 with the same words.
+- **If you are missing or you fail.** If you are missing, the delete goes on. If you throw an error, nothing is
+  deleted: staff see the error's text, and the REST API answers 500 in plain words ("Nothing was deleted: a plugin that
+  is asked before a delete failed. The log says why."). For orders, staff and the REST API read "Could not delete the
+  order. No changes were made.", and the error's text is in the orders log.
 
 ### onAlfaAdminAfterDelete
 
@@ -328,6 +349,8 @@ this point, so write your own rows in `onAlfaAdminAfterSave`.
 - **If you are missing or you fail.** The records stay deleted either way. Your error is logged.
 
 :::note Orders
-A new order made in the administrator is not saved through the edit form's save. The three save events fire when
-staff save an **existing** order.
+A new order is not written through the record's own save: Alfa's order creation writes it. When staff save a new
+order on the order screen, only `onAlfaAdminValidate` fires, with `isNew` true. `onAlfaAdminBeforeSave` and
+`onAlfaAdminAfterSave` fire when staff save an **existing** order. An order placed from the screen of one cart (the
+order builder) raises none of the three.
 :::

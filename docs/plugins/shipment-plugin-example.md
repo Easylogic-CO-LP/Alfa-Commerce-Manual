@@ -1,13 +1,13 @@
 ---
 title: A complete shipping plugin
-description: "A complete minimal shipping plugin for Alfa Commerce 2.2, file by file."
+description: "A complete minimal shipping plugin for Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete shipping plugin
 
 <CreatePluginButton type="shipping" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -16,8 +16,8 @@ description: "A complete minimal shipping plugin for Alfa Commerce 2.2, file by 
 - **A complete shipping plugin** (this page)
 
 This plugin is called `flat`. Each of its methods has one setting, a price, and it answers that price for every cart.
-It records one parcel when the order is placed. It is modelled on the standard plugin, without the zones, the staff
-buttons and the log table.
+When an order is placed, it names the carrier on the parcel Alfa recorded. It is modelled on the standard plugin,
+without the zones, the staff buttons and the log table.
 
 ```text
 plugins/alfa-shipments/flat/
@@ -25,7 +25,6 @@ plugins/alfa-shipments/flat/
     services/provider.php
     src/Extension/Flat.php
     params/params.xml
-    tmpl/default_item_view.php
     tmpl/default_cart_view.php
     language/en-GB/plg_alfa-shipments_flat.ini
     language/en-GB/plg_alfa-shipments_flat.sys.ini
@@ -41,6 +40,7 @@ plugins/alfa-shipments/flat/
     <creationDate>2026-11-12</creationDate>
     <license>GNU General Public License version 3 or later</license>
     <version>1.0.0</version>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_SHIPMENTS_FLAT_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaShipments\Flat</namespace>
     <files>
@@ -103,24 +103,20 @@ namespace Acme\Plugin\AlfaShipments\Flat\Extension;
 
 use Alfa\Component\Alfa\Administrator\Event\Shipments\CalculateShippingCostEvent;
 use Alfa\Component\Alfa\Administrator\Plugin\ShipmentsPlugin;
-use Joomla\CMS\Log\Log;
 
 \defined('_JEXEC') or die;
 
 final class Flat extends ShipmentsPlugin
 {
-    // The item page: draw the method's name and description.
+    // The item page: Alfa draws the method's image, title and description; this plugin adds nothing.
     public function onItemView($event): void
     {
-        $event->setLayout('default_item_view');
-        $event->setLayoutData(['method' => $event->getMethod()]);
     }
 
     // The cart: this plugin has nothing to add beside its method.
     public function onCartView($event): void
     {
-        $event->setLayout('default_cart_view');
-        $event->setLayoutData([]);
+        $event->shipmentMethods()->setLayout('default_cart_view')->setData([]);
     }
 
     // The price: the one the merchant typed on the method, or a refusal.
@@ -138,24 +134,12 @@ final class Flat extends ShipmentsPlugin
         $event->setShippingCost((float) $price);
     }
 
-    // The order exists: record its parcel with the charge the order holds.
+    // The order exists, and Alfa has recorded its parcel with the charge and every item: name the carrier on it.
     public function onOrderAfterPlace($event): void
     {
-        $order = $event->getOrder();
-
-        $shipmentId = $this->shipment($order)
-            ->pending()
-            ->withAllItems()
-            ->cost($order->shipmentTotal(), $order->shipmentTotalExcl(), $order->shipmentTaxRate())
+        $this->shipmentUpdate($event->getShipmentId())
+            ->carrier('Flat rate')
             ->save();
-
-        if (!$shipmentId) {
-            Log::add(
-                'Flat shipping: no parcel was recorded for order #' . $order->id(),
-                Log::ERROR,
-                $this->logCategory(),
-            );
-        }
     }
 }
 ```
@@ -169,9 +153,9 @@ final class Flat extends ShipmentsPlugin
         <fieldset name="shipmentsparams" label="PLG_ALFA_SHIPMENTS_FLAT_FIELDSET_SETTINGS">
             <field
                     name="price"
-                    type="number"
+                    type="decimal"
+                    addfieldprefix="Alfa\Component\Alfa\Administrator\Field"
                     min="0"
-                    step="0.01"
                     required="true"
                     label="PLG_ALFA_SHIPMENTS_FLAT_PRICE_LABEL"
                     description="PLG_ALFA_SHIPMENTS_FLAT_PRICE_DESC"
@@ -179,25 +163,6 @@ final class Flat extends ShipmentsPlugin
         </fieldset>
     </fields>
 </form>
-```
-
-**tmpl/default_item_view.php**
-
-```php
-<?php
-
-\defined('_JEXEC') or die;
-
-extract($displayData);
-
-if (!isset($method)) {
-    return;
-}
-?>
-<div>
-    <h5><?= htmlspecialchars((string) $method->name, ENT_QUOTES, 'UTF-8'); ?></h5>
-    <p><?= htmlspecialchars((string) $method->description, ENT_QUOTES, 'UTF-8'); ?></p>
-</div>
 ```
 
 **tmpl/default_cart_view.php**
@@ -226,5 +191,6 @@ PLG_ALFA_SHIPMENTS_FLAT="Flat price shipping"
 PLG_ALFA_SHIPMENTS_FLAT_XML_DESCRIPTION="Charges one price for every order."
 ```
 
-After installing: enable the plugin, leave its Access at Public, then create a shipping method, choose `flat` as its
-Type, type a price, and choose "Shipping prices entered" and the "Shipping taxes" on the same form.
+After installing: enable the plugin, leave its Access at Public, then create a shipping method, choose "Flat price
+shipping" as its Type, type a price, and choose "Shipping prices entered", "Shipping tax" and, for a Fixed method, the
+"Shipping taxes" on the same form. The plugin answers with `setShippingCost()`, so the method's settings tax its price.

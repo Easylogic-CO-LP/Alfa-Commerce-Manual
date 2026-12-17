@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # Contributing
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 This page is the contribution guide of Alfa Commerce. The file `CONTRIBUTING.md` in the code repository only points
 here. For how the code is organised, see [Project Structure](./project-structure).
@@ -56,11 +56,13 @@ libraries. A one line fix and a new feature follow the same path.
 | You need | Why |
 |---|---|
 | PHP 8.3 or newer | The installer refuses an older PHP. 8.4 is recommended. |
-| Joomla 6.1 or a later Joomla 6 release | The installer refuses Joomla 6.0 and older. It also refuses Joomla 7. In both cases nothing is installed. |
+| Joomla 6.2 or a later Joomla 6 release | The installer refuses an older Joomla. It also refuses Joomla 7. In both cases nothing is installed. |
 | MySQL 8.0.13 or newer, or MariaDB 10.6 or newer | The database requirement of the release. |
 | Git and a GitHub account | To commit and to open the pull request. |
 | GitHub Desktop (optional) | For the path below that needs no terminal. |
 | The permission "Use Maintenance Tools" on that site | The download of your changed files is refused without it. |
+| Debug System on (System, Global Configuration, the System tab) | Joomla then loads the stylesheets and scripts you edit. With it off, Joomla loads their `.min` files, which change only when the [media forms build](#you-changed-a-stylesheet-or-a-script) runs. |
+| Node.js, when you change a script | The media forms build runs a pinned release of the minifier terser through `npx`. |
 
 ### Branches
 
@@ -91,22 +93,42 @@ Make the change in two places:
 
 1. `administrator/sql/install.mysql.utf8.sql`, the complete schema that a fresh installation creates.
 2. A new file `administrator/sql/updates/mysql/<new-version>.sql`, named by the version that ships the change, for
-   the sites that already run Alfa Commerce. There is one such file for each release that changes the database.
+   the sites that already run Alfa Commerce. Each release that changes the database adds its own file there.
 
 Joomla records the schema version when the component is installed. On an update it runs every update file newer than
 that version, in version order.
+
+A table you remove leaves the install SQL, is dropped in the update file with `DROP TABLE IF EXISTS`, and is named in
+`REMOVED_TABLES`, a constant of the installer class in `script.php` that lists the tables the release's update file
+drops.
+
+A table or a column you add is also named in the installer class, so that every installation and update makes it
+where the site lacks it. Joomla runs an update file once for each schema version it records, so a table added to the
+release's file after a site recorded that version would otherwise never be made there.
+
+| List in `script.php` | What one entry is |
+|---|---|
+| `NEW_TABLES` | The name of a table the release adds, with the `#__` prefix. The installation reads the table's definition from the install SQL and creates it where it is missing. |
+| `NEW_COLUMNS` | A column the release adds to a table an earlier release created: the table, the column, its definition exactly as the install SQL's `CREATE` has it, and the column it follows. |
+| `NEW_KEYS` | A key over such a column: the table, the key's name and its definition exactly as the install SQL's `CREATE` has it. |
+
+Each step reads what the table already has first, so a fresh installation, an update run again and a table kept by an
+uninstall all go on. A table, column or key the database refuses is named in an error on the installation page and in
+the log `com_alfa_maintenance.php`, and the next installation tries again.
+
+For a table in `NEW_TABLES`, write its statement in the install SQL as `CREATE TABLE IF NOT EXISTS` with the table's
+name in backticks, and end it with the semicolon at the end of its `ENGINE` line: the installation takes the
+statement up to the first semicolon that closes a line, so a comment inside it may hold a semicolon of its own.
 
 Rules for an update file:
 
 - Write the table prefix as `#__`, never the prefix of your own site. Joomla puts in each site's real prefix.
 - Change one column in each `ALTER` statement. Joomla's database check reads only the first column of a statement.
 - Write statements that are safe to run twice, with `IF EXISTS` and `IF NOT EXISTS` where the statement allows it.
-- An index change that a second run would stop on ends with Joomla's marker `/** CAN FAIL **/` right before the
-  semicolon. Never put the marker on a statement that fills in data: Joomla records the file as applied even when
-  such a statement failed, so it never runs again.
+- A change that a second run would stop on (an index, or a column added or dropped) ends with Joomla's marker
+  `/** CAN FAIL **/` right before the semicolon. Never put the marker on a statement that fills in data: Joomla
+  records the file as applied even when such a statement failed, so it never runs again.
 - Do not add an uninstall SQL file. Uninstalling keeps every Alfa table and its data, on purpose.
-- The update files start from the first stable release. The installer refuses to install over a 1.x beta, so no
-  update file has to bring a beta's schema forward.
 
 Two statements from a shipped update file, as a model:
 
@@ -126,43 +148,44 @@ Why step 2 matters: an update does not remove the old file from sites that alrea
 folders over the old ones and leaves every other file where it was. The release that ships your change therefore
 lists each removed file in `script.php`, and the update deletes it from the sites.
 
-The two lists are constants of the installer class in `script.php`, each grouped by the version that first removes
-the paths.
+The lists are constants of the installer class in `script.php`, each grouped by the version that first removes the
+paths.
 
 | List | What one entry is |
 |---|---|
 | `OBSOLETE_FILES` | The path of the removed file as it is on an installed site, relative to the site root, with the content hashes of every copy of that file a release installed. |
 | `OBSOLETE_FOLDERS` | The path of a folder that the removed files leave empty, written deepest first. |
+| `OBSOLETE_LANGUAGE_FILES` | The path of a removed language file in Joomla's language folders, relative to the site root, with the SHA-256 of the exact bytes the last release that shipped it installed. |
 
-This is one release's group of `OBSOLETE_FILES`, shortened to two of its entries:
+This is one release's group of `OBSOLETE_FILES`, shortened to two of its entries and without their comments:
 
 ```php
-'2.2.0' => [
-    // Its events go through the plugin helper (src/Plugin/AlfaPluginHelper.php).
-    'administrator/components/com_alfa/src/Event/Admin/AlfaAdminDispatcher.php' => [
-        'cc0cd06974294fb3856f05e4c1b3c54d8231cab2b5bc3ba9c55096aac534b3d4',
-        'eca4a3b0575420a1cc78ed69e4c63f601f21d8872ae4ce226261a9a441b35c46',
+'3.0.0' => [
+    'plugins/alfa-payments/standard/tmpl/default_item_view.php' => ['031d61b4d1714c3dd1a10bed3325a62f31987a41d4dedc422b1e43d1b725d203'],
+    'administrator/components/com_alfa/tmpl/cart/default_items.php' => [
+        '7a50f5b9ab44059ac470c04d6c75d55e6966cc91e221e6df07161c661de52601',
+        '5188c66fcf94f28d0fc5e523246827a31ef6e9531b017fc339fde9fc05a98b2a',
     ],
-    'administrator/components/com_alfa/forms/price.xml' => ['74af1fca867e1535090b791e348a19700ca2fcadda1de7f0c6dc093475dd3b4f'],
 ],
 ```
 
 What an entry must respect, and what the update does with it:
 
 - The path is exact: no wildcard, and no `.` or `..` part.
-- The path is inside an extension's own folder: a component folder (site, administrator or API), a folder under
-  `media`, a module folder or a plugin folder. A language folder other than `en-GB` is never accepted, because it
-  belongs to the site's language packs.
+- A path of `OBSOLETE_FILES` or `OBSOLETE_FOLDERS` is inside an extension's own folder: a component folder (site,
+  administrator or API), a folder under `media`, a module folder or a plugin folder. A language folder other than
+  `en-GB` is never accepted, because it belongs to the site's language packs.
 - The hash is the one `PackageHelper::contentHash()` gives. For a text file it ignores differences in spaces, tabs
   and line endings, so it is not the plain SHA-256 of the file.
 - On every update, a listed file is deleted only when it is a regular file, the new package does not install it, and
   its content matches one of the listed hashes. A file whose content was changed on the site is kept and named.
 - A listed folder is removed only when this update removed something inside it and it is now empty.
+- A listed language file is removed on an update from a version older than the release it is listed under, and on
+  uninstall, only when its bytes are the listed ones and no installed language pack lists its path. Its folder stays.
 - Every removal, every file kept and every failure is named on the installation page and in the log
   `com_alfa_maintenance.php`.
 
-Removed files are declared in these two lists only. The installer reads no `files/removed/<version>.json` file,
-although the reviewer rulebook still names one.
+Removed files are declared in these three lists only.
 
 #### You added or changed a text people read
 
@@ -175,11 +198,46 @@ although the reviewer rulebook still names one.
   repository.
 - In a language file, write one `KEY="text"` on each line, and `&quot;` for a quotation mark inside the text.
 
+#### You changed a stylesheet or a script
+
+Every style and script ships in three forms: the source you edit (`cart.js`), its minified twin (`cart.min.js`) and
+the gzip of the twin (`cart.min.js.gz`). How a site uses them is on
+[Installation](./installation#styles-and-scripts-three-forms-served-compressed). You write only the source; the
+twin and its gzip are made from it. This step is done in the repository, after you extract your files:
+
+```bash
+php build/media-min/build.php
+```
+
+It reads the media folder of every manifest in the repository (the component's, each module's and each plugin's) and,
+for every source that changed or has no twin yet:
+
+- writes the `.min` file: a style through its own minifier, which removes comments and spaces and checks the result
+  against the source (the same braces, the same at-rules, the same text once spaces are set aside); a script through
+  terser at the exact release the build names, checked by `node --check`;
+- writes the `.min.gz` of the `.min` file. A library that ships already minified (a `.min` file with no source
+  beside it) gets its `.gz` only;
+- records the source and the `.min` it made in `build/media-min/media-min.lock.json`;
+- removes what must not ship: a `.gz` of a source, a `.gz` without its `.min`, and the `._` files macOS leaves.
+
+Commit what it wrote together with your change. A second run changes nothing.
+
+- **Never edit a `.min` file.** When a `.min` file is not the one the build made while its source is unchanged, the
+  build refuses and writes nothing: carry the change into the source, or delete the `.min` file, and build again.
+- **A new style or script.** Put the source in its media folder, build, and register it by its `.min` name, in
+  `joomla.asset.json` (`"uri": "com_alfa/site/cart/cart.min.js"`) or in PHP
+  (`$wa->registerAndUseScript('com_alfa.x', 'media/com_alfa/js/admin/x.min.js')`). Joomla loads the source under
+  Debug System by itself.
+- **A library.** Add it as its authors ship it minified, with `.min` in its name and no source beside it. The build
+  adds its `.gz`.
+- **To only look:** `php build/media-min/build.php --check` changes nothing and fails on anything missing, out of
+  date or stray. The [Media forms](../tooling/workflows#media-forms) check of a pull request runs the same rules.
+
 #### Every change: the version and the changelog
 
 - Set `<version>` in `alfa.xml` to the new number.
 - Set the same number as `"version"` in `media/joomla.asset.json` (on an installed site this file is
-  `media/com_alfa/joomla.asset.json`). Browsers fetch the CSS and JavaScript again only when this number changes.
+  `media/com_alfa/joomla.asset.json`). The tab **GitHub - Commit & Pull Request** warns while the two differ.
 - Add your change to `changelog.xml`, in the entry of that version. The download carries the file as it is and
   never writes it for you.
 - Never change a version that is already published. Its files are signed, and a change breaks the check under
@@ -222,19 +280,25 @@ values. Code itself is never judged.
 In `.json` and `.txt` files only the characters of R2 and R3 are looked for.
 
 An exception is one entry in `scripts/copy-clean/copy-clean-allow.json`: the file, the rule, and the exact string
-or the exact line, with a class and a reason. A whole file can never be excepted. An entry that no longer matches
-anything fails the check too.
+or the exact line, with a class and a reason. A whole file can never be excepted. An entry that matches nothing fails
+the check too.
 
 How to run it yourself is on [Automated checks](../tooling/workflows#copy-clean).
+
+The same job runs the docblock lint. It refuses a docblock left above another, and a sample in a docblock that names
+a method or an entity the code does not have. Run it from the root of the repository before you open a pull request:
+`php scripts/docblock-lint/docblock-lint.php`.
 
 #### JavaScript
 
 No formatter or linter checks the JavaScript. This is the rule for every new or changed script. Good models to
-read first are `media/js/admin/integrity-check.js`, `media/js/admin/runner-kick.js` and
+read first are `media/js/admin/integrity-check.js`, `media/js/admin/action-page.js` and
 `media/js/site/cart/addtocart.js`.
 
-- **Plain JavaScript.** No framework and no library, no jQuery, no build step and no modules. Wrap the code of a file
-  in a function that runs at once, and start it with `'use strict'`.
+- **Plain JavaScript.** No framework and no library, no jQuery, no bundler and no modules: the file you write is the
+  file Joomla loads under Debug System, and its minified twin is made from it (see
+  [You changed a stylesheet or a script](#you-changed-a-stylesheet-or-a-script)). Wrap the code of a file in a function
+  that runs at once, and start it with `'use strict'`.
 - **The server draws the markup.** A layout prints the HTML; the script finds it by its `data-` attributes and
   shows, hides, moves or removes it. Build no HTML from strings. Where one more element is needed, make it with
   `document.createElement()` and fill it with `textContent`. Where a part must be drawn again, let the server draw it
@@ -248,12 +312,45 @@ read first are `media/js/admin/integrity-check.js`, `media/js/admin/runner-kick.
   a failure happened.
 - **Indentation.** Four spaces, as in the PHP.
 - **Where the file lives.** A script of the component goes in `media/js/admin/` or `media/js/site/<area>/`, a
-  module's or a plugin's in its own `media/js/` folder. Register it in that extension's `joomla.asset.json`, and let
-  the layout that needs it ask for it through Joomla's web asset manager (`$wa->useScript()`). The asset version is
+  module's or a plugin's in its own `media/js/` folder. Register it by its `.min` name in that extension's
+  `joomla.asset.json`, and let the layout that needs it ask for it through Joomla's web asset manager
+  (`$wa->useScript()`). The asset version is
   the component's version and moves with a release: see
   [Every change: the version and the changelog](#every-change-the-version-and-the-changelog).
 
-A linter is added when the JavaScript grows.
+#### Stylesheets
+
+- **No prefix on names.** Class names, element ids and data attributes carry no `alfa-` prefix (`slider-arrow`,
+  `data-attention`). What keeps a rule to Alfa's markup is its root.
+- **One shared class, at no weight.** Every page of the component, storefront and administrator, is drawn inside
+  `<div id="alfa-app" class="alfa-app" data-view="...">`, and the component's rules are written under
+  `:where(.alfa-app)`. Three storefront roots stand outside the class, each named: the design tokens (`:root`), the
+  lightbox's skin (`.glightbox-storefront`) and Joomla's breadcrumb (`.mod-breadcrumbs__item`); the administrator's
+  are below. The component's
+  stylesheets name no module and no plugin. A module or plugin that draws the shop's shared layouts puts `alfa-app`
+  on its own outer element, beside its own class (`alfa-app mod-alfa-cart`), and the component's rules reach it
+  there; so do the two roots a script appends outside the wrapper (`alfa-app cart-added`, `alfa-app search-enhance`).
+  Each extension styles its own particulars under `:where(<its root class>)`, such as `:where(.mod-alfa-cart)`.
+  `:where()` adds nothing to a selector's weight, so a template's rule of the same weight, loaded after Alfa's, wins.
+- **The id is the page's.** `id="alfa-app"` is printed once, by the component's wrapper, and no rule names it. A
+  script reads it only where it means the component's page; any other script starts from its own root, and a module
+  builds each id it prints from its module id, so two of its modules on a page repeat none.
+- **The administrator.** A rule that must outweigh Atum's own keeps a plain class as its root, as the notification
+  bell's rules do under `.notify`.
+- **The administrator's stylesheet comes with the wrapper.** `HtmlPage::drawScreen()`, which draws every screen of the
+  administrator, prints the wrapper and loads `com_alfa.admin` (`media/css/admin/admin.css`), so a view or a template
+  has no need to load it. The shop's Options are a screen of Joomla's, with no wrapper: there `AboutField` loads the
+  stylesheet, and the rules for that screen stand under `.com_config`, a class of its body.
+- **What stands outside the administrator's wrapper.** A rule under `:where(.alfa-app)` matches nothing there. The
+  template's main column and its header are reached by `.com_alfa`, the class Joomla's administrator template gives the
+  body of the component's pages. A page opened in a window (`tmpl=component`) has no such class on its body. What a
+  script adds to the body stands on its own class, as `.aec-toast` does.
+- **The administrator's tables.** Each stands directly in its scrolling box, and the cell that names the record
+  carries `has-context`: see [Tables and widths](../plugins/admin-screen-plugins.md#tables-and-widths).
+- **Names of things keep `alfa`.** The design tokens (`--alfa-...`), the language keys, the PHP namespaces, the asset
+  names (`com_alfa.*`, `mod_*`, `plg_*`), the table names, the plugin groups, the window events, the element
+  `<alfa-core-loader>` and the modules' root classes (`mod-alfa-cart`, `mod-alfa-filters`) name a thing, not a
+  prefix, and keep it.
 
 ## The steps
 
@@ -267,7 +364,7 @@ No terminal needed.
 
 Fork the repository on GitHub, then in Desktop clone **your** fork instead of step 1. When asked "How are you
 planning to use this fork?", choose **To contribute to the parent project**. Steps 2 to 8 are unchanged. Your pull
-request targets the parent's `developer`. A pull request from a fork gets no AI review.
+request targets the parent's `developer`. A pull request from a fork gets no AI review when it is opened or updated.
 
 </details>
 
@@ -314,7 +411,8 @@ git merge upstream/developer
 ```
 
 Steps 3 to 5 and 7 are unchanged; your push goes to your fork. In step 8, open the pull request from your fork into
-`developer` of `Easylogic-CO-LP/Alfa-Commerce`. A pull request from a fork gets no AI review.
+`developer` of `Easylogic-CO-LP/Alfa-Commerce`. A pull request from a fork gets no AI review when it is opened or
+updated.
 
 </details>
 
@@ -370,9 +468,8 @@ What the screen checks for you before you download:
 | Files on disk are not declared in any manifest | These files will not be packaged or installed. Declare them if they are needed. |
 | No manifest drift | Every declared path exists and nothing required is undeclared. |
 | The asset file still declares another version | `joomla.asset.json` and `alfa.xml` carry different version numbers. Set them to the same number. |
-| The package would install files the source does not have | Your site still carries a file that the source moved or deleted. Remove it from the site. |
 | You have verified file changes but the version is still the released one | Raise the version, see above. |
-| Version already bumped | Your files differ from the official release and the version is no longer the released one. Nothing to do. |
+| Version already bumped | Your files differ from the official release and the version is not a released one. Nothing to do. |
 | Remember to record this version's changes in `changelog.xml` | Always shown. |
 
 The two buttons:
@@ -397,8 +494,8 @@ What the zip is, and is not:
 - It holds nothing under `libraries/`. If you changed a bundled library, copy those files into the repository's
   `libraries/` folder by hand and commit them, or they are missing from your pull request.
 - It cannot be installed as it is. To install or test it, first copy each library folder from the repository into
-  the extracted package and zip it again. Without them the component installs, but the phone number features do not
-  work.
+  the extracted package and zip it again. Without them the component installs, but a phone number is refused as
+  unchecked and a sales document makes no PDF.
 
 :::caution Extracting never deletes
 Extracting the zip only adds and overwrites. Delete only what you removed on purpose. Do not delete a file just
@@ -415,9 +512,10 @@ GitHub runs these on your pull request. Each has its own page.
 |---|---|---|
 | [PHP CS Fixer](../tooling/php-cs-fixer) | Formats the PHP code and commits the fixes to your branch. | Only when the tool or its commit step breaks. |
 | [Copy-clean](../tooling/workflows#copy-clean) | Refuses unclean comments and texts, see the rules above. | Yes. |
+| [Media forms](../tooling/workflows#media-forms) | Checks that every style and script has its `.min` and `.min.gz`, that every registration names the `.min` file, and that each `.min` is the one the build made from its source as it is now. It runs in the Copy-clean job. | Yes. |
 | [PHPStan](../tooling/phpstan) | Reads the code for likely bugs and prints its findings on the run's page. | Yes, when it finds something beyond the baseline. Open the run and read what it found. |
-| [Security Scan](../tooling/workflows#security-scan) | Scans the JavaScript and the PHP Alfa Commerce ships for security problems, and the history for secrets that are live. | Yes, when it finds a problem in the PHP, a live secret, or one of its steps breaks. |
-| [AI review](../tooling/workflows#the-ai-review) | Reads the reviewer rulebook, then comments on the changed lines. It runs only for a pull request from a branch of this repository, by a person with write access. | It posts comments. Nothing in its file fails a pull request because of a finding. |
+| [Security Scan](../tooling/workflows#security-scan) | Scans the JavaScript and the PHP Alfa Commerce ships for security problems, and the commits of the pull request for secrets that are live. | Yes, when it finds a problem in the PHP, a live secret, or one of its steps breaks. |
+| [AI review](../tooling/workflows#the-ai-review) | Reads the reviewer rulebook, then comments on the changed lines. It runs for a pull request from a branch of this repository, and for a comment that contains `@claude` on a pull request, each time only for a person with write access. | It posts comments. Nothing in its file fails a pull request because of a finding. |
 
 Code Quality and Security Scan run only for pull requests into `main` or `developer`. Which checks must be green
 before a merge is set in the repository's branch rules on GitHub, which are not part of the code. All details are on
@@ -426,8 +524,8 @@ before a merge is set in the repository's branch rules on GitHub, which are not 
 After PHP CS Fixer commits to your branch, pull before you commit again.
 
 A pull request from a fork runs the same checks, but PHP CS Fixer cannot push to the fork's branch: when it changes a
-file, its commit step fails and the check turns red. The AI review does not run. Running the fixer on your computer
-before you push is required, from the root of the repository, so that it finds nothing left to fix:
+file, its commit step fails and the check turns red. The AI review does not run by itself. Running the fixer on your
+computer before you push is required, from the root of the repository, so that it finds nothing left to fix:
 
 ```bash
 php-cs-fixer fix --config=.php-cs-fixer.php --allow-risky=yes --diff
@@ -470,6 +568,7 @@ Before you open it, also confirm:
 - A database change is in the install schema and in an update file.
 - Removed and moved files are deleted in the repository and named in the description.
 - The version is raised in `alfa.xml` and in `media/joomla.asset.json`.
+- A changed style or script has its `.min` and `.min.gz` from `php build/media-min/build.php`, committed with it.
 - Every text a person reads is a language key in the right extension's file.
 
 ## What can go wrong
@@ -483,11 +582,13 @@ Before you open it, also confirm:
 | A file you deleted is still in the pull request's branch | Extracting never deletes. | Delete it in the repository and commit. |
 | Copy-clean fails | A comment or a text breaks one of the rules above. The run names the file, the line and the rule. | Reword it, or add an exception with its reason if the text must stay. |
 | Your branch has a commit you did not make | PHP CS Fixer formatted your code. | Pull, then continue. |
-| Browsers still show the old CSS or JavaScript | The version in `joomla.asset.json` was not raised. | Set it to the version in `alfa.xml`. |
+| Media forms fails: `[MF2] every source has its .min`, or a source "changed since its .min was made" | The build did not run after the change. | Run `php build/media-min/build.php` and commit what it wrote. |
+| The build refuses: a `.min` "was changed after the build made it" | Someone edited the `.min` file. | Carry the change into the source, or delete the `.min` file, and build again. |
+| Your change to a style or a script does not show on your development site | Debug System is off, so Joomla loads the `.min` file. | Switch Debug System on while you work. |
 
 ## Reporting a security problem
 
-Do not open a public issue. Send an email to **info@alfacommerce.gr** with the subject
+Do not open a public issue. Send an email to **info@easylogic.gr** with the subject
 `[SECURITY] Alfa Commerce Vulnerability Report`. Describe the problem, the steps to reproduce it, what it could
 lead to, and a fix if you have one. The security policy
 ([SECURITY.md](https://github.com/Easylogic-CO-LP/Alfa-Commerce/blob/main/SECURITY.md)) promises an acknowledgement

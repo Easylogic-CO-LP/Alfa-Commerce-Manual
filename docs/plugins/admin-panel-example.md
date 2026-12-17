@@ -1,13 +1,13 @@
 ---
 title: A complete admin panel plugin
-description: "A complete plugin that adds its own administrator screen to Alfa Commerce 2.2, file by file."
+description: "A complete plugin that adds its own administrator screen to Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete admin panel plugin
 
 <CreatePluginButton type="adminpanel" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -46,6 +46,7 @@ plugins/alfa/storenotes/
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later</license>
     <version>1.0.0</version>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_STORENOTES_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\Alfa\Storenotes</namespace>
     <files>
@@ -136,14 +137,13 @@ use Alfa\Component\Alfa\Administrator\Event\Panel\PanelDeleteEvent;
 use Alfa\Component\Alfa\Administrator\Event\Panel\PanelListQueryEvent;
 use Alfa\Component\Alfa\Administrator\Event\Panel\PanelSaveEvent;
 use Alfa\Component\Alfa\Administrator\Event\Panel\PanelViewEvent;
-use Alfa\Component\Alfa\Administrator\Plugin\TargetedHandlersInterface;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Database\DatabaseAwareInterface;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Event\SubscriberInterface;
 
-final class Storenotes extends CMSPlugin implements SubscriberInterface, TargetedHandlersInterface, DatabaseAwareInterface
+final class Storenotes extends CMSPlugin implements SubscriberInterface, DatabaseAwareInterface
 {
     use DatabaseAwareTrait;
 
@@ -170,16 +170,8 @@ final class Storenotes extends CMSPlugin implements SubscriberInterface, Targete
         ];
     }
 
-    /** Addressed to this plugin alone: the panel events it handles. */
-    public function getTargetedHandlers(): array
-    {
-        return [
-            'onAlfaPanelListQuery' => 'onAlfaPanelListQuery',
-            'onAlfaPanelView'      => 'onAlfaPanelView',
-            'onAlfaPanelSave'      => 'onAlfaPanelSave',
-            'onAlfaPanelDelete'    => 'onAlfaPanelDelete',
-        ];
-    }
+    // Addressed to this plugin alone, each called by its name: onAlfaPanelListQuery(), onAlfaPanelView(),
+    // onAlfaPanelSave() and onAlfaPanelDelete() below.
 
     public function onAlfaBuildMenu(BuildMenuEvent $event): void
     {
@@ -416,32 +408,34 @@ $e          = static fn (string $text): string => htmlspecialchars($text, ENT_QU
     <?php if ($items === []) : ?>
         <div class="alert alert-info"><?php echo Text::_('JGLOBAL_NO_MATCHING_RESULTS'); ?></div>
     <?php else : ?>
-        <table class="table table-striped" id="storenotesList">
-            <thead>
-                <tr>
-                    <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
-                    <th scope="col">
-                        <?php echo HTMLHelper::_('searchtools.sort', 'JGLOBAL_TITLE', 'a.title', $listDirn, $listOrder); ?>
-                    </th>
-                    <th scope="col" class="w-5">
-                        <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'a.id', $listDirn, $listOrder); ?>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($items as $i => $item) : ?>
+        <div class="table-responsive">
+            <table class="table table-striped" id="storenotesList">
+                <thead>
                     <tr>
-                        <td class="text-center"><?php echo HTMLHelper::_('grid.id', $i, (int) $item->id); ?></td>
-                        <th scope="row">
-                            <a href="<?php echo Route::_($identity->editUrl((int) $item->id)); ?>">
-                                <?php echo $e((string) $item->title); ?>
-                            </a>
+                        <td class="w-1 text-center"><?php echo HTMLHelper::_('grid.checkall'); ?></td>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'JGLOBAL_TITLE', 'a.title', $listDirn, $listOrder); ?>
                         </th>
-                        <td><?php echo (int) $item->id; ?></td>
+                        <th scope="col" class="w-5">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'JGRID_HEADING_ID', 'a.id', $listDirn, $listOrder); ?>
+                        </th>
                     </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    <?php foreach ($items as $i => $item) : ?>
+                        <tr>
+                            <td class="text-center"><?php echo HTMLHelper::_('grid.id', $i, (int) $item->id); ?></td>
+                            <th scope="row" class="has-context">
+                                <a href="<?php echo Route::_($identity->editUrl((int) $item->id)); ?>">
+                                    <?php echo $e((string) $item->title); ?>
+                                </a>
+                            </th>
+                            <td><?php echo (int) $item->id; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
 
         <?php echo $pagination?->getListFooter(); ?>
     <?php endif; ?>

@@ -1,13 +1,13 @@
 ---
 title: A complete item field plugin
-description: "A complete minimal item field plugin for Alfa Commerce 2.2, file by file."
+description: "A complete minimal item field plugin for Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete item field plugin
 
 <CreatePluginButton type="itemfield" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
@@ -16,7 +16,8 @@ description: "A complete minimal item field plugin for Alfa Commerce 2.2, file b
 - **A complete item field plugin** (this page)
 
 This plugin adds a type named `picker`. It draws a field as radio buttons on the item page, for a variant field
-and for an option, and nothing else. It is the shipped `choice` plugin reduced to one layout: every call in it
+and for an option, and nothing else. The same radios appear in the administrator's popup that configures an item
+for an order, which asks the same event. It is the shipped `choice` plugin reduced to one layout: every call in it
 is one that `choice` makes. Every file is printed in full.
 
 `plugins/alfa-item-fields/picker/picker.xml`
@@ -30,6 +31,7 @@ is one that `choice` makes. Every file is printed in full.
     <copyright>(C) 2026 Acme</copyright>
     <license>GNU General Public License version 3 or later; see LICENSE</license>
     <version>1.0.0</version>
+    <alfacore min="3.0" max="3.0"/>
     <description>PLG_ALFA_ITEM_FIELDS_PICKER_XML_DESCRIPTION</description>
     <namespace path="src">Acme\Plugin\AlfaItemFields\Picker</namespace>
     <files>
@@ -90,7 +92,7 @@ use Alfa\Component\Alfa\Administrator\Plugin\ItemFieldsPlugin;
 
 final class Picker extends ItemFieldsPlugin
 {
-    // Declared by having the method: the base class reports it to Alfa.
+    // Alfa calls this public method on the plugin of the field's type, once for each such field of the item.
     public function onItemView($event): void
     {
         if (!$event instanceof ItemViewEvent) {
@@ -201,14 +203,14 @@ $esc = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 `plugins/alfa-item-fields/picker/language/en-GB/plg_alfa-item-fields_picker.ini`
 
 ```ini
-PLG_ALFA_ITEM_FIELDS_PICKER="Alfa Item Fields - Picker"
+PLG_ALFA_ITEM_FIELDS_PICKER="Picker"
 PLG_ALFA_ITEM_FIELDS_PICKER_XML_DESCRIPTION="Adds the item field type 'picker' to Alfa Commerce: the values of a field as radio buttons."
 ```
 
 `plugins/alfa-item-fields/picker/language/en-GB/plg_alfa-item-fields_picker.sys.ini`
 
 ```ini
-PLG_ALFA_ITEM_FIELDS_PICKER="Alfa Item Fields - Picker"
+PLG_ALFA_ITEM_FIELDS_PICKER="Picker"
 PLG_ALFA_ITEM_FIELDS_PICKER_XML_DESCRIPTION="Adds the item field type 'picker' to Alfa Commerce: the values of a field as radio buttons."
 ```
 
@@ -219,6 +221,10 @@ What the sample relies on:
   field, the values that can still be reached with the other picks, as `[value id => true]`.
 - `$item->options` lists the values the item offers as extras (`value_id`), and `selectedOptionValueIds` the ones
   chosen now.
+- A control the shopper answers goes in `buyForm()`: a field the customer chooses has no placement. A plugin that
+  also draws an informational field draws it at `$event->placement()`, the place the shop chose for it (see
+  [Item field plugin events](./item-field-plugin-events.md#onitemview)); this sample draws none.
 
 Install the plugin, enable it, and leave its Access on Public. The type `picker` can then be chosen for a new
-item field.
+item field: the field's type list names it **Picker**, as Extensions: Plugins does. The bundled plugins are named by
+their type alone, as this one is, since the list that shows them names the family already.

@@ -6,7 +6,7 @@ description: The five events a feature plugin handles around the cart and the or
 
 # Order and cart events
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 These are the events around the cart and the order that belong to no single plugin family. A payment plugin, a
 shipping plugin and an item field each have events of their own, described on their own pages. The five events here
@@ -28,6 +28,8 @@ the event classes line by line.
 | `onOrderPlaceValidate` | "May this order be placed?" | Addressed, to each admitted `alfa` plugin in turn | Before. Nothing is written yet. |
 | `onAlfaOrderPlaced` | "An order was placed." | Announced to everyone | After |
 | `onOrderStatusChange` | "An order changed status." | Announced to everyone, each listener as a recorded step | After |
+| `onAlfaOrderActivity` | "Something was written on an order's History." | Announced to everyone | After |
+| `onAlfaDisputeChanged` | "A card dispute was recorded or changed." | Announced to everyone, each listener as a recorded step | After |
 
 **Admitted** means: the plugin is enabled, and its Access (Extensions: Plugins) is a level the **customer** of the
 cart holds. It is the customer's access levels that decide, whoever operates the cart (`AlfaPluginHelper::admitted()`).
@@ -38,20 +40,20 @@ cart holds. It is the customer's access levels that decide, whoever operates the
 - You show your own line of information under a cart line.
 - You refuse an order that breaks a rule of yours, with a sentence the shopper reads.
 - You react to a new order or to a status change: write to your own tables, tell another system.
+- You follow everything that happens to an order, who did it included: an audit, a record of the staff's work.
 
 ## What you must provide
 
-The first three events are addressed, so a feature plugin declares them in `getTargetedHandlers()`. The last two are
-announced to everyone, so they go in `getSubscribedEvents()`. An event name is in one list, never in both.
+The first three events are addressed: a feature plugin handles them with public methods of their names, and they
+never go in `getSubscribedEvents()`. The others are announced to everyone, so they go in `getSubscribedEvents()`.
 
 ```php
 namespace Acme\Plugin\Alfa\Thanks\Extension;
 
-use Alfa\Component\Alfa\Administrator\Plugin\TargetedHandlersInterface;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 
-final class Thanks extends CMSPlugin implements SubscriberInterface, TargetedHandlersInterface
+final class Thanks extends CMSPlugin implements SubscriberInterface
 {
     public static function getSubscribedEvents(): array
     {
@@ -61,16 +63,8 @@ final class Thanks extends CMSPlugin implements SubscriberInterface, TargetedHan
         ];
     }
 
-    public function getTargetedHandlers(): array
-    {
-        return [
-            'onCartTotals'         => 'onCartTotals',
-            'onCartItemDisplay'    => 'onCartItemDisplay',
-            'onOrderPlaceValidate' => 'onOrderPlaceValidate',
-        ];
-    }
-
-    // The five methods are shown one by one below.
+    // onCartTotals(), onCartItemDisplay() and onOrderPlaceValidate() are addressed to this plugin and called by
+    // their names. The five methods are shown one by one below.
 }
 ```
 
@@ -80,7 +74,7 @@ and a warning is written to the log.
 
 The plugin's other files (the manifest, `services/provider.php`, the language files) are the same as for any
 feature plugin. A complete one is printed in
-[Extending Admin Screens](../plugins/admin-screen-example.md).
+[A complete feature plugin](../plugins/admin-screen-example.md).
 
 The texts in the samples are language keys of the plugin's own language file. Your plugin loads that file itself, see
 [Plugin overview](../plugins/overview.md#each-extension-owns-its-language).
@@ -119,7 +113,7 @@ handlers run often. Keep them fast.
 placed.
 
 **Who receives it.** Addressed to each admitted plugin of the `alfa` group, in Joomla's plugin order, each once. All
-of them receive the same event object (`dispatchToEachIsolated()` in the code).
+of them receive the same event object (`dispatchToEachIsolatedFor()` in the code).
 
 **What you are given.** `CartTotalsEvent` (`administrator/src/Event/Cart/CartTotalsEvent.php`).
 
@@ -183,7 +177,7 @@ order keeps it whatever your plugin does later.
 parts.
 
 **Who receives it.** Addressed to each admitted plugin of the `alfa` group, in turn, each once for the line
-(`dispatchToEachIsolated()`).
+(`dispatchToEachIsolatedFor()`).
 
 **What you are given.** `CartItemDisplayEvent` (`administrator/src/Event/Items/CartItemDisplayEvent.php`).
 
@@ -275,8 +269,8 @@ sequenceDiagram
     Alfa->>Alfa: Asks the payment and the shipping plugin the same
     Alfa->>Alfa: Writes the order, its lines and the stock, and removes the cart
     Note over Alfa: The save is final here
-    Alfa->>Alfa: Has the payment and shipping plugins write their records
-    Alfa->>Alfa: Sends the confirmation e-mail
+    Alfa->>Alfa: Has the payment plugin write its record, records the parcel and has the shipping plugin complete it
+    Alfa->>Alfa: Leaves the confirmation e-mail to the background runner
     Alfa->>P: onAlfaOrderPlaced: an order was placed
     P->>Alfa: Finished
     Alfa->>Person: Shows the order
@@ -284,7 +278,7 @@ sequenceDiagram
 
 If step 3 refuses, nothing after it happens: no order, no stock movement, no e-mail, and the cart stays as it was.
 
-Step 7 is the event `onOrderAfterPlace`. It is addressed to the one payment plugin and the one shipping plugin of the
+Step 6 is the event `onOrderAfterPlace`. It is addressed to the one payment plugin and the one shipping plugin of the
 order, never to a feature plugin. See [Payment plugins](../plugins/payment-plugins.md) and
 [Shipping plugins](../plugins/shipment-plugins.md).
 
@@ -299,9 +293,10 @@ The event announced after a placement is `onAlfaOrderPlaced`. No event named `on
 and shipping plugins are asked. Nothing is written yet.
 
 **Who receives it.** Addressed to each admitted plugin of the `alfa` group, in turn, each once. All receive the same
-event object, so refusals add up (`dispatchToEach()` in the code). Alfa first reads which plugins take part (`participants()` in the code), and refuses the order there for a plugin that is
-not loaded for the member of staff, before any plugin is asked. It then hands the event to each of them in turn, one
-call of `dispatchToEach()` for each, so that a plugin that throws an error can be named.
+event object, so refusals add up (`dispatchToEachFor()` in the code). Alfa first reads which plugins take part
+(`participantsFor()` in the code), and refuses the order there for a plugin that is not loaded for the member of staff,
+before any plugin is asked. It then hands the event to each of them in turn, one call of `dispatchToEachFor()` for each,
+so that a plugin that throws an error can be named.
 
 **What you are given.** `OrderPlaceValidateEvent` (`administrator/src/Event/Orders/OrderPlaceValidateEvent.php`).
 
@@ -349,8 +344,10 @@ is also written to the log (category `com_alfa.orders`) with the plugin's name.
 ### onAlfaOrderPlaced
 
 **When it fires.** Once, at the very end of a successful placement: after the save is final, after the payment and
-shipping plugins wrote their records and after the confirmation e-mail was handled. It fires in the same request
-that placed the order, so the person who placed it is still the current user.
+shipping plugins wrote their records and after the confirmation e-mail was left to the background runner, which sends
+it right after (see [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)). It fires in
+the same request that placed the order, so the person who placed it is still the current user. Do not count on the
+e-mail being sent when your listener runs.
 
 **Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`, a
 `system` plugin included. Alfa loads the `alfa-search` and `alfa` groups first.
@@ -360,7 +357,7 @@ that placed the order, so the person who placed it is still the current user.
 | Method | Meaning |
 |---|---|
 | `getOrderId()` | The id of the new order. |
-| `getOrder()` | The order as an `Order` object (`site/src/Service/Order/Order.php`): `id()`, `reference()`, `customerId()`, `isGuest()`, `getEmail()`, `total()`, `currency()`, `items()` and the others. |
+| `getOrder()` | The order as an `Order` object (`site/src/Service/Order/Order.php`): `id()`, `customerId()`, `isGuest()`, `getEmail()`, `total()`, `currency()`, `items()` and the others. |
 
 The event has no setters.
 
@@ -373,7 +370,7 @@ public function onAlfaOrderPlaced(OrderPlacedEvent $event): void
 {
     $order = $event->getOrder();
 
-    // Your own work, for example with $event->getOrderId(), $order->reference() and $order->isGuest().
+    // Your own work, for example with $event->getOrderId() and $order->isGuest().
 }
 ```
 
@@ -381,7 +378,7 @@ public function onAlfaOrderPlaced(OrderPlacedEvent $event): void
 
 **If you are missing or you fail.** The order is placed all the same. An error you throw is written to the log
 (category `com_alfa.plugins`) and the next listener runs. This event is announced once and is not repeated: there is
-no record of it under Tools > Tasks and nobody can run it again. If your work must not be lost, save what you need
+no record of it on the **Background** screen and nobody can run it again. If your work must not be lost, save what you need
 quickly and do the slow part from your own queue.
 
 `onAlfaOrderPlaced` is not `onOrderStatusChange`. Placing an order gives it its first status without announcing a
@@ -413,7 +410,8 @@ sequenceDiagram
 
 The reactions of plugins are **background work**: Alfa records a **task** together with the status change, in the
 same save, and carries it out once the save is final and its locks are released. The task is written only when at
-least one plugin listens. If the status change is undone, the task is undone with it and no listener is called.
+least one plugin listens, or when Alfa cannot tell because a plugin of the `alfa` group failed to load. If the status
+change is undone, the task is undone with it and no listener is called.
 
 ### onOrderStatusChange
 
@@ -438,7 +436,7 @@ task (`administrator/src/Service/Order/Task/OrderStatusEvent.php`).
 | `leftCompleted()` | `true` when the order was completed and no longer is. |
 | `leftCancelled()` | `true` when a cancelled order was brought back. |
 | `getActor()` | Who moved it: `user:<id>` or `plugin:<element>`. |
-| `getNote()` | The note given with the change, or an empty string. |
+| `getNote()` | The History's note given with the change (`Transition::note()`), or an empty string. The note to the customer of the change is not on the event: it goes into the status e-mail and onto the History (see [Notes and the History](../services/orders.md#notes-and-the-history)). |
 | `getTransitionTime()` | When the change was made, as a UTC date and time in SQL format. |
 
 The event has no setters. A listener watches the change; it cannot alter it.
@@ -467,7 +465,7 @@ public function onOrderStatusChange(OrderStatusChangeEvent $event): void
         return;
     }
 
-    // Your own work, for example with $order->id(), $order->reference() and $event->getNewStatusId().
+    // Your own work, for example with $order->id() and $event->getNewStatusId().
 }
 ```
 
@@ -480,23 +478,105 @@ done. Nothing else depends on your answer.
 
 | What happened | What Alfa does | What staff see |
 |---|---|---|
-| Your listener throws an error | Records the step as failed with the error, writes it to the log (category `com_alfa.orders`), and still calls the listeners after you. The status change stands. | The task "Plugin reactions to a status change" as **Failed** under Tools > Tasks, and "Plugin reaction failed" on the order's History tab |
+| Your listener throws an error | Records the step as failed with the error, writes it to the log (category `com_alfa.orders`), and still calls the listeners after you. The status change stands. | The task "Plugin reactions to a status change" as **Failed** on the **Background** screen, and "Plugin reaction failed" on the order's History tab |
 | The request stopped in the middle of the listeners | Holds the task | The task as **Outcome unknown**, and "Plugin reaction held" on the order's History tab |
 | No plugin listens | Writes no task and calls nobody | Nothing |
+| The order was deleted before the task ran | Calls no listener and ends the task done, as every waiting task of a deleted order ends (see [A task of a deleted order](../architecture/background-work.md#the-kinds-of-task-and-their-rules)) | "not run, the order no longer exists" in the task's history on the **Background** screen |
+| The order was deleted after the task started | Fails the run before any listener is called; **Run again** then ends it done by the rule above | The task as **Failed** on the **Background** screen |
 
 Alfa never runs this task again by itself, because it cannot know what a half-finished listener already did. Staff
-decide: under Tools > Tasks they press **Run again**, or **Mark resolved**. Run again calls only the listeners that
+decide: on the **Background** screen they press **Run again**, or **Mark resolved**. Run again calls only the listeners that
 are not recorded as done. That includes a listener that failed, and a listener that was in the middle of its work
 when the request stopped. This is why rule 1 matters.
 
 The events about stock and about documents (invoices, credit notes) that follow an order have pages of their own:
 [Stock events](./stock-events.md) and [Document events](./document-events.md).
 
+## Everything that happens to an order
+
+### onAlfaOrderActivity
+
+**When it fires.** Each time an entry is written on an order's History, once the save it belongs to is final, in the
+same request. A save that was undone tells nothing.
+
+**Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`. Alfa loads
+the `alfa` group first.
+
+**What you are given.** `OrderActivityEvent` (`administrator/src/Event/Orders/OrderActivityEvent.php`). Its methods have
+no `get` in front:
+
+| Method | Meaning |
+|---|---|
+| `orderId(): int` | The order |
+| `activity(): string` | What happened, as the History names it, `entity.action`: `order.created`, `order.edited`, `order.status_changed`, `order.customer_changed`; `item.added`, `item.edited`, `item.deleted`; `payment.added`, `payment.edited`, `payment.deleted`, `payment.refunded`, `payment.refund_reversed`, `payment.refund_report_reconciled`, `payment.refund_report_dismissed`; `shipment.added`, `shipment.edited`, `shipment.deleted`; and the others of the order, its e-mails and its disputes |
+| `actorId(): int` | Who did it, a user's id; 0 for the shop itself or a customer without an account |
+| `facts(): array` | The entry's facts, as it was written with them. A status change holds `old_status` and `new_status`. |
+| `entityId(): int` | The line, the payment or the parcel it is about; 0 for the order itself |
+| `byHand(): bool` | For a payment or a parcel: `true` when a person wrote it, on a screen of the order or over the REST API; `false` when a payment or shipping plugin wrote it, or when it followed from another write |
+
+The event has no setters.
+
+```php
+use Alfa\Component\Alfa\Administrator\Event\Orders\OrderActivityEvent;
+
+public static function getSubscribedEvents(): array
+{
+    return [OrderActivityEvent::NAME => 'onAlfaOrderActivity'];
+}
+
+public function onAlfaOrderActivity(OrderActivityEvent $event): void
+{
+    if ($event->activity() !== 'payment.refunded' || !$event->byHand()) {
+        return;
+    }
+
+    // Your own work, with $event->orderId(), $event->entityId() and $event->actorId().
+}
+```
+
+**What happens next.** Nothing depends on your answer: the entry stands.
+
+**If you are missing or you fail.** An error you throw is written to the log and the next listener runs. The event is
+announced once and is not repeated. Choose by what you need: for a new order listen to `onAlfaOrderPlaced`, and for a
+status change whose work must not be lost to `onOrderStatusChange`, which is a recorded step staff can run again.
+
+The plugin **Action Log - Alfa Commerce** listens to it (see [The staff's action log](../services/action-log.md)).
+
+## A card dispute
+
+### onAlfaDisputeChanged
+
+**When it fires.** After a card dispute was recorded, moved or changed and that save is final: a dispute recorded by
+staff or reported by a payment plugin, evidence sent, won, lost, closed, opened again, a corrected amount, the
+reconcile answer. The books it moved (a chargeback at a loss, its reversal at a win after a loss) are already written.
+
+**Who receives it.** Announced to everyone: every loaded plugin that lists it in `getSubscribedEvents()`. Alfa loads
+the `alfa` group first. The task that calls it is written only when the event has a listener; each listener is called
+on its own, as one recorded step of the task (`administrator/src/Service/Order/Task/OrderDisputeEvent.php`), and a
+failed one is called again by **Run again** on the **Background** screen.
+
+**When it is not called.** Every waiting task of a deleted order ends done without its work, this one included: it
+calls no listener, and its history on the **Background** screen reads "not run, the order no longer exists" (see
+[A task of a deleted order](../architecture/background-work.md#the-kinds-of-task-and-their-rules)). So a listener
+always has the dispute's record. A dispute missing while its order still exists fails the task ("Dispute #7 of order
+#42 does not exist."), and staff see it on the **Background** screen before any listener is told.
+
+**What you are given.** `DisputeChangedEvent` (`administrator/src/Event/Payments/DisputeChangedEvent.php`).
+
+| Method | Meaning |
+|---|---|
+| `getDispute()` | The record as committed, an object; never `null` |
+| `getDisputeId()`, `getOrderId()`, `getPaymentId()` | The dispute, its order, the disputed payment |
+| `getStateBefore()`, `getStateAfter()` | The state before (empty for a new record) and after: `inquiry`, `open`, `under_review`, `won`, `lost`, `closed` |
+| `getBooked()` | What the change booked, decimal text in the order's currency: positive a chargeback, negative its reversal, `0` when the books did not move |
+
+The event has no setters. An ERP learns here that an order is owed again after a loss.
+
 ## What can go wrong
 
 | What you see | The usual cause |
 |---|---|
-| `onCartTotals`, `onCartItemDisplay` or `onOrderPlaceValidate` is never called | It is listed in `getSubscribedEvents()`. These three are declared in `getTargetedHandlers()`. Or the plugin is not in the `alfa` group. |
+| `onCartTotals`, `onCartItemDisplay` or `onOrderPlaceValidate` is never called | The plugin has no public method of the event's name. These three are handled only by such methods; listing them in `getSubscribedEvents()` does not deliver them. Or the plugin is not in the `alfa` group. |
 | It works for one customer and not for another | The plugin's Access is a level the second customer does not hold. |
 | Staff cannot place a customer's cart | A plugin is admitted for the customer and not loaded for the member of staff, who may not check out on a customer's behalf. See "When staff operate a customer's cart". |
 | Your charge is missing and there is no error on the page | The charge was incomplete, or it named another plugin. Look in the log, category `com_alfa.cart`. |

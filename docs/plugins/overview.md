@@ -6,7 +6,7 @@ description: What a plugin can do in Alfa Commerce, which plugin types exist, ho
 
 # Plugin overview
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce is extended with Joomla plugins. A plugin adds to the shop without changing Alfa's own files, so an
 update of Alfa Commerce does not undo it.
@@ -26,12 +26,13 @@ A plugin can:
 - answer the shop's searches from a search engine of its own;
 - add columns, buttons, menu entries, dashboard cards, permissions, tools and whole screens to the administrator;
 - add a charge to the cart, or refuse an order before it is placed;
-- react when something happens in the shop: an order changed status, stock moved, prices changed;
+- react when something happens in the shop: an order changed status, stock moved, prices changed, a record was saved;
 - add commands to Joomla's command line.
 
 Alfa tells plugins what is happening through **events**. How an event gets to a plugin is the same for every type
 and is explained once, in [How events reach a plugin](../events/how-events-reach-a-plugin.md). Read that page before
-any page listed below.
+any page listed below. The [Event index](../events/event-index.md) lists every event, how it is delivered and the
+page that explains it.
 
 ## The plugin types
 
@@ -42,12 +43,14 @@ is the class a plugin of that group extends; the base classes are in `administra
 |---|---|---|---|---|
 | Payment | `alfa-payments` | `PaymentsPlugin` | `standard` | [Payment plugins](./payment-plugins.md) |
 | Shipping | `alfa-shipments` | `ShipmentsPlugin` | `standard` | [Shipping plugins](./shipment-plugins.md) |
-| Form fields | `alfa-form-fields` | `FormFieldsPlugin` | `tel`, `text`, `textarea`, `choice`, `country` | [Form field plugins](./form-field-plugins.md) |
-| Item fields | `alfa-item-fields` | `ItemFieldsPlugin` | `choice` | [Item field plugins](./item-field-plugins.md) |
+| Form fields | `alfa-form-fields` | `FormFieldsPlugin` | Text, Textarea, Phone, Choice and Country (`text`, `textarea`, `tel`, `choice`, `country`) | [Form field plugins](./form-field-plugins.md) |
+| Item fields | `alfa-item-fields` | `ItemFieldsPlugin` | Choice (`choice`) | [Item field plugins](./item-field-plugins.md) |
 | Media | `alfa-media` | None. Joomla's `CMSPlugin`. | Nothing | [Media plugins](./media-plugins.md) |
 | Search engines | `alfa-search` | `SearchEnginePlugin` | Nothing, on purpose | [Search engine plugins](./search-plugins.md) |
 | Feature plugins | `alfa` | None. Joomla's `CMSPlugin`. | Nothing | [Admin screens](./admin-screen-plugins.md) and [Admin panels](./admin-panels.md) |
-| System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`. `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
+| Stock allocation | `alfa-inventory` | None. Joomla's `CMSPlugin`. | Nothing | [Stock events](../events/stock-events.md#oncollectstockallocationproviders) |
+| System, console and task (Joomla's own plugin types) | `system`, `console`, `task` | None. Joomla's `CMSPlugin`. | `system`: `alfasync`, which also draws the shortcodes of a text (see [Shortcodes in texts](../services/shortcodes.md)). `console`: `alfa`. `task`: nothing. | [System, console and task plugins](./system-console-task-plugins.md) |
+| Privacy and action log (Joomla's own plugin types) | `privacy`, `actionlog` | Joomla's `PrivacyPlugin` for `privacy`, `CMSPlugin` for `actionlog` | `privacy`: `alfa`, which answers Joomla's privacy requests for the shop's data. `actionlog`: `alfa`, which records the staff's work in the shop in Joomla's User Actions Log. | [Privacy](../services/privacy.md), [The staff's action log](../services/action-log.md) |
 
 For the five groups with a base class, Alfa checks that the plugin really extends it. A plugin in `alfa-payments`
 that does not extend `PaymentsPlugin` is refused.
@@ -126,9 +129,9 @@ Each rule is explained in full on [How events reach a plugin](../events/how-even
 ### Two ways an event reaches a plugin
 
 An event is either **announced to everyone** (broadcast) or **addressed to one plugin** (targeted). You list the
-first kind in `getSubscribedEvents()`. You declare the second kind through your base class, or through
-`getTargetedHandlers()`. An event name goes in one of the two, never in both, and a method that is not declared is
-never called. See
+first kind in `getSubscribedEvents()`. The second kind is handled by a public method with the event's name, which
+Alfa calls on the one plugin it addresses; nothing lists it. A targeted event never goes in `getSubscribedEvents()`,
+and a method that is not public, or does not have the event's name, is never called. See
 [Announced to everyone](../events/how-events-reach-a-plugin.md#announced-to-everyone-broadcast) and
 [Addressed to one plugin](../events/how-events-reach-a-plugin.md#addressed-to-one-plugin-targeted).
 
@@ -164,6 +167,28 @@ sets `protected $autoloadLanguage = true;` itself.
 
 Alfa Commerce ships in English only. Other languages are separate language packs.
 
+### The shop's looks: the class alfa-app
+
+Alfa Commerce's shared styles reach one class, `alfa-app`: the component's stylesheets, storefront and
+administrator, are written under `:where(.alfa-app)` and name no module or plugin. The component's page carries
+it on its wrapper (`<div id="alfa-app" class="alfa-app" data-view="...">`), and so does the outer element of every
+shipped module that draws the shop's parts: the cart, catalogue, filters and search modules. A module or a plugin of
+yours that draws Alfa Commerce's shared layouts (a card, a price, a button, a quantity stepper) puts the class on its
+own outer element, beside its own class, and gets the shop's looks there; one without it gets none of them. What is
+yours alone you style yourself, under your own class:
+
+```html
+<div class="alfa-app acme-gift-box">...</div>
+<style>:where(.acme-gift-box) .note { border-radius: var(--alfa-radius); }</style>
+```
+
+`:where()` adds nothing to a rule's weight, so a template's rule of the same weight, loaded after Alfa's, still wins.
+The id `alfa-app` names the component's page, once a page: never print it, and never style by it. Your script
+starts from your own outer element.
+
+A table you draw on an administrator screen stands in a scrolling box: see
+[Tables and widths](./admin-screen-plugins.md#tables-and-widths).
+
 ## The manifest
 
 Every shipped plugin has a manifest of the same shape. This is the Standard payment plugin's
@@ -179,8 +204,8 @@ Every shipped plugin has a manifest of the same shape. This is the Standard paym
 	<creationDate>2025-03-04</creationDate>
 	<authorEmail>info@easylogic.gr</authorEmail>
 	<authorUrl>http://easylogic.gr</authorUrl>
-	<version>2.2.1</version>
-	<alfacore min="2.2" max="2.2"/>
+	<version>3.0.0</version>
+	<alfacore min="3.0" max="3.0"/>
 	<description>PLG_ALFA_PAYMENTS_STANDARD_XML_DESCRIPTION</description>
 	<namespace path="src">Alfa\Plugin\AlfaPayments\Standard</namespace>
 	<files>
@@ -203,13 +228,13 @@ Every shipped plugin has a manifest of the same shape. This is the Standard paym
 | Line | The convention |
 |---|---|
 | `extension` | `type="plugin"`, the `group`, and `method="upgrade"` so that installing a newer package updates the plugin. |
-| `name` | A language key built from the group and the element: `PLG_ALFA_PAYMENTS_STANDARD`. The key is in both language files, so Joomla shows the plugin's real name. The shipped `system` and `console` plugins write it in lower case (`plg_system_alfasync`). |
+| `name` | A language key built from the group and the element: `PLG_ALFA_PAYMENTS_STANDARD`. The key is in both language files, so Joomla shows the plugin's real name. The shipped `system`, `console` and `webservices` plugins write it in lower case (`plg_system_alfasync`). |
 | `version` | The shipped plugins carry Alfa Commerce's own version. Your plugin carries its own. |
 | `alfacore` | The lines of Alfa Commerce the plugin is built for. See [The Alfa Commerce lines your extension is built for](#the-alfa-commerce-lines-your-extension-is-built-for). |
 | `namespace` | `path="src"`, then your vendor name, `Plugin`, the group in capitals without the hyphen, and the element: `Alfa\Plugin\AlfaPayments\Standard`. Use your own vendor name in place of `Alfa`. |
 | `files` | The `services` folder carries the attribute `plugin` with the element. It holds `provider.php`, which creates the plugin. `src` holds the class, `tmpl` the layouts, `params` the settings form of a method or a field. |
 | `languages` | Two files per language: the plugin's texts and its `.sys.ini` (the name and description Joomla shows in its lists). Their names are `plg_`, the group, an underscore, the element. |
-| `media` | Only when the plugin has scripts or styles. The destination is named like the language files. |
+| `media` | Only when the plugin has scripts or styles. The destination is named like the language files. Each style and script is shipped as its source, its `.min` twin and the `.min.gz`, and registered by its `.min` name; Joomla loads the source under Debug System by itself (see [Installation](../getting-started/installation.md#styles-and-scripts-three-forms-served-compressed)). The core repository's `php build/media-min/build.php --root=<your plugin's folder>` makes the two forms from your sources, reading your manifest's `media` folder. |
 
 ### How the shipped plugins are installed and enabled
 
@@ -220,19 +245,20 @@ staff disabled stays disabled, and the update page names it.
 
 A plugin of your own is a package of its own. Staff install it through Joomla's Extensions: Install, and Joomla
 leaves a new plugin disabled until staff enable it under Extensions: Plugins. A payment or shipping plugin must also
-keep its Access on Public, or providers and carriers cannot call it.
+keep its Access on Public, or providers and carriers cannot call it. Settings your manifest declares in its `config`
+are the plugin's screen in Joomla's plugin manager, and **Tools** > **Extensions** shows **Settings** beside your
+plugin, which opens that screen (see [Integrity and security](../architecture/integrity-and-security.md#the-other-tabs-of-tools)).
 
 ## The installer gate
 
 ### What it does
 
 `AlfaInstallerGate` (`administrator/src/Service/Setup/AlfaInstallerGate.php`) is one small class that every Alfa
-extension uses when it is installed. It does three things:
+extension uses when it is installed. It does two things:
 
-- It refuses to install or update an extension on a site whose Alfa Commerce is missing or older than the version
-  the extension needs, with one wording for every extension.
-- It refuses an install or update outside the lines of Alfa Commerce that your extension's manifest says it is
-  built for. See
+- It refuses to install or update an extension on a site whose Alfa Commerce is missing, or of a line outside the
+  lines your extension's manifest says it is built for, and an extension whose manifest states those lines in a way
+  it cannot read, with one wording for every extension. See
   [The Alfa Commerce lines your extension is built for](#the-alfa-commerce-lines-your-extension-is-built-for).
 - It provides the warning shown when an Alfa extension is uninstalled: the extension's data stays.
 
@@ -244,58 +270,13 @@ In your extension's installer script, in `preflight()`, which Joomla calls befor
 
 ### What you must provide
 
-State the oldest Alfa Commerce version your extension works with, and ask the gate. This is the form the class
-itself prescribes. Replace `Example plugin` with your extension's name.
-
-```php
-public const MIN_ALFA_VERSION = '2.2.0';
-
-public function preflight($type, $parent): bool
-{
-    $gate = \Alfa\Component\Alfa\Administrator\Service\Setup\AlfaInstallerGate::class;
-    $file = JPATH_ROOT . '/administrator/components/com_alfa/src/Service/Setup/AlfaInstallerGate.php';
-
-    if (!class_exists($gate) && is_file($file)) {
-        require_once $file;
-    }
-
-    if ($type === 'uninstall') {
-        return true;
-    }
-
-    if (!class_exists($gate)) {
-        // No Alfa Commerce on this site, or one older than 2.1.0.
-        \Joomla\CMS\Factory::getApplication()->enqueueMessage(sprintf(
-            'Example plugin requires Alfa Commerce %1$s or later, and this site has no Alfa Commerce %1$s or later'
-            . ' installed. Install or update Alfa Commerce first, then install Example plugin again. Nothing was changed.',
-            self::MIN_ALFA_VERSION,
-        ), 'error');
-
-        return false;
-    }
-
-    $refusal = $gate::refusal(name: 'Example plugin', route: (string) $type, minimum: self::MIN_ALFA_VERSION);
-
-    if ($refusal !== null) {
-        \Joomla\CMS\Factory::getApplication()->enqueueMessage($refusal, 'error');
-
-        return false;
-    }
-
-    return true;
-}
-```
-
-The messages are plain English on purpose: at this moment of an installation no language file of your extension is
+Declare the lines of Alfa Commerce your extension is built for in its manifest, and ask the gate's `rangeRefusal()`
+in `preflight()`: both are shown in
+[The Alfa Commerce lines your extension is built for](#the-alfa-commerce-lines-your-extension-is-built-for). The
+messages are plain English on purpose: at this moment of an installation no language file of your extension is
 loaded yet.
 
 ### What happens next
-
-| The site | What `refusal()` returns | What staff see |
-|---|---|---|
-| Has Alfa Commerce at or above your minimum | `null` | The installation goes on. |
-| Has an older Alfa Commerce | A sentence naming your extension, your minimum and the version found | The installation stops. Nothing was changed. |
-| Is uninstalling your extension | `null` | The uninstall goes on. |
 
 When an Alfa plugin or package is uninstalled, Alfa Commerce itself tells staff that its data stays and that
 complete cleanup is done before uninstalling, under Tools > Extensions > Clear Data. Your extension does not print
@@ -307,8 +288,9 @@ namespace starts with `Alfa\`, a module whose name starts with `mod_alfa`, and a
 
 | What you see | The cause |
 |---|---|
-| The plugin installs on a site with an Alfa Commerce that is too old, then fails | The installer script has no `preflight()` that asks the gate. |
-| The installation stops with "requires Alfa Commerce" | The site's Alfa Commerce is older than `MIN_ALFA_VERSION`. Update Alfa Commerce first. |
+| The plugin installs on a site with an Alfa Commerce of another line, then fails | The installer script has no `preflight()` that asks the gate's `rangeRefusal()`. |
+| The plugin installs on a site with an Alfa Commerce of another line, though its script has a `preflight()` that asks the gate | The script returns an object that does not implement `InstallerScriptInterface` (`return new class () { ... }`), or the manifest has no `<scriptfile>` line. Joomla 6 never runs such a script, so its `preflight()` never runs. Return `new class () implements InstallerScriptInterface`, as in [What you must provide](#what-you-must-provide-1). |
+| The installation stops with "requires Alfa Commerce" | The site has no Alfa Commerce. Install Alfa Commerce first. |
 | The uninstall warning is not shown when the extension is uninstalled through Joomla | The System - Alfa Commerce Sync plugin is disabled. It is the one that says it. |
 
 ## The Alfa Commerce lines your extension is built for
@@ -316,11 +298,11 @@ namespace starts with `Alfa\`, a module whose name starts with `mod_alfa`, and a
 ### What it does
 
 An Alfa extension states once, in its manifest beside its version, the lines of Alfa Commerce it is built for. A
-line is a major and a minor version: `2.2` covers every 2.2 release.
+line is a major and a minor version: `3.0` covers every 3.0 release.
 
 ```xml
 <version>1.4.0</version>
-<alfacore min="2.2" max="2.2"/>
+<alfacore min="3.0" max="3.0"/>
 ```
 
 `min` is required. `max` is optional for the reader, and without it every line from `min` on is included; the
@@ -343,49 +325,93 @@ update of Alfa Commerce, which reads the manifest file of each installed Alfa pl
 1. The element in the manifest of every plugin and every module your extension installs. Alfa Commerce's check after
    its own update reads those manifests; a package's own manifest is not read there. A package carries the same
    element in its own manifest too, because the gate reads the manifest its installer is given.
-2. A `preflight()` that asks the gate. Where the gate has `rangeRefusal()` it calls it; where the gate has no such
-   method, it falls back to `refusal()` with your own minimum. Replace `Example plugin`
-   with your extension's name.
+2. An installer script, `script.php` beside the manifest, which the manifest names:
+
+   ```xml
+   <scriptfile>script.php</scriptfile>
+   ```
+
+   The file returns an object that implements Joomla's `InstallerScriptInterface`, with its five methods `install()`,
+   `update()`, `uninstall()`, `preflight()` and `postflight()`. Its `preflight(string $type, InstallerAdapter $adapter)`
+   asks the gate's `rangeRefusal()` with the manifest its installer is given, `$adapter->getManifest()`. Joomla 6 runs
+   the returned object only when it implements the interface: an object without it, or a file with no `<scriptfile>`
+   line, is never run, and nothing checks the range. The whole file, as the example plugin `plg_alfa_example` has it;
+   replace `Alfa - Example` with your extension's name:
 
 ```php
-public const MIN_ALFA_VERSION = '2.2.0';
+<?php
 
-public function preflight($type, $parent): bool
-{
-    $gate = \Alfa\Component\Alfa\Administrator\Service\Setup\AlfaInstallerGate::class;
-    $file = JPATH_ROOT . '/administrator/components/com_alfa/src/Service/Setup/AlfaInstallerGate.php';
+/**
+ * The plugin's install script. Joomla runs it because the manifest names it (<scriptfile>script.php</scriptfile>) and
+ * because the object it returns implements Joomla's InstallerScriptInterface. Joomla 6 ignores a returned object
+ * without that interface, so its preflight() would never run.
+ *
+ * preflight() runs before Joomla copies any file. On an install, an update or a discover install it asks Alfa
+ * Commerce's installer gate whether this site's Alfa Commerce is of a line the manifest's <alfacore min max> names, and
+ * stops the installation with the gate's sentence when it is not. On a site without Alfa Commerce it stops with its own
+ * sentence. An uninstall is never refused. The sentences are plain English: no language file of the plugin is loaded
+ * yet at that moment.
+ */
 
-    if (!class_exists($gate) && is_file($file)) {
-        require_once $file;
-    }
+\defined('_JEXEC') or die;
 
-    if ($type === 'uninstall') {
+use Joomla\CMS\Factory;
+use Joomla\CMS\Installer\InstallerAdapter;
+use Joomla\CMS\Installer\InstallerScriptInterface;
+
+return new class () implements InstallerScriptInterface {
+    public function install(InstallerAdapter $adapter): bool
+    {
         return true;
     }
 
-    if (!class_exists($gate)) {
-        // No Alfa Commerce on this site, or one older than 2.1.0.
-        \Joomla\CMS\Factory::getApplication()->enqueueMessage(sprintf(
-            'Example plugin requires Alfa Commerce %1$s or later, and this site has no Alfa Commerce %1$s or later'
-            . ' installed. Install or update Alfa Commerce first, then install Example plugin again. Nothing was changed.',
-            self::MIN_ALFA_VERSION,
-        ), 'error');
-
-        return false;
+    public function update(InstallerAdapter $adapter): bool
+    {
+        return true;
     }
 
-    $refusal = method_exists($gate, 'rangeRefusal')
-        ? $gate::rangeRefusal(name: 'Example plugin', route: (string) $type, manifest: $parent->getManifest())
-        : $gate::refusal(name: 'Example plugin', route: (string) $type, minimum: self::MIN_ALFA_VERSION);
-
-    if ($refusal !== null) {
-        \Joomla\CMS\Factory::getApplication()->enqueueMessage($refusal, 'error');
-
-        return false;
+    public function uninstall(InstallerAdapter $adapter): bool
+    {
+        return true;
     }
 
-    return true;
-}
+    public function preflight(string $type, InstallerAdapter $adapter): bool
+    {
+        $gate = \Alfa\Component\Alfa\Administrator\Service\Setup\AlfaInstallerGate::class;
+        $file = JPATH_ROOT . '/administrator/components/com_alfa/src/Service/Setup/AlfaInstallerGate.php';
+
+        if (!class_exists($gate) && is_file($file)) {
+            require_once $file;
+        }
+
+        if ($type === 'uninstall') {
+            return true;
+        }
+
+        if (!class_exists($gate)) {
+            // No Alfa Commerce installed.
+            Factory::getApplication()->enqueueMessage('Alfa - Example requires Alfa Commerce. Install Alfa Commerce'
+                . ' first, then install Alfa - Example again. Nothing was changed.', 'error');
+
+            return false;
+        }
+
+        $refusal = $gate::rangeRefusal(name: 'Alfa - Example', route: (string) $type, manifest: $adapter->getManifest());
+
+        if ($refusal !== null) {
+            Factory::getApplication()->enqueueMessage($refusal, 'error');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function postflight(string $type, InstallerAdapter $adapter): bool
+    {
+        return true;
+    }
+};
 ```
 
 ### What happens next
@@ -396,7 +422,7 @@ At your extension's installation:
 |---|---|---|
 | Has Alfa Commerce of a line inside your range | `null` | The installation goes on. |
 | Has Alfa Commerce of a line outside your range | A sentence that names your extension, your range and the installed Alfa Commerce, asks for the build of your extension made for the installed line, or for its developer to make one, and ends "Nothing was changed." | The installation stops. Nothing was changed. |
-| Has no Alfa Commerce | The sentence of `refusal()`, with your range's `min` as the minimum | The installation stops. |
+| Has no Alfa Commerce | A sentence that your extension requires Alfa Commerce of your range's `min` line or later and none is installed: install or update Alfa Commerce first, nothing was changed | The installation stops. |
 | Reads an element it cannot use: `min` missing or not a line, `max` not a line, or `max` before `min` | "Example plugin cannot be installed:", what is wrong with the element, "Its developer must correct its manifest. Nothing was changed." | The installation stops. |
 | Reads no element at all | `null`. Nothing is refused and nothing is inferred. | The installation goes on. |
 | Is uninstalling your extension | `null` | The uninstall goes on. |
@@ -405,14 +431,14 @@ After Alfa Commerce is installed or updated, every installed Alfa plugin and mod
 
 | What its manifest says | The verdict | What staff see |
 |---|---|---|
-| A range that includes the installed line | Nothing to say | Nothing |
-| A range that excludes it | "needs a compatible build" | The extension is named on the installation page, in one line of the maintenance log (`com_alfa_maintenance.php`) and in one notification for administrators, whose link opens **Tools**, **Extensions**. The setup checklist's recommended row "Alfa extensions built for this version" warns and names it. |
-| No range, or one that cannot be read | "compatibility not stated" | The same, and the maintenance log says why. |
+| A range that includes the installed line | Nothing to say | **Built for this version** on Tools > Extensions |
+| A range that excludes it | "needs a compatible build" | Named in one notification for administrators, whose link opens **Tools**, **Extensions**, where the extension shows **Needs a compatible build** and the lines it is built for, and in one line of the maintenance log (`com_alfa_maintenance.php`) |
+| No range, or one that cannot be read | "compatibility not stated" | The same, with **Compatibility not stated**, and the maintenance log says why |
 
 The extension keeps running in every case: Alfa Commerce's own update is never refused because of an extension.
-The notification is raised again, unread, by every installation of Alfa Commerce, brought up to date when an Alfa
-extension is installed, updated or uninstalled, and cleared when no extension is left to name. The setup row clears
-when each extension named states a range that includes this line.
+The notification is raised again, unread, when an extension is newly named or Alfa Commerce moves to a new line,
+brought up to date when one named is updated or uninstalled, and withdrawn when no extension is left to name. Once
+dismissed, it stays dismissed until something new is named.
 
 Which extensions are judged: the rule that Options > About and **Tools**, **Extensions** already use. A plugin of a
 group whose name starts with `alfa`, a plugin whose namespace starts with `Alfa\`, and a module whose name starts
@@ -425,7 +451,7 @@ of its plugins and modules is. The extensions that ship inside the Alfa Commerce
 |---|---|
 | After an update of Alfa Commerce your extension is named "compatibility not stated" | Its manifest has no `alfacore` element, or one that cannot be read. Add a valid element to the manifest of each of its plugins and modules. |
 | After an update of Alfa Commerce your extension is named "needs a compatible build" | Its range excludes the installed line. Test it on that line and release it with a raised `max`. |
-| Your package installs on a site outside its range | The package's own manifest has no element, or its `preflight()` still calls only `refusal()`. |
+| Your package installs on a site outside its range | The package's own manifest has no element, or its `preflight()` does not ask `rangeRefusal()`. |
 | The installation of your extension stops with "cannot be installed" | The element in the manifest the installer was given cannot be read. The message names the values written. |
 
 ### The compatibility-range policy
@@ -433,17 +459,16 @@ of its plugins and modules is. The extensions that ship inside the Alfa Commerce
 This is the policy every Alfa extension follows:
 
 1. Every Alfa extension's manifest declares `<alfacore min max>` with both values. `max` names the last line the
-   extension was tested on: a line such as 2.2, never a patch release.
+   extension was tested on: a line such as 3.0, never a patch release.
 2. Every extension that installs on its own (a premium or a third-party extension) enforces the range in its own
-   installer's `preflight()` through `AlfaInstallerGate`, exactly as the gate's class docblock gives: `rangeRefusal()`
-   where it exists, else `refusal()` with the extension's own minimum. Install, update and discover install are
-   refused outside the range with the gate's plain message. Uninstall is never refused. An installation from the
-   command line runs the same `preflight()`.
+   installer's `preflight()` through `AlfaInstallerGate::rangeRefusal()`, as shown above. Install, update and
+   discover install are refused outside the range with the gate's plain message. Uninstall is never refused. An
+   installation from the command line runs the same `preflight()`.
 3. The plugins and modules bundled with Alfa Commerce declare the range and need no gate call. The core package
    installs them itself, so they cannot mismatch the core they arrive with.
 4. Updating Alfa Commerce is never blocked by an extension. After an install or update, Alfa Commerce names every
-   installed Alfa extension outside its range or without one (the installation page, the maintenance log, one
-   notification, the recommended setup row) and keeps running it.
+   installed Alfa extension outside its range or without one (a notification, which opens Tools > Extensions, and the
+   maintenance log) and keeps running it.
 5. An element that cannot be read is refused by the extension's own installer and named by Alfa Commerce's notice.
    A missing element is "compatibility not stated": never refused, and nothing is inferred.
 6. A new line of Alfa Commerce: each extension is tested on it and released again with a raised `max` (a rebuild
@@ -455,8 +480,5 @@ This is the policy every Alfa extension follows:
 
 ## Not documented yet
 
-- The group `alfa-inventory`, whose plugins can offer a stock allocation provider through the event
-  `onCollectStockAllocationProviders`. It has no page yet.
-- The complete list of events, with how each is delivered and what it carries.
 - Packaging several plugins as one Joomla package (`pkg_alfa` followed by a name).
 - A full installer script file around the `preflight()` shown above.

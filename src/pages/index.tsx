@@ -113,9 +113,9 @@ const FeatureList: FeatureItem[] = [
   },
   {
     title: 'Services',
-    description: 'Cart and checkout, orders, payments and shipments, documents, pricing, stock and notifications.',
+    description: 'Products, labels and the product page, the listing, pricing and discounts, cart and checkout, orders, payments and shipments, documents, stock and notifications.',
     link: '/docs/services/overview',
-    pages: [['Cart and checkout', '/docs/services/cart-and-checkout'], ['Orders', '/docs/services/orders'], ['Pricing', '/docs/services/pricing'], ['Stock', '/docs/services/stock']],
+    pages: [['Products', '/docs/services/products-admin'], ['The product page', '/docs/services/product-page'], ['Pricing', '/docs/services/pricing'], ['Cart and checkout', '/docs/services/cart-and-checkout'], ['Orders', '/docs/services/orders']],
     icon: (
       <svg {...svg}>
         <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -125,9 +125,9 @@ const FeatureList: FeatureItem[] = [
   },
   {
     title: 'Architecture',
-    description: 'The database, background work, order e-mails, languages, caches, integrity and security.',
+    description: 'The database, background work and stored results, order e-mails, languages, caches, integrity and security.',
     link: '/docs/architecture/overview',
-    pages: [['Database schema', '/docs/architecture/database-schema'], ['Background work', '/docs/architecture/background-work'], ['Caches', '/docs/architecture/caches']],
+    pages: [['Database schema', '/docs/architecture/database-schema'], ['Background work', '/docs/architecture/background-work'], ['Stored results', '/docs/architecture/stored-results'], ['Caches', '/docs/architecture/caches']],
     icon: (
       <svg {...svg}>
         <rect x="16" y="16" width="6" height="6" rx="1" />

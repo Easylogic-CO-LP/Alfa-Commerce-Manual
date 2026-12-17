@@ -1,19 +1,20 @@
 ---
 title: A complete payment plugin
-description: "A complete minimal payment plugin for Alfa Commerce 2.2, file by file."
+description: "A complete minimal payment plugin for Alfa Commerce 3.0.0, file by file."
 ---
 
 # A complete payment plugin
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
 - [Payment plugins](./payment-plugins.md): start here
 - [Payment plugin events](./payment-plugin-events.md)
 - [Payments, refunds and webhooks](./payment-plugin-money.md)
+- [Card disputes](./payment-plugin-disputes.md)
 - **A complete payment plugin** (this page)
 
 This plugin takes an offline payment, such as a bank transfer. When an order is placed it records a pending payment.
@@ -26,7 +27,6 @@ plugins/alfa-payments/offline/
   services/provider.php
   src/Extension/Offline.php
   params/params.xml
-  tmpl/default_item_view.php
   tmpl/default_cart_view.php
   tmpl/default_order_completed.php
   language/en-GB/plg_alfa-payments_offline.ini
@@ -43,6 +43,7 @@ plugins/alfa-payments/offline/
 	<creationDate>2026-11-12</creationDate>
 	<license>GNU General Public License version 3 or later</license>
 	<version>1.0.0</version>
+	<alfacore min="3.0" max="3.0"/>
 	<description>PLG_ALFA_PAYMENTS_OFFLINE_XML_DESCRIPTION</description>
 	<namespace path="src">Acme\Plugin\AlfaPayments\Offline</namespace>
 	<files>
@@ -116,15 +117,13 @@ final class Offline extends PaymentsPlugin
 
     public function onItemView($event): void
     {
-        $event->setLayout('default_item_view');
-        $event->setLayoutData(['method' => $event->getMethod()]);
+        // Alfa draws the method's image, title and description; this plugin adds nothing.
     }
 
     public function onCartView($event): void
     {
         // The layout prints nothing, so nothing is passed to it.
-        $event->setLayout('default_cart_view');
-        $event->setLayoutData([]);
+        $event->paymentMethods()->setLayout('default_cart_view')->setData([]);
     }
 
     public function onOrderAfterPlace($event): void
@@ -157,8 +156,7 @@ final class Offline extends PaymentsPlugin
 
     public function onOrderCompleteView($event): void
     {
-        $event->setLayout('default_order_completed');
-        $event->setLayoutData([]);
+        $event->orderComplete()->setLayout('default_order_completed')->setData([]);
     }
 
     public function onGetActions($event): void
@@ -210,24 +208,6 @@ final class Offline extends PaymentsPlugin
 ```
 
 **`params/params.xml`** is printed in full under [Method settings](./payment-plugins.md#method-settings).
-
-**`tmpl/default_item_view.php`**
-
-```php
-<?php
-
-\defined('_JEXEC') or die;
-
-extract($displayData);
-
-if (!isset($method)) {
-    return;
-}
-?>
-<div>
-    <h5><?= htmlspecialchars((string) $method->name, ENT_QUOTES, 'UTF-8'); ?></h5>
-</div>
-```
 
 **`tmpl/default_cart_view.php`**
 

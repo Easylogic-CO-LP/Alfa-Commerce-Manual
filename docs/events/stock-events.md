@@ -6,7 +6,7 @@ description: What happens to stock when an order is placed or changes status, th
 
 # Stock events
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 Alfa Commerce tells plugins when stock is about to move and when it has moved. This page explains, in plain words
 first, what can happen to stock, then each event, then how a plugin can decide which location an order's stock comes
@@ -17,7 +17,7 @@ Read [How events reach a plugin](./how-events-reach-a-plugin.md) first. The word
 
 ## What it does
 
-### The five things that can happen to stock
+### The four things that can happen to stock
 
 Stock of an item sits at a **location** (a warehouse, a shop). For an order, three things can happen to it:
 
@@ -27,12 +27,11 @@ Stock of an item sits at a **location** (a warehouse, a shop). For an order, thr
 | **Taken from stock** | A deduction (`commitReservation`) | The goods leave the shelf for this order. The reservation becomes a stock movement. |
 | **Given back** | A release (`release`) or a restore (`restore`) | A reservation is let go, or goods that were taken are put back on the shelf |
 
-Two more things happen without an order:
+One more thing happens without an order:
 
 | In plain words | The name in the code | What it means |
 |---|---|---|
-| **A manual adjustment** | `adjustTo`, `adjust`, `receive` | Staff correct the quantity of an item at a location |
-| **A transfer** | `transfer` | A quantity moves from one location to another |
+| **A manual adjustment** | `adjustTo`, `adjust` | Staff, the REST API or an extension set the quantity of an item at a location (`adjustTo`), or the REST API or an extension change it by a signed amount, for goods received or gone (`adjust`). An extension does either through `InventoryCommands`. |
 
 ```mermaid
 sequenceDiagram
@@ -73,23 +72,24 @@ A document type can also move stock when a document of that type is issued. See
 | A shopper or staff place an order | Sets the lines aside. If the order's first status removes goods from stock, takes them at once. | Yes. If the stock step fails, the order is not placed. |
 | Staff or a payment plugin change an order's status to one with another claim | Moves the stock to match the new claim | No. The status is saved first. The stock moves right afterwards, as background work. |
 | Staff issue a document whose type moves stock | Takes from stock or puts back, as the type says | No. The document is saved first. The stock moves right afterwards. |
-| Staff change the stock figure of an item | Writes one adjustment | It is its own save |
+| Staff change the stock figure of an item or a combination | Writes one adjustment for each location whose figure changed | Yes. In the item form it is part of the item's save. |
 
 The second and third rows matter for a plugin. When a status change or a document owes a stock movement, Alfa records
 what is owed together with the change, then applies it. If applying it fails, the status or the document stays as
 saved, staff are told in the notification bell, and the background job `stock.effects.drain` tries again later
-(Tools > Database Sync applies it too). So a stock event can reach your plugin in a later request than the one in
+(**Run pending** on the Background screen applies it too). So a stock event can reach your plugin in a later request than the one in
 which staff pressed the button.
 
 A movement that a stock plugin refuses on purpose (see
 [The events that can refuse](#the-events-that-can-refuse)) is not tried again. Any other failure is tried again after
 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, then waits for staff with a notice that says so.
-A new status of the order tries that order's failed movement at once, and "Apply outstanding stock movements" in
-Tools > Database Sync tries every failed movement at once.
+A new status of the order tries that order's failed movement at once, and **Apply outstanding stock movements** in
+the list of the Background screen's Run pending tries every failed movement at once, the action the notices name.
 
 ## The events at a glance
 
-All of them are announced to everyone (broadcast). Alfa loads the `alfa` plugin group before it announces them.
+All of them are announced to everyone (broadcast). Alfa loads the `alfa` plugin group before it announces the stock
+events, and the group `alfa-inventory` before `onCollectStockAllocationProviders`.
 
 | Event | Fires | Can it refuse? | If your listener throws |
 |---|---|---|---|
@@ -100,12 +100,10 @@ All of them are announced to everyone (broadcast). Alfa loads the `alfa` plugin 
 | `onInventoryCommitted` | After goods were taken from stock and the save is final | No | Logged, the others still run |
 | `onInventoryReleased` | After reservations were let go and the save is final | No | Logged, the others still run |
 | `onInventoryAdjusted` | After a manual adjustment and the save is final | No | Logged, the others still run |
-| `onInventoryTransferred` | After a transfer and the save is final | No | Logged, the others still run |
 | `onInventoryRestored` | After stock was put back, or taken off again when a credit note is voided, and the save is final | No | Logged, the others still run |
 | `onCollectStockAllocationProviders` | When Alfa needs to know where a reservation's stock comes from | No | Logged, the others still run |
 
-Put a plugin that listens to the first nine in the `alfa` group. The group
-`alfa-inventory` is loaded only when Alfa
+Put a plugin that listens to the first eight in the `alfa` group. The group `alfa-inventory` is loaded only when Alfa
 asks for allocation providers, so a plugin of that group is not always loaded when the other stock events are
 announced.
 
@@ -170,11 +168,12 @@ sequenceDiagram
 
 If your plugin refuses at step 4 with an ordinary exception, the status stays changed. The stock movement stays
 owed, staff see a notice, and the background job asks your plugin again when it tries the movement again, within the
-seven tries. A refusal with `InventoryRefusedException` is final for the movement: it is recorded as refused, not tried again, and its notice
-carries your sentence (without markup, on one line, at most 300 characters). For an order, staff decide on the order:
-a new status that changes the order's stock claim tries it again. For a document, a task "Stock movement of a
-document that a stock plugin refused" stands in Tools > Tasks and the bell, and only its Run again tries it, once your
-plugin allows it.
+seven tries. A refusal with `InventoryRefusedException` is final for the movement: it is recorded as refused, not
+tried again, and staff read your sentence as you wrote it (without markup, on one line, at most 300 characters) in its
+notice and, for an order, on the order screen and in the order's History. For an order, staff decide on the order: a
+new status that changes the order's stock claim tries it again. For a document,
+a task "Stock movement of a document that a stock plugin refused" stands on the Background screen and in the bell, and only its
+Run again tries it, once your plugin allows it.
 
 ## The events that can refuse
 
@@ -184,6 +183,21 @@ is no "refuse" method.
 
 Alfa has written nothing for the step when it asks. The step can still be part of a larger save, as when an order is
 placed. A refusal then undoes that larger save.
+
+**Where your listener runs.** Inside the transaction of the work that moves the stock, with the order's row locked:
+
+| The work | Its transaction | The events |
+|---|---|---|
+| An order is placed | The placement's own save | `onInventoryBeforeReserve`, and `onInventoryBeforeCommit` when the first status takes the goods |
+| The stock owed after a status change or a document | The stock step's save, which locks the order's row first (`SELECT ... FOR UPDATE`) | all three |
+| An order is deleted | The deletion's save | `onInventoryBeforeRelease` |
+
+So while your listener runs, every other request that touches the order waits for it. Read and write the database
+only: what you write joins the transaction and is undone with it. Never call another system (a web service, an
+e-mail, a file) and never wait on anything from a "before" event: the order stays locked while you wait, and what you
+sent stays sent if the save is undone. Do that work after the save, in the matching "after" event
+(`onInventoryReserved`, `onInventoryCommitted`, `onInventoryReleased`), which Alfa announces once the transaction is
+committed, or with `PostCommit::defer()`.
 
 A refusal on purpose is an exception of its own,
 `Alfa\Component\Alfa\Administrator\Service\Inventory\InventoryRefusedException`, thrown with the sentence people are
@@ -221,7 +235,7 @@ the step stops:
 |---|---|
 | While an order is placed, with `InventoryRefusedException` | The order is not placed and nothing is saved. The person reads your sentence. |
 | While an order is placed, with another exception | The order is not placed and nothing is saved. The person sees a general message. Your message is written to the log (category `com_alfa.orders`). |
-| After a status change, with `InventoryRefusedException` | The status stays changed. The movement is refused and not tried again. The notice carries your sentence, and a new status that changes the order's stock claim tries it again. |
+| After a status change, with `InventoryRefusedException` | The status stays changed. The movement is refused and not tried again. The order screen, the notice and the order's History carry your sentence, and a new status that changes the order's stock claim tries it again. |
 | After a status change, with another exception | The status stays changed. The movement stays owed, a notice is raised for staff, and the step is tried again later. |
 
 ### onInventoryBeforeCommit
@@ -283,11 +297,12 @@ when an order enters a cancelled status and when an order is deleted.
 **What happens next.** Alfa lets the reservations go. The stock is free to sell again.
 
 **If you are missing or you fail.** With no listener the reservations are let go. A listener that throws stops the
-step, and the reservations stay. An owed movement refused with `InventoryRefusedException` is not tried again; any other exception is tried again with the waits above.
+step, and the reservations stay. An owed movement refused with `InventoryRefusedException` is not tried again; any
+other exception is tried again with the waits above.
 
 ## The events that only report
 
-These six are "after" events. They all share one base class,
+These five are "after" events. They all share one base class,
 `Alfa\Component\Alfa\Administrator\Event\Inventory\InventoryAfterEvent`, with two methods:
 
 | Method | What it gives |
@@ -303,7 +318,8 @@ step belongs to is final (`PostCommit::defer()`). So:
 
 - if the step ran alone, the event follows at once, or as soon as a lock Alfa holds is released;
 - if the step was part of a larger save (an order being placed), the event waits for that save and follows it. At
-  a placement it also waits until the order's payment and shipping plugins have handled `onOrderAfterPlace`;
+  a placement from the storefront it also waits until the order's payment and shipping plugins have handled
+  `onOrderAfterPlace`;
 - if that save is undone, the event is never announced.
 
 **If your listener throws.** Alfa announces these with `AlfaPluginHelper::dispatchIsolated()`. The error is written
@@ -353,7 +369,8 @@ movement from here, and you must not write to stock tables.
 ### onInventoryAdjusted
 
 **When it fires.** After a manual adjustment and the save is final: staff changed the stock figure of an item or of a
-combination, or an item's stock tracking was changed with opening quantities (`changeTracking()`). Event class
+combination, an item's stock tracking was changed with opening quantities (`changeTracking()`), or the REST API or an
+extension set or corrected stock with `InventoryCommands`, once for each line that moved stock. Event class
 `InventoryAdjustedEvent`.
 
 | Name for `argument()` | Meaning |
@@ -362,28 +379,17 @@ combination, or an item's stock tracking was changed with opening quantities (`c
 | `combinationId` | The combination, or 0 for the item itself |
 | `locationId` | The location |
 | `quantityDelta` | The change: positive adds stock, negative removes it |
-| `movementType` | `adjust` or `receive` |
-| `sourceType`, `sourceId` | What made the change |
+| `movementType` | Always `adjust` |
+| `sourceType`, `sourceId` | What made the change: `catalog_edit` and the item for the stock editors, a tracking switch and `PATCH v1/alfa/items/units`; `api` and 0 for the REST API's adjustments; `api` (or `sync`) and the item for a product written with its variants' stock in one request (`catalog_edit` when that write comes from the administrator); what an extension's adjustment names with `source()` |
 | `result` | `operation_id`, and `delta` when the change came from a stock figure |
-
-### onInventoryTransferred
-
-**When it fires.** After a quantity moved between two locations (`InventoryService::transfer()`) and the save is
-final. Event class `InventoryTransferredEvent`.
-
-| Name for `argument()` | Meaning |
-|---|---|
-| `itemId`, `combinationId` | What moved |
-| `quantity` | How much |
-| `sourceLocationId`, `destinationLocationId` | From where, to where |
-| `result` | `transfer_id`, `operation_id` |
 
 ### onInventoryRestored
 
-**When it fires.** After stock was put back on the shelf and the save is final: an order cancelled or a line cut, or
-the return of a credit note (`InventoryService::restore()`). Also when a credit note is voided and what it put back is
-taken off again (`InventoryService::reverseRestores()`). Event class `InventoryRestoredEvent`. Side effects only, like
-the other "after" events.
+**When it fires.** After stock was put back on the shelf and the save is final: an order cancelled, deleted or moved to
+a status that keeps the goods in stock, a line cut, or the return of a credit note (`InventoryService::restore()`).
+Also when a credit note is voided and what it put back is taken off again (`InventoryService::reverseRestores()`).
+Nothing is announced when nothing moved. Event class `InventoryRestoredEvent`. Side effects only, like the other
+"after" events.
 
 | Name for `argument()` | Meaning |
 |---|---|
@@ -472,7 +478,7 @@ the highest priority first. The first usable answer wins.
 
 | Method | What it does |
 |---|---|
-| `addProvider(StockAllocationProviderInterface $provider, string $contributor, int $priority = 0): void` | Offers your provider. `$contributor` is your plugin's name as group.element, for example `alfa-inventory.mainstore`. A higher `$priority` is asked earlier. |
+| `addProvider(string $contributor, StockAllocationProviderInterface $provider, int $priority = 0): static` | Offers your provider. `$contributor` comes first and is your plugin's name as group.element, for example `alfa-inventory.mainstore`; then the provider. A higher `$priority` is asked earlier. It answers the event, so further providers chain on. |
 | `getProviders(): array` | The providers offered so far. Alfa reads it; a plugin has no need to. |
 
 **What you are expected to do.** Call `addProvider()` once for each provider you offer.
@@ -523,9 +529,9 @@ it.
 The plugin (group `alfa-inventory`, element `mainstore`). The setting `location_id` is this sample's own:
 
 ```php
-namespace Acme\Plugin\AlfaInventory\Mainstore\Extension;
+namespace Acme\Plugin\Inventory\Mainstore\Extension;
 
-use Acme\Plugin\AlfaInventory\Mainstore\Allocation\MainStoreAllocation;
+use Acme\Plugin\Inventory\Mainstore\Allocation\MainStoreAllocation;
 use Alfa\Component\Alfa\Administrator\Event\Inventory\CollectStockAllocationProvidersEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
@@ -542,8 +548,8 @@ final class Mainstore extends CMSPlugin implements SubscriberInterface
     public function onCollectStockAllocationProviders(CollectStockAllocationProvidersEvent $event): void
     {
         $event->addProvider(
-            new MainStoreAllocation((int) $this->params->get('location_id', 0)),
             'alfa-inventory.mainstore',
+            new MainStoreAllocation((int) $this->params->get('location_id', 0)),
             100,
         );
     }
@@ -553,7 +559,7 @@ final class Mainstore extends CMSPlugin implements SubscriberInterface
 The provider:
 
 ```php
-namespace Acme\Plugin\AlfaInventory\Mainstore\Allocation;
+namespace Acme\Plugin\Inventory\Mainstore\Allocation;
 
 use Alfa\Component\Alfa\Administrator\Provider\StockAllocationProviderInterface;
 use Alfa\Component\Alfa\Administrator\Service\Inventory\InventoryContext;
@@ -581,12 +587,13 @@ final class MainStoreAllocation implements StockAllocationProviderInterface
 
 - Letting go the reservation of a single order line, writing stock off and resolving an order line announce no
   event. A plugin cannot hear them.
-- No screen of Alfa Commerce calls the transfer step, so `onInventoryTransferred` is announced only when other
-  code calls `InventoryService::transfer()`. The same is true of `receive()` and `adjust()`: every screen corrects a
-  stock figure with `adjustTo()`. It is also true of reservations that expire by time
-  (`expireDueReservations()`): core orders carry no expiry. An `onInventoryReleased` from that step has an empty
-  source, and its result holds `expired` and `released_quantity` only.
+- No screen of Alfa Commerce makes a signed change: every screen sets a stock figure, through `InventoryCommands`. An
+  extension that moves stock (a return, an import, goods received) builds an adjustment with `InventoryCommands`, and
+  each line that moved stock announces `onInventoryAdjusted`.
+- Reservations do not expire by time: core orders carry no expiry, and nothing lets a reservation go by its
+  deadline.
 - `ReservationPolicyInterface` (decide when an order sets stock aside) exists in the code, but Alfa always uses its
   own rule, "set aside when the order is placed". A plugin cannot supply another.
 - What staff see when a "before" listener refuses while an order's lines are edited or an order is deleted.
-- Calling `InventoryService` from a plugin to move stock.
+- Calling a command of `InventoryService` from a plugin. The commands are core's own; an extension moves stock through
+  `InventoryCommands` (see [Stock](../services/stock.md#setting-or-correcting-stock-inventorycommands)).

@@ -8,13 +8,14 @@ description: How to write a payment plugin for Alfa Commerce, what it must provi
 
 <CreatePluginButton type="payment" />
 
-<AlfaVersion verified="2.2.1" />
+<AlfaVersion verified="3.0.0" />
 
 **The pages of this guide:**
 
 - **Payment plugins** (this page)
 - [Payment plugin events](./payment-plugin-events.md)
 - [Payments, refunds and webhooks](./payment-plugin-money.md)
+- [Card disputes](./payment-plugin-disputes.md)
 - [A complete payment plugin](./payment-plugin-example.md)
 
 A payment plugin connects Alfa Commerce to one way of paying: a bank transfer, cash on delivery, or a payment
@@ -45,7 +46,14 @@ row. It never asks another plugin instead, whatever the method's settings say la
 **The base class is the whole payment API.** A gateway records, reads and refunds payments through methods of
 `PaymentsPlugin`. It never calls the ledger class `PaymentLedger` and never reads or writes the table
 `#__alfa_order_payments` itself. A need the base class does not cover is a request to the Alfa Commerce project, not a
-query of your own.
+query of your own. Every call of the base class that is part of the contract, and the few core classes a gateway calls
+by name, are listed with what each guarantees on [Calling core from an extension](./calling-core.md).
+
+**The country you send your provider.** When your provider asks for the buyer's delivery or billing country as an ISO
+code, ask `PlaceTree::countryOf($placeId)` (`Alfa\Component\Alfa\Site\Service\Place\PlaceTree`) with the place the
+address holds. It answers the country at the top of the place's chain, with its codes `code2` and `code3` in capitals,
+or `null` for a place that does not exist; empty codes mean the address has no country. A gateway never reads
+`#__alfa_places` itself.
 
 ## When it is used
 
@@ -57,7 +65,7 @@ offline method that ships with Alfa Commerce) does not cover. Use the Standard p
 
 | You provide | Where | Notes |
 |---|---|---|
-| A manifest | `<element>.xml` | `group="alfa-payments"`, a `<namespace>` for `src` |
+| A manifest | `<element>.xml` | `group="alfa-payments"`, a `<namespace>` for `src`, `<alfacore min="3.0" max="3.0"/>` (see [The Alfa Commerce lines your extension is built for](./overview.md#the-alfa-commerce-lines-your-extension-is-built-for)) |
 | A service provider | `services/provider.php` | Builds your class from `PluginHelper::getPlugin('alfa-payments', '<element>')` |
 | The plugin class | `src/Extension/<Name>.php` | Extends `PaymentsPlugin` |
 | Layouts | `tmpl/*.php` | What your plugin draws |
@@ -74,9 +82,18 @@ public function onOrderProcessView($event): void;
 public function onOrderCompleteView($event): void;
 ```
 
+In the cart Alfa draws the method itself: its radio, its image, its title and its description, and your plugin draws
+only what it adds under them, through `paymentMethods()`. On the item page your part in `paymentMethods()` is the
+method's whole row in the payment methods block: when your plugin draws none, Alfa draws the method's image, title and
+description there itself. `orderProcess()` is the place on the order process page, and `orderComplete()` on the order
+completed page and on the order's page in the customer's account. Each place is a builder:
+`$event->paymentMethods()->setLayout('default_cart_view')->setData([...])`. The events have no layout of their own.
+With nothing to add, a hook draws nothing; see [Payment plugin events](./payment-plugin-events.md) for each hook's
+places.
+
 Every other event is optional. You take part in an event by writing a public method with the event's name. Nothing
-is listed in `getSubscribedEvents()`: all payment events are addressed to one plugin (targeted), and the base class
-reports your methods to Alfa.
+is listed in `getSubscribedEvents()`: all payment events are addressed to one plugin (targeted), and Alfa calls the
+public method of your class that has the event's name.
 
 The base class's `getSubscribedEvents()` returns an empty list. If your plugin needs a Joomla
 event of its own, override it and merge with `parent::getSubscribedEvents()`.
@@ -101,7 +118,7 @@ sequenceDiagram
     participant P as Your plugin
     participant Provider as The provider
     Shopper->>Alfa: Opens the cart
-    Alfa->>P: onCartViewAssets, then onCartView
+    Alfa->>P: onCartView, then onCartViewAssets
     Shopper->>Alfa: Places the order
     Alfa->>P: onOrderBeforePlace (you may refuse)
     Alfa->>Alfa: Saves the order
@@ -124,13 +141,65 @@ What the picture means:
   shopper's return only decides which page the shopper sees.
 - **An offline method stops after step 7.** It sets nothing in `onOrderProcessView`, the shopper goes to the
   completed page, and staff settle the payment later with a button.
+- **Step 7 can come again for the same order.** While an order still owes money, its confirmation page, its page in
+  the customer's account, the customer's order e-mail and the payment link staff send from the order screen show Pay
+  now, which leads the buyer back to the process page of the same order; nothing is placed again. See [Paying an order
+  again](#paying-an-order-again).
 - **Settling is its own save.** When your plugin settles a payment, Alfa writes the payment row and makes that save
   final. Only then, and after Alfa's locks are released, does the order move to the status the method's settings name
   (see [The order's status](./payment-plugin-money.md#the-orders-status)).
+- **Your handler's request sends no e-mail.** When the settle happens in your `onPaymentWebhook`, your
+  `onPaymentResponse`, or your `onOrderProcessView` or `onOrderCompleteView`, the status e-mail that the order's move
+  owes is left to the background runner, due at once: the provider's call and the shopper's page never wait for the
+  mail server, and the runner sends it right after (see
+  [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server)). A settle made from a staff
+  button (`onExecuteAction`) sends it in that request.
 
 The other events are not part of this timeline: `onItemView` (the item page), `onGetActions` and `onExecuteAction`
-(staff), `onAdminOrderDelete`, `onPaymentCheckup` (the method's settings page), `onClearData` (Tools), and the two
-stored credential events.
+(staff), `onAdminOrderDelete`, `onPaymentCheckup` (the method's settings page), `onClearData` (Tools), the stored
+credential events, and `onAlfaDisputeRefresh` and `onAlfaDisputeAccept` (staff's buttons on a dispute's card).
+
+### Paying an order again
+
+Pay now runs your `onOrderProcessView` again for an order that already exists and still owes money. The order may hold
+an earlier attempt of yours: one the buyer abandoned, one your provider declined, or one that expired. The contract
+for this visit:
+
+| Your process view | What it must do |
+|---|---|
+| Finds nothing owed (`amountToCollect()` is 0) | Set nothing: the buyer goes to the completed page. |
+| Finds a payment of yours authorised, or one your provider is still processing | Open nothing new: show the order's state, as on a first visit. |
+| Finds your own pending attempt | Close it with `supersedeAttemptVerdict()` (or claim the reference-less row your placement wrote), then open a new one. |
+| Opens the attempt | Write the pending row first (`$this->payment($order)->pending()->transactionId($minted)->saveWithVerdict()`), for `amountToCollect()`, then create the provider's payment page for exactly that row, then redirect. |
+
+**A new attempt is the contract.** A process view that only sends the buyer back to a provider page created at
+placement (in `onOrderAfterPlace`) does not meet it: once that page has expired, or its attempt was closed failed or
+cancelled, the buyer has nothing to pay on. Create the provider's page in `onOrderProcessView`, for each visit, and
+let `onOrderAfterPlace` write the pending row only.
+
+**Declare it with `supportsPayAgain()`.** Core cannot look inside your process view, so it asks your plugin: override
+`public function supportsPayAgain(): bool` and return `true` only when your `onOrderProcessView` meets the contract
+above. The base class answers `false`, and a gateway that answers `false`, or fails while answering, gets no Pay now
+on its orders' confirmation page, their page in the customer's account and the e-mail, and no Send payment link on the
+order screen. An offline method, which takes no payment on the process page, keeps the default; so does core's
+Standard method.
+
+```php
+public function supportsPayAgain(): bool
+{
+    return true;
+}
+```
+
+Core offers Pay now, and lets staff send the payment link, only while the shop sells online (not **Catalogue only**),
+the order is there and not in the trash, still
+owes money (`amountToCollect()`), is neither in the cancelled nor in the completed family of statuses, holds no
+payment authorised at a provider, no refund that is not settled and no dispute the bank has not decided, its payment
+method is published, and its gateway is available and answers `supportsPayAgain()` with `true`. This is checked again
+on every use of the link and just before your process view is asked.
+
+Before you close an earlier attempt, make sure your provider can no longer take money on it: expire or cancel its page
+there, or ask the provider first and settle the attempt when it was paid.
 
 ### The life of a refund through a provider
 
@@ -190,11 +259,15 @@ row's `params` column. The fields come from your plugin's `params/params.xml`, i
 </form>
 ```
 
+**A number with decimals**, an amount, a rate or a percentage, is a field of `type="decimal"`, Alfa's own, which the
+group's `addfieldprefix` above finds. Joomla's `number` field takes whole steps of 1 when its step is `any` (see
+[Shipping plugins](./shipment-plugins.md#method-settings)).
+
 **How you read them.** The settings reach you in three shapes. In all three they are already a plain array.
 
 | Where you are | What you hold | How you read a setting |
 |---|---|---|
-| `onCartView`, `onCartViewAssets` | A `Method` object | `$event->getMethod()->param('api_key', '')`, or `->params()` for the array |
+| `onCartView`, `onCartViewAssets` | A `Method` object: `$event->getMethod()` in `onCartView`, one for each of your methods in `$event->getMethods()` in `onCartViewAssets` | `$method->param('api_key', '')`, or `$method->params()` for the array |
 | `onItemView`, `onOrderProcessView`, `onOrderCompleteView`, and anywhere through `getPaymentMethod()` | The method record | `$method->params['api_key'] ?? ''` |
 | `onExecuteAction` | The payment row, whose `params` is the method record | `$payment->params->params['api_key'] ?? ''` |
 
@@ -277,9 +350,11 @@ public function onGetActions($event): void
 | `readOnly()` | The action writes nothing whatever the request carries (details, logs). Only such an action may be opened by a plain link. |
 | `startsRefund()` | The action starts a new refund. Alfa hides it, and refuses it and its form's `_do` step, while the refund block holds. |
 | `data(array $fields)` | Fields posted with the action, such as the figure the confirmation showed |
-| `modal(string $layout, string $title = '', string $size = 'md')` | Deprecated, with `hasResponseLayout()`: do not use them, they will be removed. Records a layout, a title and a size on the action. Nothing reads them: every button opens the action page, its title is the button's label, and the layout drawn is the one your `onExecuteAction` sets with `setLayout()`. |
 | `disabled()` | Takes the action off the list: no button is drawn and the action cannot be run |
-| `meta(string $key, mixed $value)`, `buttonLayout(string $layout)` | Attach your own data, use your own button layout (a layout of your `tmpl` folder; the default is `action_button`) |
+| `meta(string $key, mixed $value)`, `buttonLayout(string $layout)` | Attach your own data, use your own button layout (a layout of your `tmpl` folder; the default is `action_button`, Alfa's shared button, which an administrator template overrides at `html/layouts/com_alfa/actions/button.php`) |
+
+An action carries no window layout, title or size of its own: its window shows the layout `onExecuteAction` sets with
+`setLayout()`, under the action's label.
 
 What Alfa does for you before `onExecuteAction` runs:
 
@@ -317,6 +392,27 @@ Log::add('Order #' . $order->id() . ': the provider refused the charge.', Log::W
 Always pass `$this->logCategory()`. A category typed by hand, or shared with another plugin, sends your lines to the
 wrong file or to none. `settleAttempt()` writes its CRITICAL "the money moved and the books did not" line here.
 
+An exception's text goes into a line, a staff message or a log row only through `ErrorText::of()`
+(`Alfa\Component\Alfa\Administrator\Helper\ErrorText`), never as `$e->getMessage()`:
+
+```php
+} catch (\Throwable $e) {
+    Log::add('Order #' . $orderId . ': the refund could not be sent: ' . ErrorText::of($e), Log::ERROR, $this->logCategory());
+}
+```
+
+A database driver's text names the site's database user, host and schema, and a transport's text can carry a
+credential. `ErrorText::of(Throwable|string $failure): string` applies one rule, the one Alfa's own ledgers and base
+classes use: the site's database user, host and schema (each where it stands as a word of its own) become `<user>`,
+`<host>` and `<schema>`; the database password, the site's secret and the mail password become `<secret>` wherever
+they occur; the site's folder is taken out of a path (a file of the site reads from the site's root, the root itself
+reads `.`); any `'name'@'host'` account becomes `'<user>'@'<host>'`; the user and password of an address
+(`https://user:password@host`) become `<user>:<secret>`; a Bearer or Basic credential, and a value of four characters
+or more given to `password`, `passwd`, `pwd`, `secret`, `client_secret`, `api_key`, `apikey`, `access_token`,
+`refresh_token` or `token` (as `name=value` or `name: value`), become `<secret>`; line breaks and other control
+characters become spaces; the text is cut at 1,000 characters (`ErrorText::LIMIT`) and ends with `...` when cut.
+Everything else is kept as it is. It never throws.
+
 **The log table**, for the merchant, shown by your own "Logs" action. Describe its columns in `params/logs.xml`,
 inside `<fields name="paymentslogs">` and one `<fieldset>` within it, as the Standard plugin does (Alfa reads the
 fields of the first fieldset). Give each field a `mysql_type`; without one the column is `VARCHAR(255)`. Alfa creates
@@ -351,7 +447,28 @@ PLG_ALFA_PAYMENTS_MYGATEWAY_LOG_REFUND_STARTED="User <a href=\"{accountlink}\">{
 plugin (`plg_alfa-payments_mygateway`), so the User Actions Log screen reads the sentence from your language file.
 The facts are plain values by name. `userid`, `username` and `accountlink` are always those of the user who acted
 (user 0 when nobody did, as for a provider's notification), whatever your facts say. It answers `true` when the row
-is written and `false` otherwise; a failure is logged, never thrown. Rows are never deleted.
+is written and `false` otherwise; a failure is logged, never thrown. A row written this way is never deleted.
+
+**An act that may still fail after its row is written** (a staff close that the books may refuse) writes its row
+first with `recordActionLogPending()`, then takes it back with `withdrawActionLog()` when the act did not stand. A
+staff close never stands without its trail, and a trail never stays for a close that was not made:
+
+```php
+$rowId = $this->recordActionLogPending('PLG_ALFA_PAYMENTS_MYGATEWAY_LOG_CAPTURE_CLOSED', ['title' => '#' . $orderId], $orderId);
+$verdict = $this->settleAttemptVerdict($write, $orderId, $providerId);
+
+if ($verdict->kind !== self::VERDICT_WRITTEN && $rowId !== null && !$this->withdrawActionLog($rowId)) {
+    // tell staff: the close was not made, and its audit line could not be withdrawn: entry #$rowId stands
+}
+```
+
+| Call | What it does |
+|---|---|
+| `recordActionLogPending(string $languageKey, array $facts = [], int $itemId = 0): ?int` | Writes the row as `recordActionLog()` writes it, and answers its id; `null` when it is not written (the reason logged, never thrown) |
+| `withdrawActionLog(int $rowId): bool` | Deletes that row: `true` when it is gone. Only a row your plugin wrote with `recordActionLogPending()` in the same request; any other row (another plugin's, one written by `recordActionLog()`, one of an earlier request, one already withdrawn) answers `false` and nothing is deleted. `false` also when the delete failed (logged): the row then stands, and you tell staff so. |
+
+A pending row not withdrawn by the end of the request stays, as every other row. Nothing else in Alfa Commerce
+deletes a row of the User Actions Log.
 
 ## Language
 
@@ -364,6 +481,8 @@ Your plugin carries its own texts and loads them.
 - The base class sets `$autoloadLanguage = true`, so your texts are loaded whenever your plugin is started, on the
   storefront and in the administrator. Alfa also loads your file for the method's settings form.
 - Bodies you answer to a provider (`setResponseBody()`) are plain machine text, never translated.
+- The `COM_ALFA_` keys are core's: core keeps none for a plugin's screens, and one a plugin borrows can change or go
+  with any update of Alfa Commerce. Every string your plugin shows is in its own files, under its own keys.
 
 ## What can go wrong
 
@@ -379,22 +498,24 @@ Your plugin carries its own texts and loads them.
 | A setting is always empty in `onCartView` | You read `$method->params[...]`. There the method is an object: use `->param('key')`. |
 | A setting you added is never saved | Its field is outside `<fields name="paymentsparams">` |
 | `$order->id` is empty | The order is an `Order` object: use `$order->id()` |
-| `getOrder()` is `null` in `onPaymentResponse` or `onPaymentWebhook` | It always is. Find the order from your provider's data. |
+| `onPaymentResponse` or `onPaymentWebhook` stops with "Call to undefined method" on `getOrder()` | These two events carry no order and have no `getOrder()`. Find the order from your provider's data. |
 | A refund verb answers `OUTCOME_FAILED` and nothing is written | It was called inside a database transaction |
 | A refund button disappeared from a completed payment | The refund block holds: a provider reported a refund the books do not hold. Staff resolve that report first. |
 | `save()`, `settleAttempt()` or `deletePayment()` refuses a row | The row was written by another plugin. A plugin changes only its own rows. |
+| `deletePayment()` refuses your own row | The payment was completed, or it is authorized. It stays on its order: refund or void it. |
 | Your cart panel works once and then stops | Its script was declared in the `onCartView` layout. Declare it in `onCartViewAssets`. |
 | A staff action is refused as "already submitted" | The same one-time key was posted twice. The first submit ran. |
 
 ## Not documented yet
 
-- **Charging a saved card or mandate.** `onPaymentStoreReference`, `onPaymentChargeReference`,
-  `supportsRecurring()`, `renewalsAllowed()` and the related `StoredCredentialIntentEvent` exist, but the
-  core repository contains no code that sends these events, so when they fire and what the shopper sees cannot be
-  documented from it.
+- **Charging a saved card or mandate: what the shopper sees.** The gateway's side (`onPaymentStoreReference`,
+  `onPaymentChargeReference`, `onPaymentChargeQuery`, `supportsRecurring()`, `renewalsAllowed()` and
+  `StoredCredentialIntentEvent`) is on [Payment plugin events](./payment-plugin-events.md#onpaymentstorereference-and-onpaymentchargereference).
+  Alfa Commerce sends none of these events itself; when they fire, and what the shopper sees, is the extension's
+  that sends them (a subscriptions extension).
 - **The action page.** How a layout set in `onExecuteAction` is shown, and the script helper a form uses to submit
-  its `_do` step. The title and size given to `modal()` and `setModalTitle()` are read by nothing; both are deprecated and will
-  be removed.
+  its `_do` step. Every button opens the action page, its title is the button's label, and the layout drawn is the one
+  `onExecuteAction` sets with `setLayout()`.
 - **Locks for a capture.** `OrderMoneyLock` and when a gateway that captures an authorization should hold it.
 - **Deposits and instalments**: several payment rows for one order, written by one plugin.
 - **The texts shoppers and staff see** when a plugin is unavailable or an order is refused. This page describes
