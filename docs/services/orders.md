@@ -364,7 +364,7 @@ also load one with `$this->getOrder($orderId)`.
 | `customerId()` | `int` | The account that placed it. 0 for a guest and for an account deleted since. |
 | `isGuest()` | `bool` | Placed without an account, as recorded when it was placed |
 | `getName()` | `string` | The name of the person who placed the order. The buyer, not the recipient of the parcel. |
-| `getEmail()` | `string` | The buyer's e-mail address |
+| `getEmail()` | `string` | The buyer's e-mail address, a guest's and a signed-in customer's alike. Read it here, not from `delivery()`: an address carries an e-mail only for a guest. |
 | `languageId()` | `int` | The language to address the buyer in. 0 when the order names none. |
 | `delivery()` | `AddressView` | The delivery address the order was placed with. Who the parcel is for. |
 | `invoice()` | `AddressView` | The invoice address, or the delivery address when they are the same |

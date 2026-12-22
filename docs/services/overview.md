@@ -109,7 +109,7 @@ section when you need to understand what a service guarantees, so that your plug
 | React to a status change | The event `onOrderStatusChange` | [Order and cart events](../events/order-and-cart-events.md#onorderstatuschange) |
 | Refuse an order before it is placed | The event `onOrderPlaceValidate` | [Order and cart events](../events/order-and-cart-events.md#onorderplacevalidate) |
 | Add a charge to the cart | The event `onCartTotals` and its builder | [Order and cart events](../events/order-and-cart-events.md#oncarttotals) |
-| Read the cart in a module | `CartService::ambient()->summary(CartResolution::Current)` | [Cart and checkout](./cart-and-checkout.md#reading-the-cart-in-a-module) |
+| Read the cart in a module | `CartService::ambient()->counts()` for how much it holds; `openCheckout()` and its `settleMoney()` for the lines and the totals | [Cart and checkout](./cart-and-checkout.md#reading-the-cart-in-a-module) |
 | Move an order to another status | From a payment plugin: `orderTransition()`. From a feature plugin: `Transition`, which no shipped plugin calls. For a shipping plugin the code does not settle it. | [Orders](./orders.md#transition) |
 | Create an order without a cart | `OrderCreator::create()`. The code expects a plugin as a caller, and no shipped extension calls it. Read the limits first. | [Orders](./orders.md#who-may-call-it) |
 | Read an order's lines, addresses, payments and parcels | The `Order` reader an event hands you | [Orders](./orders.md#the-order-reader) |
