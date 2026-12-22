@@ -121,7 +121,7 @@ order's lock, and again just before the provider is asked:
 | still owes money | "This order has nothing left to pay." |
 | is neither in the cancelled nor in the completed family of statuses | "This order can no longer be paid." |
 | holds no payment authorised at a provider | "A payment of this order is still being processed. Please check again later." |
-| has no refund that is not settled and no dispute the bank has not decided | "This order cannot be paid while a refund of it is in progress." (said for an undecided dispute too) |
+| has no refund that is not settled and no dispute the bank has not decided | "This order cannot be paid while a refund of it is in progress or a card dispute of it is not decided." |
 | has a published payment method whose gateway is available and declares that it opens a new payment for an existing order (`supportsPayAgain()`; core's Standard method does not) | "This order cannot be paid online. Please contact the shop." |
 
 In code, whether a refund is not settled or a dispute not decided is one question:
