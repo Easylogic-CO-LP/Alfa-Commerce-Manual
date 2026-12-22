@@ -70,7 +70,7 @@ Extend the base class of your plugin type and call its methods. Nothing else.
 | Record a new payment attempt | `payment($order)->pending()->save()` | [Recording and settling a payment](../plugins/payment-plugin-money.md#recording-and-settling-a-payment) |
 | Change a payment row | `paymentUpdate($paymentId)` and the builder | [Recording and settling a payment](../plugins/payment-plugin-money.md#recording-and-settling-a-payment) |
 | Mark a payment paid when the provider confirms, once | `paymentUpdate($id)->expectStatus(...)->completed()` written with `settleAttempt()` | [The verbs](../plugins/payment-plugin-money.md#the-verbs), [Callbacks arrive twice](../plugins/payment-plugin-money.md#callbacks-arrive-twice) |
-| Close an attempt nobody will pay | `supersedeAttempt($paymentId, $reason)` | [The verbs](../plugins/payment-plugin-money.md#the-verbs) |
+| Close an attempt nobody will pay | `supersedeAttemptVerdict($paymentId, $reason, $expectedReference)` | [The verbs](../plugins/payment-plugin-money.md#the-verbs) |
 | Find my own rows on an order | `gatewayPayments()`, `latestPendingPayment()`, `gatewayPaymentByReference()` | [Reading](../plugins/payment-plugin-money.md#reading) |
 | Know whether the order is settled | `orderBalance($orderId)` | [Reading](../plugins/payment-plugin-money.md#reading) |
 | Know what may still be refunded | `refundableNow()`, `refundableRemainder()`, `refundFormMaximum()` | [Before the refund](../plugins/payment-plugin-money.md#before-the-refund-what-may-be-refunded) |
@@ -126,6 +126,12 @@ order's lock, and again just before the provider is asked:
 
 In code, whether a refund is not settled or a dispute not decided is one question:
 `PaymentLedger::returnOpen(int $orderId): bool`.
+
+The buyer who has just placed the order, or whom a payment provider sends back to the shop, reaches the payment step
+without this link. Of the conditions above, one holds for them too: while the order owes money and a refund of it is
+not settled or a dispute not decided, no new payment is opened, and they read the same sentence on the order's page.
+The others are the link's alone. A first visit pays by any method, and a payment that failed may have moved the order
+to a cancelled status: its buyer tries again from the same page.
 
 The link leads to the order's gateway of record, whose process view opens a new attempt for what is owed (the contract
 is on [Payment plugins](../plugins/payment-plugins.md#paying-an-order-again)).
@@ -436,6 +442,10 @@ screen names; a part with nothing chosen serves every one. So nothing deleted el
 | A row you wrote with your own SQL is not counted, or breaks a total | The ledger was bypassed. Do not write these tables. |
 | "Shipment #31 was not deleted: it left the shop, so it stays on the order ..." | The parcel was shipped, delivered or returned, now or before its status was changed. One recorded by mistake is set to **Cancelled**. |
 | "Shipment #31 was not deleted: it has no status ...", or "... Alfa Commerce does not know its status ..." | It cannot be told whether the parcel left. When it did not, set it to **Cancelled**, then delete it. |
+| "Shipment #31 was not changed. The plugin ... refused: ..." | Its shipping plugin keeps the parcel while it is booked with the carrier. The message gives its reason: cancel the booking first, with the plugin's own button on the parcel. See [A parcel's carrier is asked first](./orders.md#a-parcels-carrier-is-asked-first). |
+| "Shipment #31 was not deleted. Alfa Commerce asks the shipping plugin ... before deleting one of its shipments, and that plugin ..." | The plugin recorded on the parcel is disabled or not installed. Enable or reinstall it, then delete the parcel, or set the parcel to **Cancelled**. |
+| "Shipment #31 is cancelled in the order only. ...", or "Shipment #31 is moved to another shipping method in the order only. ..." | The change is made, and the parcel's plugin, disabled or not installed, could not be asked. When the parcel is booked, cancel it with that carrier yourself. |
+| "Shipment #31 was not changed: its carrier is being asked about it in another window. ..." | Another tab, or another member of staff, is booking, cancelling or moving the same parcel right now. Try again in a moment. |
 | "Payment #88 was not deleted: ..." | The message says why the payment, refund, chargeback or reversal stays on the order, and what to do. See [A payment or a parcel of the order](./orders.md#a-payment-or-a-parcel-of-the-order). |
 | "Payment #88 was not deleted: the payment provider holds its money ..." | The payment is **Authorized**. Release the money with the payment's own actions, the button its plugin shows. Then it can be deleted. |
 | "Payment #88 was not deleted: its status is Authorized ..." | The payment was recorded by hand. When its money will not come in, set it to **Cancelled**, then delete it. |

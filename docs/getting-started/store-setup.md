@@ -17,12 +17,12 @@ Open **Components**, **Alfa Commerce**. The Dashboard shows the setup checklist,
 one thing a shop needs, checked against the shop as it is, and each row opens the screen where it is done, or starts a
 guided tour of it.
 
-The checklist has 22 rows in three groups, and says how many are done ("15 of 22 steps completed."):
+The checklist has 23 rows in three groups, and says how many are done ("15 of 23 steps completed."):
 
 | Group | Rows, as the checklist names them |
 |---|---|
 | **Required** | Store name and contact email; Default currency; At least one active tax; Storefront menu items; At least one published category; At least one published item |
-| **Recommended** | Checkout form fields; Required form fields can be filled in; An active payment method; An active shipping method; Customer pages; Storefront pages linked across languages; Document numbering series; Each SKU names one product or variant; The shop's search index is built; Joomla mail configured; Media folder writable |
+| **Recommended** | The site language is a published content language; Checkout form fields; Required form fields can be filled in; An active payment method; An active shipping method; Customer pages; Storefront pages linked across languages; Document numbering series; Each SKU names one product or variant; The shop's search index is built; Joomla mail configured; Media folder writable |
 | **Optional** | Customer cancel: the statuses that allow it; Customer cancel: the status a cancelled order moves to; Item fields defined; Search-engine-friendly URLs; HTTPS enforced |
 
 **Item fields defined** moves to the required rows while the shop has item fields and none of them is published.
@@ -32,6 +32,10 @@ those.
 
 Some rows in more detail:
 
+- **The site language is a published content language.** The shop keeps its texts and addresses under its default
+  content language: the site language, when that is a published content language, else another one. The row names both
+  and is done once they are the same. Settle it before the shop's texts are written: a content language published for
+  the site language becomes the shop's default, and the texts written before it are not moved to it.
 - **Required form fields can be filled in.** It fails while a form field that is required in a form is served by
   no enabled plugin of Public access, and names each such field.
 - **Each SKU names one product or variant.** It counts, in one reading, the SKUs that more than one product or
@@ -60,9 +64,11 @@ Dashboard's title and the notification read what it kept (see
 - The card says when it was checked: "Checked 9 minutes ago (30/11, 12:30)", "Checking the steps now." while its job
   runs, "Waiting; starts at 30/11, 12:35" while its job waits for a start ahead, or that changes were made after the
   check.
-- **Check again** asks for a check due at once (a check waiting for its start is so started at once), which the open
-  Dashboard's own turns of the background work run, and the card updates itself: while the check runs, the card asks
-  for itself again every 2.5 seconds; a check that waits for its start is followed from that start.
+- **Check again** asks for a check due at once (a check waiting for its start is so started at once), and the open card
+  runs it. While the steps are checked Alfa's loader stands over them, and a step changes only when its answer does, so
+  a choice you are making in a row stays. A check that waits for its start is followed from that start, the loader
+  beside the line that says when.
+- The card stays open or folded as you left it, until you press **Hide checklist**.
 - A save that can change a row asks for a check at once; a product's save asks for one 5 minutes later, so that a
   burst of saves is checked once. The checklist is also checked every 6 hours by itself.
 - **Ignore** and **Show again** act at once: they change nothing that is kept.

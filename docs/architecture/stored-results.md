@@ -102,7 +102,9 @@ While the run is on, each place follows it in its own way:
 - The orders list's note says where the check stands, with no progress card.
 - The Dashboard follows the runs of its checks for every viewer: it asks every 3 seconds whether one has ended, for at
   most 30 minutes, and draws each tile, and the line under its title, again in place as its check ends.
-- The setup card asks for itself every 2.5 seconds while its run is on, at most 120 times.
+- The setup card works its run itself, with the runner's turn that an open administrator page asks for, and then asks
+  for itself: at once, then every 2.5 seconds while the run is on, at most 120 times. An answer that says the same
+  leaves the card on the page as it is.
 
 A job that waits for a start ahead of now (a burst of changes gathered into one run) is never said to run. Its tile,
 its page, the Background card of the Dashboard and the Price check card of Tools say when it starts ("Waiting; starts

@@ -45,7 +45,7 @@ What else the contract covers:
   the builder out: `payment()`, `paymentUpdate()`, `shipment()` or `shipmentUpdate()`.
 - A value your plugin makes itself is inside the contract only when this page lists it: `Order::of()`,
   `Shipment::of()`, `Money` and `Currency`, `PluginPayload::of()`, and `PluginId::of()` and `PluginId::from()`. An
-  `OrderDiscount` comes from `Order::discounts()` only.
+  `OrderDiscount` comes from `Order::discounts()` only, and an `OrderContribution` from `Order::contributions()` only.
 
 ## Core classes an extension calls by name
 
@@ -67,11 +67,12 @@ Most are static calls. The classes are in these namespaces:
 | `InventoryAvailabilityService` | `Alfa\Component\Alfa\Administrator\Service\Inventory` |
 | `BackgroundWork`, `TaskRequest`, `JobRequest`, `Enqueued`, `WorkStatus`, `WorkState`, `TaskDeclaration`, `JobDeclaration`, `TaskPart`, `WorkFailure` | `Alfa\Component\Alfa\Administrator\Background` |
 | `DeclareWorkEvent`, `RunTaskEvent`, `RunJobEvent`, `WorkSettledEvent` | `Alfa\Component\Alfa\Administrator\Event\Background` |
-| `AlfaPluginHelper`, `PluginId`, `PluginLogTable` | `Alfa\Component\Alfa\Administrator\Plugin` |
+| `AlfaPluginHelper`, `LoadedPlugin`, `PluginId`, `PluginLogTable`, `PluginUnavailable` | `Alfa\Component\Alfa\Administrator\Plugin` |
+| `StoredCredentialIntentEvent`, `StoreReferenceEvent`, `ChargeReferenceEvent`, `ChargeQueryEvent` | `Alfa\Component\Alfa\Administrator\Event\Payments` |
 | `ItemsModel` | `Alfa\Component\Alfa\Site\Model` |
 | `CartService` | `Alfa\Component\Alfa\Site\Service\Cart` |
 | `PluginPayload` | `Alfa\Component\Alfa\Site\Service\Data` |
-| `Order`, `OrderDiscount`, `Shipment` | `Alfa\Component\Alfa\Site\Service\Order` |
+| `Order`, `OrderContribution`, `OrderDiscount`, `Shipment` | `Alfa\Component\Alfa\Site\Service\Order` |
 | `PlaceTree` | `Alfa\Component\Alfa\Site\Service\Place` |
 | `Currency`, `Money` | `Alfa\Component\Alfa\Site\Service\Pricing` |
 
@@ -122,6 +123,29 @@ Most are static calls. The classes are in these namespaces:
 | `InstalmentTiers::take(): int` | **SESSION ONLY.** Reads the remembered choice and clears it; 1 when there is none. |
 | `PaymentToken::for(int $orderId, string $secureKey): string` | **READ ONLY.** The order's payment token, for a return address that names the order; `orderFromReturnLink()` checks it on the way back. |
 
+### Asking the other plugins
+
+A plugin that needs another plugin's answer asks it through one helper, never by loading it itself:
+
+| Call | What it guarantees |
+|---|---|
+| `AlfaPluginHelper::get(): self` | **READ ONLY.** The shared plugin helper. The calls below are made on it. |
+| `dispatch(EventInterface $event): EventInterface` | **ANSWERS.** Sends the event to every enabled plugin that listens and answers it as they left it. An exception a listener throws reaches you. |
+| `bootSingle(PluginId $id): LoadedPlugin` | **ANSWERS.** Loads one plugin, for the three calls below. One that cannot be used is a `PluginUnavailable`, whose `reason` says why: `DISABLED`, `NOT_LOADED` (its **Access** is a view level the current user does not hold), `MISSING`, `UNLOADABLE`, `WRONG_FAMILY` or `NO_APPLICATION`. |
+| `declares(LoadedPlugin $plugin, string $eventName): bool` | **READ ONLY.** Whether the plugin handles the event. |
+| `dispatchTo(LoadedPlugin $plugin, EventInterface $event): EventInterface` | **ANSWERS.** Sends the event to that plugin alone and answers it as its handler left it. An exception the handler throws reaches you. Ask `declares()` first: a plugin with no handler for the event is a `PluginUnavailable` (`NO_HANDLER`). |
+| `invoke(LoadedPlugin $plugin, string $operation, mixed ...$arguments): mixed` | **ANSWERS.** Calls one of the operations the plugin's base class offers to others and answers what it answers: `renewalsAllowed`, `supportsPayAgain`, `supportsOperatorPlacement` and `unbookedProviderRefunds` of a payment plugin, `prepareDom` of a form field plugin. An exception it throws reaches you; any other operation is a `PluginUnavailable` (`NO_HANDLER`). |
+
+The events of a card or mandate that is charged again:
+
+| Event | What it guarantees |
+|---|---|
+| `StoredCredentialIntentEvent` | **CONTRACT.** A gateway sends it with `dispatch()`, to every enabled plugin that listens. `setRequired()` and `isRequired()` are its answer. |
+| `StoreReferenceEvent`, `ChargeReferenceEvent`, `ChargeQueryEvent` | **CONTRACT.** The extension that charges again sends each with `dispatchTo()`, to the one gateway that stored the credential. Their setters are the answer. |
+
+When each is sent, and what it carries, is on
+[Payment plugin events](./payment-plugin-events.md#onpaymentstorereference-and-onpaymentchargereference).
+
 ### Installing an extension and keeping its files
 
 | Call | What it guarantees |
@@ -171,10 +195,11 @@ $folder = Storage::root() . '/mod_alfa_example';            // a module: mod_<na
 | `PlaceTree::name(int $placeId): ?string`, `PlaceTree::names(array $placeIds): array` | **READ ONLY.** A place's name, or several places' names read together (id to name, for the ids that exist), in the language of the request, else the shop's default content language; `null` from `name()` for 0 or an unknown id. A place's name is not a column of `#__alfa_places`: it is per language in `#__alfa_places_<language>` (`id_place`, `name`). Kept for the process, per language. |
 | `PlaceTree::label(int $placeId): string` | **READ ONLY.** A place's name followed by the names of the places above it, five names at most with its own, joined by a comma, in the language of the request; a place of any state is labelled, so a stored address keeps its label. `''` for a place that does not exist. |
 | `MultilingualHelper::resolveLangMap($map, string $lang = ''): string` | **READ ONLY.** One text from a `{language: text}` map, in the language given (an empty language is this request's), else the default language, else the first entry that is not empty. |
+| `MultilingualHelper::aliasOf(string $text, string $langCode): string` | **READ ONLY.** The alias a save makes of a text in one language's row (`el_gr` or `el-GR`), `''` when nothing of the text can stand in one. Nothing is written, and the alias may be taken. See [Aliases](../architecture/multilingual.md#aliases). |
 | `PluginPayload::of(?string $json, string $source = ''): self` | **READ ONLY.** A plugin payload read from a stored column: empty for `NULL`, `''` or `'null'`; a column that holds anything else throws. |
 | `PluginId::of(string $id): self`, `PluginId::from(string $group, string $element): self` | **READ ONLY.** A plugin's identity, from its string form `group.element` (for example `alfa-payments.standard`) or from its group and element; `of()` throws an `InvalidArgumentException` for a string that is not `group.element`, and both throw one for a part that is not lower-case letters, digits, `_` or `-`. `OutboundConsumers::ofPlugin()` takes it. A plugin's own background work takes the plugin itself, `BackgroundWork::of($this)`, not its identity. |
 | `Currency::published(): array` | **READ ONLY.** Every published currency, in the order the shop gave them (the currencies list's Ordering, then the id); never an unpublished, archived or trashed one. Read on each call. |
-| `Order::discounts(): array`, `Shipment::taxRate(): string` | **READ ONLY.** The order's frozen discounts as `OrderDiscount` readers (`amount()`, `amountExcl()`, `tax()`, `kind()`, `name()`, `code()`, `freeShipping()`), in the order they applied; a parcel's frozen tax rate as exact decimal text. See [Orders](../services/orders.md). |
+| `Order::discounts(): array`, `Order::contributions(): array`, `Shipment::taxRate(): string` | **READ ONLY.** The order's frozen discounts as `OrderDiscount` readers (`amount()`, `amountExcl()`, `tax()`, `kind()`, `name()`, `code()`, `freeShipping()`), in the order they applied; the charges it carries beside its goods and shipping as `OrderContribution` readers (`amount()`, `amountExcl()`, `tax()`, `taxRate()`, `name()`, `code()`, `source()`), in the order the totals show them; a parcel's frozen tax rate as exact decimal text. See [Orders](../services/orders.md#the-order-reader). |
 
 ### Products, their stock and their prices
 
@@ -240,8 +265,8 @@ carrier never calls `ShipmentLedger`. The pages of each family show the calls at
 | `payment($order)`, `paymentUpdate($paymentId)`; on `ShipmentsPlugin`, `shipment($order)` and `shipmentUpdate($shipmentId)` | **ANSWERS.** The builder, naming your plugin as the writer: its write acts only on your own methods and rows and refuses any other. It is finished with `save()` (the row's id, or `false`), with `saveVerdict()` (`WRITE_OK`, `WRITE_RACED` or `WRITE_FAILED`; it needs `expectStatus()`, and the parcel builder's takes the expected status), or on a payment builder with `saveWithVerdict()` (a `PaymentWriteVerdict`). `paymentUpdate()` throws when the payment is not found, and `shipmentUpdate()` when the shipment is not found. |
 | `settleAttempt($write, ...)` on both base classes | **ANSWERS.** `WRITE_OK`, `WRITE_RACED` or `WRITE_FAILED`. Your plugin data staged on the builder is written by the same compare-and-set as the status, or not at all. It takes the builder, never an array of columns. |
 | `settleAttemptVerdict(PaymentLedger $write, int $orderId, string $reference = '')` | **ANSWERS.** A `PaymentWriteVerdict` for the settle: written, raced, refused, lock not taken, or write failed. |
-| `supersedeAttempt(int $paymentId, string $reason = ''): int` | **ANSWERS.** `WRITE_OK`, `WRITE_RACED` or `WRITE_FAILED`, on your own attempts only: another gateway's row is `WRITE_FAILED`. Closes an attempt nobody will pay, so that it stops holding its slice of the order's total. It is not a cancellation: no `status_on_cancelled`, no move of the order. |
-| `supersedeAttemptVerdict(int $paymentId, string $reason = '')` | **ANSWERS.** A `PaymentWriteVerdict` for the close. Another gateway's row is refused with `REFUSAL_NOT_WRITER`. |
+| `supersedeAttempt(int $paymentId, string $reason = '', ?string $expectedReference = null): int` | **ANSWERS.** `WRITE_OK`, `WRITE_RACED` or `WRITE_FAILED`, on your own attempts only: another gateway's row is `WRITE_FAILED`. Closes an attempt nobody will pay, so that it stops holding its slice of the order's total. It is not a cancellation: no `status_on_cancelled`, no move of the order. With `$expectedReference`, the provider's reference the attempt held when you decided (`''` for none), an attempt that holds another one is left open and the answer is `WRITE_RACED`: another visit has sent it to the provider meanwhile. |
+| `supersedeAttemptVerdict(int $paymentId, string $reason = '', ?string $expectedReference = null)` | **ANSWERS.** A `PaymentWriteVerdict` for the close; `$expectedReference` as above, answered `VERDICT_RACED`. Another gateway's row is refused with `REFUSAL_NOT_WRITER`. |
 | `claimPendingAttempt(int $paymentId, string $reference): bool` | **ANSWERS.** `true` when this call claimed the attempt; `false` when the row is not, or no longer, your pending attempt without a reference. Throws an `InvalidArgumentException` for an id under 1 or a blank reference, and a `RuntimeException` when the order cannot be locked (nothing is written). |
 | `claimPendingAttemptVerdict(int $paymentId, string $reference)` | **ANSWERS.** A `PaymentWriteVerdict` for the claim. Another gateway's row is refused with `REFUSAL_NOT_WRITER`. |
 | `refundPayment()`, `reserveRefund()`, `settleRefund()`, `holdRefund()`, `releaseRefund()`, `failRefundAttempt()` | **ANSWERS.** An array whose `outcome` is one of the `OUTCOME_` constants of the base class, with the refund's or the reservation's id and a `reason` in words for staff: decide by the `outcome`, never by the text. See [Refunds](./payment-plugin-money.md#refunds). |
@@ -339,4 +364,5 @@ These come from the `Plugin` class, so every Alfa plugin has them.
 | `PaymentsPlugin::onOrderProcessView($event)`, `onOrderCompleteView($event)` (abstract) | `void` | The process page (send the shopper to the provider, or show progress), the completion page and the order's page in the customer's account |
 | `ShipmentsPlugin::onCalculateShippingCost(CalculateShippingCostEvent $event)` (abstract) | `void`. The answer is set on the event: `setShippingCost()` or `setShippingAmounts()`, or `setUnavailable($reasonKey)` with a key from `refusalKey()` or `$this->refusal()`. | On the storefront, for every method the checkout would list, many times a page (every listing, every change of a delivery field); in the order builder, which lists the carriers without asking them, for the chosen one only. At placement, and when the cart's totals are worked out with the method chosen. `$event->getMethod()->isSelected()` is `true` only for the chosen one. Keep the handler free of side effects (no booking, no provider write, no row written), quick and repeatable: the same cart and destination give the same answer. |
 | `onGetActions($event)`, `onExecuteAction($event)`, `onAdminOrderDelete($event)` on both base classes | `void`. By default: no buttons; "Unknown action" set as the event's error; the deletion allowed. `onAdminOrderDelete()` vetoes with `$event->setError($reason)`, or with `$event->setResult(false)` when it gives no reason. | The order screen's action buttons and their clicks; before an order is deleted, once core has found no record that keeps it (see [Deleting an order, or cancelling it](../services/orders.md#deleting-an-order-or-cancelling-it)) |
+| `ShipmentsPlugin::onAdminShipmentCancel($event)` | `void`. By default the change is allowed. It vetoes with `$event->setError($reason)`, or with `$event->setResult(false)` when it gives no reason. | Before staff, or a REST client, delete one shipment, set it to **Cancelled** or move it to another shipping method (see [onAdminShipmentCancel](./shipment-plugin-events.md#onadminshipmentcancel)) |
 | The other events addressed to your plugin alone: a gateway's `onCartViewAssets`, `onOrderBeforePlace`, `onOrderAfterPlace`, `onPaymentResponse`, `onPaymentWebhook`, `onPaymentCheckup`, `onPaymentStoreReference`, `onPaymentChargeReference`, `onPaymentChargeQuery`, `onAlfaDisputeRefresh`, `onAlfaDisputeAccept` and `onClearData`; a carrier's `onCartViewAssets`, `onOrderBeforePlace`, `onOrderAfterPlace`, `onShipmentResponse`, `onShipmentWebhook` and `onClearData`; for either, as for any plugin of an `alfa` group, `onAlfaDeclareWork`, `onAlfaRunTask`, `onAlfaRunJob` and `onAlfaWorkSettled` for its background work (`BackgroundWork`) | `void`, answered through the event. Each is handled by your public method of the event's name. | Each when its moment comes, addressed to your plugin alone. Alfa itself raises neither reference event: an extension's billing engine does. See [How events reach a plugin](../events/how-events-reach-a-plugin.md#addressed-to-one-plugin-targeted). |

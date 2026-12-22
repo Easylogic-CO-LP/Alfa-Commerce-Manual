@@ -66,6 +66,19 @@ the order's page in the account, with no key. The keyed page shows the same orde
 never offers Cancel order. It offers **See it in your account**, and Order again while the shop sells online, to the
 order's customer when they are logged in.
 
+### What the page says of the e-mail
+
+The order completed page says where the order's confirmation e-mail is:
+
+| The e-mail | What the customer reads |
+|---|---|
+| waits to be sent | "A confirmation will be sent to anna@example.com shortly." |
+| went | "A confirmation has been sent to anna@example.com.", with the address it went to |
+| does not go, or was tried and did not go: the order's status does not tell the customer, Joomla's mail is switched off, the mail server refused it, or its outcome is not known | Nothing |
+
+The sentence on the links of the order's downloads, there and on the order's page in the account, follows the same rule.
+How the e-mail is sent is on [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server).
+
 ### In another language
 
 The links the order e-mails carry, **View your order**, **Pay now** and the download links, name the order's language,

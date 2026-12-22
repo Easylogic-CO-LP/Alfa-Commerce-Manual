@@ -105,7 +105,7 @@ registry file you add here, or Alfa's own.
 
 **What happens next.** Your assets are in the page's head before the shopper's first click.
 
-**If you are missing or you fail.** Nothing is declared, the failure is logged as a warning (category `com_alfa.cart`),
+**If you are missing or you fail.** Nothing is declared, the failure is logged as an error (category `com_alfa.cart`),
 and the page is shown. With Joomla's Debug System on, the error is thrown instead of logged.
 
 ## onCartView
@@ -151,7 +151,7 @@ public function onCartView($event): void
 and description.
 
 **If you are missing or you fail.** A method whose plugin is disabled or not installed is not offered. When you
-throw, your markup is left out, a panel you set before the error included, and the failure is logged as a warning
+throw, your markup is left out, a panel you set before the error included, and the failure is logged as an error
 (category `com_alfa.cart`). The method stays offered and the cart is shown. With Joomla's Debug System on, the error
 is thrown instead of logged.
 
@@ -223,6 +223,10 @@ browser session, one a payment plugin stated with `authenticatedReturnFor()` (se
 (see [Payment plugins](./payment-plugins.md#what-happens-next-the-life-of-a-payment)). Any other order is refused
 before it is read.
 
+It does not fire while the order owes money and money of it may still go back on its own: a refund of it is not
+settled, or a card dispute of it is not decided. The buyer is sent to the order's page and reads why there, so a new
+payment is never opened beside a return that would then be too much.
+
 **Who receives it.** One plugin: the plugin recorded on the order.
 
 **What you are given.**
@@ -256,8 +260,8 @@ account.
 
 **Who receives it.** One plugin: the plugin recorded on the order.
 
-**What you are given.** `getOrder()` (an `Order` object) and `getMethod()` (the method record, or `null` when the
-method no longer exists).
+**What you are given.** `getOrder()` (an `Order` object, with its total, its shipping and its lines, as on the process
+page) and `getMethod()` (the method record, or `null` when the method no longer exists).
 
 **What you are expected to do.** Add your part through the event's place, such as bank details for a transfer:
 `$event->orderComplete()->setLayout('default_order_completed')->setData([...])`. With nothing to add, draw nothing.

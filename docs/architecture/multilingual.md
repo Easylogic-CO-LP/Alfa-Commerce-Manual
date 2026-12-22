@@ -184,6 +184,13 @@ The alias rule:
   never ending in a hyphen. One rule gives the next free name everywhere a name must be free, `FreeName::after()`
   (`administrator/src/Helper/FreeName.php`): aliases, page section keys, checkout field names and uploaded picture
   names, each with its own limit.
+- **It is spelled by its language, whoever saves it.** An alias is written in Latin letters by the rules of the language
+  it is kept in, never of the person who works: a Greek name makes one alias from an English administrator and from a
+  Greek one. On a site of one language (Joomla's language filter off) the alias of the default content language takes the
+  site language's rules, as Joomla's own content does, also when the site language is not a published content language.
+  With Joomla's **Unicode Aliases** on, an alias keeps its own script.
+  `MultilingualHelper::aliasOf(string $text, string $langCode): string` answers the alias a save makes of a text in one
+  language's row, and writes nothing.
 - **A name saved without its alias gets one.** A save that sends a name and no alias for a language where the record
   has none stored, as a REST create or `PATCH` with names alone does, makes the alias from that name, as the form does
   for an alias left empty. A product, a category or a manufacturer created over the API with its names alone has its

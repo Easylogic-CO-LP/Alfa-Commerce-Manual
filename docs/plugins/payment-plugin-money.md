@@ -58,13 +58,14 @@ answers a `PaymentWriteVerdict`. Decide on its `kind`, then on its `code`:
 | `VERDICT_REFUSED` | A money or business rule refused it. | `REFUSAL_OPEN_ATTEMPT`: another payment of this order is still open; finish it, or contact the shop. `REFUSAL_OVER_TOTAL`: the order is covered. Any other code: the payment cannot be taken now; contact the shop. | Never: the same write is refused again. |
 | `VERDICT_LOCK_NOT_TAKEN` | Another operation held the order; nothing was written. | Try again in a moment. | Now, once, the same write. |
 | `VERDICT_WRITE_FAILED` | The database refused the row; nothing was written. | The payment could not be recorded; try again; contact the shop if it keeps happening. | Later, with the same reference. |
-| `VERDICT_RACED` | The row left the expected status first. | Agree with the write that won. | |
+| `VERDICT_RACED` | The row left the expected status first, or the attempt you were closing holds another reference than the one you named. | Agree with the write that won. | |
 
 A code's value never changes. Codes may be added, kinds never: handle a code you do not know as its kind. Log
 `message` and `figures`; never show them to the buyer as Alfa's words.
 
 Open an attempt in this order. First read your own open attempt (`latestPendingPayment()`): resume it, claim it
-(`claimPendingAttemptVerdict()`) or close it (`supersedeAttemptVerdict()`); never close another gateway's.
+(`claimPendingAttemptVerdict()`) or close it (`supersedeAttemptVerdict()`, with the reference you read as its
+`expectedReference`); never close another gateway's.
 Then write your pending row with a reference you mint (`saveWithVerdict()`): only `VERDICT_WRITTEN` goes on;
 on `VERDICT_LOCK_NOT_TAKEN` or `VERDICT_WRITE_FAILED` no provider call was made, and you write again with the
 same reference: the same reference answers the same row, never a second one. Then call the provider with an
@@ -118,12 +119,25 @@ $refusal = $gate::rangeRefusal(name: 'My gateway', route: (string) $type, manife
 | `paymentUpdate(int $paymentId)` | Starts a builder for an existing row | Any change to a row | Only what you set is written | Throws `RuntimeException` when the row does not exist. Refuses a row that is not your plugin's. |
 | `settleAttempt(PaymentLedger $write, int $orderId, string $reference = ''): int` | Writes a builder that has `expectStatus()` set, and tells you which of three things happened | Every time a provider confirms a payment | Of two callers, exactly one changes the row. When the books refuse money that has moved, a CRITICAL line goes to your log. A write the books refuse queues no message for the shopper; its reason is in the orders log (`com_alfa.orders`), and on an administrator or API request staff read it in plain words. | Returns `self::WRITE_OK`, `self::WRITE_RACED` (the other caller won, agree with it) or `self::WRITE_FAILED` (not in the books). `settleAttemptVerdict()` makes the same write and answers a `PaymentWriteVerdict`. |
 | `claimPendingAttempt(int $paymentId, string $reference): bool` | Writes a provider reference on a pending row that has none, once | When two visits or two deliveries could both take the same attempt | Exactly one caller gets `true`. No money and no status move. | A blank reference and an id under 1 throw `InvalidArgumentException`. `false` when the row is not, or no longer, your pending attempt without a reference. A `RuntimeException` when the order cannot be locked: nothing is written and the attempt stays claimable. `claimPendingAttemptVerdict()` makes the same claim and answers a `PaymentWriteVerdict`: `VERDICT_LOCK_NOT_TAKEN` when the order could not be locked. |
-| `supersedeAttempt(int $paymentId, string $reason = ''): int` | Closes a pending attempt nobody will pay | The shopper left, or started a new attempt | The order does not move and the customer is told nothing | Returns the same three `WRITE_` values. Another plugin's row is `WRITE_FAILED`. `supersedeAttemptVerdict()` makes the same close and answers a `PaymentWriteVerdict`: another plugin's row is refused with `REFUSAL_NOT_WRITER`. |
+| `supersedeAttempt(int $paymentId, string $reason = '', ?string $expectedReference = null): int` | Closes a pending attempt nobody will pay | The shopper left, or started a new attempt | The order does not move and the customer is told nothing. With `$expectedReference`, only the attempt you read is closed (see below). | Returns the same three `WRITE_` values. Another plugin's row is `WRITE_FAILED`. `supersedeAttemptVerdict()` makes the same close and answers a `PaymentWriteVerdict`: another plugin's row is refused with `REFUSAL_NOT_WRITER`. |
 | `dispute(int $paymentId, string $reference): DisputeLedger` | Tells Alfa a card dispute's state under the provider's dispute id; its `save()` answers a `DisputeVerdict` | Every dispute word your provider sends | One case per payment and dispute id. Alfa books the money at the bank's decision, never at a hold: a loss books the disputed amount as a chargeback, a win after a loss books its return. Answer your provider with the verdict's `providerStatus()`. See [Card disputes](./payment-plugin-disputes.md). | Another plugin's payment; a payment that collected nothing; a payment from the wallet |
 | `recordReversal(int $rowId, ?Money $amount = null, array $options = []): array` | Records that a booked refund did not stand | A refund that failed or came back at the provider | The original row is never edited. A new row names it. | Another plugin's row; a chargeback row (a chargeback follows its dispute) |
 | `failCapture(int $paymentId, string $reason): PaymentWriteVerdict` | Records that a capture your provider accepted did not stand: the money did not arrive after all (a card scheme rejected the capture later). Your completed payment moves to failed; its note starts with "Capture did not stand" and your reason. | Your provider reports it, after the payment was booked completed | The order is owed the amount again (its balance and `amountToCollect()` count it). Staff are told on the order by a notice. Bookkeeping: the order's status, its e-mails and its download access do not move; nothing is refunded; staff decide what follows. Of two calls, one writes: the other is `VERDICT_RACED`. | `REFUSAL_NOT_WRITER`: another plugin's row, or a row that is not a payment. `REFUSAL_HISTORY_LOCKED`: a refund that is not failed or cancelled, or a chargeback, names the payment; keep your own staff record, the order is settled by hand. `VERDICT_RACED`: no longer completed (the same report again). |
 | `deletePayment(int $id, int $orderId): bool` | Deletes a payment row | Rarely | Only your own rows | Another plugin's row, or one that records no plugin. A payment that was completed, whatever its status was changed to since, and one that is authorized: refund or void it. A refund that was completed or is still open, a reversal, a chargeback, and a payment that one of these or a dispute names. A row with no status, or with one Alfa does not know. |
 | `orderTransition(int $orderId)` | Moves the order to a status, in your plugin's name: `->to($statusId)->save()` | Only for a moment the method's status settings cannot express | The same steps as any status change | |
+
+**Close only the attempt you read.** Between your reading of an open attempt and its close, another visit of the same
+buyer can send that attempt to the provider. Give the close the reference the attempt held when you decided, `''` for
+none. When the attempt holds another one by then, nothing is closed and the answer is `VERDICT_RACED`
+(`WRITE_RACED`):
+
+```php
+$open = $this->latestPendingPayment($order->id());
+
+if ($open !== null) {
+    $closed = $this->supersedeAttemptVerdict((int) $open->id, 'New gateway visit', expectedReference: (string) $open->transaction_id);
+}
+```
 
 Every call above that changes or deletes a row acts only on a row your plugin wrote. Every call of the base class
 that carries the contract's `@api` line is listed, with what it guarantees, on

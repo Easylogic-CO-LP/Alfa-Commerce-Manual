@@ -382,6 +382,7 @@ also load one with `$this->getOrder($orderId)`.
 | `payments()` | `Payment[]` | Every payment, refund and authorization row of the order, in the order written |
 | `shipments()` | `Shipment[]` | The order's parcels, oldest first |
 | `discounts()` | `OrderDiscount[]` | The discounts the order froze when it was placed, in the order they applied. A discount staff took out of the order is not listed. Throws `OrderCurrencyException` when the order names no currency. |
+| `contributions()` | `OrderContribution[]` | The charges the order carries beside its goods and its shipping, frozen when it was placed, in the order the totals show them: those plugins added in `onCartTotals`, and the payment method's fee. Throws `OrderCurrencyException` when the order names no currency. |
 | `row()` | | For Alfa. Do not call it. |
 
 `Order::of(object $row): self` makes a reader from an order row. Core uses it. An order handed to you is already a
@@ -427,9 +428,25 @@ rule's own, frozen at placement, never re-derived from the items' rates, in the 
 | `freeShipping()` | `bool` | Whether the rule granted free shipping |
 | `id()`, `cartRuleId()` | `int` | The frozen discount's id; the cart rule it was frozen from (which may have changed or gone since) |
 
-The figures are positive: what came off. A gateway that sends its provider order lines with their tax sends, beside the
-goods, one line for the shipping and one per discount from these figures, so the tax it tells the provider is the
-order's. On the order that `onOrderProcessView` hands you:
+The figures are positive: what came off.
+
+An `OrderContribution` (`Alfa\Component\Alfa\Site\Service\Order\OrderContribution`) is one frozen charge, its money in
+the order's currency:
+
+| Method | Returns | Meaning |
+|---|---|---|
+| `amount()` | `Money` | The charge, tax included: the figure the order's totals add |
+| `amountExcl()` | `Money` | The charge, tax excluded |
+| `tax()` | `Money` | The charge's own tax: `amount()` less `amountExcl()` |
+| `taxRate()` | `string` | The rate it was taxed at, in percent as exact decimal text: `'24.000'`, `'0.000'` untaxed |
+| `name()` | `string` | The name the customer read in the totals, in the language of the request |
+| `code()` | `string` | The charge's fixed name, as its plugin gave it; `payment_fee` for the payment method's fee |
+| `source()` | `string` | Who added it, `group.element.code`. The fee names the payment method's plugin. |
+| `id()` | `int` | The frozen charge's id |
+
+A gateway that sends its provider order lines with their tax sends, beside the goods, one line for the shipping, one
+per discount and one per charge from these figures, so the tax it tells the provider is the order's. On the order that
+`onOrderProcessView` hands you:
 
 ```php
 $shipping = $order->shipmentTotal(); // the shipping discounts are already off it
@@ -445,14 +462,17 @@ foreach ($order->discounts() as $discount) {
 
     $lines[] = ['name' => $discount->name(), 'total' => $discount->amount()->negate(), 'tax' => $discount->tax()->negate()];
 }
+
+foreach ($order->contributions() as $charge) {
+    $lines[] = ['name' => $charge->name(), 'total' => $charge->amount(), 'tax' => $charge->tax()];
+}
 ```
 
 A gateway that sends one shipping line per parcel, to state the tax at each rate, reads each parcel's `cost()`, without
 the `cancelled` and `returned` parcels, and sends the shipping discounts as lines too, for no more than those costs
 together: the order's total never takes the shipping below zero.
 
-A charge a plugin added in `onCartTotals` is in `total()` and has no reader of its own. Compare the sum of your lines
-with `$order->total()` before you send them.
+Compare the sum of your lines with `$order->total()` before you send them.
 
 ### What can go wrong
 
@@ -945,6 +965,22 @@ order a record stays on it there too, and the message says what stands in the wa
 A payment or a parcel also stays with the order it was recorded on: its window never saves it under another order
 ("Shipment #31 belongs to order #1204 and stays there. Nothing was saved.").
 
+### A parcel's carrier is asked first
+
+Before staff delete a parcel, set it to **Cancelled** or move it to another shipping method, in its window or over the
+REST API, Alfa Commerce asks the shipping plugin recorded on it. While the parcel is booked with its carrier the plugin
+may refuse, and staff read its reason ("Shipment #31 was not changed. The plugin Example Courier refused: ..."). With
+no objection the change is made. A parcel recorded with no plugin is changed without a question, and so is a parcel the
+plugin changes itself.
+
+When that plugin is disabled or not installed, nobody can be asked:
+
+- the delete is refused, and the message says to enable or reinstall the plugin, or to set the parcel to **Cancelled**;
+- the change to **Cancelled** and the move are made, and staff read that the carrier was not asked: when the parcel is
+  booked, cancel it with that carrier.
+
+A shipping plugin answers in [onAdminShipmentCancel](../plugins/shipment-plugin-events.md#onadminshipmentcancel).
+
 ### For developers
 
 `OrderEvidence::refusal(array $orderIds, int $selected = 1, bool $locked = false): ?DeleteRefusedException` is the
@@ -990,8 +1026,8 @@ A delete of orders runs in this order, from the list and over the REST API:
 Two methods that each answered a part of the rule no longer exist: `OrderModel::ordersWithDocuments()` and
 `PaymentLedger::orderDeleteRefusal()`. `PaymentLedger::returnOpen(int $orderId): bool` answers the other question the
 second one was used for: whether money of the order may still go back on its own, because a refund is not settled or
-the bank has not decided a dispute. [Pay now](./payments-and-shipments.md#paying-an-order-again) asks it. All of them
-are core's own.
+the bank has not decided a dispute. [Pay now](./payments-and-shipments.md#paying-an-order-again) asks it, and so does
+the payment step of an order just placed. All of them are core's own.
 
 ### What can go wrong
 

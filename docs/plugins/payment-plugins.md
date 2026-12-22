@@ -169,7 +169,7 @@ for this visit:
 |---|---|
 | Finds nothing owed (`amountToCollect()` is 0) | Set nothing: the buyer goes to the completed page. |
 | Finds a payment of yours authorised, or one your provider is still processing | Open nothing new: show the order's state, as on a first visit. |
-| Finds your own pending attempt | Close it with `supersedeAttemptVerdict()` (or claim the reference-less row your placement wrote), then open a new one. |
+| Finds your own pending attempt | Close it with `supersedeAttemptVerdict()`, naming the reference you read as its `expectedReference` (or claim the reference-less row your placement wrote), then open a new one. When the close answers `VERDICT_RACED`, another visit of the buyer has sent that attempt to the provider: read it again and go on with it. |
 | Opens the attempt | Write the pending row first (`$this->payment($order)->pending()->transactionId($minted)->saveWithVerdict()`), for `amountToCollect()`, then create the provider's payment page for exactly that row, then redirect. |
 
 **A new attempt is the contract.** A process view that only sends the buyer back to a provider page created at

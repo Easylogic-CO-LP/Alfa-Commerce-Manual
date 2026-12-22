@@ -467,16 +467,21 @@ under **Options** > **General** > **Search engines and shared links**:
 
 | Switch | What it does |
 |---|---|
-| **Product data for search engines** | Each product page states the product's name, pictures, description, SKU, manufacturer part number, barcode, brand (its manufacturer), and its price, currency and availability (in stock, on backorder or out of stock). A product with variants states every published variant, each with its own price, availability and the address that opens the page on it. Product and category pages also state their breadcrumb trail. |
+| **Product data for search engines** | Each product page states the product's name, pictures, description, SKU, manufacturer part number, barcode, brand (its manufacturer), and its price, currency and availability (in stock, on backorder or out of stock). A product with variants states every published variant that has a price, each with its own price, availability and the address that opens the page on it. Product and category pages also state their breadcrumb trail. |
 | **Title, picture and price of shared links** | When the link of a product or a category is shared, its title, description and first picture are shown with it, and for a product its price. |
 
 What is stated is what the visitor's page shows:
 
 - The price is the one the page prints, and the price before a discount is stated only where the page prints it too.
-- A page that shows no price states no offer and no price: no price applies, the shop shows its catalogue only, the
-  visitor's user group is not shown the final price, or the price is 0.
+- A page that shows no price states nothing of the product but its breadcrumb trail, since search engines ask for a
+  price: no price applies, the shop shows its catalogue only, the visitor's user group is not shown the final price, or
+  the price is 0. The title and picture of its shared link stay.
 - The barcode is stated only when it is a valid GTIN.
 - Ratings, reviews, the return policy and the shipping terms are not stated: the shop holds none of them.
+
+A product's page names itself by one address. On a site in several languages, the links that Joomla's language filter
+writes for the page's own language and for no language (`hreflang`, `x-default`) hold the category's path, as the
+canonical address beside them does.
 
 Nothing is stated twice. The breadcrumb trail is left out on a page where Joomla's **Breadcrumbs** module states its
 own, and a share tag that the template or another extension writes stays as it is, without Alfa's beside it.

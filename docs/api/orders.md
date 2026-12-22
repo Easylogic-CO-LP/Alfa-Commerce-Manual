@@ -958,10 +958,24 @@ cost or rate the body leaves out is worked out, not kept.
 {"status": "shipped", "tracking_number": "TRK-1002"}
 ```
 
+The status `cancelled` and another `id_shipment_method` are asked first of the shipping plugin the parcel records,
+which may refuse while the parcel is booked with its carrier. The answer is then 409 with its reason, and nothing of the
+body is written: "Shipment #31 was not changed. The plugin Example Courier refused: ...". When that plugin is disabled or
+not installed the change is made, and `meta.warnings` carries `carrier_not_asked`, its `pointer` `/status` for the
+cancel and `/id_shipment_method` for the move:
+
+```json
+{"meta": {"warnings": [{"code": "carrier_not_asked", "detail": "Shipment #31 is cancelled in the order only. Its shipping plugin Example Courier is disabled, so its carrier was not asked. If the parcel is booked, cancel it with the carrier.", "pointer": "/status"}]}}
+```
+
+While the same parcel is being booked, cancelled or moved by another request the answer is 409 as well: send the change
+again in a moment. See [A parcel's carrier is asked first](../services/orders.md#a-parcels-carrier-is-asked-first).
+
 **Remove a parcel.** `DELETE` removes a parcel that has not left the shop, as the order screen's delete does: its lines
 are free again for another parcel, the **History** tab of the order screen keeps the removal, and the answer is 200
-with the order as it now stands. The carrier is not told: a parcel booked with a carrier is removed from the order
-only, so cancel the booking with the carrier first.
+with the order as it now stands. The shipping plugin the parcel records is asked first, as above. Its refusal is a 409
+with its reason, and so is the delete of a parcel whose plugin is disabled or not installed: set such a parcel to
+`cancelled` instead.
 
 A parcel that left (`shipped`, `delivered` or `returned`), whatever its status was changed to since, stays on the order
 as its record. The delete answers 409: "Shipment #31 was not deleted: it left the shop, so it stays on the order (its

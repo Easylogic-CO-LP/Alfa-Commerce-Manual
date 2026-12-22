@@ -75,7 +75,7 @@ sequenceDiagram
 
 Each write your plugin makes to a parcel (steps 9 and 12) is a save of its own, final when the method returns.
 
-All twelve events of a shipping plugin, in the order a parcel meets them:
+All thirteen events of a shipping plugin, in the order a parcel meets them:
 
 | Event | The moment | Must you write it? |
 |---|---|---|
@@ -89,10 +89,11 @@ All twelve events of a shipping plugin, in the order a parcel meets them:
 | `onShipmentWebhook` | The carrier's server calls the shop | Only if the carrier calls back |
 | `onGetActions` | Staff open an order | No |
 | `onExecuteAction` | Staff press one of your buttons | If you offer buttons |
+| `onAdminShipmentCancel` | Staff, or a REST client, delete one shipment, set it to **Cancelled** or move it to another shipping method | If you book parcels with a carrier |
 | `onAdminOrderDelete` | An order is deleted that core does not keep itself | No |
 | `onClearData` | Staff clear your plugin's data | No |
 
-All twelve are **addressed to one plugin** (targeted). No other plugin sees them.
+All thirteen are **addressed to one plugin** (targeted). No other plugin sees them.
 
 ### One answer per cart state per request
 
@@ -134,7 +135,7 @@ description there itself. Each place is a builder:
 With nothing to add, a hook draws nothing.
 
 **How you handle an event.** Write a public method with the event's name. Nothing else: Alfa calls it on the carrier
-it addresses. The twelve events are on [Shipping plugin events](./shipment-plugin-events.md).
+it addresses. The thirteen events are on [Shipping plugin events](./shipment-plugin-events.md).
 
 Do not list these events in `getSubscribedEvents()`. The base class returns an empty list there. Add
 to it only for an event of Joomla itself:

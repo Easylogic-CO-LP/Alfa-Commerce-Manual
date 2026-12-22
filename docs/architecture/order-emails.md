@@ -141,7 +141,9 @@ it one: the page the customer lands on, which asks for a turn once it has loaded
 within the last 30 seconds (`Runner::PAGE_GATE_SECONDS`), any other page of the shop or of the administrator, the
 notification bell, the web cron or the console command (see
 [When it first runs](./background-work.md#when-it-first-runs)). On a shop with no other visit and no cron, an e-mail
-whose page did not ask for a turn waits for the next one.
+whose page did not ask for a turn waits for the next one. The order completed page tells the customer whether the
+confirmation went or is on its way (see
+[What the page says of the e-mail](../services/customer-account.md#what-the-page-says-of-the-e-mail)).
 
 | The request | Who waits | The e-mails left to the runner |
 |---|---|---|

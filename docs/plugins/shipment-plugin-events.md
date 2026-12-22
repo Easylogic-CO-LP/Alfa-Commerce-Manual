@@ -44,7 +44,7 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 | **What you are given** | `CartViewAssetsEvent`: `getKind()` (the text `shipment`), `getMethods()` (your published methods, keyed by id), `getDocument()` (the page) and `getWebAssetManager()`. |
 | **What you are expected to do** | Declare the script and stylesheet your cart panel needs. As dependencies, name only assets you registered yourself and Alfa's own, such as `com_alfa.cart`. Leave the method out if you have no script. |
 | **What happens next** | Your assets are in the page's head before the shopper's first click. |
-| **If you are missing or you fail** | The page is shown without your assets. A warning is written to the log (category `com_alfa.cart`). |
+| **If you are missing or you fail** | The page is shown without your assets. An error is written to the log (category `com_alfa.cart`). |
 
 ## onCartView
 
@@ -55,7 +55,7 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 | **What you are given** | `CartViewEvent`: `getMethod()` (a `Method` reader, see [Method settings](./shipment-plugins.md#method-settings)), `getCart()` (the cart, read only), `getRequest()` (both, as one object). On the storefront `getCart()->delivery()` holds what the shopper has typed: when they change a delivery field and leave it, the methods are read again and your panel is drawn with the new value. Read the field there and pass it to your layout; your script does not have to look for the form's inputs. |
 | **What you are expected to do** | Draw your panel through the event's place: `$event->shipmentMethods()->setLayout('default_cart_view')->setData([...])`. The layout holds markup and `data-` attributes only. A script named here is lost the first time the block is replaced: declare scripts in `onCartViewAssets`. Pass only what the layout prints. With nothing to add, draw nothing. Every offered method is asked and every panel drawn is shown under its own method; a panel that belongs to the chosen method only, such as a locker picker, checks `$event->getMethod()->isSelected()` first and draws nothing for the others. |
 | **What happens next** | Alfa draws your layout under the method in the cart, after the method's radio, image, title and description. |
-| **If you are missing or you fail** | A method whose plugin is disabled or not installed is not offered. When you throw, the method stays offered and is drawn without your part, a panel you set before the error included, and a warning is written to the log (category `com_alfa.cart`); with Joomla's Debug System on, the error is thrown instead. |
+| **If you are missing or you fail** | A method whose plugin is disabled or not installed is not offered. When you throw, the method stays offered and is drawn without your part, a panel you set before the error included, and an error is written to the log (category `com_alfa.cart`); with Joomla's Debug System on, the error is thrown instead. |
 
 ## onCalculateShippingCost
 
@@ -344,6 +344,29 @@ $event->setRefresh(true);
 | **What you are expected to do** | Nothing, to allow the delete. Call `setError()` with the reason to forbid it, for example while a pending parcel is booked with the carrier; `setResult(false)` alone forbids it without one. You need no check for a parcel on its way: core made it. You may also tidy up at the carrier here, but the delete can still be refused after your answer. |
 | **What happens next** | If no plugin forbids it, the orders are locked, core asks its own questions again, and the order is deleted. If one does, that order is kept and the others of the same delete go on: staff read "Order #1204 was not deleted. The plugin Example Courier refused: " and the reason, or "... refused and gave no reason.", and the REST API answers 409 with the same sentence. |
 | **If you are missing or you fail** | The base class allows the delete. If the plugin of record is disabled, missing or cannot start, the order is **not** deleted and staff are told which plugin to restore; so it is when its **Access** is a view level their account does not hold, and they are told to give it one it holds. An error you throw ends the whole delete, and none of its orders is deleted: staff and the REST API (500) read "Could not delete the order. No changes were made.", and the error's text is in the orders log. |
+
+## onAdminShipmentCancel
+
+| | |
+|---|---|
+| **When it fires** | When staff, or a REST client, delete one shipment, set it to **Cancelled** or move it to another shipping method, before anything is written. It does not fire for a save that does none of these (a tracking number, the status **Shipped**, the shipment's own method sent again), for a new shipment, for one that is cancelled already and is saved again, or for your own `shipmentUpdate()` and `deleteShipment()`. A delete core refuses itself, of a shipment that left the shop, does not ask you either. The delete of the whole order asks [onAdminOrderDelete](#onadminorderdelete). |
+| **Who receives it** | The plugin recorded on the shipment. On a move that is the plugin the shipment leaves, never the one it goes to. |
+| **What you are given** | `AdminShipmentCancelEvent`. See the table below. |
+| **What you are expected to do** | Nothing, to allow the change. While the parcel is booked with the carrier, call `setError()` with the reason and with how it is cancelled there, such as your own button; `setResult(false)` alone refuses without a reason. You may also cancel at the carrier here: no transaction is open while you are asked, and no booking of the shipment runs meanwhile (see [One booking at a time](./shipment-plugins.md#one-booking-at-a-time)). The change can still be refused after your answer, so record on the shipment what you cancelled at the carrier. |
+| **What happens next** | With no objection the change is written. When you refuse, nothing of the save is written: staff read "Shipment #31 was not changed. The plugin Example Courier refused: " and your reason, or "... refused and gave no reason.", and the REST API answers 409 with the same sentence. A shipment that was given another shipping method while you were asked is not written either, and staff are asked to check it. |
+| **If you are missing or you fail** | The base class allows the change. When the plugin of record is disabled or not installed, the delete is refused and staff read what to do; the change to **Cancelled** and the move go on, and staff read that the carrier was not asked (over the REST API the answer's `meta.warnings` carries `carrier_not_asked`). When it is enabled and its **Access** is a view level the account does not hold, nothing is written and staff are told to give it one it holds. An error you throw stops the change: nothing is written, its text is in the orders log, and the REST API answers 500. |
+
+| Method of the event | Meaning |
+|---|---|
+| `getShipment()` | The shipment as it stands, before the change, as a `Shipment` reader |
+| `getOrder()` | Its order, as an `Order` reader |
+| `isDelete()` | `true` when the shipment is deleted, `false` when it stays on the order |
+| `getNewMethodId()` | The shipping method it moves to, 0 when it is not moved. It may be another method of your own plugin, with another account of the carrier. |
+| `setError($text)` | Refuses, with the reason: plain text, in the language of the person who makes the change |
+| `setResult(false)` | Refuses without a reason |
+
+When `isDelete()` is `false` and `getNewMethodId()` is 0, the shipment is set to **Cancelled**. A save can move a
+shipment and set it to **Cancelled** at once: you are asked once, and `getNewMethodId()` names the method.
 
 ## onClearData
 
