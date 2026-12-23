@@ -585,7 +585,10 @@ match every condition of the group reaches its minimum. With no group, every lin
 A write that sends `groups` replaces the rule's groups, and a `PATCH` that leaves it out keeps them, as it keeps
 `allowedUsers` and `allowedUserGroups`. A condition with no values is dropped, and a group left with no
 condition is refused with the reason ("Condition group 2 has no condition with any values selected. Pick values, or
-remove the group; a group that matches nothing cannot be saved."), and nothing is saved. See
+remove the group; a group that matches nothing cannot be saved."), and nothing is saved. A condition with values
+whose `type` is none of the three, letter for letter, is refused with 422 at its type
+(`/groups/0/conditions/0/type`): "Condition group 1 has a condition that matches by "Categories", which is not one of
+items, categories and manufacturers. Nothing was saved.". See
 [Cart rules](../services/cart-and-checkout.md#cart-rules) for how the shop applies them.
 
 **Related lists you can send:** `allowedUsers`, `allowedUserGroups`, `groups`.
