@@ -500,6 +500,12 @@ Change the delivery details through `alfa_form_fields`, never by the id of an ad
 e-mail stays required: emptying it is refused with 422 at its field. The invoice details are kept unless the body sends
 `invoice_differs` 0 or new invoice details. A fresh installation's invoice details have no e-mail field.
 
+Details that change are kept in a new details record, so the order's `id_address_delivery` or `id_address_invoice`
+changes with them, and the order's history names the fields that changed. Details sent as they are stored write
+nothing: the record and its id stay, and the history gains no entry for them. A value is the stored one when it is
+the same text, so a postcode `01234` is not `1234`; only a field kept as a number, such as `country`, is compared as
+a number.
+
 **Delete.** 204. An order that is a record of what happened is never deleted, whether it is in the trash or not: one
 with a document, a payment that was completed or is authorized, a refund that was completed or is still open, a
 chargeback or a reversal, a dispute, decided or not, or a parcel that left the shop (`shipped`, `delivered` or
