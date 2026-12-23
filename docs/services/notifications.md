@@ -247,6 +247,13 @@ the case (an inquiry, a chargeback to answer by its deadline, under review, won,
 answer). At each step it comes back unread while the case needs staff. A provider's dispute word that Alfa did not
 record is kept for staff as `payments.dispute.refused.<payment>.<key>`. See [Card disputes](./disputes.md#telling-staff).
 
+Money that comes in on an order that is cancelled or in the trash has a notice too, `payments.closed_order.<payment>`
+in the Payments group: a warning that opens the order, "Order #1204: a payment came in while the order is cancelled"
+(or "... is in the trash"), with the amount and the payment. There is one for each payment or authorization that a
+payment provider's write records as completed or authorized on such an order. A payment that staff record or change
+by hand raises none, and neither does one that core's Standard method writes. The order stays as it is: return the
+money from the order, or move the order to another status or take it out of the trash.
+
 ### What the checks and the background work tell you
 
 The checks that keep their results (see [Stored results](../architecture/stored-results.md)) and the background work

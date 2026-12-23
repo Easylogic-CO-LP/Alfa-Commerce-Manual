@@ -128,11 +128,27 @@ In code, whether a refund is not settled or a dispute not decided is one questio
 `PaymentLedger::returnOpen(int $orderId): bool`.
 
 The buyer who has just placed the order, or whom a payment provider sends back to the shop, reaches the payment step
-without this link. Of the conditions above, two hold for them too. An order in the trash is not paid: they read "This
-order can no longer be paid." and no provider is asked. And while the order owes money and a refund of it is not
-settled or a dispute not decided, no new payment is opened, and they read the sentence of that condition on the
-order's page. The others are the link's alone. A first visit pays by any method, and a payment that failed may have
-moved the order to a cancelled status: its buyer tries again from the same page.
+without this link. Of the conditions above, three hold for them too, the second in part, and no provider is asked
+when one does not:
+
+- An order in the trash is not paid: they read "This order can no longer be paid."
+- An order a person cancelled is not paid either, and they read the same sentence: staff, on the order screen or over
+  the REST API, or the customer from their account. An order that plugins alone put in a cancelled status stays open:
+  a payment that failed may have moved the order there through its method's settings, and its buyer tries again from
+  the same page. In code: `Transition::cancelledByPluginsAlone()` (see [Transition](./orders.md#transition)).
+- While the order owes money and a refund of it is not settled or a dispute not decided, no new payment is opened,
+  and they read the sentence of that condition.
+
+The others are the link's alone: a first visit pays by any method.
+
+A buyer who is turned away at this step reads the reason on the order's page and, after it, what to do if they have
+just paid: "If you have just paid for this order, please contact us and give order number 1204." The buyer who came
+by the Pay now link reads the reason alone. The address a provider sends a buyer who paid to adds the same sentence
+when the order's page will not show the order, as for one in the trash: that page says only that the order can no
+longer be displayed.
+
+A payment the provider had already taken can still come in on such an order. It is recorded, the order stays
+cancelled or in the trash, and staff are told (see [Notifications](./notifications.md#what-alfa-commerce-tells-you)).
 
 The link leads to the order's gateway of record, whose process view opens a new attempt for what is owed (the contract
 is on [Payment plugins](../plugins/payment-plugins.md#paying-an-order-again)).

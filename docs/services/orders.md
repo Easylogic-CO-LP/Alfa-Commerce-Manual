@@ -346,6 +346,12 @@ Reading the parcels a cancel left with their carriers, after `save()` returned `
 |---|---|
 | `shipmentsLeftOpen(): ?NotificationText` | When the change moved the order into a cancelled status and a carrier may still hold parcels of it: one sentence that names the order and each such parcel with its status and its tracking number, as a language key with its values (`NotificationText::read()` gives its words now). `null` when the order did not enter a cancelled status, or has no such parcel. The change cancels no parcel and asks no carrier, so tell whoever made it; the order screen, the REST API and the customer's own cancel do. |
 
+Asking who cancelled an order, at any time:
+
+| Method | Meaning |
+|---|---|
+| `Transition::cancelledByPluginsAlone(int $orderId): bool` | For an order in a cancelled status: whether plugins alone put it there. It reads the status changes of the order's History, newest first, through those made since the order last entered a cancelled status. `true` when there is at least one and each was a plugin's: a payment's or a parcel's `status_on_<status>` settings, or a move a plugin made with `byPlugin()`. `false` when a person made one of them (staff on the order screen or over the REST API, the customer from their account), and `false` when the History holds none, as for an order created in a cancelled status. The storefront's payment page asks it: an order a failed payment cancelled is tried again there, one a person cancelled is not. |
+
 The two static methods `drainFor()` and `deliverStockOutcome()` are for Alfa's own background work. Do not call
 them.
 
@@ -952,6 +958,12 @@ parcels, documents and History stay.
 
 Cancelling returns no money: refund what was paid from the order, or void a payment the provider holds with the
 payment plugin's own button.
+
+A cancelled order takes no new payment from the shop's pages: the payment page turns away the buyer who placed it
+too (see [Paying an order again](./payments-and-shipments.md#paying-an-order-again)). A payment the provider had
+already taken can still come in. It is recorded, the order stays cancelled, and staff get a notification of the
+Payments group ("Order #1204: a payment came in while the order is cancelled") with the amount and the payment:
+return the money from the order, or move the order to another status. The same is said of an order in the trash.
 
 Cancelling cancels no parcel either, and asks no carrier. When a carrier may still hold a parcel of the order, the
 save says so in a warning that names each one with its status and its tracking number: the parcels that left the shop

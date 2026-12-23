@@ -269,7 +269,10 @@ before it is read.
 It does not fire while the order owes money and money of it may still go back on its own: a refund of it is not
 settled, or a card dispute of it is not decided. The buyer is sent to the order's page and reads why there, so a new
 payment is never opened beside a return that would then be too much. It does not fire for an order in the trash
-either: the buyer reads that the order can no longer be paid.
+either, nor for one that staff or its customer cancelled: the buyer reads that the order can no longer be paid. An
+order that plugins alone moved to a cancelled status still reaches you, so its buyer can try again: a failed payment
+of yours through the method's `status_on_<status>` settings, or a move your plugin made itself. Each time the buyer
+is turned away they also read what to do if they have just paid: to contact the shop with the order's number.
 
 **Who receives it.** One plugin: the plugin recorded on the order.
 
