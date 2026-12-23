@@ -300,7 +300,7 @@ keep on the order screen: one order's read returns it, and a create or a `PATCH`
 | `conversion_rate` | decimal text | The conversion rate recorded with the payment |
 | `refund_type` | string or null | A refund's: `full` (all that was left of the payment) or `partial`; null for the other rows |
 | `refund_reason` | string or null | The reason staff gave for a refund |
-| `note` | string or null | The shop's own label of the payment, `"Deposit"` |
+| `note` | string or null | The shop's own label of the payment, `"Deposit"`. It holds 255 characters: of a longer one sent, the first 255 are kept |
 | `id_document` | integer or null | A refund's: the credit note it settles; null otherwise |
 | `added` | date text | When the payment was recorded, UTC `Y-m-d H:i:s` |
 
@@ -779,7 +779,9 @@ order. A preview that failed answers 500, "The preview could not be calculated."
 shop, are needed: a payment without a method, or on an id that is no payment method of the shop, is refused with 422
 at `/id_payment_method`. Optional: `transaction_status` (for example `pending` or `completed`), `payment_type`,
 `transaction_id`, `note`. Left out, `payment_type` is `payment` and `transaction_status` is `pending` (the values are
-in the order's payments, above).
+in the order's payments, above). Both are sent exactly as written there, in small letters: a `payment_type` that is
+none of the types, or a `transaction_status` that is none of the six, is refused with 422 at `/payment_type` or
+`/transaction_status`.
 
 ```json
 {"amount": "20.00", "id_payment_method": 1, "transaction_status": "pending", "note": "Deposit"}
@@ -821,7 +823,8 @@ disabled or not installed the change is made, and `meta.warnings` carries `gatew
 {"meta": {"warnings": [{"code": "gateway_not_asked", "detail": "Payment #57 was changed in the order only. Its payment plugin Example Pay is disabled, so its payment provider was not asked. If the provider can still take the money for this payment, cancel it there.", "pointer": ""}]}}
 ```
 
-A payment that changed while its plugin was asked is not settled (409): read the order and send the change again. See
+A payment that changed while its plugin was asked is not settled (409): read the order and send the change again. A
+settle the order's own rules refuse is answered with that refusal, and the plugin is not asked. See
 [A payment's plugin is asked first](../services/orders.md#a-payments-plugin-is-asked-first).
 
 **Refund.** Records money given back against one payment. It does not move money: return the money at the payment
@@ -911,7 +914,8 @@ delivered. `meta.message` is the screen's sentence.
 **Add a parcel.** `id_shipment_method`, the parcel's shipping method, is needed: a parcel without one, or on an id that
 is no shipping method of the shop, is refused with 422 at `/id_shipment_method`. Optional: `tracking_number`, `carrier`
 (the carrier company's name, read back as `carrier_name`), `status`, `weight`, the charge, and `items`, the order lines
-in the parcel with their quantities.
+in the parcel with their quantities. `status` is one of `pending` (when left out), `shipped`, `delivered`, `cancelled`,
+`on_hold` and `returned`, exactly as written here: another value is refused with 422 at `/status`.
 
 ```json
 {
@@ -971,7 +975,8 @@ A line asked for more units than it still has to send is given what is left, and
 **Change a parcel.** `status`, `tracking_number`, `carrier`, `id_shipment_method`, `weight`, the charge fields,
 `items`. A parcel has no note: a `note` is refused with 422. For `items`: left out keeps the parcel's lines, `[]`
 empties the parcel, a list replaces them. The parcel and its lines are written together: when the lines cannot be
-written, a new parcel is not added, and a changed one keeps all it had. The status `cancelled` cancels the parcel. A
+written, a new parcel is not added, and a changed one keeps all it had. The status `cancelled` cancels the parcel; a
+`status` that is none of the parcel's statuses, letter for letter, is refused with 422 at `/status`. A
 charge field the body leaves out is the parcel's own, judged with the entry mode and the rates the parcel froze; a
 parcel whose charge was split over several rates is split again as it was, by the items' value each part froze, and the
 cost or rate the body leaves out is worked out, not kept.

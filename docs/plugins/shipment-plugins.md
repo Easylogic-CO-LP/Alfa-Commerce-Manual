@@ -262,7 +262,9 @@ if ($verdict === self::WRITE_RACED) {
 | **What it refuses** | The same as `save()`: a parcel that is not recorded as yours gives `WRITE_FAILED` while it has the status `$expected`, and `WRITE_RACED` once it has left it. |
 
 The status names are constants of the base class: `STATUS_PENDING`, `STATUS_SHIPPED`, `STATUS_DELIVERED`,
-`STATUS_CANCELLED`, `STATUS_ON_HOLD`, `STATUS_RETURNED`.
+`STATUS_CANCELLED`, `STATUS_ON_HOLD`, `STATUS_RETURNED`. A parcel's status is written only as one of these words,
+letter for letter: a write that names another, your carrier's own word or one in capitals, is refused and nothing is
+written.
 
 ### The parcel a carrier's message names
 

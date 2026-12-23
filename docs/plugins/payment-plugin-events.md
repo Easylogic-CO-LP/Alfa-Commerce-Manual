@@ -211,7 +211,11 @@ Do not throw: the order is already saved.
 **What happens next.** The shopper is sent to the order process page, where `onOrderProcessView` fires.
 
 **If you are missing or you fail.** The order stays. No payment row is written, and the failure is written to
-Joomla's log (category `com_alfa.orders`), as critical when your method threw.
+Joomla's log (category `com_alfa.orders`), as critical when your method threw. You are not asked either when the order
+came back from its save without the record of your payment method, because the method was deleted meanwhile or its
+record could not be read: whenever you are asked, `$order->paymentMethod()` is the record, never `null`. In each of
+these cases the shopper reads that the order was placed, that part of it could not be set up, and to contact the shop
+before paying.
 
 ## onOrderProcessView
 
@@ -475,8 +479,12 @@ API, and the REST API's `settle`. Only a payment or an authorization is asked ab
 does neither (a note, the status **Completed**), for a payment that is cancelled or failed already and is saved again,
 for a new payment, for a refund, or for your own `paymentUpdate()` and `deletePayment()`. A delete core refuses itself
 does not ask you either: a payment whose money came in or once did, one whose money the provider holds, and one that a
-refund or a dispute names. The delete of the whole order asks [onAdminOrderDelete](#onadminorderdelete), and an order
-set to cancelled leaves its payments as they are, so you are never asked twice for one press.
+refund or a dispute names. Neither does a change to **Cancelled** or **Failed** that core refuses itself as the payment
+stands: a payment that a chargeback names stays collected, and a save that also gives the payment another transaction
+id, or another payment method once it was collected or while a refund names it, is not written. So when you end a
+payment at your provider on your answer, core's own rules have let the change through already.
+The delete of the whole order asks [onAdminOrderDelete](#onadminorderdelete), and an order set to cancelled leaves its
+payments as they are, so you are never asked twice for one press.
 
 **Who receives it.** One plugin: the plugin recorded on the payment row.
 
@@ -501,9 +509,10 @@ true at the provider, such as a payment page that stays open for some minutes, s
 
 **What happens next.** With no objection the change is written, and only while the payment still has the status, the
 transaction id and the plugin it had when you were asked: when one of them changed meanwhile nothing is written, staff
-are asked to open the order again, and the REST API's `settle` answers 409. Core's own rules are judged after your
-answer, so a change you allowed can still be refused. When you refuse, nothing of the save is written: staff read
-"Payment #57 was not changed. The plugin Example Pay refused: " and your reason, or "... refused and gave no reason.",
+are asked to open the order again, and the REST API's `settle` answers 409. Core judges its own rules again as it
+writes: a change you allowed is not written when something else about the payment changed meanwhile, or when the
+write itself fails. When you refuse, nothing of the save is written: staff read "Payment #57 was not changed. The
+plugin Example Pay refused: " and your reason, or "... refused and gave no reason.",
 and the REST API answers 409 with the same sentence. Your notice is shown to staff as a warning once the change is
 written, "Payment #57, from the plugin Example Pay: " and your sentence, and over the REST API the answer's
 `meta.warnings` carries it with the code `gateway_notice`.

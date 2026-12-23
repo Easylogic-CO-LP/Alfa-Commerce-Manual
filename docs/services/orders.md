@@ -971,7 +971,8 @@ Before staff delete a parcel, set it to **Cancelled** or move it to another ship
 REST API, Alfa Commerce asks the shipping plugin recorded on it. While the parcel is booked with its carrier the plugin
 may refuse, and staff read its reason ("Shipment #31 was not changed. The plugin Example Courier refused: ..."). With
 no objection the change is made. A parcel recorded with no plugin is changed without a question, and so is a parcel the
-plugin changes itself.
+plugin changes itself. A save whose status is none of the parcel's statuses, letter for letter, is refused and the
+plugin is not asked, about a move in the same save either.
 
 When that plugin is disabled or not installed, nobody can be asked:
 
@@ -989,7 +990,8 @@ refuse, and staff read its reason ("Payment #57 was not changed. The plugin Exam
 objection the change is made, and when the plugin has something to say about it staff read that as a warning
 ("Payment #57, from the plugin Example Pay: ..."). A payment recorded with no plugin, a refund and a payment the
 plugin changes itself are changed without a question, and so is a payment that is cancelled or failed already and is
-saved again.
+saved again. A change Alfa Commerce's own rules refuse is refused in its own words and the plugin is not asked: the
+plugin may cancel at its provider when it answers, so it is not asked about a change those rules keep from being made.
 
 When that plugin is disabled or not installed, nobody can be asked:
 

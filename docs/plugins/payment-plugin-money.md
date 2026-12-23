@@ -34,14 +34,14 @@ $this->paymentUpdate($paymentId)->cancelled()->note('Customer request')->save();
 
 | Builder call | Meaning |
 |---|---|
-| `pending()`, `authorized()`, `completed()`, `failed()`, `cancelled()`, `refunded()` | The row's status. A new row must have one: without it `save()` throws a `RuntimeException`. |
+| `pending()`, `authorized()`, `completed()`, `failed()`, `cancelled()`, `refunded()` | The row's status. A new row must have one: without it `save()` throws a `RuntimeException`. The ledger takes a status and a type only as one of its own words, letter for letter (these methods and the base class's `STATUS_` and `TYPE_` constants write them): a write that names another, your provider's own word or one in capitals, is refused with `REFUSAL_UNKNOWN_WORD` and nothing is written. |
 | `amount(Money\|string\|int\|float $amount)` | The amount. Left out, a new row takes the amount still to collect. |
 | `transactionId(string $id)` | Your reference first, the provider's id once it is known |
 | `processedAt(string $datetime)` | When the money moved, in UTC |
-| `note(string $note)`, `gatewayResponse(string $json)` | A note for staff, the provider's raw answer |
+| `note(string $note)`, `gatewayResponse(string $json)` | A note for staff (its first 255 characters are kept), the provider's raw answer |
 | `method(int $methodId)` | Another method of your plugin |
 | `pluginData(array $data)`, `removePluginData(array $keys)` | Your own data on the row, merged key by key. Read it back with `PluginPayload::of($payment->plugin_data)->getString('key')` (`Alfa\Component\Alfa\Site\Service\Data\PluginPayload`). The rows of `$order->payments()` answer it themselves: `->pluginData()->getString('key')`. |
-| `expectStatus(string $status)` | Write only if the row still has this status (see `settleAttempt()`) |
+| `expectStatus(string $status)` | Write only if the row still has this status (see `settleAttempt()`). The status is one of the ledger's own words too, letter for letter: another is refused with `REFUSAL_UNKNOWN_WORD` |
 | `bookkeeping()` | Change the row without moving the order or telling the customer |
 | `save()` | Writes. Returns the row's id, or `false`. |
 
@@ -260,9 +260,9 @@ text. It is written to follow another sentence, so it begins with a small letter
 it into a sentence of your own, as above, and never show it alone. This holds for every verb of this section and for
 `recordReversal()`.
 
-`$options`: `reason`, `transaction_id` (the provider's id of **the refund**, never the payment's),
-`gateway_response`, `document` (the credit document the refund settles), and for money a provider already moved:
-`gateway_moved`, `request_key`, `report_id`.
+`$options`: `reason` (its first 255 characters are kept), `transaction_id` (the provider's id of **the refund**, never
+the payment's), `gateway_response`, `document` (the credit document the refund settles), and for money a provider
+already moved: `gateway_moved`, `request_key`, `report_id`.
 
 With `'gateway_moved' => true` the same verb books a refund the provider **already made** and that no reservation
 covers, such as one made in the provider's portal. That money is never refused: when the books cannot take it, Alfa
