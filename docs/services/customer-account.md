@@ -139,7 +139,9 @@ status the customer saw (someone changed it meanwhile).
 What happens is the order's ordinary status change to the status that holds the role (`Transition`), attributed to the
 customer, with "Cancelled by the customer" in its history: that status decides the stock, the customer's e-mail and
 the staff e-mail to its recipients, as for any order moved to it. Staff also get a notification. Nothing is refunded
-by the cancel: refund what was paid from the order.
+by the cancel: refund what was paid from the order. No parcel is cancelled and no carrier is asked either: when a
+carrier may still hold a parcel of the order, the notification names it with its status and its tracking number (see
+[To cancel an order](./orders.md#to-cancel-an-order)).
 
 `CustomerCancel` (`site/src/Service/Order/CustomerCancel.php`) holds the rule:
 

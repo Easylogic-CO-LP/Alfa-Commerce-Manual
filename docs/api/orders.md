@@ -1253,6 +1253,19 @@ and the status would set stock aside for it, and when someone else is changing t
 being changed by someone else at this moment; try again"). Where there is nothing more to tell it says "the reason is in
 the orders log". An order that someone else moved to the same status in the meantime is answered 200, as it stands.
 
+Moving an order to a cancelled status cancels none of its parcels and asks no carrier. When a carrier may still hold
+some of them, the answer names them in `meta.warnings` with the code `shipments_left_open` and the `pointer`
+`/id_order_status`: the parcels that left the shop and are neither delivered nor returned (`shipped`), and the ones
+still in the shop (`pending` or `on_hold`) that have a tracking number. A move from one cancelled status to another
+carries no such warning.
+
+```json
+{"meta": {"warnings": [{"code": "shipments_left_open", "detail": "One shipment of order #1204 was not cancelled with the order, and no carrier was asked: shipment #31 (Shipped, tracking number TRK-1002). If the parcel is with a carrier, cancel it there, or set the shipment to Cancelled, which asks its shipping plugin.", "pointer": "/id_order_status"}]}}
+```
+
+Set such a parcel to `cancelled` with its own `PATCH`, which asks its shipping plugin first (see
+[Shipments](#shipments)).
+
 #### Send the status e-mail again
 
 `POST v1/alfa/orders/:id/status-email` is the **Status e-mail** card's **Send the status e-mail again**: it sends the

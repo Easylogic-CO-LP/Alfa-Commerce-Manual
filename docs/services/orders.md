@@ -340,6 +340,12 @@ Reading what the stock did, after `save()` returned `true`:
 The three texts are whole sentences in the reader's language, and plain text: escape them before you show them in a
 page. A database failure is said as one sentence, and its detail is in the log.
 
+Reading the parcels a cancel left with their carriers, after `save()` returned `true`:
+
+| Method | Meaning |
+|---|---|
+| `shipmentsLeftOpen(): ?NotificationText` | When the change moved the order into a cancelled status and a carrier may still hold parcels of it: one sentence that names the order and each such parcel with its status and its tracking number, as a language key with its values (`NotificationText::read()` gives its words now). `null` when the order did not enter a cancelled status, or has no such parcel. The change cancels no parcel and asks no carrier, so tell whoever made it; the order screen, the REST API and the customer's own cancel do. |
+
 The two static methods `drainFor()` and `deliverStockOutcome()` are for Alfa's own background work. Do not call
 them.
 
@@ -946,6 +952,17 @@ parcels, documents and History stay.
 
 Cancelling returns no money: refund what was paid from the order, or void a payment the provider holds with the
 payment plugin's own button.
+
+Cancelling cancels no parcel either, and asks no carrier. When a carrier may still hold a parcel of the order, the
+save says so in a warning that names each one with its status and its tracking number: the parcels that left the shop
+and are neither delivered nor returned (**Shipped**), and the ones still in the shop (**Pending** or **On Hold**) that
+have a tracking number ("One shipment of order #1204 was not cancelled with the order, and no carrier was asked:
+shipment #31 (Shipped, tracking number 1234567890). ..."). A parcel that waits in the shop with no tracking number is
+not named. Cancel such a parcel with its carrier, or set it to **Cancelled** in its window, which asks its shipping
+plugin (see [A parcel's carrier is asked first](#a-parcels-carrier-is-asked-first)). The warning comes when the order
+enters a cancellation status, not when it moves from one to another. The REST API says the same in `meta.warnings`
+(see [The status](../api/orders.md#the-status)), and when a customer cancels their own order the notification staff
+get names the parcels too.
 
 ### A payment or a parcel of the order
 
