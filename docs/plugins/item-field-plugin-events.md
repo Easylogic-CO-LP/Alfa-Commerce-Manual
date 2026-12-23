@@ -441,8 +441,10 @@ permission to edit orders.
 
 Read and write the row's settings with `$this->getConfig($event)` and `$this->saveConfig($event, $config)`.
 
-**What happens next.** Alfa shows your outcome. An action that changes data runs only from a POST request, and on
-the action page only with a one time key, so a reloaded page cannot run it twice.
+**What happens next.** Alfa shows your outcome. An action that changes data runs only from a POST request, and on the
+action page only with a one time key, so a reloaded page cannot run it twice. Such an action that answers with a file
+of its own, or sends staff to another page, cannot say what it changed: when staff close its popup, the screen behind
+is loaded again. An action marked `readOnly()`, opened from its button on the screen, reloads nothing.
 
 **If you are missing or you fail.** Staff see an error saying that the plugin is not available. An error you
 throw is shown to staff as the action's failure. Over the REST API, `setError()` is answered with 422 and your words,

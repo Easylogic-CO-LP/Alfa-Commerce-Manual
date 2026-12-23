@@ -463,7 +463,10 @@ Event class: `ExecutePaymentActionEvent`. Optional. The base class answers "Unkn
 **What you are expected to do.** Do the work through the base class, then report with `setMessage()` or
 `setError()`.
 
-**What happens next.** Staff see your message, your layout, or the reloaded order page.
+**What happens next.** Staff see your message, your layout, or the reloaded order page. An action that changes
+something and answers with a file of its own instead, or sends staff to another address, cannot say what it changed:
+when staff close its window, the page behind is refreshed (the order page is loaded again, the orders list reads its
+rows again). An action declared `readOnly()`, opened from its button on the page, refreshes nothing.
 
 **If you are missing or you fail.** Before your plugin runs, Alfa refuses the request when the plugin is
 unavailable, when the button is no longer offered for the row, when an action that changes something is not a POST

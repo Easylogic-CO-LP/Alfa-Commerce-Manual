@@ -325,6 +325,12 @@ $event->add('mark_shipped', Text::_('PLG_ALFA_SHIPMENTS_STANDARD_MARK_SHIPPED'))
 | `setLayout($name)`, `setLayoutData([...])` | Draw a layout of your `tmpl` folder in the popup, under the button's label as its title |
 | `addButton($label, $opts)` | A button under the popup. `$opts` may hold `action` (run another action of this shipment), `data`, `reload`, `class`. |
 
+**An action that answers with a file.** An action that changes something and sends a file of its own (a voucher to
+print) instead of a message or a layout cannot say what it changed. When staff close its popup, the page behind is
+refreshed: the order page is loaded again, the orders list reads its rows again. The same holds after
+`setRedirectUrl()`, and for an action run from a button of your popup. An action declared `readOnly()`, opened from
+its button on the page, refreshes nothing.
+
 From the standard plugin, shortened to the writing part:
 
 ```php
