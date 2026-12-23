@@ -164,7 +164,7 @@ rule is:
    part.
 3. If the configuration is not valid (no site language is set, or the one set is not a published content language),
    it is the published content language that was created first. Administrators are warned through the notifications
-   bell until the setting is fixed.
+   bell until the setting is fixed, and the [setup checklist](../getting-started/store-setup.md) keeps a row open for it.
 
 `getDefaultLanguageTag()` returns the table form (`en_gb`). `getDefaultLanguageCode()` returns Joomla's form
 (`en-GB`).

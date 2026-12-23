@@ -66,7 +66,7 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 | **What you are given** | `CalculateShippingCostEvent`: the method, and the cart with its lines and its delivery address. See the tables below. |
 | **What you are expected to do** | Answer, always, with exactly one of three calls: `setShippingCost()`, `setUnavailable()` or `setShippingAmounts()`. |
 | **What happens next** | Alfa turns your answer into the shipping charge: net, tax and gross. The cart shows it, and the order keeps it. |
-| **If you are missing or you fail** | If you answer nothing, or throw an error, the method comes off the cart and the shopper is asked to choose another one. A silent plugin is never read as free shipping. A disabled plugin is not asked at all, and the order cannot be placed with it. |
+| **If you are missing or you fail** | If you answer nothing, or throw an error, the method comes off the cart and the shopper is asked to choose another one. An error you throw is written to the log (category `com_alfa.cart`); with Joomla's Debug System on, it is thrown instead. A silent plugin is never read as free shipping. A disabled plugin is not asked at all, and the order cannot be placed with it. |
 
 **What the event gives you**
 

@@ -74,7 +74,7 @@ The order completed page says where the order's confirmation e-mail is:
 |---|---|
 | waits to be sent | "A confirmation will be sent to anna@example.com shortly." |
 | went | "A confirmation has been sent to anna@example.com.", with the address it went to |
-| does not go, or was tried and did not go: the order's status does not tell the customer, Joomla's mail is switched off, the mail server refused it, or its outcome is not known | Nothing |
+| is not sent, or could not be sent: the order's status does not tell the customer, Joomla's mail is switched off, the mail server refused it, or its outcome is not known | Nothing |
 
 The sentence on the links of the order's downloads, there and on the order's page in the account, follows the same rule.
 How the e-mail is sent is on [Order e-mails](../architecture/order-emails.md#nobody-waits-for-the-mail-server).
