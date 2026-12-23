@@ -15,7 +15,7 @@ This page says what the ledgers guarantee and points to the method for each task
 documented on [Payment plugins](../plugins/payment-plugins.md) and [Shipping plugins](../plugins/shipment-plugins.md).
 The page then follows the rules of the methods themselves: paying an order again, a payment method's fee, a parcel's
 shipping tax, the categories and the products a shipping method serves, deleting or unpublishing a shipping method,
-and what a method's scope keeps.
+the methods an order's payments and parcels may be on, and what a method's scope keeps.
 
 ## What it does
 
@@ -418,6 +418,28 @@ save again to go ahead." The screen comes back with the warning under **Status**
 `no_published_method` with the sentence "3 products now have no published shipping method on their shipping lists, so
 they cannot be shipped. Their lists were not changed: they ship again when one of their methods is published, or when
 they are given another." Publishing the method again restores what it served, with no list touched.
+
+## The methods of an order's payments and parcels
+
+The payment window and the parcel window of the order screen list the shop's methods by their state, as the product
+form's lists do:
+
+| The method | In the list |
+|---|---|
+| Published | Listed plainly |
+| Unpublished | Listed, marked "Unpublished: not shown in the shop yet" |
+| Archived, or in the trash | Listed only where it is in use already, marked "Archived" or "In the trash": on the payment or the parcel that is on it, and on a new payment of an order that is on it. A new payment's window opens on the order's payment method. |
+
+The save holds every write to the same choice, and so does the REST API:
+
+- A payment or a parcel that is on an archived method, or on one in the trash, keeps it when it is saved.
+- A new payment or parcel takes such a method only when its order is on it.
+- In every other case the write is refused and nothing is saved. The order screen names the method with its state:
+  "Payment Method: not available as a new choice: Bank transfer (Archived). What is chosen already is kept." The REST
+  API answers 422 at `/id_payment_method` or `/id_shipment_method`, and 409 at `/payment` or `/shipment` when an
+  order is created in one call, since a new order is on no method yet.
+
+A parcel moved off such a method cannot be moved back to it: it is then a new choice.
 
 ## What a method's scope keeps
 

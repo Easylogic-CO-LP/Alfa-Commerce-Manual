@@ -71,7 +71,9 @@ method and the products (see
 [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category) and
 [Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). A
 `shipment` or a `payment` on an id that is no shipping method or payment method of the shop is refused with 409 at
-`/shipment` or `/payment`. An order takes its payment and shipping methods from its payments and parcels: send them
+`/shipment` or `/payment`, and so is one on an archived method or on a method in the trash (see
+[The methods of an order's payments and parcels](../services/payments-and-shipments.md#the-methods-of-an-orders-payments-and-parcels)).
+An order takes its payment and shipping methods from its payments and parcels: send them
 inside `payment` and `shipment`. `id_payment_method`, `payment_method_name`, `id_shipment_method` or `shipment_method_name` at the top
 level of the body is refused with 422, and nothing is created.
 
@@ -777,7 +779,9 @@ order. A preview that failed answers 500, "The preview could not be calculated."
 
 **Record a payment.** `amount` as text in the order's currency and `id_payment_method`, a payment method of the
 shop, are needed: a payment without a method, or on an id that is no payment method of the shop, is refused with 422
-at `/id_payment_method`. Optional: `transaction_status` (for example `pending` or `completed`), `payment_type`,
+at `/id_payment_method`. So is an archived payment method, or one in the trash, unless the order itself is on it (see
+[The methods of an order's payments and parcels](../services/payments-and-shipments.md#the-methods-of-an-orders-payments-and-parcels)).
+Optional: `transaction_status` (for example `pending` or `completed`), `payment_type`,
 `transaction_id`, `note`. Left out, `payment_type` is `payment` and `transaction_status` is `pending` (the values are
 in the order's payments, above). Both are sent exactly as written there, in small letters: a `payment_type` that is
 none of the types, or a `transaction_status` that is none of the six, is refused with 422 at `/payment_type` or
@@ -855,7 +859,8 @@ failed or cancelled.
 A payment its gateway collected keeps its method and its provider's reference, and a payment that refunds or the
 provider's reports name keeps its method: such a change is refused with 409 and the reason. The amount and the state
 are not changed here; a payment is settled with `settle` and money is returned with `refund`. Any other field is
-refused with 422, and so is an `id_payment_method` that is not a payment method of the shop.
+refused with 422, and so is an `id_payment_method` that is not a payment method of the shop, or that is an archived
+one or one in the trash the payment is not on already.
 
 **Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, failed or cancelled and
 was never completed. The answer is 200 with the order as it now stands, and the **History** tab of the order screen
@@ -912,7 +917,10 @@ delivered. `meta.message` is the screen's sentence.
 ### Shipments
 
 **Add a parcel.** `id_shipment_method`, the parcel's shipping method, is needed: a parcel without one, or on an id that
-is no shipping method of the shop, is refused with 422 at `/id_shipment_method`. Optional: `tracking_number`, `carrier`
+is no shipping method of the shop, is refused with 422 at `/id_shipment_method`. So is an archived shipping method, or
+one in the trash, unless the order itself is on it (see
+[The methods of an order's payments and parcels](../services/payments-and-shipments.md#the-methods-of-an-orders-payments-and-parcels)).
+Optional: `tracking_number`, `carrier`
 (the carrier company's name, read back as `carrier_name`), `status`, `weight`, the charge, and `items`, the order lines
 in the parcel with their quantities. `status` is one of `pending` (when left out), `shipped`, `delivered`, `cancelled`,
 `on_hold` and `returned`, exactly as written here: another value is refused with 422 at `/status`.
@@ -986,7 +994,8 @@ cost or rate the body leaves out is worked out, not kept.
 ```
 
 An `id_shipment_method` that is no shipping method of the shop is refused with 422 at `/id_shipment_method`, and
-nothing of the body is written.
+nothing of the body is written. So is an archived shipping method, or one in the trash, that the parcel is not on
+already.
 
 The status `cancelled` and another `id_shipment_method` are asked first of the shipping plugin the parcel records,
 which may refuse while the parcel is booked with its carrier. The answer is then 409 with its reason, and nothing of the
