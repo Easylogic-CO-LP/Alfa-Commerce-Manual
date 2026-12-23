@@ -862,11 +862,22 @@ failed or cancelled.
 {"id_payment_method": 2, "transaction_id": "PSP-77812", "note": "Paid by card at the counter"}
 ```
 
-A payment its gateway collected keeps its method and its provider's reference, and a payment that refunds or the
-provider's reports name keeps its method: such a change is refused with 409 and the reason. The amount and the state
-are not changed here; a payment is settled with `settle` and money is returned with `refund`. Any other field is
-refused with 422, and so is an `id_payment_method` that is not a payment method of the shop, or that is an archived
-one or one in the trash the payment is not on already.
+A payment or an authorization its gateway collected keeps its method and its provider's reference, and a payment that
+refunds or the provider's reports name keeps its method: such a change is refused with 409 and the reason. The amount
+and the state are not changed here; a payment is settled with `settle` and money is returned with `refund`. Any other
+field is refused with 422, and so is an `id_payment_method` that is not a payment method of the shop, or that is an
+archived one or one in the trash the payment is not on already.
+
+A payment or an authorization that may change its method is asked first of the payment plugin it records, as a settle
+to `cancelled` is: a refusal answers 409 with the plugin's reason, and what the plugin says when it allows is in
+`meta.warnings` (`gateway_notice`). While that plugin is disabled or not installed the method is changed, and
+`meta.warnings` carries `gateway_not_asked`:
+
+```json
+{"meta": {"warnings": [{"code": "gateway_not_asked", "detail": "Payment #57 was moved to another payment method in the order only. Its former payment plugin Example Pay is disabled, so its payment provider was not asked. If the provider can still take the money for this payment, cancel it there.", "pointer": ""}]}}
+```
+
+A payment that changed while its plugin was asked is not changed (409): read the order and send the change again.
 
 **Remove a payment.** `DELETE` removes a payment that moved no money: one that is pending, failed or cancelled and
 was never completed. The answer is 200 with the order as it now stands, and the **History** tab of the order screen

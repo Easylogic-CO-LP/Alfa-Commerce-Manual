@@ -30,7 +30,7 @@ another one:
 | The shopper's return | Shows an error message and sends the shopper to the shop's home page |
 | A provider's callback | Answers "503 Service Unavailable" with `Retry-After: 600`, and raises one alert for staff |
 | A staff action, or deleting an order | Refuses it, names the plugin as Extensions: Plugins does, and says how to restore it |
-| Staff ending one of your payments by hand | Refuses the delete in the same way. Writes the change to **Cancelled** or **Failed**, and tells staff that the provider was not asked. |
+| Staff ending one of your payments by hand, or moving it to another payment method | Refuses the delete in the same way. Writes the change to **Cancelled** or **Failed**, and the move, and tells staff that the provider was not asked. |
 
 The event classes are in the namespace `Alfa\Component\Alfa\Administrator\Event\Payments`, except `ClearDataEvent`.
 
@@ -521,16 +521,21 @@ in the orders log.
 
 Event class: `AdminPaymentCancelEvent`. Optional. The base class allows the change.
 
-**When it fires.** When staff, or a REST client, delete one payment or set it to **Cancelled** or **Failed** by hand,
-before anything is written: the payment window of the order screen, the delete of a payment there and over the REST
-API, and the REST API's `settle`. Only a payment or an authorization is asked about. It does not fire for a save that
-does neither (a note, the status **Completed**), for a payment that is cancelled or failed already and is saved again,
-for a new payment, for a refund, or for your own `paymentUpdate()` and `deletePayment()`. A delete core refuses itself
-does not ask you either: a payment whose money came in or once did, one whose money the provider holds, and one that a
-refund or a dispute names. Neither does a change to **Cancelled** or **Failed** that core refuses itself as the payment
-stands: a payment that a chargeback names stays collected, and a save that also gives the payment another transaction
-id, or another payment method once it was collected or while a refund names it, is not written. So when you end a
-payment at your provider on your answer, core's own rules have let the change through already.
+**When it fires.** When staff, or a REST client, delete one payment, set it to **Cancelled** or **Failed**, or move it
+to another payment method by hand, before anything is written: the payment window of the order screen, the delete of a
+payment there and over the REST API, the REST API's change of a payment's method, and the REST API's `settle`. Only a
+payment or an authorization is asked about. A move to another method of your own asks you too: another method of a
+plugin is another account at its provider. It does not fire for a save that does none of these (a note, the status
+**Completed** on the payment's own method), for a payment that is cancelled or failed already and is saved again on its
+own method, for a new payment, for a refund, or for your own `paymentUpdate()` and `deletePayment()`. A delete core
+refuses itself does not ask you either: a payment whose money came in or once did, one whose money the provider holds,
+and one that a refund or a dispute names. Neither does a change to **Cancelled** or **Failed**, or a move, that core
+refuses itself as the payment stands: a payment that a chargeback names stays collected, a payment or an authorization
+your provider collected or named (it is completed or refunded, or it carries the provider's transaction id) keeps its
+payment method, and a save that also gives the payment another transaction id, or another payment method while a
+refund names it, is not written. So when you end a payment at your provider on your answer, core's own rules have let
+the change through already. One thing is judged only as the save is written, after your answer: the order's money
+rules, for a save that moves a payment and also changes its amount, its status or its type.
 The delete of the whole order asks [onAdminOrderDelete](#onadminorderdelete), and an order set to cancelled leaves its
 payments as they are, so you are never asked twice for one press.
 
@@ -543,7 +548,8 @@ payments as they are, so you are never asked twice for one press.
 | `getPayment()` | The payment as it stands, before the change, as a `Payment` reader: `id()`, `status()`, `transactionId()`, and `row()` for the stored row. Not the row itself, which the action events and `StoreReferenceEvent` hand out: the reader has no `->id`, and `$event->getPayment()->id ?? 0` reads as 0 with no error. |
 | `getOrder()` | Its order, as an `Order` object |
 | `isDelete()` | `true` when the payment is deleted, `false` when it stays on the order |
-| `getNewStatus()` | The status it is set to, `cancelled` or `failed`; `''` when it is deleted |
+| `getNewStatus()` | The status it is set to, `cancelled` or `failed`; `''` when it is deleted, and when it is moved and set to neither |
+| `getNewMethodId()` | The payment method it moves to; `0` when it is not moved. One save can move a payment and set it to `cancelled` or `failed`: you are asked once, and both getters answer. |
 | `setError(string)` | Refuses, with the reason: plain text in the language of the person who makes the change |
 | `setResult(false)` | Refuses without a reason |
 | `setNotice(string)` | Allows, with one sentence for staff: plain text in their language. Dropped when you refuse. |
@@ -551,23 +557,27 @@ payments as they are, so you are never asked twice for one press.
 **What you are expected to do.** Nothing, to allow the change. While your provider can still take the money for the
 payment, either end that at the provider and allow, or call `setError()` with the reason and with what staff do first,
 such as your own button; `setResult(false)` alone refuses without a reason. No lock is held and no transaction is open
-while you are asked, so you may call your provider. Leave the payment's status and its transaction id to core
-meanwhile, and write what you did at the provider into the payment's plugin data. When you allow and something stays
-true at the provider, such as a payment page that stays open for some minutes, say it with `setNotice()`.
+while you are asked, so you may call your provider. Leave the payment's status, its payment method and its transaction
+id to core meanwhile, and write what you did at the provider into the payment's plugin data. When you allow and
+something stays true at the provider, such as a payment page that stays open for some minutes, say it with
+`setNotice()`. A payment that moves is no longer yours once the move is written, unless the new method is one of your
+own: the plugin of the new method is then the one asked about it, and the one whose buttons it shows.
 
 **What happens next.** With no objection the change is written, and only while the payment still has the status, the
-transaction id and the plugin it had when you were asked: when one of them changed meanwhile nothing is written, staff
-are asked to open the order again, and the REST API's `settle` answers 409. Core judges its own rules again as it
-writes: a change you allowed is not written when something else about the payment changed meanwhile, or when the
-write itself fails. When you refuse, nothing of the save is written: staff read "Payment #57 was not changed. The
+transaction id, the plugin and the payment method it had when you were asked: when one of them changed meanwhile
+nothing is written, staff are asked to open the order again, and the REST API answers 409. Core judges its own rules
+again as it writes: a change you allowed is not written when something else about the payment changed meanwhile, when
+the write itself fails, or when the order's money rules refuse the amount, the status or the type the same save gives a
+moved payment. When you refuse, nothing of the save is written: staff read "Payment #57 was not changed. The
 plugin Example Pay refused: " and your reason, or "... refused and gave no reason.",
 and the REST API answers 409 with the same sentence. Your notice is shown to staff as a warning once the change is
 written, "Payment #57, from the plugin Example Pay: " and your sentence, and over the REST API the answer's
 `meta.warnings` carries it with the code `gateway_notice`.
 
 **If you are missing or you fail.** When the plugin of record is disabled or not installed, the delete is refused and
-staff read what to do; the change to **Cancelled** or **Failed** is written, and staff read that the provider was not
-asked (over the REST API the answer's `meta.warnings` carries `gateway_not_asked`). When it is enabled and its
+staff read what to do; the change to **Cancelled** or **Failed**, and the move to another payment method, are written,
+and staff read that the provider was not asked (over the REST API the answer's `meta.warnings` carries
+`gateway_not_asked`). When it is enabled and its
 **Access** is a view level the account does not hold, nothing is written and staff are told to give it one it holds. An
 error you throw stops the change: nothing is written, its text is in the orders log, and the REST API answers 500.
 

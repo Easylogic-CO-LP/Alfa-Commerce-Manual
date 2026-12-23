@@ -1013,21 +1013,28 @@ A shipping plugin answers in [onAdminShipmentCancel](../plugins/shipment-plugin-
 
 ### A payment's plugin is asked first
 
-Before staff delete a payment or set it to **Cancelled** or **Failed** by hand, in its window or over the REST API,
-Alfa Commerce asks the payment plugin recorded on it. While its provider can still take the money the plugin may
-refuse, and staff read its reason ("Payment #57 was not changed. The plugin Example Pay refused: ..."). With no
-objection the change is made, and when the plugin has something to say about it staff read that as a warning
-("Payment #57, from the plugin Example Pay: ..."). A payment recorded with no plugin, a refund and a payment the
-plugin changes itself are changed without a question, and so is a payment that is cancelled or failed already and is
-saved again. A change Alfa Commerce's own rules refuse is refused in its own words and the plugin is not asked: the
-plugin may cancel at its provider when it answers, so it is not asked about a change those rules keep from being made.
+Before staff delete a payment, set it to **Cancelled** or **Failed**, or move it to another payment method by hand, in
+its window or over the REST API, Alfa Commerce asks the payment plugin recorded on it. While its provider can still
+take the money the plugin may refuse, and staff read its reason ("Payment #57 was not changed. The plugin Example Pay
+refused: ..."). With no objection the change is made, and when the plugin has something to say about it staff read that
+as a warning ("Payment #57, from the plugin Example Pay: ..."). A payment recorded with no plugin, a refund and a
+payment the plugin changes itself are changed without a question, and so is a payment that is cancelled or failed
+already and is saved again on its own payment method. A change Alfa Commerce's own rules refuse is refused in its own
+words and the plugin is not asked: the plugin may cancel at its provider when it answers, so it is not asked about a
+change those rules keep from being made.
+
+A payment or an authorization that its gateway collected, or that carries the provider's transaction id, keeps its
+payment method by those rules. So the move that asks is the move of one the provider has not named yet: a card payment
+that still waits, given to a method whose payments staff record by hand. After the move the payment is the new
+method's: its plugin is the one asked from then on. One save can move a payment and change its amount, its status or
+its type: the order's money rules judge that as the save is written, after the plugin's answer.
 
 When that plugin is disabled or not installed, nobody can be asked:
 
 - the delete is refused, and the message says to enable or reinstall the plugin, or to set the payment to
   **Cancelled**;
-- the change to **Cancelled** or **Failed** is made, and staff read that the provider was not asked: when the provider
-  can still take the money for the payment, cancel it there.
+- the change to **Cancelled** or **Failed**, and the move to another payment method, are made, and staff read that the
+  provider was not asked: when the provider can still take the money for the payment, cancel it there.
 
 A payment that changed while its plugin was asked is not written: staff are asked to open the order again.
 
