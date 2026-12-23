@@ -364,14 +364,14 @@ also load one with `$this->getOrder($orderId)`.
 | `customerId()` | `int` | The account that placed it. 0 for a guest and for an account deleted since. |
 | `isGuest()` | `bool` | Placed without an account, as recorded when it was placed |
 | `getName()` | `string` | The name of the person who placed the order. The buyer, not the recipient of the parcel. |
-| `getEmail()` | `string` | The buyer's e-mail address |
+| `getEmail()` | `string` | The buyer's e-mail address, a guest's and a signed-in customer's alike. Read it here, not from `delivery()`: an address carries an e-mail only for a guest. |
 | `languageId()` | `int` | The language to address the buyer in. 0 when the order names none. |
 | `delivery()` | `AddressView` | The delivery address the order was placed with. Who the parcel is for. |
 | `invoice()` | `AddressView` | The invoice address, or the delivery address when they are the same |
 | `currency()` | `Currency` | The order's currency. Throws `OrderCurrencyException` when the order names none. |
 | `total()` | `Money` | What the customer pays in total, tax included |
 | `hasComputedTotal()` | `bool` | Whether `total()` is a calculated total and not a bare stored figure. It matters at placement only. |
-| `shipmentTotal()`, `shipmentTotalExcl()` | `Money` | The shipping cost, with and without tax |
+| `shipmentTotal()`, `shipmentTotalExcl()` | `Money` | The shipping the order charges, with and without tax: its parcels that count, less its shipping discounts. At placement (`onOrderAfterPlace`) it is the carrier's charge before them, the figure the parcel is recorded with. |
 | `shipmentTaxRate()` | `float` | The tax rate of the shipping cost in percent: the combined rate of its tax chain, or, for a charge split over several rates, the parts' rates weighted by the value of the goods each part was split by, rounded once at the third place (21.000 for goods of 10.00 at 6% and 50.00 at 24%), a figure no amount is worked out from. Stated at placement, for the parcel core records before the shipping plugin's `onOrderAfterPlace`. 0.0 anywhere else. |
 | `shipmentChargeBasis()`, `shipmentTaxChain()` | | How the shipping figures were formed, and the rates its tax was charged with. The chain is empty for an untaxed charge and for a charge split over several rates. Stated at placement only, for the parcel row. |
 | `shipmentTaxMode()` | `?string` | How the shipping's tax was decided, the shipping method's **Shipping tax** at placement: `fixed`, `proportional` or `highest`. Stated at placement only; `null` anywhere else. |
@@ -396,6 +396,9 @@ A `Payment` reader has `id()`, `orderId()`, `methodId()`, `methodType()`, `type(
 `pluginData()`. Both also have
 `of()`, which makes a reader from a row as `Order::of()` does, and `row()`, the stored row: on a `Shipment`, for a
 carrier that reads a column the reader has no method for.
+
+`Shipment::cost()` and `costExcl()` are what the carrier charged for the parcel. A shipping discount is not in them: it
+is one of the order's discounts, and the order's `shipmentTotal()` has it taken off.
 
 `Shipment::taxRate(): string` is the rate the parcel's carriage was taxed at, frozen with its amounts, in percent as
 exact decimal text: `'24.000'` for 24 percent, `'13.000'` for a reduced 13 percent, `'0.000'` untaxed. When several
@@ -424,18 +427,32 @@ rule's own, frozen at placement, never re-derived from the items' rates, in the 
 | `freeShipping()` | `bool` | Whether the rule granted free shipping |
 | `id()`, `cartRuleId()` | `int` | The frozen discount's id; the cart rule it was frozen from (which may have changed or gone since) |
 
-The figures are positive: what came off. A gateway that sends its provider order lines with their tax sends one line
-per discount from them, so the tax it tells the provider is the order's:
+The figures are positive: what came off. A gateway that sends its provider order lines with their tax sends, beside the
+goods, one line for the shipping and one per discount from these figures, so the tax it tells the provider is the
+order's. On the order that `onOrderProcessView` hands you:
 
 ```php
+$shipping = $order->shipmentTotal(); // the shipping discounts are already off it
+
+if ($shipping->isPositive()) {
+    $lines[] = ['name' => $shippingName, 'total' => $shipping, 'tax' => $shipping->subtract($order->shipmentTotalExcl())];
+}
+
 foreach ($order->discounts() as $discount) {
     if ($discount->kind() === OrderDiscount::KIND_SHIPPING) {
-        continue; // already inside the parcels' cost
+        continue; // already off shipmentTotal()
     }
 
     $lines[] = ['name' => $discount->name(), 'total' => $discount->amount()->negate(), 'tax' => $discount->tax()->negate()];
 }
 ```
+
+A gateway that sends one shipping line per parcel, to state the tax at each rate, reads each parcel's `cost()`, without
+the `cancelled` and `returned` parcels, and sends the shipping discounts as lines too, for no more than those costs
+together: the order's total never takes the shipping below zero.
+
+A charge a plugin added in `onCartTotals` is in `total()` and has no reader of its own. Compare the sum of your lines
+with `$order->total()` before you send them.
 
 ### What can go wrong
 

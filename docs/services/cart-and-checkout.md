@@ -118,6 +118,11 @@ field (role `postcode`), with Address and City. A carrier still
 names the field it reads in its settings, and a setting of type `checkoutfield` may start on a
 role's field with `defaultrole` (see [onCalculateShippingCost](../plugins/shipment-plugin-events.md#oncalculateshippingcost)).
 
+The address's `getName()` is the recipient. Its `getEmail()` is filled for a guest only: a signed-in customer's e-mail
+lives on the account, the checkout does not ask for it, and it is never stored on an address, so there it is empty.
+The buyer's e-mail is `$cart->customer()->email` for a signed-in customer, and on an order
+[`Order::getEmail()`](./orders.md#what-you-are-given) for everyone.
+
 ### What you are expected to do
 
 Read. To change a cart, a page or a module calls `CartService` (below). A handler of a cart event must not change
@@ -196,13 +201,23 @@ if ($shows->total) {
 A module that shows the cart's lines and total on the page reads the cart so:
 
 ```php
-use Alfa\Component\Alfa\Administrator\Service\Cart\CartResolution;
 use Alfa\Component\Alfa\Site\Service\Cart\CartService;
+use Alfa\Component\Alfa\Site\Service\Cart\CheckoutAddress;
+use Joomla\CMS\Factory;
 
 $cart     = CartService::ambient();
-$snapshot = $cart->canHaveCart() ? $cart->summary(CartResolution::Current) : null;
+$snapshot = null;
 
-if ($snapshot !== null && !$snapshot->isEmpty()) {
+if ($cart->canHaveCart()) {
+    $checkout = $cart->openCheckout();
+
+    if (!$checkout->isEmpty()) {
+        $userId   = (int) Factory::getApplication()->getIdentity()?->id;
+        $snapshot = $checkout->settleMoney(CheckoutAddress::place(userId: $userId));
+    }
+}
+
+if ($snapshot !== null) {
     $units = $snapshot->quantity;                    // int
     $lines = $snapshot->itemCount;                   // int
     $total = $snapshot->totals->grand->format();     // text, with the currency symbol
@@ -212,11 +227,18 @@ if ($snapshot !== null && !$snapshot->isEmpty()) {
 A module that only says how much the cart holds asks `CartService::ambient()->counts()`, which answers `lines` and
 `quantity` from the cart's rows: no product is read, nothing is priced and no plugin is asked.
 
-`CartResolution::Current` means "look only": a visitor who has no cart still has none afterwards.
+`openCheckout()` is a look: a visitor who has no cart still has none afterwards. Its `isEmpty()` says whether the
+cart holds anything, from the cart already loaded: no totals, no charges of plugins, no method plugin.
 
-`summary()` is the reading for a module that shows no method: the lines and the totals, with no offers
-(`$snapshot->offers` is null), so no shipping method is asked to quote for a list on every page. A template override
-of the shipped module's layouts reads no offers.
+`settleMoney()` is the reading for a module that shows no method: the lines and the totals, with no offers
+(`$snapshot->offers` is null). It binds the delivery place and reconciles the chosen methods as the cart page does, so
+its totals are the cart page's, and no method plugin is asked what to show. `CheckoutAddress::place()` answers the
+place the checkout holds for the visitor: the place typed in this checkout, else the place of the customer's only
+saved address, or `null` when the checkout holds none. A template override of the shipped module's layouts reads no
+offers.
+
+A module that shows the offered methods as well reads `read(CartResolution::Current)`, the reading with the offers.
+`CartResolution::Current` means "look only"; the class is `Alfa\Component\Alfa\Administrator\Service\Cart\CartResolution`.
 
 `canHaveCart(): bool` says whether the visitor can have a cart at all (an account, or a well-formed cart key of the
 browser), reading nothing. A module shown on every page asks it before it reads the cart, so a first-time visitor
@@ -237,10 +259,9 @@ Every method below is public. **Looks** never create a cart. **Changes** may cre
 |---|---|---|---|
 | `read(CartResolution $mode, int $cartId = 0): CartSnapshot` | Reads a cart | Creates no cart. It is not free of writes: it adopts a guest's cart after sign-in, and lowers a quantity that is no longer in stock. | A mode that may create a cart, `CartResolution::Mutable` or `Fresh`, throws `InvalidArgumentException` before any cart is read |
 | `counts(): array` | How many lines and units the visitor's own cart holds, `lines` and `quantity` | Creates no cart, reads no product, prices nothing and asks no plugin. Both are 0 for a visitor with no cart. | |
-| `summary(CartResolution $mode, int $cartId = 0): CartSnapshot` | Reads a cart for a module that shows no method | The same as `read()`, with no offers (null): no method list is read, and the chosen shipping method is asked only for the shipping total. | Throws `InvalidArgumentException` for `CartResolution::Mutable` and `Fresh`, as `read()` does |
 | `add(int $itemId, int\|float $quantity): CartAddResult` | Puts an item in the cart. Reads the chosen field values and uploads from the current request. The line and its chosen options are written together, or not at all. | Creates a cart for a first-time visitor. Its comment calls it the only method that may; in the code `chooseShipment()` and `choosePayment()` open the cart the same way, and `createNamedCart()` always makes one. The result carries the line as the cart now prices it. | A request it cannot read, or a write that fails: `added` is `false` and the shopper gets one sentence. When the cart already holds every available unit of the item, nothing is added and the shopper reads one notice naming the available quantity ("Your cart already holds the available quantity (1)."); `stockLimit` says so. In the order builder the same case reads, to the member of staff, "The cart already holds the available quantity (1)." |
 | `addCommand(AddToCartCommand $command): CartAddResult` | Puts an item in the cart as a built command says it: the item, the quantity and the configuration (`selection`, `optionValueIds`, `payloads`), with no request read. `add()` reads the request into such a command and calls it. Order again uses it (see [The customer's account](./customer-account.md#order-again)). | As `add()`. | As `add()`: a configuration the item does not offer, a refused quantity or a failed write answers `added` `false`. |
-| `setLineQuantity(int $lineId, int $quantity): CartMutationResult` | Sets how many of one line | The quantity is held to stock and to the item's own rules. The line is removed when it reaches 0. A quantity cut to the stock is said in one notice naming the available quantity. A reading with no offers, as `summary()` gives. | A line of another cart |
+| `setLineQuantity(int $lineId, int $quantity, ?int $placeId): CartMutationResult` | Sets how many of one line | The quantity is held to stock and to the item's own rules. The line is removed when it reaches 0. A quantity cut to the stock is said in one notice naming the available quantity. The reading is the settled money of the cart the change left, at the place given, as `settleMoney()` gives it: the cart page's totals and no offers. A cart the change left empty has no reading. | A line of another cart |
 | `setLineQuantityAtCheckout(int $lineId, int $quantity, ?int $placeId): CartMutationResult` | The same at checkout, and then checks the chosen methods against what is still offered | A reading only when the change was written | The same |
 | `clear(): bool` | Takes everything out and keeps the cart | Returns `false` only for a storage failure | |
 | `applyCoupon(string $code): string` | Enters a coupon code | Returns one of the `CouponOutcome` constants, which says what happened | A code is kept on the cart only when it applied, or when its rule is real and its conditions are not met yet. Any other code is refused and not kept. |
@@ -249,7 +270,7 @@ Every method below is public. **Looks** never create a cart. **Changes** may cre
 | `chooseShipment(int $shipmentId, ?int $placeId): CartMutationResult` | Chooses the shipping method | The delivery place is applied first, because it decides which methods are offered and the prices of the cart's goods. May create a cart for a first-time visitor. | A choice that could not be written: `succeeded` is `false` and no reading is taken |
 | `choosePayment(int $paymentId, ?int $placeId): CartMutationResult` | Chooses the payment method | The same order of steps | The same |
 | `checkout(?int $placeId): CartSnapshot` | The checkout as it stands, with the offered methods | Creates no cart and sets no cookie | |
-| `openCheckout(): CheckoutCart` | The checkout page's look: first whether the cart is empty, then the reading | Creates no cart | |
+| `openCheckout(): CheckoutCart` | The checkout page's look: first whether the cart is empty (`isEmpty()`), then the reading. `settle(?int $placeId)` is the reading with the offered methods, each asked what to show. `settleMoney(?int $placeId)` is the same money with no offers, for a module that shows no method. | Creates no cart | |
 | `lineConfiguration(object $item, int $lineId): ?array` | What the shopper chose on one line, so that the item page can open it again | `null` for a line that is not the visitor's | |
 | `createNamedCart(): NamedCartEditor` | A new cart for the subject's customer. For the back office. | Always a new cart, never one that already exists, opened in the shop's default currency, never the session's. | |
 | `editCart(int $cartId): NamedCartEditor` | A handle on a cart known by its id. For the back office. | | |
@@ -267,7 +288,7 @@ Every method below is public. **Looks** never create a cart. **Changes** may cre
 | `currency` | `Currency` | The cart's currency |
 | `totals` | `CartTotalsView` | What it costs, see below |
 | `rules` | `CartRulesView` | The cart rules applied (`applied`), the codes held (`codes`), rules the shopper is close to (`progress`), and their sum (`total`) |
-| `offers` | `?CartOffersView` | The payment and shipping methods offered (a shipping method only when every line allows it, and on the storefront only when its plugin answers a price for the cart as the checkout stands), the chosen ones, and `shipmentNeeds` with `needsKey()`: what the checkout has not given yet that a withheld method waits for. Null on the cart module's reading, `CartService::summary()`, which reads the lines and the totals only. |
+| `offers` | `?CartOffersView` | The payment and shipping methods offered (a shipping method only when every line allows it, and on the storefront only when its plugin answers a price for the cart as the checkout stands), the chosen ones, and `shipmentNeeds` with `needsKey()`: what the checkout has not given yet that a withheld method waits for. Null on the cart module's reading, `CheckoutCart::settleMoney()`, which reads the lines and the totals only. |
 | `customer` | `User` | Whose cart it is |
 | `placeId` | `?int` | The delivery place of this request, and the place the cart's goods are priced at. |
 | `shipmentId` | `int` | The chosen shipping method, or 0, on every reading. |
@@ -530,15 +551,15 @@ asset `com_alfa.site.header-offset`).
 |---|---|
 | A plugin that reads the cart | A handler for one of the events above. Nothing else. |
 | A plugin that adds a charge | Its public method `onCartTotals(CartTotalsEvent $event): void` |
-| A module that shows the cart | A call to `CartService::ambient()->summary(CartResolution::Current)` (or `read()` when your module shows the offered methods), after `canHaveCart()`. Load the language file `com_alfa` if your module draws Alfa's own layouts, as the shipped module does. |
+| A module that shows the cart | A call to `CartService::ambient()->openCheckout()` and its `settleMoney()` (or `read(CartResolution::Current)` when your module shows the offered methods), after `canHaveCart()`. Load the language file `com_alfa` if your module draws Alfa's own layouts, as the shipped module does. |
 
 ## What can go wrong
 
 | What you see | The usual cause |
 |---|---|
 | A `LogicException` "The final cart total is not available at this stage" | `getTotal()` was called in `onCartTotals` or `onCalculateShippingCost`. Use `getSubtotal()`. |
-| A cart row appears for every visitor | A module read the cart with a method that may create one. Use `summary()` or `read()` with `CartResolution::Current`. |
-| `read()` or `summary()` throws `InvalidArgumentException` | It was called with a mode that may create a cart, `CartResolution::Mutable` or `Fresh`. A reading never creates one. |
+| A cart row appears for every visitor | A module read the cart with a method that may create one. Use `counts()`, `openCheckout()`, or `read()` with `CartResolution::Current`. |
+| `read()` throws `InvalidArgumentException` | It was called with a mode that may create a cart, `CartResolution::Mutable` or `Fresh`. A reading never creates one. |
 | Your plugin is called in `onOrderAfterPlace` and finds no cart | The cart is deleted before the save is final. Read the order. |
 | An order exists but has no payment row | The payment plugin failed after the save was final. See the table above. |
 | Every order is refused with "its total is now" | A template override of the cart's items layout (`default_cart_items.php`) prints a `shown_total` other than the cart's grand total. The field is `<input type="hidden" form="cart-form" name="shown_total" value="CODE:minor units">`, for example `EUR:34720`. An override that lacks the field is not compared at all, so the check is lost: add the field. |

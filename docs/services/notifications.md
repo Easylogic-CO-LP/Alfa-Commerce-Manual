@@ -34,13 +34,10 @@ notification: pushing the same key again updates it and never makes a second one
 | `markRead()`, `dismiss()`, `find()`, `canView()`, `canChangeState()`, `canSee()`, `canUseLink()`, `summary()`, `toolbarBadge()`, `renderBadge()`, `safeUrl()` | Core's own screens: the bell, its panel and the Notifications list. Described so that you understand who sees what. |
 | `applyJournal()`, `purge()`, `purgeThrottled()`, `pluginUnavailable()`, `unexpired()`, `visiblePairs()`, `visibilityCondition()` | Core's own. Do not call them. |
 
-What this rests on: `push()`, `clear()`, `exists()` and `isOpen()` each carry an `@api` line, so they are calls of
-the contract on [Calling core](../plugins/calling-core.md#the-orders-history-and-the-notification-bell). `keys()` and
-`NotificationText` carry none. The changelog names `push()`, `NotificationText` and `NotificationText::from()` under
-"For plugins", and the class comment says that any code pushes and that plain text is kept for third parties. The
-comments of `exists()`, `isOpen()` and `keys()` address "a producer", which is whoever pushed the key. The value
-builders of `NotificationText` are not named in the changelog. The comment of `key()` covers a key of another
-extension, and the comments of the others do not say who may use them. No shipped plugin calls any of these.
+What this rests on: `push()`, `clear()`, `exists()` and `isOpen()` each carry an `@api` line, and so does the class
+`NotificationText`, whose line covers its calls. They are calls of the contract on
+[Calling core](../plugins/calling-core.md#the-orders-history-and-the-notification-bell). `keys()` carries none: it may
+change or go with any update.
 
 ## When it is used
 
