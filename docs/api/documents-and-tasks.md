@@ -334,7 +334,9 @@ documents print), as the form requires; one without them is refused with 422, `F
 and `Field required: Seller name` at `/seller_name`. The rest take the form's defaults: `doc_type` `core.invoice` (a
 type's alias), `padding` 6, `next_number` 1, `year_scoped` 0, `is_default` 0, `state` 1. A `code` another series of the
 same document type has is refused with 422 at `/code`, on a create and on a change: "Another series of this document
-type already has the code A. Nothing was saved.". A retail receipt series, unpublished:
+type already has the code A. Nothing was saved.". A `doc_type` that is not the alias of one of the shop's document
+types, letter for letter, is refused with 422 at `/doc_type`, on a create and on a change: "The document type
+CORE.INVOICE is not one of the shop's document types. Nothing was saved.". A retail receipt series, unpublished:
 
 ```json
 {"doc_type": "core.retail_receipt", "code": "R", "seller_name": "Example Ltd", "state": 0}

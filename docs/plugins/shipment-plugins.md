@@ -34,7 +34,9 @@ serve several methods, each with its own settings.
 
 **Plugin of record.** When an order is placed, Alfa writes the plugin's element on the order, and again on every
 shipment row (the column `shipment_method_type`). From then on Alfa asks **that** plugin about the order and its
-parcels, whatever the method's settings say later. See
+parcels, whatever the method's settings say later: a shipment saved after its shipping method was given another
+plugin keeps the plugin it was booked with. A shipment records another plugin only when staff move it to another
+shipping method, the plugin of that method. See
 [plugin of record](../reference/glossary.md#plugins-and-events) in the glossary.
 
 | What Alfa wants to know | Which plugin it asks |

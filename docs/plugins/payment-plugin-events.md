@@ -178,9 +178,13 @@ public function onCartView($event): void
   in [`onOrderBeforePlace`](#onorderbeforeplace).
 - The administrator's order builder draws your panel and leaves its own button on. There your refusal in
   `onOrderBeforePlace` is what stops the order.
-- A template override keeps the attribute `data-cart-place-order` on the button of `tmpl/cart/default_cart_form.php`
-  and prints `data-cart-place-order-off` on a method's radio in `tmpl/cart/default_select_payment.php` as the shipped
-  file does. The cart's script reads both.
+- A template override keeps the attribute `data-cart-place-order` on the button of `tmpl/cart/default_cart_form.php`,
+  drawn with `disabled data-cart-place-order-held` where the shipped file draws it so, and prints
+  `data-cart-place-order-off` on a method's radio in `tmpl/cart/default_select_payment.php` as the shipped file does.
+  The cart's script reads them as the page loads and each time the shopper chooses a method.
+- The cart marks the hold it puts on the button with `data-cart-place-order-held` and lifts only a hold so marked. A
+  script of your own that turns the button off for a reason of its own lifts only its own hold, and leaves the button
+  off while that attribute is on it.
 
 **What happens next.** Alfa draws your layout under the method in the cart, after the method's radio, image, title
 and description.

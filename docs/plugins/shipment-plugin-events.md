@@ -57,6 +57,13 @@ The event classes are in `administrator/src/Event/Shipments`. Each card answers 
 | **What happens next** | Alfa draws your layout under the method in the cart, after the method's radio, image, title and description. |
 | **If you are missing or you fail** | A method whose plugin is disabled or not installed is not offered. When you throw, the method stays offered and is drawn without your part, a panel you set before the error included, and an error is written to the log (category `com_alfa.cart`); with Joomla's Debug System on, the error is thrown instead. |
 
+**A script of yours that holds the Place Order button.** The button of the cart's form carries
+`data-cart-place-order`. When your script turns it off for a reason of its own (no pickup point is chosen yet), it
+lifts only its own hold, and leaves the button off while the button carries `data-cart-place-order-held`: that is the
+mark of the hold the cart itself puts on for a payment method that cannot take an order, and the cart lifts only a
+hold so marked. A request can be sent without the button, so refuse the order in
+[`onOrderBeforePlace`](#onorderbeforeplace) as well.
+
 ## onCalculateShippingCost
 
 | | |
