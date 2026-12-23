@@ -358,7 +358,7 @@ $event->setRefresh(true);
 
 | Method of the event | Meaning |
 |---|---|
-| `getShipment()` | The shipment as it stands, before the change, as a `Shipment` reader |
+| `getShipment()` | The shipment as it stands, before the change, as a `Shipment` reader: `id()`, `status()`, `trackingNumber()`, and `row()` for the stored row. Not the row itself, which the action events' `getShipment()` hands out: the reader has no `->id`, and `$event->getShipment()->id ?? 0` reads as 0 with no error. |
 | `getOrder()` | Its order, as an `Order` reader |
 | `isDelete()` | `true` when the shipment is deleted, `false` when it stays on the order |
 | `getNewMethodId()` | The shipping method it moves to, 0 when it is not moved. It may be another method of your own plugin, with another account of the carrier. |

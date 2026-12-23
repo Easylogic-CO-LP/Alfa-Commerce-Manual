@@ -484,7 +484,7 @@ set to cancelled leaves its payments as they are, so you are never asked twice f
 
 | Getter or setter | Meaning |
 |---|---|
-| `getPayment()` | The payment as it stands, before the change, as a `Payment` reader |
+| `getPayment()` | The payment as it stands, before the change, as a `Payment` reader: `id()`, `status()`, `transactionId()`, and `row()` for the stored row. Not the row itself, which the action events and `StoreReferenceEvent` hand out: the reader has no `->id`, and `$event->getPayment()->id ?? 0` reads as 0 with no error. |
 | `getOrder()` | Its order, as an `Order` object |
 | `isDelete()` | `true` when the payment is deleted, `false` when it stays on the order |
 | `getNewStatus()` | The status it is set to, `cancelled` or `failed`; `''` when it is deleted |
