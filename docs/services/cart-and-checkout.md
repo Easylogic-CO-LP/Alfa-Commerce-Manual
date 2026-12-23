@@ -299,6 +299,13 @@ shipping method is chosen yet, so the shipping cost is not known. It is not zero
 A checkout form override wraps the delivery fields in an element with `data-cart-delivery-fields`, so a change to
 any of them reads the methods again.
 
+It also keeps the attribute `data-cart-place-order` on the Place Order button, drawn `disabled` while
+`$snapshot->offers->placeOrderDisabled()` is true: the plugin of the chosen payment method turned the button off
+beside the panel in which it says why (see [onCartView](../plugins/payment-plugin-events.md#oncartview)). An override
+of the payment methods list prints `data-cart-place-order-off` on the radio of each method whose panel says so
+(`$view->disablesPlaceOrder`). The cart's script reads the two attributes and keeps the button in step when the
+shopper chooses another method.
+
 `CartTotalsView`, each amount a `Money` object:
 
 | Property | Meaning |

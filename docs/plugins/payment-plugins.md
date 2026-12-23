@@ -505,6 +505,8 @@ Your plugin carries its own texts and loads them.
 | `save()`, `settleAttempt()` or `deletePayment()` refuses a row | The row was written by another plugin. A plugin changes only its own rows. |
 | `deletePayment()` refuses your own row | The payment was completed, or it is authorized. It stays on its order: refund or void it. |
 | Your cart panel works once and then stops | Its script was declared in the `onCartView` layout. Declare it in `onCartViewAssets`. |
+| The shopper chooses your method without its keys and is refused only after pressing Place Order | Say it in the cart: draw a panel that says why and call `$event->disablePlaceOrder()` in `onCartView`. See [onCartView](./payment-plugin-events.md#oncartview). |
+| `disablePlaceOrder()` leaves the button on | No panel was drawn with it (a warning in the log, category `com_alfa.cart`), or a template override dropped `data-cart-place-order` from the button or `data-cart-place-order-off` from the radios |
 | A staff action is refused as "already submitted" | The same one-time key was posted twice. The first submit ran. |
 
 ## Not documented yet

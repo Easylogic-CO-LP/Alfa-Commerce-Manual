@@ -269,7 +269,7 @@ filled only on the order handed to `onOrderAfterPlace`. An order read anywhere e
 
 | | |
 |---|---|
-| **When it fires** | When the order page in the administrator draws a shipment row, and again just before one of its actions runs. |
+| **When it fires** | Where the buttons of a shipment row are drawn or listed: on the administrator's order page, when the orders list asks for an order's buttons, and for the REST API's `GET v1/alfa/orders/:id/actions`. Again just before one of its actions runs. Loading an order does not fire it, so your handler may read its order with `getOrder()`. |
 | **Who receives it** | The plugin recorded on the shipment row. |
 | **What you are given** | `GetShipmentActionsEvent`: `getShipment()` (the row, with `id`, `status`, `tracking_number` and the rest), `getOrderShipment()` (the same row as a `Shipment` reader, for `pluginData()`), `getOrder()`. |
 | **What you are expected to do** | Add the buttons that make sense for the row's status, with `$event->add($id, $label)`. Leave the method out for no buttons. |

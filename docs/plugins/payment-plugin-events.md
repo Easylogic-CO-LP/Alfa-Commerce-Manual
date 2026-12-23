@@ -148,6 +148,40 @@ public function onCartView($event): void
 }
 ```
 
+**A method that cannot take an order now.** When your method cannot take an order (its account with the provider is
+not set up, its keys are refused, the provider is not reached), you decide what the shopper reads: draw a panel that
+says so, and turn the cart's Place Order button off beside it with `$event->disablePlaceOrder()`.
+
+```php
+public function onCartView($event): void
+{
+    $method = $event->getMethod();
+
+    if ((string) $method->param('api_key', '') === '') {
+        $event->paymentMethods()->setLayout('default_cart_unavailable')->setData(['method' => $method]);
+        $event->disablePlaceOrder();
+
+        return;
+    }
+
+    // The panel of a method that works.
+}
+```
+
+- The button is off while that method is the chosen one, and on again when the shopper chooses another. The method
+  stays on the list.
+- Draw this panel for the method whether it is chosen or not. The shopper reads why before choosing it, and the
+  button goes off the moment they do.
+- It is kept only together with a panel. `disablePlaceOrder()` with no layout set leaves the button on, and a warning
+  is logged (category `com_alfa.cart`).
+- The button is a part of the page, and a request can be sent without it. Refuse the placement as well, by throwing
+  in [`onOrderBeforePlace`](#onorderbeforeplace).
+- The administrator's order builder draws your panel and leaves its own button on. There your refusal in
+  `onOrderBeforePlace` is what stops the order.
+- A template override keeps the attribute `data-cart-place-order` on the button of `tmpl/cart/default_cart_form.php`
+  and prints `data-cart-place-order-off` on a method's radio in `tmpl/cart/default_select_payment.php` as the shipped
+  file does. The cart's script reads both.
+
 **What happens next.** Alfa draws your layout under the method in the cart, after the method's radio, image, title
 and description.
 
@@ -375,7 +409,11 @@ A callback that was not processed is never answered with a 2xx code.
 
 Event class: `GetPaymentActionsEvent`. Optional. The base class registers no buttons.
 
-**When it fires.** When the administrator's order page draws the action buttons of a payment row.
+**When it fires.** Where the buttons of a payment row are drawn or listed: on the administrator's order page, when the
+orders list asks for an order's buttons, and for the REST API's `GET v1/alfa/orders/:id/actions`. It fires again just
+before one of your actions runs, to check that the action is still offered. Loading an order does not fire it: the
+storefront, the order's e-mails and your own `getOrder()` load orders without asking for buttons, so your handler may
+read its order.
 
 **Who receives it.** One plugin: the plugin recorded on that payment row.
 
@@ -393,7 +431,7 @@ Event class: `GetPaymentActionsEvent`. Optional. The base class registers no but
 **What happens next.** Alfa draws the buttons, highest `priority()` first.
 
 **If you are missing or you fail.** No buttons are offered. When the plugin is unavailable, the order page says so
-at its top and in the row's Actions cell.
+at its top and in the row's Actions cell. An error you throw is shown to staff as a warning.
 
 ## onExecuteAction
 
