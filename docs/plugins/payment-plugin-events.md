@@ -17,7 +17,7 @@ description: "Every event a payment plugin receives: when it fires, what it is g
 - [Card disputes](./payment-plugin-disputes.md)
 - [A complete payment plugin](./payment-plugin-example.md)
 
-The nineteen events under this page's headings are each addressed to one plugin, on its public method of the event's
+The twenty events under this page's headings are each addressed to one plugin, on its public method of the event's
 name. Which plugin depends on the event: the plugin of an offered method, the plugin recorded on the order, the plugin
 recorded on the payment row, or the plugin named in the address. If that plugin cannot be used, Alfa never asks
 another one:
@@ -30,6 +30,7 @@ another one:
 | The shopper's return | Shows an error message and sends the shopper to the shop's home page |
 | A provider's callback | Answers "503 Service Unavailable" with `Retry-After: 600`, and raises one alert for staff |
 | A staff action, or deleting an order | Refuses it, names the plugin as Extensions: Plugins does, and says how to restore it |
+| Staff ending one of your payments by hand | Refuses the delete in the same way. Writes the change to **Cancelled** or **Failed**, and tells staff that the provider was not asked. |
 
 The event classes are in the namespace `Alfa\Component\Alfa\Administrator\Event\Payments`, except `ClearDataEvent`.
 
@@ -225,7 +226,8 @@ before it is read.
 
 It does not fire while the order owes money and money of it may still go back on its own: a refund of it is not
 settled, or a card dispute of it is not decided. The buyer is sent to the order's page and reads why there, so a new
-payment is never opened beside a return that would then be too much.
+payment is never opened beside a return that would then be too much. It does not fire for an order in the trash
+either: the buyer reads that the order can no longer be paid.
 
 **Who receives it.** One plugin: the plugin recorded on the order.
 
@@ -462,6 +464,55 @@ deleted and staff are told which plugin to restore, or, when the plugin's **Acce
 not hold, to give it one it holds. An error you throw ends the whole delete, and none of its orders is
 deleted: staff and the REST API (500) read "Could not delete the order. No changes were made.", and the error's text is
 in the orders log.
+
+## onAdminPaymentCancel
+
+Event class: `AdminPaymentCancelEvent`. Optional. The base class allows the change.
+
+**When it fires.** When staff, or a REST client, delete one payment or set it to **Cancelled** or **Failed** by hand,
+before anything is written: the payment window of the order screen, the delete of a payment there and over the REST
+API, and the REST API's `settle`. Only a payment or an authorization is asked about. It does not fire for a save that
+does neither (a note, the status **Completed**), for a payment that is cancelled or failed already and is saved again,
+for a new payment, for a refund, or for your own `paymentUpdate()` and `deletePayment()`. A delete core refuses itself
+does not ask you either: a payment whose money came in or once did, one whose money the provider holds, and one that a
+refund or a dispute names. The delete of the whole order asks [onAdminOrderDelete](#onadminorderdelete), and an order
+set to cancelled leaves its payments as they are, so you are never asked twice for one press.
+
+**Who receives it.** One plugin: the plugin recorded on the payment row.
+
+**What you are given.**
+
+| Getter or setter | Meaning |
+|---|---|
+| `getPayment()` | The payment as it stands, before the change, as a `Payment` reader |
+| `getOrder()` | Its order, as an `Order` object |
+| `isDelete()` | `true` when the payment is deleted, `false` when it stays on the order |
+| `getNewStatus()` | The status it is set to, `cancelled` or `failed`; `''` when it is deleted |
+| `setError(string)` | Refuses, with the reason: plain text in the language of the person who makes the change |
+| `setResult(false)` | Refuses without a reason |
+| `setNotice(string)` | Allows, with one sentence for staff: plain text in their language. Dropped when you refuse. |
+
+**What you are expected to do.** Nothing, to allow the change. While your provider can still take the money for the
+payment, either end that at the provider and allow, or call `setError()` with the reason and with what staff do first,
+such as your own button; `setResult(false)` alone refuses without a reason. No lock is held and no transaction is open
+while you are asked, so you may call your provider. Leave the payment's status and its transaction id to core
+meanwhile, and write what you did at the provider into the payment's plugin data. When you allow and something stays
+true at the provider, such as a payment page that stays open for some minutes, say it with `setNotice()`.
+
+**What happens next.** With no objection the change is written, and only while the payment still has the status, the
+transaction id and the plugin it had when you were asked: when one of them changed meanwhile nothing is written, staff
+are asked to open the order again, and the REST API's `settle` answers 409. Core's own rules are judged after your
+answer, so a change you allowed can still be refused. When you refuse, nothing of the save is written: staff read
+"Payment #57 was not changed. The plugin Example Pay refused: " and your reason, or "... refused and gave no reason.",
+and the REST API answers 409 with the same sentence. Your notice is shown to staff as a warning once the change is
+written, "Payment #57, from the plugin Example Pay: " and your sentence, and over the REST API the answer's
+`meta.warnings` carries it with the code `gateway_notice`.
+
+**If you are missing or you fail.** When the plugin of record is disabled or not installed, the delete is refused and
+staff read what to do; the change to **Cancelled** or **Failed** is written, and staff read that the provider was not
+asked (over the REST API the answer's `meta.warnings` carries `gateway_not_asked`). When it is enabled and its
+**Access** is a view level the account does not hold, nothing is written and staff are told to give it one it holds. An
+error you throw stops the change: nothing is written, its text is in the orders log, and the REST API answers 500.
 
 ## onPaymentCheckup
 

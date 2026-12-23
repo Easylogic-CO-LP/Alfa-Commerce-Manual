@@ -128,10 +128,11 @@ In code, whether a refund is not settled or a dispute not decided is one questio
 `PaymentLedger::returnOpen(int $orderId): bool`.
 
 The buyer who has just placed the order, or whom a payment provider sends back to the shop, reaches the payment step
-without this link. Of the conditions above, one holds for them too: while the order owes money and a refund of it is
-not settled or a dispute not decided, no new payment is opened, and they read the same sentence on the order's page.
-The others are the link's alone. A first visit pays by any method, and a payment that failed may have moved the order
-to a cancelled status: its buyer tries again from the same page.
+without this link. Of the conditions above, two hold for them too. An order in the trash is not paid: they read "This
+order can no longer be paid." and no provider is asked. And while the order owes money and a refund of it is not
+settled or a dispute not decided, no new payment is opened, and they read the sentence of that condition on the
+order's page. The others are the link's alone. A first visit pays by any method, and a payment that failed may have
+moved the order to a cancelled status: its buyer tries again from the same page.
 
 The link leads to the order's gateway of record, whose process view opens a new attempt for what is owed (the contract
 is on [Payment plugins](../plugins/payment-plugins.md#paying-an-order-again)).

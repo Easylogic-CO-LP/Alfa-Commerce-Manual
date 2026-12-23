@@ -419,7 +419,7 @@ The other events are different:
 | Where | How you read a setting |
 |---|---|
 | `onItemView` | `getMethod()` is the method's record as an object, not a `Method` reader |
-| `onGetActions`, `onExecuteAction` | The shipment row carries the method's record on `->params`. The settings are one level down: `$shipment->params->params['tracking_url_template']` |
+| `onGetActions`, `onExecuteAction` | The shipment row carries the method's record on `->params`, `null` when the method is gone or cannot be read. The settings are one level down: `$shipment->params->params['tracking_url_template'] ?? ''` |
 
 **What you do not define.** The price entry mode ("Shipping prices entered"), how the charge is taxed ("Shipping
 tax": Fixed, Proportional to the items or Highest rate of the items) and the tax rules of a Fixed method ("Shipping

@@ -69,9 +69,10 @@ lines the create wrote, so a shipping method that does not deliver one of them, 
 or variant's own shipping list (a product to download is not judged), is refused with 409 at `/shipment`, naming the
 method and the products (see
 [Shipping restrictions per category](../services/payments-and-shipments.md#shipping-restrictions-per-category) and
-[Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). An
-order takes its payment and shipping methods from its payments and parcels: send them inside `payment` and
-`shipment`. `id_payment_method`, `payment_method_name`, `id_shipment_method` or `shipment_method_name` at the top
+[Shipping methods per product and variant](../services/payments-and-shipments.md#shipping-methods-per-product-and-variant)). A
+`shipment` or a `payment` on an id that is no shipping method or payment method of the shop is refused with 409 at
+`/shipment` or `/payment`. An order takes its payment and shipping methods from its payments and parcels: send them
+inside `payment` and `shipment`. `id_payment_method`, `payment_method_name`, `id_shipment_method` or `shipment_method_name` at the top
 level of the body is refused with 422, and nothing is created.
 
 A part in a shape the create does not take is refused with 422, a part the shop refuses with 409. The answer names
@@ -774,9 +775,11 @@ order. A preview that failed answers 500, "The preview could not be calculated."
 
 ### Payments
 
-**Record a payment.** `amount` as text in the order's currency. Optional: `id_payment_method`,
-`transaction_status` (for example `pending` or `completed`), `payment_type`, `transaction_id`, `note`. Left out,
-`payment_type` is `payment` and `transaction_status` is `pending` (the values are in the order's payments, above).
+**Record a payment.** `amount` as text in the order's currency and `id_payment_method`, a payment method of the
+shop, are needed: a payment without a method, or on an id that is no payment method of the shop, is refused with 422
+at `/id_payment_method`. Optional: `transaction_status` (for example `pending` or `completed`), `payment_type`,
+`transaction_id`, `note`. Left out, `payment_type` is `payment` and `transaction_status` is `pending` (the values are
+in the order's payments, above).
 
 ```json
 {"amount": "20.00", "id_payment_method": 1, "transaction_status": "pending", "note": "Deposit"}
@@ -807,6 +810,19 @@ Settling to the state the payment already has answers 200 and changes nothing. `
 
 After the payment above was settled, the order read: `payment_status` "partial", `payment_percentage` "50.25",
 `balance` 19.80, `total_paid_real` 20.00.
+
+A payment or an authorization settled to `cancelled` or `failed` is asked first of the payment plugin it records,
+which may refuse while its provider can still take the money. The answer is then 409 with its reason, and nothing is
+written: "Payment #57 was not changed. The plugin Example Pay refused: ...". When the plugin allows the change and has
+something to say about it, `meta.warnings` carries its sentence with the code `gateway_notice`. When that plugin is
+disabled or not installed the change is made, and `meta.warnings` carries `gateway_not_asked`:
+
+```json
+{"meta": {"warnings": [{"code": "gateway_not_asked", "detail": "Payment #57 was changed in the order only. Its payment plugin Example Pay is disabled, so its payment provider was not asked. If the provider can still take the money for this payment, cancel it there.", "pointer": ""}]}}
+```
+
+A payment that changed while its plugin was asked is not settled (409): read the order and send the change again. See
+[A payment's plugin is asked first](../services/orders.md#a-payments-plugin-is-asked-first).
 
 **Refund.** Records money given back against one payment. It does not move money: return the money at the payment
 provider first, then record it here. `amount` left out refunds all that is left of the payment. Optional:
@@ -859,6 +875,11 @@ keeps the removal. Refused with 409 and the reason, and nothing is deleted:
 {"errors":[{"title":"Payment #88 was not deleted: the payment provider holds its money. Release the money with the payment's own actions; then the payment can be deleted.","code":409}]}
 ```
 
+A payment that may be removed is asked first of the payment plugin it records, as a settle to `cancelled` is: a refusal
+answers 409 with the plugin's reason, and what the plugin says when it allows is in `meta.warnings`
+(`gateway_notice`). While that plugin is disabled or not installed the payment is not removed (409): the answer says
+to enable or reinstall the plugin, or to settle the payment to `cancelled`.
+
 #### Send payment link
 
 `POST v1/alfa/orders/:id/payment-link` is the payments panel's **Send payment link**: it e-mails the customer the link
@@ -887,9 +908,10 @@ delivered. `meta.message` is the screen's sentence.
 
 ### Shipments
 
-**Add a parcel.** `id_shipment_method`, the parcel's shipping method, is needed: a parcel without one is refused with
-422 at `/id_shipment_method`. Optional: `tracking_number`, `carrier` (the carrier company's name, read back as
-`carrier_name`), `status`, `weight`, the charge, and `items`, the order lines in the parcel with their quantities.
+**Add a parcel.** `id_shipment_method`, the parcel's shipping method, is needed: a parcel without one, or on an id that
+is no shipping method of the shop, is refused with 422 at `/id_shipment_method`. Optional: `tracking_number`, `carrier`
+(the carrier company's name, read back as `carrier_name`), `status`, `weight`, the charge, and `items`, the order lines
+in the parcel with their quantities.
 
 ```json
 {
@@ -957,6 +979,9 @@ cost or rate the body leaves out is worked out, not kept.
 ```json
 {"status": "shipped", "tracking_number": "TRK-1002"}
 ```
+
+An `id_shipment_method` that is no shipping method of the shop is refused with 422 at `/id_shipment_method`, and
+nothing of the body is written.
 
 The status `cancelled` and another `id_shipment_method` are asked first of the shipping plugin the parcel records,
 which may refuse while the parcel is booked with its carrier. The answer is then 409 with its reason, and nothing of the

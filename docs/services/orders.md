@@ -981,6 +981,27 @@ When that plugin is disabled or not installed, nobody can be asked:
 
 A shipping plugin answers in [onAdminShipmentCancel](../plugins/shipment-plugin-events.md#onadminshipmentcancel).
 
+### A payment's plugin is asked first
+
+Before staff delete a payment or set it to **Cancelled** or **Failed** by hand, in its window or over the REST API,
+Alfa Commerce asks the payment plugin recorded on it. While its provider can still take the money the plugin may
+refuse, and staff read its reason ("Payment #57 was not changed. The plugin Example Pay refused: ..."). With no
+objection the change is made, and when the plugin has something to say about it staff read that as a warning
+("Payment #57, from the plugin Example Pay: ..."). A payment recorded with no plugin, a refund and a payment the
+plugin changes itself are changed without a question, and so is a payment that is cancelled or failed already and is
+saved again.
+
+When that plugin is disabled or not installed, nobody can be asked:
+
+- the delete is refused, and the message says to enable or reinstall the plugin, or to set the payment to
+  **Cancelled**;
+- the change to **Cancelled** or **Failed** is made, and staff read that the provider was not asked: when the provider
+  can still take the money for the payment, cancel it there.
+
+A payment that changed while its plugin was asked is not written: staff are asked to open the order again.
+
+A payment plugin answers in [onAdminPaymentCancel](../plugins/payment-plugin-events.md#onadminpaymentcancel).
+
 ### For developers
 
 `OrderEvidence::refusal(array $orderIds, int $selected = 1, bool $locked = false): ?DeleteRefusedException` is the

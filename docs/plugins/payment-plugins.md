@@ -156,7 +156,8 @@ What the picture means:
   button (`onExecuteAction`) sends it in that request.
 
 The other events are not part of this timeline: `onItemView` (the item page), `onGetActions` and `onExecuteAction`
-(staff), `onAdminOrderDelete`, `onPaymentCheckup` (the method's settings page), `onClearData` (Tools), the stored
+(staff), `onAdminOrderDelete`, `onAdminPaymentCancel` (staff end one payment by hand), `onPaymentCheckup` (the
+method's settings page), `onClearData` (Tools), the stored
 credential events, and `onAlfaDisputeRefresh` and `onAlfaDisputeAccept` (staff's buttons on a dispute's card).
 
 ### Paying an order again
