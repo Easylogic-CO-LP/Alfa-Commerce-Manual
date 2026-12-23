@@ -484,7 +484,8 @@ writes for the page's own language and for no language (`hreflang`, `x-default`)
 canonical address beside them does.
 
 Nothing is stated twice. The breadcrumb trail is left out on a page where Joomla's **Breadcrumbs** module states its
-own, and a share tag that the template or another extension writes stays as it is, without Alfa's beside it.
+own, and a share tag that the template or another extension writes stays as it is, without Alfa's beside it. What the
+trail holds under each menu item is on [The breadcrumb trail](listing.md#the-breadcrumb-trail).
 
 For a developer: the data is schema.org in JSON-LD, a `Product` with its `Offer`, or for a product with variants a
 `ProductGroup` that holds one `Product` for each published variant, and a `BreadcrumbList`. The share tags are the Open

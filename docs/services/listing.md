@@ -287,6 +287,28 @@ A manufacturer's own page answers 404 when the manufacturer is not published or 
 does for a product that is not published. A user who may edit manufacturers also opens an unpublished one, as the
 Manufacturers list shows it to him; an archived or trashed one answers 404 to him too.
 
+### The breadcrumb trail
+
+Joomla starts a page's breadcrumb trail with the page's menu item and the menu items above it. A shop page goes on
+from there, by what that menu item shows, not by its title:
+
+| The page | What it adds to the trail |
+|---|---|
+| A category's listing | The categories below the menu item's own category, down to the listed one. Under a menu item of the category Plugins, the listing of Plugins, Migration adds Migration; under a menu item of Migration it adds nothing. |
+| A product's page | The same categories, down to the one the product's link goes through (see [Products of an unpublished category](#products-of-an-unpublished-category)), then the product. On a menu item of that very product it adds nothing. |
+| The list of manufacturers | Nothing on a **Manufacturers** menu item; the list's name elsewhere |
+| A manufacturer's page | Nothing on a menu item of that manufacturer; the manufacturer alone under a **Manufacturers** menu item; the list's name and the manufacturer elsewhere |
+| A blank page | Nothing on its own menu item |
+
+Under any other menu item (a **Products** menu item with no category, one of a category that is not above the listed
+one, another kind of page, the home page) a category's listing and a product's page add the whole path of categories
+from the top, as Joomla's own articles do. A menu item may be titled in any words: the trail never looks at a title,
+so a menu item "Migration tools" of the category Migration is that category's part of the trail. The same trail is the
+one given to search engines (see [The product page](product-page.md)).
+
+For a developer: the rule is `HtmlView::menuShows()` and `HtmlView::addToTrail()` in `site/src/View/HtmlView.php`,
+which the site views share.
+
 ### The search module
 
 The search module (`mod_alfa_search`) sends its words to the shop's listing of the whole catalogue, and shows what they
